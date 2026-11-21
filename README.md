@@ -1,6 +1,6 @@
 # PromptToken Analyzer & Compressor
 
-Status: tokenizer analyzer, rule-based and model-based compression with protected spans, diff and savings report, prompt linter, meaning-risk check, SQuAD benchmark on two QA models, security experiment, and a Benchmark tab are built. GSM8K is wired up but not yet run. Details and results: [context.md](context.md).
+Status: tokenizer analyzer, rule-based and model-based compression with protected spans, diff and savings report, prompt linter, meaning-risk check, SQuAD benchmark on two QA models, security experiment, and a Benchmark tab are built. GSM8K benchmark done. Details and results: [context.md](context.md).
 
 ## Run the backend
 
@@ -42,4 +42,4 @@ Open http://localhost:5173. Paste a prompt, pick tokenizers, hit Analyze.
 
 ## Next
 
-Run GSM8K, try a stronger scorer or a hybrid method, write up the results.
+Try a hybrid method and a stronger scorer, test larger solver models, write up the results.

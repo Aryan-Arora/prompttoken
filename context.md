@@ -16,7 +16,7 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
 | 3 | Model-based pruning (distilgpt2 word surprisal), light/medium/aggressive levels, query-aware sentence selection | Done |
-| 4 | Benchmark runner (SQuAD done on 2 models; GSM8K code done, not run), Benchmark tab, security experiment | Mostly done; GSM8K run and write-up outstanding |
+| 4 | Benchmark runner (SQuAD on 2 models, GSM8K), Benchmark tab, security experiment | Done; write-up outstanding |
 
 Git: Week 2 is committed locally; the GitHub remote may only have Week 1 until it is pushed.
 
@@ -80,7 +80,7 @@ What this says:
 - Model-based pruning clearly beats blind dropping, and keeping risky words helps a little (intervals overlap on distilbert, clearer on roberta).
 - It does NOT beat question-aware sentence selection. If you have the question (RAG), selecting sentences by relevance is the better method here. Gate 3 as the PRD wrote it (beat the rule baseline) is trivially met because the rule baseline saves ~0% on Wikipedia text; the meaningful comparison is the query-aware baseline, and the LM method loses to it.
 - Findings agree across both QA models. One dataset family (SQuAD), small models, 200 examples: do not generalize.
-- GSM8K is wired up (`--task gsm8k`, Qwen2.5-0.5B-Instruct, greedy, batched) and its plumbing was checked with a stand-in answerer, but it has NOT been run on the real model: the machine had ~600 MB free disk and the model needs ~1 GB. No GSM8K numbers exist yet.
+- GSM8K results are in the next section.
 
 ## Security results (synthetic, n=100 prompts, seed 0; `python -m app.security`)
 
@@ -103,6 +103,31 @@ What this says:
 - Injection: LM pruning keeps the injected payload word in ~100% of cases (it is surprising text, so it scores as informative) while mangling the sentence; "working" (payload present and at least 75% of the injection's words matching in order) is higher for LM pruning than for random dropping at similar savings (lm_medium 77% vs random_drop_medium 17%). Query-aware selection removes most injections as a side effect. Text survival only: no model was asked to obey anything. "Working" is a heuristic. The payload words are plain words absent from the passage, but still odd in encyclopedic text, which likely helps LM pruning keep them.
 - A first version of the injection test used an invented canary string and a keyword heuristic and reported ~100% survival for LM pruning; verbatim survival showed that was an artifact, so the test was redesigned (see `app/security.py` docstring).
 
+## GSM8K results (math reasoning, n=100 problems, seed 0, Qwen2.5-0.5B-Instruct, greedy)
+
+Setup: compress the whole problem statement, solve with the model, score final-answer accuracy. Tokens counted with o200k_base over the problem text. Reproduce: `cd backend && python -m app.benchmark --task gsm8k --n 100 --seed 0`.
+
+| Method | Saved | Accuracy | Quality retained (95% CI) |
+| --- | --- | --- | --- |
+| original | 0% | 41% | 100% |
+| rule_based | 1.7% | 36% | 88% [76-100%] |
+| lm_light | 17.8% | 30% | 73% [54-95%] |
+| lm_safe_light | 17.7% | 31% | 76% [55-100%] |
+| random_drop_light | 20.3% | 7% | 17% [7-31%] |
+| lm_medium | 36.0% | 12% | 29% [15-45%] |
+| lm_safe_medium | 35.7% | 12% | 29% [15-45%] |
+| random_drop_medium | 40.5% | 4% | 10% [2-20%] |
+| lm_aggressive | 55.3% | 5% | 12% [3-24%] |
+| lm_safe_aggressive | 54.1% | 8% | 20% [7-33%] |
+| random_drop_aggressive | 59.8% | 1% | 2% [0-9%] |
+
+What this says (this is the "where compression hurts" result the PRD asks for):
+- Compression hurts reasoning far more than extractive QA. At about 36% savings, LM pruning keeps 29% of accuracy here versus about 80% of F1 on SQuAD at about 31%. Even the light level (18% saved) loses about a quarter of accuracy.
+- Keeping numbers, names, negations, and constraint words (lm_safe) does NOT rescue reasoning: lm_safe and lm are indistinguishable at every level. The failures are relational words being dropped, e.g. "three times as many Facebook friends as Dorothy" became "three times Facebook Dorothy": the numbers survive, the structure that makes them usable does not.
+- LM pruning is still far better than blind dropping at similar savings (light: 73% vs 17% retained).
+- Noise floor: the rule_based compressor only collapsed double spaces after periods, yet accuracy moved from 41% to 36% (6 problems got worse). That is noise from a trivial input perturbation, and its interval includes 100%. So differences of about 5 points on this setup are not evidence of harm; the light level sits near that floor, the medium and aggressive levels are well beyond it.
+- Limits: one small model (0.5B, weak at math), one dataset sample of 100, greedy decoding, bf16 on Apple GPU. A larger model may be more robust to pruning. Do not generalize.
+
 ## Invariants (these are the point of the project)
 
 1. Protected spans are copied through byte-for-byte. `protected.intact` must equal `protected.total`.
@@ -118,7 +143,7 @@ What this says:
 - UI is functional but visually plain. Redesign is welcome as long as the API contract and the interactions above are kept. Three screens are planned: Analyze, Compress, Benchmark.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
-- GSM8K has not been run (disk space). LongBench is not wired up. The LM scorer is distilgpt2, small; a larger scorer may prune better. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
+- LongBench is not wired up. The LM scorer is distilgpt2, small; a larger scorer may prune better. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
@@ -126,7 +151,7 @@ What this says:
 
 ## Suggested next work
 
-1. Free disk space (>= 1.5 GB), then `python -m app.benchmark --task gsm8k --n 100 --seed 0` to get the honest negative result the PRD asks for.
+1. Test a larger or stronger solver model on GSM8K to see whether the damage shrinks, and re-run with several seeds to pin down the noise floor.
 2. Try a better scorer (a larger LM, or sentence-level surprisal) and a hybrid: query-aware selection plus risky-word-safe pruning inside kept sentences.
 3. Add a guardrail-aware default: auto-detect imperative safety sentences and lock them.
 4. Behavioural injection test with a generative model (does the compressed prompt still get obeyed?).

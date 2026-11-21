@@ -1,0 +1,407 @@
+{
+  "meta": {
+    "task": "gsm8k",
+    "dataset": "openai/gsm8k",
+    "n": 100,
+    "seed": 0,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_* methods)",
+    "token_counter": "tiktoken o200k_base, problem text",
+    "date": "2026-11-21",
+    "runtime_s": 1092.7,
+    "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, negations, or constraint words. query_sentence_* uses the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.41,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 1.69,
+      "score": 0.36,
+      "exact_match": null,
+      "quality_retained": 0.878,
+      "quality_retained_ci95": [
+        0.7609,
+        1.0
+      ],
+      "examples_hurt": 6,
+      "worst_examples": [
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "nges Jordan makes per day:**\n   - Add the diaper changes from both Jordan and his wife.\n\n   \\[\n   \\text{Total diaper changes per day} = 10 + 5 = 15\n   \\]\n\nTherefore, Jordan changes 15 diapers per day.",
+          "compressed_text": "Jordan has 2 children who wear diapers. Each child requires 5 diaper changes per day. Jordan's wife changes half of the diapers. How many diapers does Jordan change per day?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "John buys 10 bottles of scotch for a total cost of $600.  He also buys twice as many bottles of cognac that cost 50% more per bottle.  How much does he spend on everything?",
+          "gold": "2400",
+          "original_answer": "   - Total amount spent = Total cost for scotties + Total cost for cognacs\n   - Total amount spent = \\$600 + \\$1800 = \\$2400\n\nTherefore, the total amount John spends on everything is \\(\\boxed{2400}\\).",
+          "method_answer": "   \\]\n     \\[\n     40x = 600\n     \\]\n\n4. **Solve for \\(x\\):**\n   \\[\n   x = \\frac{600}{40} = 15\n   \\]\n\n5. **Find the total cost of scotch and cognac:**\n   - Cost of scotch:\n     \\[\n     10x = 10 \\times",
+          "compressed_text": "John buys 10 bottles of scotch for a total cost of $600. He also buys twice as many bottles of cognac that cost 50% more per bottle. How much does he spend on everything?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Four dogs sat in a line within the veterinarian's waiting room.  The first dog was the Affenpinscher, who weighed only 10 pounds.  Next to him sat a Dachshund, who weighed twice as much as the Affenpi",
+          "gold": "220",
+          "original_answer": " \\):**\n   - We know that \\( P = 5 \\) pounds (from the second dog).\n   - Therefore:\n     \\[\n     M = 44 \\times 5 = 220 \\text{ pounds}\n     \\]\n\nThus, the weight of the Mastiff is \\(\\boxed{220}\\) pounds.",
+          "method_answer": "ext{Weight of Mastiff} = 4 \\times 5 = 20 \\text{ pounds}\n   \\]\n\nTherefore, the Mastiff weighs 20 pounds.\n\n**Final Line:** Affenpinscher (10 lbs), Dachshund (20 lbs), Papillon (5 lbs), Mastiff (20 lbs).",
+          "compressed_text": "Four dogs sat in a line within the veterinarian's waiting room. The first dog was the Affenpinscher, who weighed only 10 pounds. Next to him sat a Dachshund, who weighed twice as much as the Affenpinscher. Next to the Dachshund sat a Papillon, who weighed one-fourth as much as the Dachshund. And at the end of the line sat a Mastiff, who weighed 44 times the weight of the Papillon. How much did the Mastiff weigh, in pounds?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 17.78,
+      "score": 0.3,
+      "exact_match": null,
+      "quality_retained": 0.7317,
+      "quality_retained_ci95": [
+        0.5405,
+        0.9512
+      ],
+      "examples_hurt": 19,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "  - This means there are 30 people in the church next door.\n\n5. **Verify the total number of cookies:**\n   - Total cookies (calculated from guests and cookies per guest) should equal the total cookies",
+          "compressed_text": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate 15 cookies. The bride decided give 1/2 the church next door as a thank for helping in wedding reception. If each person in church next got 15 how people were in the church next",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "g\nChristian's weight = 71 kg - 568 kg\nChristian's weight = -497 kg (This is incorrect; let's recheck the steps)\n\nRechecking the calculations:\nCarl's weight = 55 kg + 16 kg = 71 kg\nChristian's weight =",
+          "compressed_text": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s 8 Carl\u2019s Harry is 5 kg less Christian\u2019s What is the weight of Harry, in kg?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "e are 4 children.\n   - Each child needs 5 diaper changes.\n   - Therefore, the total number of diaper changes is \\(4 \\times 5 = 20\\).\n\nThus, the total number of diaper changes needed is \\(\\boxed{20}\\).",
+          "compressed_text": "Jordan has 2 children who wear diapers.  Each requires 5 diaper changes per Jordan's wife changes half of diapers.  How many does change per",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 17.73,
+      "score": 0.31,
+      "exact_match": null,
+      "quality_retained": 0.7561,
+      "quality_retained_ci95": [
+        0.551,
+        1.0
+      ],
+      "examples_hurt": 19,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "  - This means there are 30 people in the church next door.\n\n5. **Verify the total number of cookies:**\n   - Total cookies (calculated from guests and cookies per guest) should equal the total cookies",
+          "compressed_text": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate 15 cookies. The bride decided give 1/2 the church next door as a thank for helping in wedding reception. If each person in church next got 15 how people were in the church next",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "g\nChristian's weight = 71 kg - 568 kg\nChristian's weight = -497 kg (This is incorrect; let's recheck the steps)\n\nRechecking the calculations:\nCarl's weight = 55 kg + 16 kg = 71 kg\nChristian's weight =",
+          "compressed_text": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s 8 Carl\u2019s Harry is 5 kg less Christian\u2019s What is the weight of Harry, in kg?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "John buys 10 bottles of scotch for a total cost of $600.  He also buys twice as many bottles of cognac that cost 50% more per bottle.  How much does he spend on everything?",
+          "gold": "2400",
+          "original_answer": "   - Total amount spent = Total cost for scotties + Total cost for cognacs\n   - Total amount spent = \\$600 + \\$1800 = \\$2400\n\nTherefore, the total amount John spends on everything is \\(\\boxed{2400}\\).",
+          "method_answer": "  - John buys twice as many bottles of Cognac as Scotch.\n   - Since he bought 10 bottles of Scotch, he will buy \\(2 \\times 10 = 20\\) bottles of Cognac.\n   - The total cost for the Cognacs is:\n     \\[\n",
+          "compressed_text": "John buys 10 bottles scotch for a total cost $600.  He also buys twice cognac that cost 50% more per bottle.  How much does he spend everything?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 20.28,
+      "score": 0.07,
+      "exact_match": null,
+      "quality_retained": 0.1707,
+      "quality_retained_ci95": [
+        0.0652,
+        0.3095
+      ],
+      "examples_hurt": 35,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "ch person received:\n\\[ \\text{Number of people who received cookies} = \\frac{\\text{Total cookies}}{\\text{Cookies per person}} \\]\n\\[ \\text{Number of people who received cookies} = \\frac{90}{15} = 6 \\]\n\n",
+          "compressed_text": "Dylan attended wedding where there were 100 guests in the guest brought of 15 cookies. The bride decided to of the cookies to the church door as thank you for helping the wedding reception. If each person in the church next got 15 cookies, how were in the church next door?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": "ack into the expression for \\( J \\):\n     \\[\n     J = 4 \\times 3 = 12\n     \\]\n\n5. **State the final answer**:\n   - Therefore, the number of friends James has is 12.\n\nThe final line is:\n\\[\n\\boxed{12}\n\\",
+          "compressed_text": "has times as many Facebook friends Dorothy. James has four as many on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends James",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": " = (C + 32) - 21 \\]\n\\[ H = C + 11 \\]\n\nTherefore, the weight of Harry is \\( C + 11 \\) kg. Since we don't have the specific values of \\( C \\) or \\( M \\), we cannot determine the exact numerical value of",
+          "compressed_text": "Martin's weight is Carl\u2019s 16 kg more than Martin\u2019s weight. is 8 kg more Carl\u2019s weight. Harry is 5 kg less Christian\u2019s weight. What is the weight of Harry, in kg?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 36.02,
+      "score": 0.12,
+      "exact_match": null,
+      "quality_retained": 0.2927,
+      "quality_retained_ci95": [
+        0.1509,
+        0.4524
+      ],
+      "examples_hurt": 32,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": " guests (which would be incorrect but helps illustrate the concept).\n   - If we distribute 1500 cookies equally among 100 guests:\n     \\[\n     \\text{Cookies per guest} = \\frac{1500}{100} = 15\n     \\]\n",
+          "compressed_text": "Dylan attended wedding where there 100 guests in reception. Each guest brought plate 15 cookies. bride decided give 1/2 church next as a thank for helping in reception. If each in next got 15 how people were in",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": "    \\]\n   - Substitute \\( D = 4 \\):\n     \\[\n     J = 4 + 4 = 8\n     \\]\n   - So, James has 8 Facebook friends.\n\n6. **State the final answer:**\n   - The answer is 8.\n\nThe final line is: The answer is 8.",
+          "compressed_text": "Charlie has three times Facebook friends Dorothy. James has four on Dorothy. If Charlie has 12 friends how Facebook does James",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "ht:\n- Carl's weight = 55 kg + 16 kg = 71 kg\n\nChristian's weight:\n- Christian's weight = 71 kg * 8 = 568 kg\n\nHarry's weight:\n- Harry's weight = 568 kg - 5 = 563 kg\n\nTherefore, Harry's weight is 563 kg.",
+          "compressed_text": "Martin's weight is 55 kg. Carl\u2019s 16 more Martin\u2019s weight. Christian\u2019s 8 Carl\u2019s Harry is 5 less Christian\u2019s What is Harry, in kg?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 35.67,
+      "score": 0.12,
+      "exact_match": null,
+      "quality_retained": 0.2927,
+      "quality_retained_ci95": [
+        0.15,
+        0.4545
+      ],
+      "examples_hurt": 31,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": " guests (which would be incorrect but helps illustrate the concept).\n   - If we distribute 1500 cookies equally among 100 guests:\n     \\[\n     \\text{Cookies per guest} = \\frac{1500}{100} = 15\n     \\]\n",
+          "compressed_text": "Dylan attended wedding where there 100 guests in reception. Each guest brought plate 15 cookies. bride decided give 1/2 church next as a thank for helping in reception. If each in next got 15 how people were in",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": "on:**\n   - Check if the total amount of Facebook (Charlie + Dorothy) equals 12:\n     \\[\n     12 + 4 = 16\n     \\]\n   - This confirms that our calculations are correct.\n\nTherefore, James has 4 Facebook.",
+          "compressed_text": "Charlie has three times Facebook Dorothy. James has four on Facebook Dorothy. If Charlie has 12 Facebook, how Facebook does James",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "ht:\n- Carl's weight = 55 kg + 16 kg = 71 kg\n\nChristian's weight:\n- Christian's weight = 71 kg * 8 = 568 kg\n\nHarry's weight:\n- Harry's weight = 568 kg - 5 = 563 kg\n\nTherefore, Harry's weight is 563 kg.",
+          "compressed_text": "Martin's weight is 55 kg. Carl\u2019s 16 more Martin\u2019s weight. Christian\u2019s 8 Carl\u2019s Harry is 5 less Christian\u2019s What is Harry, in kg?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 40.45,
+      "score": 0.04,
+      "exact_match": null,
+      "quality_retained": 0.0976,
+      "quality_retained_ci95": [
+        0.0222,
+        0.2045
+      ],
+      "examples_hurt": 38,
+      "worst_examples": [
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "s weight:**\n   - Harry's weight = Christian's weight - 20 kg\n   - Harry's weight = 105 kg - 20 kg = 85 kg\n\n4. **State the final answer:**\n   - The answer is 85.\n\nThe final line is:\n\"The answer is 85.\"",
+          "compressed_text": "Martin's weight is 55 Carl\u2019s weight kg more Christian\u2019s is kg weight. Harry is kg than Christian\u2019s is the weight of in kg?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "y} \\times 7 \\text{ days/week}\n   \\]\n3. **Perform the multiplication**:\n   \\[\n   \\text{Total diapers per day} = 5 \\times 7 = 35\n   \\]\n\nTherefore, the answer is 35.\n\nThe final line is: The answer is 35.",
+          "compressed_text": "Jordan has children who diapers.  Each child 5 per day. changes of the How diapers does change per",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Tim grows 5 trees.  Each year he collects 6 lemons from each tree.  How many lemons does he get in a decade?",
+          "gold": "300",
+          "original_answer": "e total number of lemons collected from 50 trees is:\n\\[ 50 \\text{ trees} \\times 6 \\text{ lemons/tree} = 300 \\text{ lemons} \\]\n\nSo, the total number of lemons Tim gets in a decade is:\n\\[\n\\boxed{300}\n\\]",
+          "method_answer": ":\n     \\[\n     7n \\times 10 = 70n\n     \\]\n\n5. **Solving for \\( n \\)**:\n   - Simplify the equation:\n     \\[\n     70n = 70n\n     \\]\n   - This equation holds true for any positive integer value of \\( n \\",
+          "compressed_text": "Tim Each year collects 6 from each tree.  How does get a decade?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 55.33,
+      "score": 0.05,
+      "exact_match": null,
+      "quality_retained": 0.122,
+      "quality_retained_ci95": [
+        0.0256,
+        0.2424
+      ],
+      "examples_hurt": 39,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "Cookies per reception = 15\n   - Total cookies for all receptions = \\( 100 \\times 15 = 1500 \\)\n   - Cookies given to the church next = \\( \\frac{1}{2} \\times 1500 = 750 \\)\n\nTherefore, the answer is 750.",
+          "compressed_text": "Dylan attended wedding where there 100 reception. Each brought plate 15 cookies. decided 1/2 church next as in reception. If each in next got 15 how",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": "s} = 3 \\times D\n   \\]\n   Substituting \\( D = 4 \\):\n   \\[\n   \\text{James's friends} = 3 \\times 4 = 12\n   \\]\n\n5. **State the final answer:**\n   James has 12 friends.\n\nThe final line is:\n\\[\n\\boxed{12}\n\\]",
+          "compressed_text": "Charlie has three times Facebook Dorothy. James on If Charlie 12 how does James",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "olve this step-by-step:\n\n1. We know that Martin weighs 55 kg.\n2. Carl weighs 16 kg more than Martin.\n3. Therefore, Carl weighs \\(55 + 16 = 71\\) kg.\n\nSo, Harry weighs 71 kg.\n\nThe final answer is 71 kg.",
+          "compressed_text": "Martin's weight 55 Carl\u2019s 16 more Martin\u2019s Christian\u2019s Carl\u2019s Harry is Christian\u2019s What Harry, in kg?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 54.13,
+      "score": 0.08,
+      "exact_match": null,
+      "quality_retained": 0.1951,
+      "quality_retained_ci95": [
+        0.0667,
+        0.3333
+      ],
+      "examples_hurt": 37,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "Cookies per reception = 15\n   - Total cookies for all receptions = \\( 100 \\times 15 = 1500 \\)\n   - Cookies given to the church next = \\( \\frac{1}{2} \\times 1500 = 750 \\)\n\nTherefore, the answer is 750.",
+          "compressed_text": "Dylan attended wedding where there 100 reception. Each brought plate 15 cookies. decided 1/2 church next as in reception. If each in next got 15 how",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": " because he has more friends than Charlie (12) and fewer friends than Dorothy (which means he could be Dorothy's friend).\n\nTherefore, the number of Facebook friends James has is 12.\n\nThe answer is 12.",
+          "compressed_text": "Charlie three Facebook Dorothy. James on Facebook Dorothy. If Charlie 12 Facebook, Facebook James",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "expressions for \\( M \\), \\( C \\), and \\( H \\) in terms of \\( C \\), we can substitute them back into the first equation to find \\( H \\):\n\\[ M = C + 55 \\]\n\\[ C + 55 = C + 60 \\]\nThis simplifies to:\n\\[ 55",
+          "compressed_text": "Martin's weight 55 Carl\u2019s 16 more Martin\u2019s Christian\u2019s 8 Carl\u2019s Harry 5 Christian\u2019s What Harry, kg?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 59.83,
+      "score": 0.01,
+      "exact_match": null,
+      "quality_retained": 0.0244,
+      "quality_retained_ci95": [
+        0.0,
+        0.0851
+      ],
+      "examples_hurt": 40,
+      "worst_examples": [
+        {
+          "question": "Dylan attended a wedding where there were 100 guests in the reception. Each guest brought a plate of 15 cookies. The bride decided to give 1/2 of the cookies to the church next door as a thank you for",
+          "gold": "50",
+          "original_answer": "e the total number of cookies given to them by the number of cookies each person received:\n\\[ \\frac{750}{15} = 50 \\text{ people} \\]\n\nSo, the number of people in the church next door is \\(\\boxed{50}\\).",
+          "method_answer": "out who is next, we cannot provide an exact number of people in the church based solely on the given data.\n\n**Final Line:** The answer is not possible to determine from the provided information alone.",
+          "compressed_text": "wedding where were guests the brought of 15 cookies. The bride decided give the the church for If person next how many people were the door?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Charlie has three times as many Facebook friends as Dorothy. James has four times as many friends on Facebook as Dorothy. If Charlie has 12 friends on Facebook, how many Facebook friends does James ha",
+          "gold": "16",
+          "original_answer": "\n\n4. **Substitute the value of \\( D \\) into the equation:**\n   \\[\n   J = 4 \\times 4 = 16\n   \\]\n   Therefore, James has 16 friends on Facebook.\n\n5. **State the final answer:**\n   \\[\n   \\boxed{16}\n   \\]",
+          "method_answer": "f friends James has (51) matches the sum of his and Dorothy's friends:\n   \\[\n   J + D = 51 + 12 = 63\n   \\]\n   This confirms that our calculation is correct.\n\nTherefore, the answer is:\n\\[\n\\boxed{51}\n\\]",
+          "compressed_text": "three as many friends James has four times many Facebook Dorothy. 12 how does",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Martin's weight is 55 kg. Carl\u2019s weight is 16 kg more than Martin\u2019s weight. Christian\u2019s weight is 8 kg more than Carl\u2019s weight. Harry is 5 kg less than Christian\u2019s weight. What is the weight of Harry,",
+          "gold": "74",
+          "original_answer": "termine Harry's weight.**\n\nHarry is 5 kg less than Christian's weight. So, Harry's weight is:\n\\[ \\text{Harry's weight} = 79 - 5 = 74 \\text{ kg} \\]\n\nTherefore, the weight of Harry is \\(\\boxed{74}\\) kg.",
+          "method_answer": "t{Maximum possible weight}\n     \\]\n     \\[\n     \\text{Carl's weight} = 55 \\, \\text{kg} - 8 \\, \\text{kg} = 47 \\, \\text{kg}\n     \\]\n\nTherefore, Carl weighs 47 kg.\n\n**Final Answer:**\nThe answer is 47 kg.",
+          "compressed_text": "Martin's 55 kg. is 16 Martin\u2019s Christian\u2019s is 8 kg Carl\u2019s Harry is less What weight",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}
