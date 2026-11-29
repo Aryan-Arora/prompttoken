@@ -151,7 +151,7 @@ def get_result(name: str):
 
 
 class RunRequest(BaseModel):
-    task: Literal["squad", "gsm8k", "security"] = "squad"
+    task: Literal["squad", "gsm8k", "hotpotqa", "boolq", "security"] = "squad"
     n: int = Field(50, ge=5, le=500)
     seed: int = 0
     model: str | None = None

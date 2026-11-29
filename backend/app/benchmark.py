@@ -29,8 +29,20 @@ from . import tokenizers
 DEFAULT_MODELS = {
     "squad": "distilbert-base-cased-distilled-squad",
     "gsm8k": "Qwen/Qwen2.5-0.5B-Instruct",
+    "hotpotqa": "distilbert-base-cased-distilled-squad",
+    "boolq": "Qwen/Qwen2.5-0.5B-Instruct",
 }
-DATASETS = {"squad": "rajpurkar/squad", "gsm8k": "openai/gsm8k"}
+DATASETS = {
+    "squad": "rajpurkar/squad",
+    "gsm8k": "openai/gsm8k",
+    "hotpotqa": "hotpotqa/hotpot_qa",
+    "boolq": "google/boolq",
+}
+EXTRACTIVE = {"squad", "hotpotqa"}  # answered by a span-extraction model, scored by F1/EM
+HAS_QUESTION = {"squad", "hotpotqa", "boolq"}  # tasks where the question is separate from the text
+BOOLQ_SYSTEM = (
+    "Read the passage and answer the question. Reply with exactly one word: yes or no."
+)
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 GSM8K_SYSTEM = (
     "Solve the math problem. Reason step by step, then end with a final line "
@@ -109,6 +121,29 @@ def load_examples(task, n, seed):
             {"text": ex["context"], "question": ex["question"], "golds": ex["answers"]["text"]}
             for ex in data
         ]
+    if task == "hotpotqa":
+        # Distractor setting: 10 paragraphs per question (2 relevant, 8 distractors), the
+        # long multi-document context where compression is expected to matter most.
+        # Yes/no questions are dropped because a span extractor cannot answer them.
+        data = load_dataset(DATASETS[task], "distractor", split="validation").shuffle(seed=seed)
+        out = []
+        for ex in data:
+            if ex["answer"].strip().lower() in ("yes", "no"):
+                continue
+            ctx = ex["context"]
+            text = "\n\n".join(
+                f"{title}: {''.join(sents).strip()}" for title, sents in zip(ctx["title"], ctx["sentences"])
+            )
+            out.append({"text": text, "question": ex["question"], "golds": [ex["answer"]]})
+            if len(out) == n:
+                break
+        return out
+    if task == "boolq":
+        data = load_dataset(DATASETS[task], split="validation").shuffle(seed=seed).select(range(n))
+        return [
+            {"text": ex["passage"], "question": ex["question"], "golds": ["yes" if ex["answer"] else "no"]}
+            for ex in data
+        ]
     data = load_dataset(DATASETS[task], "main", split="test").shuffle(seed=seed).select(range(n))
     return [
         {
@@ -155,7 +190,7 @@ def make_extractive_qa(model_name):
     return lambda pairs, progress=None: [answer(q, c) for q, c in pairs]
 
 
-def make_generator(model_name, batch_size=16, max_new_tokens=320):
+def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -165,12 +200,14 @@ def make_generator(model_name, batch_size=16, max_new_tokens=320):
     model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dtype).to(device).eval()
 
     def solve(pairs, progress=None):
+        system = BOOLQ_SYSTEM if task == "boolq" else GSM8K_SYSTEM
         prompts = [
             tok.apply_chat_template(
-                [{"role": "system", "content": GSM8K_SYSTEM}, {"role": "user", "content": text}],
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq" else text}],
                 tokenize=False, add_generation_prompt=True,
             )
-            for _, text in pairs
+            for question, text in pairs
         ]
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
         outputs = [None] * len(prompts)
@@ -195,8 +232,16 @@ def prompt_tokens(question, text):
     return tokenizers.tokenize(f"{question}\n{text}" if question else text, "gpt-4o")["count"]
 
 
+def yes_no(text):
+    m = re.search(r"\b(yes|no)\b", text.lower())
+    return m.group(1) if m else None
+
+
 def score_one(task, pred, golds):
-    if task == "squad":
+    if task == "boolq":
+        correct = float(yes_no(pred) == golds[0])
+        return correct, correct
+    if task in EXTRACTIVE:
         return best_over_golds(f1_score, pred, golds), best_over_golds(exact_match, pred, golds)
     correct = numeric_correct(pred, golds[0])
     return correct, correct
@@ -207,7 +252,8 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
     model = model or DEFAULT_MODELS[task]
     started = time.time()
     examples = load_examples(task, n, seed)
-    methods = methods_mod.build_methods(with_query=(task == "squad"))
+    n = len(examples)
+    methods = methods_mod.build_methods(with_query=(task in HAS_QUESTION))
 
     compressed = {}
     for idx, ex in enumerate(examples):
@@ -217,7 +263,8 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
 
     pairs = sorted({(examples[i]["question"], text) for (i, _), text in compressed.items()})
     if answerer is None:
-        answerer = make_extractive_qa(model) if task == "squad" else make_generator(model)
+        answerer = make_extractive_qa(model) if task in EXTRACTIVE else make_generator(
+            model, max_new_tokens=8 if task == "boolq" else 320, task=task)
     answers = dict(zip(pairs, answerer(pairs, progress)))
 
     results = {m: {"score": [], "em": [], "tokens": [], "pred": []} for m in methods}
@@ -245,7 +292,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
             "family": methods_mod.family(name),
             "tokens_saved_pct": round(100 * (1 - sum(r["tokens"]) / base_tokens), 2),
             "score": round(mean, 4),
-            "exact_match": round(sum(r["em"]) / n, 4) if task == "squad" else None,
+            "exact_match": round(sum(r["em"]) / n, 4) if task in EXTRACTIVE else None,
             "quality_retained": round(mean / base_score, 4) if base_score else None,
             "quality_retained_ci95": bootstrap_ratio(r["score"], base["score"], seed) if name != "original" else None,
             "examples_hurt": len(drops),
@@ -265,10 +312,10 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
     result = {
         "meta": {
             "task": task, "dataset": DATASETS[task], "n": n, "seed": seed,
-            "metric": "F1" if task == "squad" else "accuracy",
+            "metric": "F1" if task in EXTRACTIVE else "accuracy",
             "answer_model": model, "scorer_lm": "distilgpt2 (lm_* methods)",
             "token_counter": "tiktoken o200k_base"
-            + (", question + context" if task == "squad" else ", problem text"),
+            + (", question + context" if task in HAS_QUESTION else ", problem text"),
             "date": date.today().isoformat(), "runtime_s": round(time.time() - started, 1),
             "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, "
                      "negations, or constraint words. query_sentence_* uses the question.",

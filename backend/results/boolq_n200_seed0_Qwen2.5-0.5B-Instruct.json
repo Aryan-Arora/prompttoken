@@ -1,0 +1,496 @@
+{
+  "meta": {
+    "task": "boolq",
+    "dataset": "google/boolq",
+    "n": 200,
+    "seed": 0,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_* methods)",
+    "token_counter": "tiktoken o200k_base, question + context",
+    "date": "2026-11-22",
+    "runtime_s": 858.3,
+    "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, negations, or constraint words. query_sentence_* uses the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.685,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.02,
+      "score": 0.685,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": [
+        1.0,
+        1.0
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 11.66,
+      "score": 0.705,
+      "exact_match": null,
+      "quality_retained": 1.0292,
+      "quality_retained_ci95": [
+        0.9784,
+        1.0846
+      ],
+      "examples_hurt": 4,
+      "worst_examples": [
+        {
+          "question": "is the united states postal service owned by the government",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The USPS is often mistaken for a government-owned corporation (e.g., Amtrak) because it operates much like a business. It is, however, an ``establishment of the executive branch of the Government of the United States'', (39 U.S.C. As a government agency, it has many special privileges, including sovereign immunity, eminent domain powers, powers to negotiate postal treaties with foreign nations, and an exclusive legal right to deliver first-class and third-class mail. Supreme Court ruled in a unanimous decision that the USPS was not a government-owned corporation, and therefore could not be sue",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is multithreading useful even on a single processor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "In computer architecture, multithreading is the ability of a central processing unit (CPU) (or a single core in a multi-core processor) to execute multiple processes or threads concurrently, supported by the operating system. In a multithreaded application, the processes and threads share the resources of a single or multiple cores, which include the computing units, the CPU caches, and the translation lookaside buffer (TLB).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there an interstate that goes coast to coast",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Highway 20 (US 20) is an east--west United States highway that stretches from the Pacific Northwest all the way to New England. Spanning 3,365 miles (5,415 km), it is the longest road in the United States, and particularly from Idaho to Massachusetts, the route roughly parallels that of Interstate 90 (I-90), which is in turn the longest Interstate Highway in the U.S. There is a discontinuity in the official designation of US 20 through Yellowstone National Park, with unnumbered roads used to traverse the park.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.3,
+      "score": 0.66,
+      "exact_match": null,
+      "quality_retained": 0.9635,
+      "quality_retained_ci95": [
+        0.8963,
+        1.0317
+      ],
+      "examples_hurt": 15,
+      "worst_examples": [
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, are extremely musky. It considered preferable delay neutering until sexual maturity has reached, at approximately six to old, after the full descent testicles. Neutering the male will reduce smell to almost nothing. The same applies females, but spaying them is also important their own health. Unless they going used breeding purposes, female ferrets will go into extended heat. A that does mate can die of aplastic anemia without medical It possible use a vasectomised male take a female out heat.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes are played on similar sized rectangular fields, the dimensions rugby union fields can vary up a maximum size that is larger the fixed size of American fields. Rugby union are limited to a maximum length 144 metres (157 yd) long (100 metres (110 yd) between goal lines) width of 70 (77 yd), while American have a fixed length 120 yards (110 m) (100 yards (91 between lines) a width 160 feet (49 m). The scoring end zone in American has a fixed depth 10 yards (9.1 m) whilst in Rugby the goal area must between a minimum depth 10 metres (11 yd) of 22 (24 yd) between the the dead ba",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has cleveland ever beat golden state in the finals",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Cavaliers--Warriors rivalry is a National Basketball (NBA) between Cleveland Golden While the two teams have played each since the Cavaliers joined league 1970, their rivalry began to develop in 2014--15 season, they met in the first of four consecutive NBA series. Prior the streak beginning, no pair of teams had faced in more two consecutive Finals. Of these four series, the Warriors have won three championships (2015, 2017, 2018), and the Cavaliers won in 2016.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.77,
+      "score": 0.675,
+      "exact_match": null,
+      "quality_retained": 0.9854,
+      "quality_retained_ci95": [
+        0.9179,
+        1.0593
+      ],
+      "examples_hurt": 12,
+      "worst_examples": [
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes are played on similar sized rectangular fields, the dimensions rugby union fields can vary up a maximum size that is larger fixed size of American fields. Rugby union are limited to a maximum length 144 metres (157 yd) long (100 metres (110 yd) between goal lines) width of 70 (77 yd), while American have a fixed length 120 yards (110 m) (100 yards (91 between lines) a width 160 feet (49 m). The scoring end zone in American has a fixed depth 10 yards (9.1 m) whilst in Rugby Union the goal area must between a minimum depth 10 (11 yd) maximum of 22 (24 yd) between the the dead",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is english the most commonly spoken language in the world",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Estimates that include second language speakers vary greatly, from 470 million more 1 billion. David Crystal calculates that, as of 2003, non-native outnumbered native a ratio 3 to 1. When combining native and English is the most widely worldwide.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is an associates degree considered a college degree",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "An associate degree (or associate's is an undergraduate academic awarded by colleges and upon completion a course of study intended usually last two or It is considered to a greater level education a high diploma or GED. The first associate degrees were in the UK (where they are no awarded) in 1873 before spreading the US in 1898. They have since introduced in a small other countries.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.55,
+      "score": 0.655,
+      "exact_match": null,
+      "quality_retained": 0.9562,
+      "quality_retained_ci95": [
+        0.8714,
+        1.0391
+      ],
+      "examples_hurt": 21,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. Augustine (Spanish: San a city the United States, the Atlantic coast of northeastern Florida. Founded in by Spanish explorers, it is the continuously occupied European-established settlement within the borders of continental United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Official Lightning connectors authentication chip that was intended to make it difficult third-party manufacturers to produce compatible without approved by Apple; the chip has been cracked.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has cleveland ever beat golden state in the finals",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Cavaliers--Warriors rivalry a National Basketball Association (NBA) rivalry between the Cleveland Cavaliers and the Golden State Warriors. While the teams have played each since Cavaliers joined the league in 1970, rivalry began to develop in the 2014--15 season, when they met in first of four consecutive Finals series. to the streak beginning, pair teams had each other in more than two Finals. Of these four series, the won three 2017, and and the in 2016.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 28.37,
+      "score": 0.68,
+      "exact_match": null,
+      "quality_retained": 0.9927,
+      "quality_retained_ci95": [
+        0.9323,
+        1.0576
+      ],
+      "examples_hurt": 9,
+      "worst_examples": [
+        {
+          "question": "is an associates degree considered a college degree",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "An associate degree (or associate's degree) is an undergraduate academic degree awarded by colleges and universities upon completion of a course of study intended to usually last two years or more. The first associate degrees were awarded in the UK (where they are no longer awarded) in 1873 before spreading to the US in 1898.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "was chariots of fire based on a true story",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It tells the fact-based story of two athletes in the 1924 Olympics: Eric Liddell, a devout Scottish Christian who runs for the glory of God, and Harold Abrahams, an English Jew who runs to overcome prejudice.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This includes six separate Pulitzers awarded in 2008, second only to The New York Times' seven awards in 2002 for the highest number ever awarded to a single newspaper in one year. In the early 1970s, in the best-known episode in the newspaper's history, reporters Bob Woodward and Carl Bernstein led the American press' investigation into what became known as the Watergate scandal; reporting in the newspaper greatly contributed to the resignation of President Richard Nixon.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.44,
+      "score": 0.625,
+      "exact_match": null,
+      "quality_retained": 0.9124,
+      "quality_retained_ci95": [
+        0.8333,
+        1.0
+      ],
+      "examples_hurt": 25,
+      "worst_examples": [
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, extremely musky. It considered preferable delay neutering until sexual has reached, at approximately six old, after full descent testicles. Neutering the will reduce smell to almost nothing. same spaying them also important their own Unless going used breeding female ferrets go extended heat. A that does mate can die aplastic anemia without medical It use vasectomised take out heat.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes played similar sized rectangular fields, dimensions rugby union fields can up maximum size that larger fixed American Rugby limited length 144 metres (157 yd) long (100 metres (110 yd) between goal lines) width 70 (77 yd), while American have fixed 120 yards (110 m) (100 yards (91 between lines) a width 160 feet (49 scoring end in American has fixed depth 10 yards (9.1 whilst in Rugby the goal area must between a minimum depth 10 (11 yd) of 22 (24 dead ball line at rear",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can i use a net10 card on a tracfone",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "Yes",
+          "compressed_text": "NET10 Wireless also allows customers bring AT&T, or unlocked GSM NET10 by buying activation kit and air time program does Blackberry branded Straight SafeLink, TracFone, Total Wireless, NET10 phones.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 29.97,
+      "score": 0.675,
+      "exact_match": null,
+      "quality_retained": 0.9854,
+      "quality_retained_ci95": [
+        0.9085,
+        1.0746
+      ],
+      "examples_hurt": 17,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. Augustine (Spanish: San Agust\u00edn) city Southeastern United States, on Atlantic northeastern Florida. Founded 1565 Spanish it continuously occupied European-established within borders continental United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes played similar sized rectangular fields, dimensions rugby union fields can up maximum size that larger fixed American Rugby union limited maximum length 144 metres (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), while American fixed 120 yards (110 m) (100 yards (91 between lines) a width 160 feet (49 scoring end in American has depth 10 yards (9.1 whilst in Rugby Union the goal area must between a minimum depth 10 (11 yd) maximum of 22 (24 dead ball at rear",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "Official Lightning connectors contain authentication chip was intended difficult third-party manufacturers produce compatible accessories without approved Apple; chip cracked.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 36.69,
+      "score": 0.595,
+      "exact_match": null,
+      "quality_retained": 0.8686,
+      "quality_retained_ci95": [
+        0.7793,
+        0.9638
+      ],
+      "examples_hurt": 36,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. Augustine (Spanish: city Southeastern States, on the Atlantic of Founded 1565 explorers, is oldest continuously occupied European-established settlement within the of the continental States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "both codes played on similar sized rectangular the dimensions of rugby union fields can to maximum that larger the fixed size fields. Rugby union limited to a maximum length of metres (157 long yd) between lines) and (77 yd), American fields fixed of 120 yards (110 m) (91 m) and of 160 (49 m). The zone in American football a depth 10 yards m) whilst Rugby the goal area be minimum depth metres (11 yd) and of 22 metres between the goal line line at the rear of field.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "Lightning contain an chip that was to make it difficult third-party manufacturers compatible accessories without approved however, the chip",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 44.87,
+      "score": 0.665,
+      "exact_match": null,
+      "quality_retained": 0.9708,
+      "quality_retained_ci95": [
+        0.8951,
+        1.0432
+      ],
+      "examples_hurt": 15,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Augustine (Spanish: San Agust\u00edn) is a city in the Southeastern United States, on the Atlantic coast of northeastern Florida.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the united states postal service owned by the government",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It is, however, an ``establishment of the executive branch of the Government of the United States'', (39 U.S.C. As a government agency, it has many special privileges, including sovereign immunity, eminent domain powers, powers to negotiate postal treaties with foreign nations, and an exclusive legal right to deliver first-class and third-class mail.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "was chariots of fire based on a true story",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It tells the fact-based story of two athletes in the 1924 Olympics: Eric Liddell, a devout Scottish Christian who runs for the glory of God, and Harold Abrahams, an English Jew who runs to overcome prejudice.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.58,
+      "score": 0.57,
+      "exact_match": null,
+      "quality_retained": 0.8321,
+      "quality_retained_ci95": [
+        0.7344,
+        0.9308
+      ],
+      "examples_hurt": 39,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. (Spanish: San Agust\u00edn) city Southeastern on Atlantic northeastern Founded 1565 it continuously European-established within borders continental",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if neutered, extremely musky. considered preferable delay sexual has approximately six old, full descent testicles. Neutering the reduce smell almost same spaying Unless going used breeding female ferrets go extended heat. that mate die aplastic anemia without medical vasectomised take heat.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes played similar sized rectangular fields, dimensions rugby union fields up maximum size that larger fixed American Rugby limited 144 (157 yd) (100 (110 between goal lines) width 70 (77 fixed yards m) (100 yards (91 a 160 feet (49 scoring end depth 10 (9.1 whilst in Rugby area must between yd) 22 dead ball at rear",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 45.78,
+      "score": 0.575,
+      "exact_match": null,
+      "quality_retained": 0.8394,
+      "quality_retained_ci95": [
+        0.741,
+        0.9386
+      ],
+      "examples_hurt": 39,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. (Spanish: Agust\u00edn) Southeastern United States, Atlantic northeastern Florida. Founded 1565 Spanish continuously European-established borders United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, extremely musky. considered preferable delay sexual has approximately six old, full descent testicles. Neutering the reduce smell almost same spaying Unless going used female ferrets go extended heat. that not mate aplastic anemia without medical vasectomised take heat.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes played similar sized rectangular fields, dimensions rugby union fields up maximum fixed American Rugby union limited maximum 144 (157 yd) (100 (110 between goal lines) width 70 (77 American 120 yards (110 (100 yards (91 a 160 (49 scoring end American 10 (9.1 whilst Rugby Union must minimum 10 (11 yd) maximum 22 (24 dead rear",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.04,
+      "score": 0.535,
+      "exact_match": null,
+      "quality_retained": 0.781,
+      "quality_retained_ci95": [
+        0.6853,
+        0.8852
+      ],
+      "examples_hurt": 48,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. city the Southeastern on the coast northeastern Founded in Spanish the oldest occupied European-established borders continental",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, not neutered, extremely musky. It is considered delay until sexual has months after full descent testicles. the females, spaying them important their health. Unless to for breeding female will go into does die of anemia intervention. to a vasectomised to out",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although are on similar rectangular the of union fields can to a that fixed American football fields. fields limited maximum 144 goal lines) width of 70 yd), while fixed 120 (91 between goal lines) and width 160 The end American football has a fixed yards (9.1 m) whilst Union the goal depth metres yd) a and dead the of",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

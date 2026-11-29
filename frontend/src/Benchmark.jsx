@@ -14,6 +14,8 @@ const FAMILIES = {
 const MODELS = {
   squad: ["distilbert-base-cased-distilled-squad", "deepset/roberta-base-squad2"],
   gsm8k: ["Qwen/Qwen2.5-0.5B-Instruct"],
+  hotpotqa: ["distilbert-base-cased-distilled-squad", "deepset/roberta-base-squad2"],
+  boolq: ["Qwen/Qwen2.5-0.5B-Instruct"],
 };
 
 const pct = (v) => (v === null || v === undefined ? "-" : `${v}%`);
@@ -244,6 +246,8 @@ export default function Benchmark() {
             >
               <option value="squad">SQuAD (question answering)</option>
               <option value="gsm8k">GSM8K (math reasoning)</option>
+              <option value="hotpotqa">HotpotQA (long multi-document QA)</option>
+              <option value="boolq">BoolQ (yes/no over a passage)</option>
               <option value="security">Security (guardrails and injection)</option>
             </select>
           </label>

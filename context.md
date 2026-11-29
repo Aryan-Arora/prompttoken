@@ -16,9 +16,9 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
 | 3 | Model-based pruning (distilgpt2 word surprisal), light/medium/aggressive levels, query-aware sentence selection | Done |
-| 4 | Benchmark runner (SQuAD on 2 models, GSM8K), Benchmark tab, security experiment | Done; write-up outstanding |
+| 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
 
-Git: Week 2 is committed locally; the GitHub remote may only have Week 1 until it is pushed.
+Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
 
 ## Layout
 
@@ -31,7 +31,7 @@ backend/
   app/lint.py          prompt linter: whitespace, long numbers/strings, emoji, non-Latin, filler, repeats
   app/lm_pruner.py     model-based pruning (lm), keep_risky, query-aware sentence selection
   app/methods.py       every method under test behind one signature; all honour protected spans
-  app/benchmark.py     savings-vs-quality harness (squad, gsm8k), CLI, results in backend/results/
+  app/benchmark.py     savings-vs-quality harness (squad, gsm8k, hotpotqa, boolq), CLI, results in backend/results/
   app/security.py      guardrail-survival and injection-persistence experiments
   app/pricing.py       PLACEHOLDER cost rate ($3 / 1M input tokens). Not a real price.
   tests/test_compressor.py
@@ -46,7 +46,7 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
-`GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"security", n, seed, model?}` (starts a background run, one at a time, models allowlisted) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
+`GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?}` (starts a background run, one at a time, models allowlisted) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
 
 `/compress` also returns `lost: [{token, reason}]`, and removed segments may carry `risky: true` and `lost`.
 
@@ -128,11 +128,32 @@ What this says (this is the "where compression hurts" result the PRD asks for):
 - Noise floor: the rule_based compressor only collapsed double spaces after periods, yet accuracy moved from 41% to 36% (6 problems got worse). That is noise from a trivial input perturbation, and its interval includes 100%. So differences of about 5 points on this setup are not evidence of harm; the light level sits near that floor, the medium and aggressive levels are well beyond it.
 - Limits: one small model (0.5B, weak at math), one dataset sample of 100, greedy decoding, bf16 on Apple GPU. A larger model may be more robust to pruning. Do not generalize.
 
+## BoolQ results (yes/no over a passage, n=200, seed 0, Qwen2.5-0.5B-Instruct)
+
+Setup: compress the passage, keep the question, parse the first yes/no in the reply, score accuracy. Original accuracy 68.5%; always answering "yes" would score 57.5% on this sample (115 of 200), so the usable range is narrow. Reproduce: `python -m app.benchmark --task boolq --n 200 --seed 0`.
+
+| Method | Saved | Quality retained (95% CI) |
+| --- | --- | --- |
+| query_sentence_medium | 28.4% | 99% [93-108%] |
+| lm_safe_medium | 30.0% | 99% [91-107%] |
+| lm_medium | 31.4% | 91% [83-100%] |
+| random_drop_medium | 36.7% | 87% [78-96%] |
+| query_sentence_aggressive | 44.9% | 97% [90-104%] |
+| lm_safe_aggressive | 45.8% | 84% [74-94%] |
+| lm_aggressive | 48.6% | 83% [73-93%] |
+| random_drop_aggressive | 55.0% | 78% [69-89%] |
+
+At medium, query-aware and lm_safe show no measurable loss; at aggressive, word-level pruning measurably hurts and query-aware selection does not measurably. Intervals between methods overlap and savings differ, so do not rank close methods.
+
+## HotpotQA results (n=100, seed 0, distilbert-squad): NOT USABLE AS EVIDENCE
+
+Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
+
 ## Invariants (these are the point of the project)
 
 1. Protected spans are copied through byte-for-byte. `protected.intact` must equal `protected.total`.
 2. The deduper must never merge sentences that differ in negation words, numbers, or names ("Do not share X" vs "Do share X"; "50 words" vs "500 words"). Tests cover this.
-3. Never present "quality retained" as measured until the Week 4 benchmark exists. The UI says it is not measured yet.
+3. Never present "quality retained" as measured for an individual prompt in the Compress tab; it is only measured in benchmark runs.
 4. The dollar figures use a placeholder rate and say so. Do not quote them as real until `pricing.py` holds a published price with a recorded date.
 5. Report negative results honestly (PRD requirement). If model pruning does not beat the rule-based baseline at equal quality, that is a finding, not a failure.
 
@@ -143,16 +164,19 @@ What this says (this is the "where compression hurts" result the PRD asks for):
 - UI is functional but visually plain. Redesign is welcome as long as the API contract and the interactions above are kept. Three screens are planned: Analyze, Compress, Benchmark.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
+- Benchmark chart y-axis is capped at 110% (`yMax` in `Benchmark.jsx`), so HotpotQA values above that are drawn clipped. The new dataset options have not been checked in a browser.
 - LongBench is not wired up. The LM scorer is distilgpt2, small; a larger scorer may prune better. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
 - HF downloads are unauthenticated (rate-limited); the first Llama-style tokenize call downloads files.
 
-## Suggested next work
+## Suggested next work (in order)
 
-1. Test a larger or stronger solver model on GSM8K to see whether the damage shrinks, and re-run with several seeds to pin down the noise floor.
-2. Try a better scorer (a larger LM, or sentence-level surprisal) and a hybrid: query-aware selection plus risky-word-safe pruning inside kept sentences.
-3. Add a guardrail-aware default: auto-detect imperative safety sentences and lock them.
-4. Behavioural injection test with a generative model (does the compressed prompt still get obeyed?).
-5. Write-up, UI redesign, CI, deploy.
+1. Hybrid method: query-aware sentence selection, then risky-word-safe pruning inside the kept sentences.
+2. Question-conditioned scorer using a stronger small LM (for example Qwen2.5-0.5B) in place of distilgpt2.
+3. Rerun HotpotQA with an answerer that has a usable baseline.
+4. Task router: fall back to rules-only for math or numeric-heavy prompts.
+5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
+6. Architecture (discussion open with the owner): `app/main.py` mixes routes, in-memory job state, result file I/O and the compress pipeline; adding a method touches several files; torch is heavy for a web service. The owner has not yet chosen the target (research artifact, developer tool or product).
+7. Write-up, UI redesign, CI, deploy.
