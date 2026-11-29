@@ -8,6 +8,7 @@ const FAMILIES = {
   lm: { label: "LM pruning", color: "#c9622a" },
   lm_safe: { label: "LM pruning, risky words kept", color: "#2f9e44" },
   query_sentence: { label: "Query-aware sentences", color: "#1c7ed6" },
+  hybrid: { label: "Hybrid query + safe LM", color: "#7048e8" },
   random_drop: { label: "Random drop (control)", color: "#adb5bd" },
 };
 
@@ -163,6 +164,10 @@ export default function Benchmark() {
   const [task, setTask] = useState("squad");
   const [n, setN] = useState(50);
   const [model, setModel] = useState(MODELS.squad[0]);
+  const [tokenizer, setTokenizer] = useState("gpt-4o");
+  const [tokenizers, setTokenizers] = useState({
+    "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
+  });
   const [job, setJob] = useState(null);
   const timer = useRef(null);
 
@@ -182,6 +187,17 @@ export default function Benchmark() {
 
   useEffect(() => {
     load();
+    fetch(`${API_URL}/tokenizers`)
+      .then((res) => res.json())
+      .then((body) => {
+        if (!body.details) return;
+        setTokenizers(
+          Object.fromEntries(
+            body.tokenizers.map((id) => [id, body.details[id]?.label || id])
+          )
+        );
+      })
+      .catch(() => {});
     return () => clearInterval(timer.current);
   }, []);
 
@@ -207,7 +223,13 @@ export default function Benchmark() {
     const res = await fetch(`${API_URL}/benchmark`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task, n: Number(n), seed: 0, model: task === "security" ? null : model }),
+      body: JSON.stringify({
+        task,
+        n: Number(n),
+        seed: 0,
+        model: task === "security" ? null : model,
+        tokenizer,
+      }),
     });
     const body = await res.json();
     if (!res.ok) return setError(body.detail || "Could not start the run");
@@ -252,16 +274,28 @@ export default function Benchmark() {
             </select>
           </label>
           {task !== "security" && (
-            <label>
-              Answer model
-              <select value={model} onChange={(e) => setModel(e.target.value)}>
-                {MODELS[task].map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <>
+              <label>
+                Answer model
+                <select value={model} onChange={(e) => setModel(e.target.value)}>
+                  {MODELS[task].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Token counter
+                <select value={tokenizer} onChange={(e) => setTokenizer(e.target.value)}>
+                  {Object.entries(tokenizers).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
           )}
           <label>
             Examples

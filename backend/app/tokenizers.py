@@ -1,7 +1,4 @@
-"""Tokenizer registry: wraps tiktoken (GPT-style) and a Hugging Face
-tokenizer (Llama-style) behind one interface so /tokenize can compare them
-side by side.
-"""
+"""Tokenizer registry for local, key-free token counting."""
 from functools import lru_cache
 
 import tiktoken
@@ -12,9 +9,38 @@ from transformers import AutoTokenizer
 LLAMA_STYLE_MODEL = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
 
 SUPPORTED = {
-    "gpt-4o": {"family": "tiktoken", "encoding": "o200k_base"},
-    "gpt-3.5-4": {"family": "tiktoken", "encoding": "cl100k_base"},
-    "llama": {"family": "hf", "model": LLAMA_STYLE_MODEL},
+    "gpt-4o": {
+        "family": "tiktoken", "encoding": "o200k_base",
+        "label": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
+    },
+    "openai-harmony": {
+        "family": "tiktoken", "encoding": "o200k_harmony",
+        "label": "OpenAI gpt-oss (o200k_harmony)",
+    },
+    "gpt-3.5-4": {
+        "family": "tiktoken", "encoding": "cl100k_base",
+        "label": "OpenAI GPT-3.5 / original GPT-4 (cl100k_base)",
+    },
+    "llama": {
+        "family": "hf", "model": LLAMA_STYLE_MODEL,
+        "label": "Llama-style comparison (TinyLlama 1.1B)",
+    },
+    "qwen3": {
+        "family": "hf", "model": "Qwen/Qwen3-0.6B",
+        "label": "Qwen 3 (Qwen3-0.6B tokenizer)",
+    },
+    "mistral-v3": {
+        "family": "hf", "model": "mistralai/Mistral-7B-Instruct-v0.3",
+        "label": "Mistral v3 (Mistral-7B-Instruct-v0.3)",
+    },
+    "bert": {
+        "family": "hf", "model": "google-bert/bert-base-uncased",
+        "label": "BERT base uncased (WordPiece)",
+    },
+    "gpt2": {
+        "family": "hf", "model": "openai-community/gpt2",
+        "label": "GPT-2 legacy tokenizer",
+    },
 }
 
 
@@ -23,7 +49,7 @@ def _tiktoken_encoding(name: str):
     return tiktoken.get_encoding(name)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def _hf_tokenizer(model: str):
     return AutoTokenizer.from_pretrained(model)
 
@@ -45,10 +71,10 @@ def tokenize(text: str, tokenizer_id: str) -> dict:
         tok = _hf_tokenizer(spec["model"])
         ids = tok.encode(text, add_special_tokens=False)
         pieces = tok.convert_ids_to_tokens(ids)
-        # Llama-style BPE marks a leading space with '▁'; swap it back in so
-        # the highlighter can render something readable.
+        # Common BPE tokenizers expose visible whitespace markers. Swap them
+        # back so the highlighter remains readable across model families.
         tokens = [
-            {"id": tid, "text": piece.replace("▁", " ")}
+            {"id": tid, "text": piece.replace("▁", " ").replace("Ġ", " ").replace("Ċ", "\n")}
             for tid, piece in zip(ids, pieces)
         ]
         return {"tokens": tokens, "count": len(tokens)}

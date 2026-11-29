@@ -1,4 +1,4 @@
-from app import benchmark, methods
+from app import benchmark, methods, tokenizers
 
 
 def test_extract_number_prefers_answer_line_and_handles_commas():
@@ -57,7 +57,33 @@ def test_results_api_rejects_path_traversal_and_unknown_models():
     assert client.get("/benchmark/results/nope.json").status_code == 404
     bad = client.post("/benchmark", json={"task": "squad", "n": 10, "model": "evil/model"})
     assert bad.status_code == 400
+    bad_tokenizer = client.post(
+        "/benchmark", json={"task": "squad", "n": 10, "tokenizer": "unknown"}
+    )
+    assert bad_tokenizer.status_code == 400
     assert client.get("/benchmark/runs/doesnotexist").status_code == 404
+
+
+def test_tokenizer_endpoint_exposes_labels_for_every_supported_id():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    body = TestClient(app).get("/tokenizers").json()
+    assert body["tokenizers"] == list(tokenizers.SUPPORTED)
+    assert all(body["details"][tokenizer_id]["label"] for tokenizer_id in body["tokenizers"])
+
+
+def test_prompt_tokens_uses_selected_counter(monkeypatch):
+    seen = []
+
+    def fake_tokenize(text, tokenizer_id):
+        seen.append((text, tokenizer_id))
+        return {"count": 7, "tokens": []}
+
+    monkeypatch.setattr(tokenizers, "tokenize", fake_tokenize)
+    assert benchmark.prompt_tokens("Question?", "Passage.", "qwen3") == 7
+    assert seen == [("Question?\nPassage.", "qwen3")]
 
 
 def test_injection_stats_distinguish_intact_from_mangled():

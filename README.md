@@ -26,7 +26,7 @@ Open http://localhost:5173. Paste a prompt, pick tokenizers, hit Analyze.
 
 ## What's here
 
-- `backend/app/tokenizers.py` — wraps tiktoken (`o200k_base`, `cl100k_base`) and a Hugging Face Llama-style tokenizer behind one interface
+- `backend/app/tokenizers.py` — local tokenizer registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT and GPT-2
 - `backend/app/main.py` — `POST /tokenize` endpoint
 - `frontend/src/App.jsx` — prompt box, tokenizer picker, token highlighter
 
@@ -34,7 +34,7 @@ Open http://localhost:5173. Paste a prompt, pick tokenizers, hit Analyze.
 - `frontend/src/Compress.jsx` — compress screen: lock spans, diff, savings report
 - `backend/app/risk.py`, `backend/app/lint.py` — meaning-risk check and prompt linter (`POST /lint`)
 - `backend/app/lm_pruner.py`, `backend/app/methods.py` — model-based pruning (distilgpt2), query-aware sentence selection, and all methods under test
-- `backend/app/benchmark.py` — `pip install -r requirements-ml.txt && python -m app.benchmark --task squad --n 200 --seed 0` (also `--task gsm8k`, `--model`); results in `backend/results/`
+- `backend/app/benchmark.py` — `pip install -r requirements-ml.txt && python -m app.benchmark --task squad --n 200 --seed 0` (also `--task gsm8k`, `--model`, `--tokenizer`); results in `backend/results/`
 - `backend/app/security.py` — `python -m app.security --n 100 --seed 0`
 - `frontend/src/Benchmark.jsx` — Benchmark tab: chart, results table, failure examples, security tables, run button
 - Tests: `cd backend && pip install pytest && python -m pytest`

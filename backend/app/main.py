@@ -15,7 +15,7 @@ app = FastAPI(title="PromptToken Analyzer & Compressor")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -97,7 +97,13 @@ def lint_prompt(req: LintRequest):
 
 @app.get("/tokenizers")
 def list_tokenizers():
-    return {"tokenizers": list(tokenizers.SUPPORTED.keys())}
+    return {
+        "tokenizers": list(tokenizers.SUPPORTED.keys()),
+        "details": {
+            tokenizer_id: {"label": spec["label"]}
+            for tokenizer_id, spec in tokenizers.SUPPORTED.items()
+        },
+    }
 
 
 @app.post("/tokenize")
@@ -152,6 +158,7 @@ class RunRequest(BaseModel):
     n: int = Field(50, ge=5, le=500)
     seed: int = 0
     model: str | None = None
+    tokenizer: str = "gpt-4o"
 
 
 def _run_job(job_id, req):
@@ -162,7 +169,10 @@ def _run_job(job_id, req):
         if req.task == "security":
             _, path = security.run(req.n, req.seed, progress=progress)
         else:
-            _, path = benchmark.run(req.task, req.n, req.seed, model=req.model, progress=progress)
+            _, path = benchmark.run(
+                req.task, req.n, req.seed, model=req.model,
+                tokenizer_id=req.tokenizer, progress=progress,
+            )
         JOBS[job_id].update(status="done", result_name=path.name)
     except Exception as exc:  # surfaced to the UI instead of dying silently in the thread
         JOBS[job_id].update(status="error", error=f"{type(exc).__name__}: {exc}")
@@ -172,6 +182,10 @@ def _run_job(job_id, req):
 def start_run(req: RunRequest):
     if req.model is not None and req.model not in ALLOWED_MODELS:
         raise HTTPException(status_code=400, detail=f"model must be one of {sorted(ALLOWED_MODELS)}")
+    if req.tokenizer not in tokenizers.SUPPORTED:
+        raise HTTPException(
+            status_code=400, detail=f"tokenizer must be one of {list(tokenizers.SUPPORTED)}"
+        )
     with _JOBS_LOCK:
         if any(j["status"] == "running" for j in JOBS.values()):
             raise HTTPException(status_code=409, detail="a run is already in progress")

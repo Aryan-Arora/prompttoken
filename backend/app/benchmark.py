@@ -228,8 +228,10 @@ def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
 
 # ---------- run ----------
 
-def prompt_tokens(question, text):
-    return tokenizers.tokenize(f"{question}\n{text}" if question else text, "gpt-4o")["count"]
+def prompt_tokens(question, text, tokenizer_id="gpt-4o"):
+    return tokenizers.tokenize(
+        f"{question}\n{text}" if question else text, tokenizer_id
+    )["count"]
 
 
 def yes_no(text):
@@ -247,7 +249,8 @@ def score_one(task, pred, golds):
     return correct, correct
 
 
-def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answerer=None):
+def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o",
+        progress=None, answerer=None):
     progress = progress or (lambda done, total, stage: None)
     model = model or DEFAULT_MODELS[task]
     started = time.time()
@@ -276,7 +279,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
             r = results[name]
             r["score"].append(s)
             r["em"].append(em)
-            r["tokens"].append(prompt_tokens(ex["question"], text))
+            r["tokens"].append(prompt_tokens(ex["question"], text, tokenizer_id))
             r["pred"].append(pred)
 
     base = results["original"]
@@ -314,7 +317,8 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
             "task": task, "dataset": DATASETS[task], "n": n, "seed": seed,
             "metric": "F1" if task in EXTRACTIVE else "accuracy",
             "answer_model": model, "scorer_lm": "distilgpt2 (lm_* methods)",
-            "token_counter": "tiktoken o200k_base"
+            "tokenizer_id": tokenizer_id,
+            "token_counter": tokenizers.SUPPORTED[tokenizer_id]["label"]
             + (", question + context" if task in HAS_QUESTION else ", problem text"),
             "date": date.today().isoformat(), "runtime_s": round(time.time() - started, 1),
             "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, "
@@ -322,7 +326,10 @@ def run(task="squad", n=200, seed=0, out=None, model=None, progress=None, answer
         },
         "methods": report,
     }
-    out = Path(out) if out else RESULTS_DIR / f"{task}_n{n}_seed{seed}_{model.split('/')[-1]}.json"
+    tokenizer_suffix = "" if tokenizer_id == "gpt-4o" else f"_{tokenizer_id}"
+    out = Path(out) if out else RESULTS_DIR / (
+        f"{task}_n{n}_seed{seed}_{model.split('/')[-1]}{tokenizer_suffix}.json"
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
     return result, out
@@ -343,6 +350,7 @@ if __name__ == "__main__":
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--model", default=None)
+    ap.add_argument("--tokenizer", choices=list(tokenizers.SUPPORTED), default="gpt-4o")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -350,6 +358,9 @@ if __name__ == "__main__":
         if done == total or done % 25 == 0:
             print(f"  {stage}: {done}/{total}", flush=True)
 
-    res, path = run(args.task, args.n, args.seed, args.out, args.model, progress=show)
+    res, path = run(
+        args.task, args.n, args.seed, args.out, args.model,
+        tokenizer_id=args.tokenizer, progress=show,
+    )
     print_table(res)
     print(f"\nSaved {path}")

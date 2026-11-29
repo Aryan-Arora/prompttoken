@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
 
 const API_URL = "http://localhost:8000";
 
-const TOKENIZER_LABELS = {
+const FALLBACK_TOKENIZER_LABELS = {
   "gpt-4o": "GPT-4o (o200k_base)",
   "gpt-3.5-4": "GPT-3.5 / GPT-4 (cl100k_base)",
   llama: "Llama-style (TinyLlama BPE)",
@@ -98,6 +98,21 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lint, setLint] = useState(null);
+  const [tokenizerLabels, setTokenizerLabels] = useState(FALLBACK_TOKENIZER_LABELS);
+
+  useEffect(() => {
+    fetch(`${API_URL}/tokenizers`)
+      .then((res) => res.json())
+      .then((body) => {
+        if (!body.details) return;
+        setTokenizerLabels(
+          Object.fromEntries(
+            body.tokenizers.map((id) => [id, body.details[id]?.label || id])
+          )
+        );
+      })
+      .catch(() => {});
+  }, []);
 
   const toggleTokenizer = (id) => {
     setSelected((prev) =>
@@ -175,7 +190,7 @@ export default function App() {
       />
 
       <div className="tokenizer-picker">
-        {Object.entries(TOKENIZER_LABELS).map(([id, label]) => (
+        {Object.entries(tokenizerLabels).map(([id, label]) => (
           <label key={id}>
             <input
               type="checkbox"
@@ -200,7 +215,7 @@ export default function App() {
           {Object.entries(results).map(([id, r]) => (
             <div key={id} className="result-card">
               <h2>
-                {TOKENIZER_LABELS[id] || id}
+                {tokenizerLabels[id] || id}
                 <span className="count">{r.count} tokens</span>
               </h2>
               <TokenHighlighter tokens={r.tokens} />

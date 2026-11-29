@@ -25,7 +25,7 @@ Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11
 ```
 backend/
   app/main.py          FastAPI: GET /tokenizers, POST /tokenize, POST /compress
-  app/tokenizers.py    registry: tiktoken (o200k_base, cl100k_base) + HF Llama-style (TinyLlama)
+  app/tokenizers.py    local registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT, GPT-2
   app/compressor.py    rule-based compressor + diff segments + protected-span handling
   app/risk.py          meaning-risk check: risky tokens removed and absent from the output
   app/lint.py          prompt linter: whitespace, long numbers/strings, emoji, non-Latin, filler, repeats
@@ -39,17 +39,17 @@ frontend/              Vite + React, plain CSS
   src/Compress.jsx     Compress tab
 ```
 
-Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS only allows `http://localhost:5173`.
+Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## API contract (do not break without updating both sides)
 
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
-`GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?}` (starts a background run, one at a time, models allowlisted) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
+`GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?, tokenizer?}` (starts a background run, one at a time, models allowlisted; tokenizer defaults to `"gpt-4o"`) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
 
 `/compress` also returns `lost: [{token, reason}]`, and removed segments may carry `risky: true` and `lost`.
 
-`GET /tokenizers` -> `{tokenizers: ["gpt-4o","gpt-3.5-4","llama"]}`
+`GET /tokenizers` -> `{tokenizers: [id], details: {id: {label}}}`. IDs currently cover OpenAI `o200k_base`, `o200k_harmony`, `cl100k_base`, TinyLlama, Qwen 3, Mistral v3, BERT and GPT-2. Official Llama 4 and Gemma 3 are omitted because their tokenizer repositories require accepting provider licences/authentication.
 
 `POST /tokenize` body `{text, tokenizers: [id]}` -> `{results: {id: {tokens: [{id, text}], count}}}`
 
@@ -162,8 +162,8 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 
 ## Known gaps and rough edges
 
-- Frontend tokenizer list and labels are hardcoded in `App.jsx` and `Compress.jsx` instead of read from `/tokenizers`.
-- Only 3 tokenizers (the compress/benchmark token counts use gpt-4o and, in /compress, llama); adding an ungated Hugging Face tokenizer is one dict entry in `tokenizers.py`. Closed models (Claude, Gemini) have no offline tokenizer; they would need provider token-counting APIs and keys.
+- Analyze and Benchmark load tokenizer labels from `/tokenizers`. Compress still uses its existing fixed OpenAI/TinyLlama counters; expanding that screen is intentionally deferred to the Compress work.
+- Official Llama 4 and Gemma 3 tokenizer files are gated by provider licence acceptance. Closed models such as Claude and Gemini require provider token-counting APIs and keys.
 - UI is functional but visually plain. Redesign is welcome as long as the API contract and the interactions above are kept. Three screens are planned: Analyze, Compress, Benchmark.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
