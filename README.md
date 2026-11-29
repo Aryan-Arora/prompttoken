@@ -31,7 +31,6 @@ Open http://localhost:5173. Paste a prompt, pick tokenizers, hit Analyze.
 - `frontend/src/App.jsx` — prompt box, tokenizer picker, token highlighter
 
 - `backend/app/compressor.py` — rule-based compressor (filler removal, near-duplicate sentence removal, whitespace), protected spans, diff segments
-- `backend/app/pricing.py` — illustrative cost rate (placeholder, not a published price)
 - `frontend/src/Compress.jsx` — compress screen: lock spans, diff, savings report
 - `backend/app/risk.py`, `backend/app/lint.py` — meaning-risk check and prompt linter (`POST /lint`)
 - `backend/app/lm_pruner.py`, `backend/app/methods.py` — model-based pruning (distilgpt2), query-aware sentence selection, and all methods under test

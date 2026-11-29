@@ -33,7 +33,6 @@ backend/
   app/methods.py       every method under test behind one signature; all honour protected spans
   app/benchmark.py     savings-vs-quality harness (squad, gsm8k, hotpotqa, boolq), CLI, results in backend/results/
   app/security.py      guardrail-survival and injection-persistence experiments
-  app/pricing.py       PLACEHOLDER cost rate ($3 / 1M input tokens). Not a real price.
   tests/test_compressor.py
 frontend/              Vite + React, plain CSS
   src/App.jsx          Analyze tab, tab switcher, shared prompt text state
@@ -57,8 +56,8 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 `POST /compress` body `{text, protected_spans: [{start, end}], tokenizers?: [id], method?: "rules"|"lm"|"query", level?: "light"|"medium"|"aggressive", keep_risky?: bool (default true), query?: str}` (offsets are character indexes into `text`; default tokenizers `["gpt-4o","llama"]`) ->
 ```
 {compressed, segments: [{kind: "kept"|"removed"|"added", text}], removed: [str],
- protected: {total, intact}, tokens: {id: {before, after, saved, saved_pct, cost_saved_per_1k_calls_usd}},
- latency_ms, price_note, usd_per_mtok}
+ protected: {total, intact}, tokens: {id: {before, after, saved, saved_pct}},
+ latency_ms}
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
 
@@ -158,7 +157,7 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 1. Protected spans are copied through byte-for-byte. `protected.intact` must equal `protected.total`.
 2. The deduper must never merge sentences that differ in negation words, numbers, or names ("Do not share X" vs "Do share X"; "50 words" vs "500 words"). Tests cover this.
 3. Never present "quality retained" as measured for an individual prompt in the Compress tab; it is only measured in benchmark runs.
-4. The dollar figures use a placeholder rate and say so. Do not quote them as real until `pricing.py` holds a published price with a recorded date.
+4. The product reports token savings, not dollar savings. Do not add cost claims without a published provider/model price and recorded date.
 5. Report negative results honestly (PRD requirement). If model pruning does not beat the rule-based baseline at equal quality, that is a finding, not a failure.
 
 ## Known gaps and rough edges

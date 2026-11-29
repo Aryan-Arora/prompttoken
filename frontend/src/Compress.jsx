@@ -182,9 +182,6 @@ export default function Compress({ text, setText }) {
                 <div className="stat-sub">
                   {t.saved} saved ({t.saved_pct}%)
                 </div>
-                <div className="stat-sub">
-                  ${t.cost_saved_per_1k_calls_usd} saved per 1,000 calls
-                </div>
               </div>
             ))}
             <div className="stat">
@@ -197,8 +194,7 @@ export default function Compress({ text, setText }) {
           </div>
 
           <p className="hint">
-            Cost uses ${result.usd_per_mtok} per 1M input tokens. {result.price_note} Quality
-            retained is not measured yet; that comes from the Week 4 benchmark.
+            Quality retained is measured only in benchmark runs, not for an individual prompt.
           </p>
 
           {result.lost.length > 0 ? (

@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import benchmark, compressor, lint, lm_pruner, pricing, risk, security, tokenizers
+from . import benchmark, compressor, lint, lm_pruner, risk, security, tokenizers
 
 app = FastAPI(title="PromptToken Analyzer & Compressor")
 
@@ -77,15 +77,12 @@ def compress(req: CompressRequest):
             "after": after,
             "saved": saved,
             "saved_pct": round(100 * saved / before, 1) if before else 0.0,
-            "cost_saved_per_1k_calls_usd": round(pricing.cost_saved_per_1k_calls(saved), 4),
         }
 
     return {
         **result,
         "tokens": counts,
         "latency_ms": latency_ms,
-        "price_note": pricing.PRICE_NOTE,
-        "usd_per_mtok": pricing.INPUT_USD_PER_MTOK,
     }
 
 
