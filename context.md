@@ -15,7 +15,7 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 1 | Tokenizer analyzer (`/tokenize`, Analyze tab) | Done |
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
-| 3 | Model-based pruning (distilgpt2 word surprisal), light/medium/aggressive levels, query-aware sentence selection | Done |
+| 3 | Model-based pruning (distilgpt2 word surprisal), light/medium/aggressive levels, query-aware sentence selection, hybrid query+safe pruning | Done; hybrid not benchmarked yet |
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
@@ -149,6 +149,10 @@ At medium, query-aware and lm_safe show no measurable loss; at aggressive, word-
 
 Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
 
+## Hybrid method implementation (not benchmarked yet)
+
+`hybrid_{light,medium,aggressive}` is registered for benchmark tasks that have a query. It uses one shared word-removal budget: up to half is spent removing the least query-relevant whole sentences, then risky-word-safe distilgpt2 pruning fills the remainder inside retained sentences. Protected sentences and words are never eligible, all decisions use original-text offsets, and output is rendered once so protected spans remain byte-identical. This is implementation status only; no quality-retained claim exists until benchmark runs measure it.
+
 ## Invariants (these are the point of the project)
 
 1. Protected spans are copied through byte-for-byte. `protected.intact` must equal `protected.total`.
@@ -173,7 +177,7 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 
 ## Suggested next work (in order)
 
-1. Hybrid method: query-aware sentence selection, then risky-word-safe pruning inside the kept sentences.
+1. Benchmark the hybrid method against the existing methods on the same n and seed.
 2. Question-conditioned scorer using a stronger small LM (for example Qwen2.5-0.5B) in place of distilgpt2.
 3. Rerun HotpotQA with an answerer that has a usable baseline.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.

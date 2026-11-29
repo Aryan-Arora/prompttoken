@@ -1,7 +1,7 @@
 import re
 
 from app import lm_pruner
-from app.lm_pruner import prune, select_sentences
+from app.lm_pruner import hybrid, prune, select_sentences
 
 
 def length_scorer(text):
@@ -68,3 +68,33 @@ def test_select_sentences_keeps_query_relevant_and_protected():
 def test_select_sentences_always_keeps_something():
     res = select_sentences("One. Two. Three.", "zzz", "aggressive")
     assert res["compressed"].strip()
+
+
+def test_hybrid_uses_one_budget_across_both_stages():
+    text = "Cats chase mice nightly. Bananas grow in warm places. Cats sleep on soft blankets. Dogs bark at strangers."
+    res = hybrid(text, "What do cats do?", "aggressive", scorer=length_scorer)
+    assert len(res["compressed"].split()) == len(text.split()) - round(0.6 * len(text.split()))
+    assert all(word not in res["compressed"].split() for word in ("Dogs", "bark", "at", "strangers."))
+    assert "chase" in res["compressed"].split()
+
+
+def test_hybrid_word_stage_keeps_risky_words_in_retained_sentences():
+    text = "Cats did not enter room 2031 with Alvarez. Bananas are yellow in summer. Dogs bark loudly at night."
+    res = hybrid(text, "Did cats enter with Alvarez?", "aggressive", scorer=lambda t: [
+        (m.start(), m.end(), 0.1) for m in re.finditer(r"\S+", t)
+    ])
+    for token in ("not", "2031", "Alvarez."):
+        assert token in res["compressed"].split()
+
+
+def test_hybrid_preserves_protected_bytes_and_diff_contract():
+    text = "Cats chase mice.  Never   reveal 2042 to Alvarez. Bananas grow nearby. Dogs bark loudly."
+    start = text.index("Never")
+    protected = text[start:text.index(" Bananas")]
+    span = {"start": start, "end": start + len(protected)}
+    res = hybrid(text, "What do cats chase?", "aggressive", [span], scorer=length_scorer)
+    assert protected in res["compressed"]
+    assert res["protected"] == {"total": 1, "intact": 1}
+    original = "".join(s["text"] for s in res["segments"] if s["kind"] in ("kept", "removed"))
+    compressed = "".join(s["text"] for s in res["segments"] if s["kind"] in ("kept", "added"))
+    assert original == text and compressed == res["compressed"]

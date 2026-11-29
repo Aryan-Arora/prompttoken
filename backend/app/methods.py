@@ -36,6 +36,10 @@ def build_methods(with_query=True):
             methods[f"query_sentence_{lvl}"] = (
                 lambda t, q, i, s, sp, lvl=lvl: lm_pruner.select_sentences(t, q, lvl, sp)["compressed"]
             )
+            methods[f"hybrid_{lvl}"] = (
+                lambda t, q, i, s, sp, lvl=lvl: lm_pruner.hybrid(
+                    t, q, lvl, sp, scorer=cached_surprisals)["compressed"]
+            )
         methods[f"lm_{lvl}"] = (
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
                 t, lvl, sp, keep_risky=False, scorer=cached_surprisals)["compressed"]
@@ -52,7 +56,7 @@ def build_methods(with_query=True):
 
 
 def family(name):
-    for prefix in ("random_drop", "lm_safe", "lm", "query_sentence"):
+    for prefix in ("random_drop", "lm_safe", "lm", "query_sentence", "hybrid"):
         if name.startswith(prefix + "_"):
             return prefix
     return name

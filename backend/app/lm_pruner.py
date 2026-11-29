@@ -9,6 +9,11 @@ negations, or constraint words are never dropped either.
 `query` method: for RAG-style context trimming, keep the sentences that share
 the most (IDF-weighted) vocabulary with a query and drop the rest.
 
+`hybrid` method: spend half of one shared removal budget on query-aware
+sentence selection, then fill the rest with risky-word-safe LM pruning inside
+the retained sentences. Decisions stay in original-text coordinates so
+protected spans do not need to be remapped between stages.
+
 Pure logic takes a `scorer` so it can be tested without a model.
 """
 import bisect
@@ -162,3 +167,85 @@ def select_sentences(text, query, level="medium", protected_spans=()):
     kept = "".join(u[2] for i, u in enumerate(units) if i not in dropped)
     kept = re.sub(r"[ \t]+$", "", kept)
     return _protected_result(text, spans, kept)
+
+
+def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surprisals):
+    """Query-aware sentence selection followed by safe word pruning.
+
+    Both stages share LEVELS[level] as one word-removal budget. Sentence
+    selection may use at most half; word pruning fills the remainder without
+    dropping risky words or anything overlapping a protected span.
+    """
+    ratio = LEVELS[level]
+    spans = compressor._merge_spans(
+        [(s["start"], s["end"]) for s in protected_spans], len(text)
+    )
+    words = words_with_scores(text, scorer)
+    if not words:
+        return _protected_result(text, spans, text)
+
+    units = [
+        (m.start(), m.end(), m.group())
+        for m in compressor._SENTENCE.finditer(text)
+        if m.group().strip()
+    ]
+    sets = [set(_terms(unit[2])) for unit in units]
+    df = {}
+    for terms in sets:
+        for term in terms:
+            df[term] = df.get(term, 0) + 1
+    q_terms = set(_terms(query))
+    sentence_scores = [
+        sum(math.log((len(units) + 1) / (df.get(term, 0) + 0.5)) for term in q_terms & terms)
+        for terms in sets
+    ]
+    sentence_words = [
+        [i for i, word in enumerate(words) if unit[0] <= word["start"] < unit[1]]
+        for unit in units
+    ]
+
+    target = round(ratio * len(words))
+    sentence_budget = target // 2
+    locked_sentences = [_overlaps(unit[0], unit[1], spans) for unit in units]
+    dropped_sentences = set()
+    sentence_drop_count = 0
+    for i in sorted(range(len(units)), key=lambda i: (sentence_scores[i], -i)):
+        count = len(sentence_words[i])
+        if locked_sentences[i] or len(dropped_sentences) >= len(units) - 1:
+            continue
+        if sentence_drop_count + count > sentence_budget:
+            continue
+        dropped_sentences.add(i)
+        sentence_drop_count += count
+
+    dropped = {
+        word_i
+        for sentence_i in dropped_sentences
+        for word_i in sentence_words[sentence_i]
+    }
+    remaining = max(0, target - len(dropped))
+    risky = _risky_word_mask(text, words)
+    word_candidates = [
+        i for i, word in enumerate(words)
+        if i not in dropped
+        and not risky[i]
+        and not _overlaps(word["start"], word["end"], spans)
+    ]
+    dropped.update(
+        sorted(word_candidates, key=lambda i: (words[i]["score"], i))[:remaining]
+    )
+
+    out, prev_end, prev_kept = "", 0, True
+    for i, word in enumerate(words):
+        sep = text[prev_end:word["start"]]
+        if i not in dropped:
+            if not out and not _overlaps(prev_end, word["start"], spans):
+                sep = sep if i == 0 else ""
+            elif not prev_kept and not _overlaps(prev_end, word["start"], spans):
+                sep = "\n" if "\n" in sep else " "
+            out += sep + word["text"]
+        prev_kept = i not in dropped
+        prev_end = word["end"]
+    if prev_kept or _overlaps(prev_end, len(text), spans):
+        out += text[prev_end:]
+    return _protected_result(text, spans, out)
