@@ -43,6 +43,10 @@ HAS_QUESTION = {"squad", "hotpotqa", "boolq"}  # tasks where the question is sep
 BOOLQ_SYSTEM = (
     "Read the passage and answer the question. Reply with exactly one word: yes or no."
 )
+HOTPOT_SYSTEM = (
+    "Answer the question from the context. Reply with only the shortest correct answer, "
+    "without explanation."
+)
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 GSM8K_SYSTEM = (
     "Solve the math problem. Reason step by step, then end with a final line "
@@ -200,11 +204,15 @@ def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
     model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dtype).to(device).eval()
 
     def solve(pairs, progress=None):
-        system = BOOLQ_SYSTEM if task == "boolq" else GSM8K_SYSTEM
+        system = BOOLQ_SYSTEM if task == "boolq" else HOTPOT_SYSTEM if task == "hotpotqa" else GSM8K_SYSTEM
         prompts = [
             tok.apply_chat_template(
                 [{"role": "system", "content": system},
-                 {"role": "user", "content": f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq" else text}],
+                 {"role": "user", "content": (
+                     f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq"
+                     else f"Context: {text}\n\nQuestion: {question}" if task == "hotpotqa"
+                     else text
+                 )}],
                 tokenize=False, add_generation_prompt=True,
             )
             for question, text in pairs
@@ -266,8 +274,10 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
 
     pairs = sorted({(examples[i]["question"], text) for (i, _), text in compressed.items()})
     if answerer is None:
-        answerer = make_extractive_qa(model) if task in EXTRACTIVE else make_generator(
-            model, max_new_tokens=8 if task == "boolq" else 320, task=task)
+        generative_hotpot = task == "hotpotqa" and model.startswith("Qwen/")
+        answerer = make_extractive_qa(model) if task in EXTRACTIVE and not generative_hotpot else make_generator(
+            model, max_new_tokens=8 if task == "boolq" else 48 if task == "hotpotqa" else 320,
+            task=task)
     answers = dict(zip(pairs, answerer(pairs, progress)))
 
     results = {m: {"score": [], "em": [], "tokens": [], "pred": []} for m in methods}
@@ -316,13 +326,16 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
         "meta": {
             "task": task, "dataset": DATASETS[task], "n": n, "seed": seed,
             "metric": "F1" if task in EXTRACTIVE else "accuracy",
-            "answer_model": model, "scorer_lm": "distilgpt2 (lm_* methods)",
+            "answer_model": model,
+            "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned "
+                         "(question_lm_safe_* and hybrid_*)",
             "tokenizer_id": tokenizer_id,
             "token_counter": tokenizers.SUPPORTED[tokenizer_id]["label"]
             + (", question + context" if task in HAS_QUESTION else ", problem text"),
             "date": date.today().isoformat(), "runtime_s": round(time.time() - started, 1),
-            "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, "
-                     "negations, or constraint words. query_sentence_* uses the question.",
+            "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and "
+                     "hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and "
+                     "hybrid_* use the question.",
         },
         "methods": report,
     }

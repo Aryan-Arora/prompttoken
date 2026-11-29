@@ -24,6 +24,7 @@ from functools import lru_cache
 from . import compressor, risk
 
 LM_MODEL = "distilgpt2"
+QUESTION_LM_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 LEVELS = {"light": 0.2, "medium": 0.4, "aggressive": 0.6}
 CHUNK = 512
 _WORD = re.compile(r"\S+")
@@ -57,6 +58,41 @@ def token_surprisals(text):
             logits = model(inp).logits[0, :-1]
         logp = torch.log_softmax(logits.float(), dim=-1)
         sur = -logp[torch.arange(len(chunk)), torch.tensor(chunk)]
+        for j, value in enumerate(sur.tolist()):
+            out.append((offsets[lo + j][0], offsets[lo + j][1], value))
+    return out
+
+
+@lru_cache(maxsize=1)
+def _load_question_lm():
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    dtype = torch.float16 if device == "mps" else torch.float32
+    tok = AutoTokenizer.from_pretrained(QUESTION_LM_MODEL)
+    model = AutoModelForCausalLM.from_pretrained(QUESTION_LM_MODEL, dtype=dtype).to(device).eval()
+    return tok, model, device
+
+
+def question_token_surprisals(text, query):
+    """Score context tokens with a stronger causal LM conditioned on the question."""
+    import torch
+
+    tok, model, device = _load_question_lm()
+    prefix = tok(f"Question: {query}\nContext:", add_special_tokens=False)["input_ids"]
+    encoded = tok(text, return_offsets_mapping=True, add_special_tokens=False)
+    ids, offsets = encoded["input_ids"], encoded["offset_mapping"]
+    seed_id = tok.bos_token_id if tok.bos_token_id is not None else tok.eos_token_id
+    seed = ([seed_id] if seed_id is not None else []) + prefix
+    out = []
+    for lo in range(0, len(ids), CHUNK):
+        chunk = ids[lo:lo + CHUNK]
+        inp = torch.tensor([seed + chunk], device=device)
+        with torch.no_grad():
+            logits = model(inp).logits[0, len(seed) - 1:len(seed) - 1 + len(chunk)]
+        logp = torch.log_softmax(logits.float(), dim=-1)
+        sur = -logp[torch.arange(len(chunk), device=device), torch.tensor(chunk, device=device)]
         for j, value in enumerate(sur.tolist()):
             out.append((offsets[lo + j][0], offsets[lo + j][1], value))
     return out

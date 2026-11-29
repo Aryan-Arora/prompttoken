@@ -35,7 +35,7 @@ class CompressRequest(BaseModel):
     text: str
     protected_spans: list[Span] = []
     tokenizers: list[str] = ["gpt-4o", "llama"]
-    method: Literal["rules", "lm", "query"] = "rules"
+    method: Literal["rules", "lm", "query", "question_lm", "hybrid"] = "rules"
     level: Literal["light", "medium", "aggressive"] = "medium"
     keep_risky: bool = True
     query: str = ""
@@ -55,6 +55,16 @@ def compress(req: CompressRequest):
             if not req.query.strip():
                 raise HTTPException(status_code=400, detail="query is required for method 'query'")
             result = lm_pruner.select_sentences(req.text, req.query, req.level, spans)
+        elif req.method in ("question_lm", "hybrid"):
+            if not req.query.strip():
+                raise HTTPException(status_code=400, detail=f"query is required for method '{req.method}'")
+            scorer = lambda text: lm_pruner.question_token_surprisals(text, req.query)
+            if req.method == "hybrid":
+                result = lm_pruner.hybrid(req.text, req.query, req.level, spans, scorer=scorer)
+            else:
+                result = lm_pruner.prune(
+                    req.text, req.level, spans, keep_risky=True, scorer=scorer
+                )
         else:
             result = compressor.compress(req.text, spans)
     except ImportError as exc:
@@ -129,6 +139,7 @@ ALLOWED_MODELS = {
     "distilbert-base-cased-distilled-squad",
     "deepset/roberta-base-squad2",
     "Qwen/Qwen2.5-0.5B-Instruct",
+    "Qwen/Qwen2.5-1.5B-Instruct",
 }
 _RESULT_NAME = re.compile(r"^[A-Za-z0-9_.\-]+\.json$")
 JOBS: dict[str, dict] = {}

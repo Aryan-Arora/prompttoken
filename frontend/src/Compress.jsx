@@ -125,6 +125,8 @@ export default function Compress({ text, setText }) {
             <option value="rules">Rules (filler, duplicates, whitespace)</option>
             <option value="lm">Model-based (drop least informative words)</option>
             <option value="query">Query-aware (keep sentences relevant to a question)</option>
+            <option value="question_lm">Question-conditioned safe LM pruning</option>
+            <option value="hybrid">Hybrid: query sentences + safe LM pruning</option>
           </select>
         </label>
         {method !== "rules" && (
@@ -148,7 +150,7 @@ export default function Compress({ text, setText }) {
           </label>
         )}
       </div>
-      {method === "query" && (
+      {(method === "query" || method === "question_lm" || method === "hybrid") && (
         <input
           className="query-input"
           value={query}
@@ -159,10 +161,11 @@ export default function Compress({ text, setText }) {
 
       <button
         onClick={compress}
-        disabled={loading || !text.trim() || (method === "query" && !query.trim())}
+        disabled={loading || !text.trim() ||
+          (["query", "question_lm", "hybrid"].includes(method) && !query.trim())}
       >
         {loading
-          ? method === "lm"
+          ? ["lm", "question_lm", "hybrid"].includes(method)
             ? "Compressing (first run loads the model)..."
             : "Compressing..."
           : "Compress"}

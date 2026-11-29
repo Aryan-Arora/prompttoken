@@ -15,6 +15,7 @@ from . import compressor, lm_pruner
 LEVELS = list(lm_pruner.LEVELS)
 
 cached_surprisals = lru_cache(maxsize=8192)(lm_pruner.token_surprisals)
+cached_question_surprisals = lru_cache(maxsize=8192)(lm_pruner.question_token_surprisals)
 
 
 def _random_scorer(seed, idx, level):
@@ -38,7 +39,12 @@ def build_methods(with_query=True):
             )
             methods[f"hybrid_{lvl}"] = (
                 lambda t, q, i, s, sp, lvl=lvl: lm_pruner.hybrid(
-                    t, q, lvl, sp, scorer=cached_surprisals)["compressed"]
+                    t, q, lvl, sp, scorer=lambda text: cached_question_surprisals(text, q))["compressed"]
+            )
+            methods[f"question_lm_safe_{lvl}"] = (
+                lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
+                    t, lvl, sp, keep_risky=True,
+                    scorer=lambda text: cached_question_surprisals(text, q))["compressed"]
             )
         methods[f"lm_{lvl}"] = (
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
@@ -56,7 +62,7 @@ def build_methods(with_query=True):
 
 
 def family(name):
-    for prefix in ("random_drop", "lm_safe", "lm", "query_sentence", "hybrid"):
+    for prefix in ("random_drop", "question_lm_safe", "lm_safe", "lm", "query_sentence", "hybrid"):
         if name.startswith(prefix + "_"):
             return prefix
     return name

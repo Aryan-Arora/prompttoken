@@ -98,3 +98,32 @@ def test_hybrid_preserves_protected_bytes_and_diff_contract():
     original = "".join(s["text"] for s in res["segments"] if s["kind"] in ("kept", "removed"))
     compressed = "".join(s["text"] for s in res["segments"] if s["kind"] in ("kept", "added"))
     assert original == text and compressed == res["compressed"]
+
+
+def test_compress_api_exposes_hybrid_and_question_conditioned_methods(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setattr(
+        lm_pruner,
+        "question_token_surprisals",
+        lambda text, query: [
+            (m.start(), m.end(), float(len(m.group()))) for m in re.finditer(r"\S+", text)
+        ],
+    )
+    client = TestClient(app)
+    payload = {
+        "text": "Cats chase mice. Bananas grow nearby. Dogs bark loudly.",
+        "query": "What do cats chase?",
+        "tokenizers": ["gpt-4o"],
+        "level": "light",
+    }
+    for method in ("question_lm", "hybrid"):
+        response = client.post("/compress", json={**payload, "method": method})
+        assert response.status_code == 200, response.text
+        assert response.json()["protected"]["intact"] == response.json()["protected"]["total"]
+        missing_query = client.post(
+            "/compress", json={**payload, "query": "", "method": method}
+        )
+        assert missing_query.status_code == 400

@@ -7,6 +7,7 @@ const FAMILIES = {
   rule_based: { label: "Rules", color: "#6a7179" },
   lm: { label: "LM pruning", color: "#c9622a" },
   lm_safe: { label: "LM pruning, risky words kept", color: "#2f9e44" },
+  question_lm_safe: { label: "Question-conditioned LM", color: "#e8590c" },
   query_sentence: { label: "Query-aware sentences", color: "#1c7ed6" },
   hybrid: { label: "Hybrid query + safe LM", color: "#7048e8" },
   random_drop: { label: "Random drop (control)", color: "#adb5bd" },
@@ -15,7 +16,7 @@ const FAMILIES = {
 const MODELS = {
   squad: ["distilbert-base-cased-distilled-squad", "deepset/roberta-base-squad2"],
   gsm8k: ["Qwen/Qwen2.5-0.5B-Instruct"],
-  hotpotqa: ["distilbert-base-cased-distilled-squad", "deepset/roberta-base-squad2"],
+  hotpotqa: ["Qwen/Qwen2.5-1.5B-Instruct", "deepset/roberta-base-squad2", "distilbert-base-cased-distilled-squad"],
   boolq: ["Qwen/Qwen2.5-0.5B-Instruct"],
 };
 
@@ -27,7 +28,11 @@ function Chart({ methods, metric }) {
   const m = { l: 56, r: 20, t: 16, b: 44 };
   const entries = Object.entries(methods);
   const xMax = Math.max(10, Math.ceil(Math.max(...entries.map(([, r]) => r.tokens_saved_pct)) / 10) * 10);
-  const yMax = 1.1;
+  const observedYMax = Math.max(...entries.flatMap(([, r]) => [
+    r.quality_retained || 0,
+    ...(r.quality_retained_ci95 || []),
+  ]));
+  const yMax = Math.max(1.1, Math.ceil(observedYMax * 10) / 10);
   const x = (v) => m.l + (v / xMax) * (W - m.l - m.r);
   const y = (v) => H - m.b - (Math.min(v, yMax) / yMax) * (H - m.t - m.b);
 
@@ -39,7 +44,7 @@ function Chart({ methods, metric }) {
   return (
     <div>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Quality retained versus tokens saved">
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+        {Array.from({ length: 5 }, (_, i) => (i * yMax) / 4).map((t) => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="#e3e6e4" />
             <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#6a7179">

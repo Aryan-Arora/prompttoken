@@ -33,7 +33,7 @@ Open http://localhost:5173. Paste a prompt, pick tokenizers, hit Analyze.
 - `backend/app/compressor.py` — rule-based compressor (filler removal, near-duplicate sentence removal, whitespace), protected spans, diff segments
 - `frontend/src/Compress.jsx` — compress screen: lock spans, diff, savings report
 - `backend/app/risk.py`, `backend/app/lint.py` — meaning-risk check and prompt linter (`POST /lint`)
-- `backend/app/lm_pruner.py`, `backend/app/methods.py` — model-based pruning (distilgpt2), query-aware sentence selection, and all methods under test
+- `backend/app/lm_pruner.py`, `backend/app/methods.py` — DistilGPT-2 pruning, Qwen question-conditioned pruning, query-aware selection, hybrid, and all benchmark methods
 - `backend/app/benchmark.py` — `pip install -r requirements-ml.txt && python -m app.benchmark --task squad --n 200 --seed 0` (also `--task gsm8k`, `--model`, `--tokenizer`); results in `backend/results/`
 - `backend/app/security.py` — `python -m app.security --n 100 --seed 0`
 - `frontend/src/Benchmark.jsx` — Benchmark tab: chart, results table, failure examples, security tables, run button

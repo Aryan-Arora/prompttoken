@@ -15,7 +15,7 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 1 | Tokenizer analyzer (`/tokenize`, Analyze tab) | Done |
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
-| 3 | Model-based pruning (distilgpt2 word surprisal), light/medium/aggressive levels, query-aware sentence selection, hybrid query+safe pruning | Done; hybrid not benchmarked yet |
+| 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; new methods need full benchmark runs |
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
@@ -53,7 +53,7 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 `POST /tokenize` body `{text, tokenizers: [id]}` -> `{results: {id: {tokens: [{id, text}], count}}}`
 
-`POST /compress` body `{text, protected_spans: [{start, end}], tokenizers?: [id], method?: "rules"|"lm"|"query", level?: "light"|"medium"|"aggressive", keep_risky?: bool (default true), query?: str}` (offsets are character indexes into `text`; default tokenizers `["gpt-4o","llama"]`) ->
+`POST /compress` body `{text, protected_spans: [{start, end}], tokenizers?: [id], method?: "rules"|"lm"|"query"|"question_lm"|"hybrid", level?: "light"|"medium"|"aggressive", keep_risky?: bool (default true), query?: str}` (offsets are character indexes into `text`; `query` is required for query-conditioned methods; default tokenizers `["gpt-4o","llama"]`) ->
 ```
 {compressed, segments: [{kind: "kept"|"removed"|"added", text}], removed: [str],
  protected: {total, intact}, tokens: {id: {before, after, saved, saved_pct}},
@@ -148,9 +148,9 @@ At medium, query-aware and lm_safe show no measurable loss; at aggressive, word-
 
 Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
 
-## Hybrid method implementation (not benchmarked yet)
+## Question-conditioned and hybrid implementation (full benchmarks pending)
 
-`hybrid_{light,medium,aggressive}` is registered for benchmark tasks that have a query. It uses one shared word-removal budget: up to half is spent removing the least query-relevant whole sentences, then risky-word-safe distilgpt2 pruning fills the remainder inside retained sentences. Protected sentences and words are never eligible, all decisions use original-text offsets, and output is rendered once so protected spans remain byte-identical. This is implementation status only; no quality-retained claim exists until benchmark runs measure it.
+`question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. A five-example plumbing smoke test passed, but it used a stand-in answerer and is not quality evidence.
 
 ## Invariants (these are the point of the project)
 
@@ -167,8 +167,8 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 - UI is functional but visually plain. Redesign is welcome as long as the API contract and the interactions above are kept. Three screens are planned: Analyze, Compress, Benchmark.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
-- Benchmark chart y-axis is capped at 110% (`yMax` in `Benchmark.jsx`), so HotpotQA values above that are drawn clipped. The new dataset options have not been checked in a browser.
-- LongBench is not wired up. The LM scorer is distilgpt2, small; a larger scorer may prune better. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
+- Benchmark chart scales dynamically above 110%; the new dataset options still need browser verification.
+- LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
@@ -176,10 +176,10 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 
 ## Suggested next work (in order)
 
-1. Benchmark the hybrid method against the existing methods on the same n and seed.
-2. Question-conditioned scorer using a stronger small LM (for example Qwen2.5-0.5B) in place of distilgpt2.
-3. Rerun HotpotQA with an answerer that has a usable baseline.
+1. Benchmark the question-conditioned and hybrid methods against existing methods on the same n and seed.
+2. Validate the Qwen2.5-1.5B generative HotpotQA baseline, then run compression only if it is usable.
+3. Run larger n and several seeds after same-sample comparisons complete.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
-6. Architecture (discussion open with the owner): `app/main.py` mixes routes, in-memory job state, result file I/O and the compress pipeline; adding a method touches several files; torch is heavy for a web service. The owner has not yet chosen the target (research artifact, developer tool or product).
+6. Architecture target chosen by the owner: developer tool with a stable service boundary suitable for a future MCP adapter and product UI. `app/main.py` still mixes routes, in-memory jobs, result I/O and compression; refactor this before adding the MCP transport.
 7. Write-up, UI redesign, CI, deploy.
