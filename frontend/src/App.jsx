@@ -27,7 +27,7 @@ function currentPath() {
 function Brand() {
   return (
     <>
-      <span className="brand-mark"><Icon name="brand" size={23} /></span>
+      <img className="brand-mark" src="/mark.svg" alt="" width="37" height="37" />
       <span>Prompt<span className="brand-end">Token</span></span>
     </>
   );

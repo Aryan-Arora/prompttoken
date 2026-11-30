@@ -3,7 +3,6 @@ import "./HomeHero.css";
 import "./HomeSections.css";
 
 const iconPaths = {
-  brand: <><path d="m6 5-4 7 4 7M18 5l4 7-4 7M14 5l-4 14" /></>,
   terminal: <><path d="m4 6 6 6-6 6M13 18h7" /></>,
   tokens: <><rect x="3" y="4" width="8" height="6" rx="1.3" /><rect x="14" y="4" width="7" height="6" rx="1.3" /><rect x="3" y="14" width="5" height="6" rx="1.3" /><rect x="11" y="14" width="10" height="6" rx="1.3" /></>,
   compress: <><path d="M4 8h16M4 16h16M9 2l3 3 3-3M9 22l3-3 3 3" /></>,
