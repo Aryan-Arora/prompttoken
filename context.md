@@ -46,6 +46,12 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 ## Product frontend
 
+The landing page uses a midnight palette with lime, coral, and lavender accents. Its interactive compression preview shows the real rule-based result from 12 to 9 `o200k_base` tokens. The Analyze, Compress, and Benchmarks workspaces retain their light theme.
+
+Hero asset: `frontend/public/token-sculpture.webp` (built-in image generation, optimized for the web).
+
+> Use case: stylized-concept. Hero artwork for a bold developer-tool landing page. A monumental knot sculpted from repeated floating translucent glass keyboard-key-shaped slabs and thick precision-cut acrylic tiles, as if hundreds of prompt tokens compress into one coherent, twisting physical object. Near-black blue studio background (#0b0b20), single centered sculptural object with generous negative space around every edge. Electric cobalt and violet backlight, bright hot tangerine reflections at one side, and a few acid-green glass highlights. Studio product photography precision, spectacular optical refraction, tangible polished surfaces, restrained black shadows, slight film grain. Energetic and editorial. Square composition, no crop through the object, no type, no logos, no lettering on any tile, no watermark, no interface, no planets or starfield.
+
 The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
 ## API contract (do not break without updating both sides)

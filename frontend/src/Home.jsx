@@ -1,3 +1,7 @@
+import { useState } from "react";
+import "./HomeHero.css";
+import "./HomeSections.css";
+
 const iconPaths = {
   brand: <><path d="m6 5-4 7 4 7M18 5l4 7-4 7M14 5l-4 14" /></>,
   terminal: <><path d="m4 6 6 6-6 6M13 18h7" /></>,
@@ -18,102 +22,113 @@ export function Icon({ name, size = 22 }) {
 }
 
 const workflows = [
-  { name: "Analyze", path: "/analyze", icon: "tokens", color: "violet", verb: "Inspect tokens", detail: "See exactly how your text splits across eight local tokenizer options." },
-  { name: "Compress", path: "/compress", icon: "compress", color: "peach", verb: "Trim a prompt", detail: "Remove excess text, lock important spans, and inspect each change." },
-  { name: "Benchmarks", path: "/benchmarks", icon: "chart", color: "mint", verb: "Explore results", detail: "Compare token savings with answer quality across real datasets." },
+  { name: "Analyze", path: "/analyze", icon: "tokens", color: "lime", verb: "Inspect tokens", detail: "Compare eight tokenizers and see which pieces of your prompt use the most tokens." },
+  { name: "Compress", path: "/compress", icon: "compress", color: "peach", verb: "Trim a prompt", detail: "Cut repeated text, lock the parts that matter, and review the changes." },
+  { name: "Benchmarks", path: "/benchmarks", icon: "chart", color: "lilac", verb: "Explore results", detail: "Measure token savings against answer quality on real datasets." },
 ];
 
+const previewTokens = ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."];
+
 function CompressionPreview() {
+  const [compressed, setCompressed] = useState(true);
+
   return (
-    <figure className="hero-preview" aria-label="Rule-based compression example using the OpenAI o200k_base tokenizer">
-      <div className="preview-grid" />
-      <div className="demo-window">
-        <div className="demo-bar">
-          <div className="demo-title"><Icon name="terminal" size={15} /> Compression preview</div>
-          <span>o200k_base</span>
+    <section className="home-demo" aria-label="Rule-based compression example">
+      <div className="home-demo-top">
+        <strong><Icon name="terminal" size={17} /> Compression preview</strong>
+        <span className="home-demo-counter">o200k_base</span>
+      </div>
+      <div className="home-demo-controls">
+        <div className="home-demo-toggle" role="group" aria-label="Prompt version">
+          <button type="button" aria-pressed={!compressed} onClick={() => setCompressed(false)}>Original</button>
+          <button type="button" aria-pressed={compressed} onClick={() => setCompressed(true)}>Compressed</button>
         </div>
-        <div className="demo-body">
-          <div className="demo-caption"><span>ORIGINAL PROMPT</span><span>12 tokens</span></div>
-          <div className="demo-snippet demo-original">
-            <s>Please, kindly</s> summarize the report <s>in order</s> to save time.
-          </div>
-          <div className="demo-caption"><span>COMPRESSED PROMPT</span><span>9 tokens</span></div>
-          <div className="demo-snippet demo-compressed">
-            {["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."].map((piece, i) => (
-              <span key={i} className={`demo-token token-tone-${i % 4}`}>{piece}</span>
+        <span className="home-demo-savings">25% fewer tokens</span>
+      </div>
+      <div className="home-demo-result" aria-live="polite">
+        <span className="home-demo-count">{compressed ? "9 tokens" : "12 tokens"}</span>
+        {compressed ? (
+          <div className="home-demo-chips" role="img" aria-label="Summarize the report to save time.">
+            {previewTokens.map((piece, index) => (
+              <span key={index} aria-hidden="true">{piece}</span>
             ))}
           </div>
-        </div>
-        <div className="demo-footer">
-          <span><span className="demo-status" /> <span>Rule-based compression</span></span>
-          <strong>25% fewer tokens</strong>
-        </div>
+        ) : (
+          <code><del>Please, kindly</del> summarize the report <del>in order</del> to save time.</code>
+        )}
       </div>
-    </figure>
+    </section>
   );
 }
 
 const evidence = [
-  { name: "Query-aware selection", retained: 92.7, saved: 30.8, interval: "88.0–97.3%", color: "violet" },
-  { name: "Safe LM pruning", retained: 80.4, saved: 30.5, interval: "75.4–85.7%", color: "blue" },
-  { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "gray" },
+  { name: "Query-aware selection", retained: 92.7, saved: 30.8, interval: "88.0–97.3%", color: "lime" },
+  { name: "Safe LM pruning", retained: 80.4, saved: 30.5, interval: "75.4–85.7%", color: "lilac" },
+  { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "peach" },
 ];
 
 export default function Home({ navigate }) {
   return (
     <>
-      <section className="hero site-width" aria-labelledby="home-heading">
-        <div className="hero-copy">
-          <span className="hero-label"><Icon name="layers" size={15} /> Prompt engineering toolkit</span>
-          <h1 id="home-heading">Make every<br />token <span>count.</span></h1>
-          <p>See how models read your prompts, trim what they don’t need, and measure what gets lost.</p>
-          <div className="hero-actions">
-            <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
-            <a href="/benchmarks" onClick={navigate} className="button button-secondary">View benchmarks</a>
+      <section className="home-hero site-width" aria-labelledby="home-heading">
+        <div className="home-hero-copy">
+          <span className="home-kicker"><Icon name="layers" size={17} /> Open-source prompt toolkit</span>
+          <h1 id="home-heading">Less prompt. <span>More signal.</span></h1>
+          <p>See how models break up your prompts, cut tokens, and measure what happens to answer quality.</p>
+          <div className="home-hero-actions">
+            <a href="/analyze" onClick={navigate} className="button home-primary">Analyze a prompt</a>
+            <a href="/benchmarks" onClick={navigate} className="button home-outline">View benchmarks</a>
           </div>
         </div>
-        <CompressionPreview />
+        <div className="home-hero-visual">
+          <img className="home-hero-art" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
+          <CompressionPreview />
+        </div>
       </section>
 
-      <section className="workflows site-width" aria-labelledby="workflow-heading">
-        <div className="section-heading">
-          <span className="eyebrow">THE WORKSPACE</span>
-          <h2 id="workflow-heading">From prompt to proof.</h2>
-          <p>Inspect the input, make a targeted edit, and check how it performs.</p>
+      <section className="home-workflows site-width" aria-labelledby="workflow-heading">
+        <div className="home-section-heading">
+          <span className="home-kicker">The workspace</span>
+          <h2 id="workflow-heading">See it. Shrink it. Test it.</h2>
         </div>
-        <div className="workflow-grid">
+        <div className="home-tool-grid">
           {workflows.map((tool) => (
-            <a className="workflow-card" href={tool.path} onClick={navigate} key={tool.path}>
-              <span className={`tool-icon tool-${tool.color}`}><Icon name={tool.icon} /></span>
+            <a className={`home-tool-card is-${tool.color}`} href={tool.path} onClick={navigate} key={tool.path}>
+              <span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span>
               <h3>{tool.name}</h3>
               <p>{tool.detail}</p>
-              <span className="workflow-link">{tool.verb}</span>
+              <span className="home-tool-link">{tool.verb}</span>
             </a>
           ))}
         </div>
       </section>
 
-      <section className="evidence site-width" aria-labelledby="evidence-heading">
-        <div className="evidence-copy">
-          <span className="eyebrow">FROM THE BENCHMARKS</span>
+      <section className="home-evidence site-width" aria-labelledby="evidence-heading">
+        <div className="home-evidence-copy">
+          <span className="home-kicker">From the benchmarks</span>
           <h2 id="evidence-heading">How much quality survives?</h2>
-          <p>On one SQuAD run, removing whole sentences by relevance preserved more answer quality than pruning individual words at similar token savings.</p>
-          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Explore benchmark results</a>
+          <p>On this SQuAD run, selecting sentences by relevance preserved more answer quality than pruning words at similar token savings.</p>
+          <a href="/benchmarks" className="button home-outline" onClick={navigate}>Explore benchmark results</a>
         </div>
-        <div className="evidence-figure">
-          <div className="evidence-figure-heading">
+        <div className="home-evidence-chart">
+          <div className="home-chart-head">
             <strong>SQuAD · F1 retained</strong>
             <span>200 examples · seed 0</span>
           </div>
           {evidence.map((row) => (
-            <div className="evidence-row" key={row.name}>
+            <div className="home-benchmark-row" key={row.name}>
               <div><span>{row.name}</span><strong>{row.retained}%</strong></div>
-              <div className="evidence-track"><span className={`evidence-bar is-${row.color}`} style={{ width: `${row.retained}%` }} /></div>
+              <div className="home-benchmark-track" aria-hidden="true"><span className={`is-${row.color}`} style={{ width: `${row.retained}%` }} /></div>
               <small>{row.saved}% tokens saved · 95% CI {row.interval}</small>
             </div>
           ))}
           <p>DistilBERT uncompressed baseline F1 · 0.888</p>
         </div>
+      </section>
+
+      <section className="home-end site-width" aria-labelledby="home-end-heading">
+        <h2 id="home-end-heading">Bring your own prompt.</h2>
+        <a href="/analyze" onClick={navigate} className="button home-primary">Open Analyze</a>
       </section>
     </>
   );
