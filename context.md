@@ -1,4 +1,4 @@
-# PromptToken — context for collaborators (GPT/Codex/Claude)
+# Toksnip — context for collaborators (GPT/Codex/Claude)
 
 Read this first. It says what exists, what is fixed, what is open, and what not to break.
 
@@ -48,21 +48,21 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 Home, Analyze, Compress, and Benchmarks share a charcoal, smoky white, and gray design system. The palette, semantic colors, and default controls live in `frontend/src/App.css`. The benchmark chart uses marker shapes and line patterns to distinguish methods in grayscale. The landing preview shows a real rule-based compression from 12 to 9 `o200k_base` tokens.
 
-The PromptToken mark uses three lines converging toward a single token. The header, footer, and favicon share `frontend/public/mark.svg`.
+Toksnip uses the Fold Cut mark. Its two stepped forms are separated by a diagonal gap. The header, footer, and favicon share `frontend/public/mark.svg`.
 
 Hero asset: `frontend/public/token-sculpture.webp` (built-in image generation, optimized for the web).
 
-The hero displays the sculpture in grayscale. The landing page reveals sections once as they enter view and adds a subtle scroll-linked drift to the sculpture in supported browsers. Motion respects the visitor's reduced-motion preference.
+The original three-loop sculpture continues to serve as the landing page hero artwork and is displayed in grayscale. The landing page reveals sections once as they enter view and adds a subtle scroll-linked drift to the sculpture in supported browsers. Motion respects the visitor's reduced-motion preference.
 
 > Use case: stylized-concept. Hero artwork for a bold developer-tool landing page. A monumental knot sculpted from repeated floating translucent glass keyboard-key-shaped slabs and thick precision-cut acrylic tiles, as if hundreds of prompt tokens compress into one coherent, twisting physical object. Near-black blue studio background (#0b0b20), single centered sculptural object with generous negative space around every edge. Electric cobalt and violet backlight, bright hot tangerine reflections at one side, and a few acid-green glass highlights. Studio product photography precision, spectacular optical refraction, tangible polished surfaces, restrained black shadows, slight film grain. Energetic and editorial. Square composition, no crop through the object, no type, no logos, no lettering on any tile, no watermark, no interface, no planets or starfield.
 
 The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
-## Brand exploration
+## Brand exploration archive
 
-Two logo directions are in `design/brand/`. The sculpture mark simplifies the existing three-loop hero artwork into a one-color SVG. Fold Cut uses two stepped forms and a diagonal gap for a clearer silhouette at favicon size. The comparison board sets both at 16 and 32 pixels with the proposed **Unbulk** wordmark. Toksnip and Promptcoil are alternatives. Public registry checks were preliminary. `unbulk.com` was registered at the time of the check.
+The comparison board in `design/brand/` records the logo and naming exploration before Toksnip and Fold Cut were selected. It compares a flat interpretation of the three-loop hero sculpture with Fold Cut at 16 and 32 pixels using Unbulk, an earlier working name.
 
-`design/brand/fold-cut-glass.webp` is a smoked-glass concept study generated with the built-in image tool. The SVG is the reusable logo asset.
+`design/brand/fold-cut-glass.webp` is a smoked-glass concept study generated with the built-in image tool. The original Fold Cut SVG is kept at `design/brand/fold-cut.svg`.
 
 > Use case: stylized-concept. Create a premium monochrome 3D brand sculpture for a developer prompt-compression product. One unmistakable symbol only: two heavy, offset angular slabs together form an oblique diamond silhouette, divided by a broad clean diagonal slit of negative space. The upper-left silhouette has a single bold stair-step cut, the lower-right slab ends as a clean compact face. Keep the gap open and obvious. The planes have eased bevels, smoked black glass bodies, frosted silver highlights and controlled reflections. Straight-on three-quarter studio product shot, centered with plenty of breathing room against seamless charcoal-black, bright rim lighting, matte shadows, refined restrained industrial design. White, gray and black only. No text, no letters, no additional objects, no colored light, no watermark, no UI, no existing brand marks, no knotted or rounded ribbons. Square format.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "./api.js";
+import { PRODUCT_NAME } from "./brand.js";
 import "./Analyze.css";
 
 export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
@@ -175,7 +176,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
     } catch (issue) {
       if (!controller.signal.aborted) {
         setError(issue instanceof TypeError
-          ? "Could not reach the PromptToken API. Check that the local backend is running."
+          ? `Could not reach the ${PRODUCT_NAME} API. Check that the local backend is running.`
           : issue.message);
       }
     } finally {

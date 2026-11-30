@@ -1,4 +1,4 @@
-# PromptToken Analyzer & Compressor
+# Toksnip
 
 A local developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. See [context.md](context.md) for API details and benchmark results.
 
@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Open [PromptToken](http://localhost:5173). The landing page links to three workspaces.
+Open [Toksnip](http://localhost:5173). The landing page links to three workspaces.
 
 - `/analyze` compares token counts across eight tokenizers and shows prompt lint findings.
 - `/compress` trims prompts, protects selected text, and shows the diff and token savings.

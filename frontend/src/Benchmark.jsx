@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "./api.js";
+import { PRODUCT_NAME } from "./brand.js";
 import "./Benchmark.css";
 
 const FAMILIES = {
@@ -43,7 +44,8 @@ const MODEL_LABELS = {
 };
 
 const DEFAULT_TOKENIZERS = { "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)" };
-const RUN_STORAGE_KEY = "prompttoken.benchmark-run";
+const RUN_STORAGE_KEY = "toksnip.benchmark-run";
+const LEGACY_RUN_STORAGE_KEY = "prompttoken.benchmark-run";
 const pct = (value) => Number.isFinite(value) ? `${value}%` : "—";
 const retained = (value) => Number.isFinite(value) ? pct(Math.round(value * 100)) : "—";
 const scoreText = (value, metric) => Number.isFinite(value)
@@ -73,7 +75,7 @@ async function fetchJson(path, options = {}) {
 
 function storedRun() {
   try {
-    return sessionStorage.getItem(RUN_STORAGE_KEY) || "";
+    return sessionStorage.getItem(RUN_STORAGE_KEY) || sessionStorage.getItem(LEGACY_RUN_STORAGE_KEY) || "";
   } catch {
     return "";
   }
@@ -83,6 +85,7 @@ function saveRun(id) {
   try {
     if (id) sessionStorage.setItem(RUN_STORAGE_KEY, id);
     else sessionStorage.removeItem(RUN_STORAGE_KEY);
+    sessionStorage.removeItem(LEGACY_RUN_STORAGE_KEY);
   } catch {
     // A disabled storage policy only affects resuming progress after navigation.
   }
@@ -534,7 +537,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   return (
     <div className="bench-page">
       <div className="workspace-intro">
-        <div className="eyebrow">PROMPTTOKEN / EVALUATE</div>
+        <div className="eyebrow">{PRODUCT_NAME} / Evaluate</div>
         <h1>Benchmarks</h1>
         <p>See how much compression saves and how much answer quality it keeps, measured against uncompressed prompts.</p>
       </div>

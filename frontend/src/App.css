@@ -95,7 +95,6 @@ button:disabled, select:disabled { cursor: not-allowed; }
   display: block;
   flex: none;
 }
-.brand-end { color: var(--accent); }
 .site-nav {
   display: flex;
   gap: 4px;

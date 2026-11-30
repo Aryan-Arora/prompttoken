@@ -4,6 +4,7 @@ import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
 import Home, { Icon } from "./Home.jsx";
 import { API_URL } from "./api.js";
+import { PRODUCT_NAME } from "./brand.js";
 
 const pages = [
   { path: "/", label: "Overview" },
@@ -28,7 +29,7 @@ function Brand() {
   return (
     <>
       <img className="brand-mark" src="/mark.svg" alt="" width="37" height="37" />
-      <span>Prompt<span className="brand-end">Token</span></span>
+      <span>{PRODUCT_NAME}</span>
     </>
   );
 }
@@ -47,7 +48,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = page.path === "/" ? "PromptToken | Less prompt. More signal." : `${page.label} | PromptToken`;
+    document.title = page.path === "/"
+      ? `${PRODUCT_NAME} | Less prompt. More signal.`
+      : `${page.label} | ${PRODUCT_NAME}`;
     setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
   }, [page]);
 
@@ -83,7 +86,7 @@ export default function App() {
       <a className="skip-content" href="#main-content">Skip to content</a>
       <header className="site-header">
         <div className="site-header-inner">
-          <a href="/" className="brand" onClick={navigate} aria-label="PromptToken home"><Brand /></a>
+          <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}><Brand /></a>
           <nav className="site-nav" aria-label="Main navigation">
             {pages.map((entry) => (
               <a key={entry.path} href={entry.path} onClick={navigate}

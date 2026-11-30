@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from . import benchmark, compressor, lint, lm_pruner, risk, security, tokenizers
 
-app = FastAPI(title="PromptToken Analyzer & Compressor")
+app = FastAPI(title="Toksnip API")
 
 app.add_middleware(
     CORSMiddleware,

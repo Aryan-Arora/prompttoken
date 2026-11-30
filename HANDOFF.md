@@ -3,7 +3,7 @@
 Paste everything in the block below into GPT/Codex.
 
 ```text
-You are taking over PromptToken Analyzer & Compressor from another AI assistant (Claude). I own the project; you are now my engineering partner on it.
+You are taking over Toksnip from another AI assistant (Claude). I own the project; you are now my engineering partner on it.
 
 REPO
 https://github.com/Aryan-Arora/prompttoken (branch main). Read context.md first, then README.md. If context.md has no "BoolQ results" section, you are looking at an old copy: tell me before changing anything.
