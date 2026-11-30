@@ -58,6 +58,14 @@ The hero displays the sculpture in grayscale. The landing page reveals sections 
 
 The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
+## Brand exploration
+
+Two logo directions are in `design/brand/`. The sculpture mark simplifies the existing three-loop hero artwork into a one-color SVG. Fold Cut uses two stepped forms and a diagonal gap for a clearer silhouette at favicon size. The comparison board sets both at 16 and 32 pixels with the proposed **Unbulk** wordmark. Toksnip and Promptcoil are alternatives. Public registry checks were preliminary. `unbulk.com` was registered at the time of the check.
+
+`design/brand/fold-cut-glass.webp` is a smoked-glass concept study generated with the built-in image tool. The SVG is the reusable logo asset.
+
+> Use case: stylized-concept. Create a premium monochrome 3D brand sculpture for a developer prompt-compression product. One unmistakable symbol only: two heavy, offset angular slabs together form an oblique diamond silhouette, divided by a broad clean diagonal slit of negative space. The upper-left silhouette has a single bold stair-step cut, the lower-right slab ends as a clean compact face. Keep the gap open and obvious. The planes have eased bevels, smoked black glass bodies, frosted silver highlights and controlled reflections. Straight-on three-quarter studio product shot, centered with plenty of breathing room against seamless charcoal-black, bright rim lighting, matte shadows, refined restrained industrial design. White, gray and black only. No text, no letters, no additional objects, no colored light, no watermark, no UI, no existing brand marks, no knotted or rounded ribbons. Square format.
+
 ## API contract (do not break without updating both sides)
 
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
