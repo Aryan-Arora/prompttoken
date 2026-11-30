@@ -35,11 +35,18 @@ backend/
   app/security.py      guardrail-survival and injection-persistence experiments
   tests/test_compressor.py
 frontend/              Vite + React, plain CSS
-  src/App.jsx          Analyze tab, tab switcher, shared prompt text state
-  src/Compress.jsx     Compress tab
+  src/App.jsx          routing, shared prompt text, tokenizer catalog
+  src/Home.jsx         landing page and real compression example
+  src/Analyze.jsx      tokenizer comparison, token view, and lint
+  src/Compress.jsx     compression, protected text, diff, and savings
+  src/Benchmark.jsx    historical results, benchmark runner, and evidence
 ```
 
 Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+
+## Product frontend
+
+The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
 ## API contract (do not break without updating both sides)
 
@@ -148,6 +155,8 @@ At medium, query-aware and lm_safe show no measurable loss; at aggressive, word-
 
 Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
 
+An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct scored 0.398 F1 and 0.30 exact match. This is a small baseline pilot. The full n=100, seed-0 generative rerun is in progress locally, followed by SQuAD n=200 seed 0 and n=300 seeds 1 and 2.
+
 ## Question-conditioned and hybrid implementation (full benchmarks pending)
 
 `question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. A five-example plumbing smoke test passed, but it used a stand-in answerer and is not quality evidence.
@@ -162,12 +171,10 @@ Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompress
 
 ## Known gaps and rough edges
 
-- Analyze and Benchmark load tokenizer labels from `/tokenizers`. Compress still uses its existing fixed OpenAI/TinyLlama counters; expanding that screen is intentionally deferred to the Compress work.
 - Official Llama 4 and Gemma 3 tokenizer files are gated by provider licence acceptance. Closed models such as Claude and Gemini require provider token-counting APIs and keys.
-- UI is functional but visually plain. Redesign is welcome as long as the API contract and the interactions above are kept. Three screens are planned: Analyze, Compress, Benchmark.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
-- Benchmark chart scales dynamically above 110%; the new dataset options still need browser verification.
+- Benchmark jobs are in memory and do not survive a backend restart.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.

@@ -177,12 +177,17 @@ def _run_job(job_id, req):
         JOBS[job_id].update(done=done, total=total, stage=stage)
 
     try:
+        suffix = f"n{req.n}_seed{req.seed}_{job_id}.json"
         if req.task == "security":
-            _, path = security.run(req.n, req.seed, progress=progress)
+            _, path = security.run(
+                req.n, req.seed, out_path=benchmark.RESULTS_DIR / f"security_{suffix}",
+                progress=progress,
+            )
         else:
             _, path = benchmark.run(
                 req.task, req.n, req.seed, model=req.model,
-                tokenizer_id=req.tokenizer, progress=progress,
+                tokenizer_id=req.tokenizer, out=benchmark.RESULTS_DIR / f"{req.task}_{suffix}",
+                progress=progress,
             )
         JOBS[job_id].update(status="done", result_name=path.name)
     except Exception as exc:  # surfaced to the UI instead of dying silently in the thread

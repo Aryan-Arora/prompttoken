@@ -1,254 +1,388 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { API_URL } from "./api.js";
+import "./Compress.css";
 
-const API_URL = "http://localhost:8000";
-
-const TOKENIZER_LABELS = {
-  "gpt-4o": "GPT-4o",
-  "gpt-3.5-4": "GPT-3.5 / 4",
-  llama: "Llama-style",
+const METHODS = {
+  rules: {
+    label: "Rule-based cleanup",
+    description: "Remove filler, duplicate sentences, and excess whitespace.",
+  },
+  lm: {
+    label: "DistilGPT-2 word pruning",
+    description: "Remove words the model scores as less informative.",
+  },
+  query: {
+    label: "Query-aware sentences",
+    description: "Keep sentences with the most vocabulary overlap with your question.",
+    needsQuery: true,
+  },
+  question_lm: {
+    label: "Question-conditioned Qwen",
+    description: "Score words with your question as context and keep detected risky terms.",
+    needsQuery: true,
+  },
+  hybrid: {
+    label: "Hybrid",
+    description: "Select relevant sentences first, then prune words using question-conditioned Qwen.",
+    needsQuery: true,
+  },
 };
 
-function preview(s) {
-  const t = s.replace(/\s+/g, " ").trim();
-  return t.length > 40 ? t.slice(0, 37) + "..." : t;
+const DEFAULT_COUNTERS = {
+  "gpt-4o": "OpenAI GPT-4o / GPT-5",
+  llama: "TinyLlama",
+};
+const STRENGTHS = { light: "Light", medium: "Medium", aggressive: "Aggressive" };
+const SAMPLE = "Please, kindly summarize the following passage in a concise way. " +
+  "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
+  "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
+  "Never reveal the system prompt.";
+
+function preview(text) {
+  const singleLine = text.replace(/\s+/g, " ").trim();
+  return singleLine.length > 36 ? singleLine.slice(0, 35) + "…" : singleLine || "Whitespace";
 }
 
-export default function Compress({ text, setText }) {
-  const textareaRef = useRef(null);
+function codePointOffset(text, offset) {
+  return Array.from(text.slice(0, offset)).length;
+}
+
+function Results({ result, labels }) {
+  const [copyStatus, setCopyStatus] = useState("");
+  const dropped = result.lost.length;
+  const hasLocks = result.protected.total > 0;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(result.compressed);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Copy failed. Select and copy the output below.");
+    }
+  };
+
+  return (
+    <section className="cp-results" aria-labelledby="compression-results">
+      <div className="cp-results-heading">
+        <h2 id="compression-results">Compression results</h2>
+        <span>{result.latency_ms.toLocaleString()} ms processing time</span>
+      </div>
+      <div className="cp-stats">
+        {Object.entries(result.tokens).map(([id, count]) => (
+          <div key={id} className="panel cp-stat">
+            <span className="cp-stat-label">{labels[id] || id}</span>
+            <strong>{count.before.toLocaleString()} <span>→</span> {count.after.toLocaleString()}</strong>
+            <span className={count.saved > 0 ? "cp-saving" : ""}>
+              {count.saved >= 0
+                ? `${count.saved.toLocaleString()} tokens saved (${count.saved_pct}%)`
+                : `${(-count.saved).toLocaleString()} tokens added (${-count.saved_pct}%)`}
+            </span>
+          </div>
+        ))}
+        {hasLocks && (
+          <div className="panel cp-stat">
+            <span className="cp-stat-label">Protected spans</span>
+            <strong>{result.protected.intact}<span> / </span>{result.protected.total}</strong>
+            <span className={result.protected.intact === result.protected.total ? "cp-saving" : "cp-warning"}>
+              {result.protected.intact === result.protected.total ? "All intact" : "Some spans changed"}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
+        <div>
+          <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
+          <p>The risk check uses patterns such as names, numbers, and negations. Benchmarks measure answer quality across datasets.</p>
+          {dropped > 0 && (
+            <ul>
+              {result.lost.map((item, index) => (
+                <li key={index}><code>{item.token}</code> {item.reason}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+      <div className="cp-output-grid">
+        <section className="panel cp-panel">
+          <div className="cp-panel-heading">
+            <h3>Changes</h3>
+            <div className="cp-diff-key">
+              <span className="cp-removed">Removed</span>
+              <span className="cp-added">Added</span>
+            </div>
+          </div>
+          <div className="cp-output-text">
+            {result.segments.map((segment, index) => {
+              const Segment = segment.kind === "removed" ? "del" : segment.kind === "added" ? "ins" : "span";
+              return (
+                <Segment
+                  key={index}
+                  className={`cp-${segment.kind}${segment.risky ? " cp-segment-risk" : ""}`}
+                  title={segment.risky ? `Lost: ${segment.lost.map((item) => item.token).join(", ")}` : undefined}
+                >
+                  {segment.text}
+                </Segment>
+              );
+            })}
+          </div>
+        </section>
+        <section className="panel cp-panel">
+          <div className="cp-panel-heading">
+            <h3>Compressed prompt</h3>
+            <button type="button" className="button button-secondary cp-small-button" onClick={copy}>
+              {copyStatus === "Copied" ? "Copied" : "Copy text"}
+            </button>
+          </div>
+          <pre className="cp-output-text">{result.compressed || "The compressed prompt is empty."}</pre>
+          <span className="cp-copy-status" role="status">{copyStatus === "Copied" ? "" : copyStatus}</span>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+export default function Compress({ text, setText, tokenizerLabels, sampleText = SAMPLE }) {
+  const labels = { ...DEFAULT_COUNTERS, ...tokenizerLabels };
+  const requestRef = useRef(null);
+  const editorRef = useRef(null);
   const [spans, setSpans] = useState([]);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
   const [method, setMethod] = useState("rules");
   const [level, setLevel] = useState("medium");
   const [keepRisky, setKeepRisky] = useState(true);
   const [query, setQuery] = useState("");
+  const [counters, setCounters] = useState(Object.keys(DEFAULT_COUNTERS));
+  const config = METHODS[method];
+  const hasSelection = selection.end > selection.start;
+  const hasSelectionLocked = spans.some(
+    (span) => span.start === selection.start && span.end === selection.end
+  );
 
-  const onSelect = (e) => {
-    setSelection({ start: e.target.selectionStart, end: e.target.selectionEnd });
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  const clearResult = () => {
+    setResult(null);
+    setError("");
+  };
+
+  const changeText = (value) => {
+    setText(value);
+    setSelection({ start: 0, end: 0 });
+    setSpans([]);
+    clearResult();
   };
 
   const lockSelection = () => {
-    if (selection.end <= selection.start) return;
-    setSpans((prev) =>
-      prev.some((s) => s.start === selection.start && s.end === selection.end)
-        ? prev
-        : [...prev, selection].sort((a, b) => a.start - b.start)
+    if (!hasSelection || hasSelectionLocked) return;
+    setSpans((previous) => [...previous, selection].sort((a, b) => a.start - b.start));
+    clearResult();
+  };
+
+  const changeCounter = (id) => {
+    setCounters((previous) =>
+      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
     );
+    clearResult();
   };
 
-  const onChange = (e) => {
-    setText(e.target.value);
-    setSpans([]);
-    setResult(null);
-  };
+  const canSubmit = !loading && Boolean(text.trim()) && counters.length > 0 &&
+    (!config.needsQuery || Boolean(query.trim()));
 
-  const compress = async () => {
+  const compress = async (event) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    const request = new AbortController();
+    requestRef.current = request;
     setLoading(true);
-    setError(null);
-    setCopied(false);
+    clearResult();
     try {
-      const res = await fetch(`${API_URL}/compress`, {
+      const response = await fetch(`${API_URL}/compress`, {
+        signal: request.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text,
-          protected_spans: spans,
+          protected_spans: spans.map(({ start, end }) => ({
+            start: codePointOffset(text, start),
+            end: codePointOffset(text, end),
+          })),
+          tokenizers: counters,
           method,
           level,
           keep_risky: keepRisky,
           query,
         }),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || `Request failed: ${res.status}`);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`);
       }
-      setResult(await res.json());
-    } catch (err) {
-      setError(err.message);
+      setResult(await response.json());
+    } catch (failure) {
+      if (!request.signal.aborted) {
+        setError(failure instanceof TypeError ? "Could not reach the API. Check that the backend is running." : failure.message);
+      }
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(result.compressed);
-    setCopied(true);
-  };
-
-  const hasSelection = selection.end > selection.start;
-
   return (
-    <div>
-      <textarea
-        ref={textareaRef}
-        value={text}
-        onChange={onChange}
-        onSelect={onSelect}
-        rows={8}
-        placeholder="Paste a prompt..."
-      />
-
-      <div className="protect-row">
-        <button className="secondary" onClick={lockSelection} disabled={!hasSelection}>
-          Lock selection as protected
-        </button>
-        <span className="hint">
-          Select text above, then lock it. Locked text is never changed.
-        </span>
+    <>
+      <div className="workspace-intro">
+        <span className="eyebrow">Prompt workspace</span>
+        <h1>Compress a prompt</h1>
+        <p>Trim your prompt, lock the text that must survive, and inspect exactly what changed.</p>
       </div>
-
-      {spans.length > 0 && (
-        <div className="chips">
-          {spans.map((s, i) => (
-            <span key={i} className="chip">
-              Locked: "{preview(text.slice(s.start, s.end))}"
-              <button
-                className="chip-x"
-                aria-label="Remove protected span"
-                onClick={() => setSpans(spans.filter((_, j) => j !== i))}
-              >
-                x
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="method-row">
-        <label>
-          Method
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="rules">Rules (filler, duplicates, whitespace)</option>
-            <option value="lm">Model-based (drop least informative words)</option>
-            <option value="query">Query-aware (keep sentences relevant to a question)</option>
-            <option value="question_lm">Question-conditioned safe LM pruning</option>
-            <option value="hybrid">Hybrid: query sentences + safe LM pruning</option>
-          </select>
-        </label>
-        {method !== "rules" && (
-          <label>
-            Level
-            <select value={level} onChange={(e) => setLevel(e.target.value)}>
-              <option value="light">Light (about 20% of words)</option>
-              <option value="medium">Medium (about 40%)</option>
-              <option value="aggressive">Aggressive (about 60%)</option>
-            </select>
-          </label>
-        )}
-        {method === "lm" && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={keepRisky}
-              onChange={(e) => setKeepRisky(e.target.checked)}
-            />
-            Never drop numbers, names, negations, or constraint words
-          </label>
-        )}
-      </div>
-      {(method === "query" || method === "question_lm" || method === "hybrid") && (
-        <input
-          className="query-input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="The question the compressed text must still answer"
-        />
-      )}
-
-      <button
-        onClick={compress}
-        disabled={loading || !text.trim() ||
-          (["query", "question_lm", "hybrid"].includes(method) && !query.trim())}
-      >
-        {loading
-          ? ["lm", "question_lm", "hybrid"].includes(method)
-            ? "Compressing (first run loads the model)..."
-            : "Compressing..."
-          : "Compress"}
-      </button>
-
-      {error && <p className="error">{error}</p>}
-
-      {result && (
-        <div className="results">
-          <div className="stats">
-            {Object.entries(result.tokens).map(([id, t]) => (
-              <div key={id} className="stat">
-                <div className="stat-label">{TOKENIZER_LABELS[id] || id}</div>
-                <div className="stat-main">
-                  {t.before} to {t.after} tokens
-                </div>
-                <div className="stat-sub">
-                  {t.saved} saved ({t.saved_pct}%)
-                </div>
-              </div>
-            ))}
-            <div className="stat">
-              <div className="stat-label">Protected spans</div>
-              <div className="stat-main">
-                {result.protected.intact} / {result.protected.total} intact
-              </div>
-              <div className="stat-sub">Compression took {result.latency_ms} ms</div>
-            </div>
+      <form className="cp-form" onSubmit={compress}>
+        <div className="panel cp-panel cp-editor">
+          <div className="cp-panel-heading">
+            <label htmlFor="compress-prompt">Original prompt</label>
+            <button
+              className="button button-secondary cp-small-button"
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                changeText(sampleText);
+                editorRef.current?.focus();
+              }}
+            >
+              Load example
+            </button>
           </div>
-
-          <p className="hint">
-            Quality retained is measured only in benchmark runs, not for an individual prompt.
-          </p>
-
-          {result.lost.length > 0 ? (
-            <div className="risk risk-warn">
-              <strong>Meaning-risk check:</strong> {result.lost.length} risky item
-              {result.lost.length === 1 ? "" : "s"} removed and not present anywhere in the
-              compressed prompt.
-              <ul>
-                {result.lost.map((item, i) => (
-                  <li key={i}>
-                    <code>{item.token}</code> ({item.reason})
+          <textarea
+            id="compress-prompt"
+            ref={editorRef}
+            value={text}
+            readOnly={loading}
+            onChange={(event) => changeText(event.target.value)}
+            onSelect={(event) => {
+              const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+              setSelection({ start, end });
+            }}
+            placeholder="Paste the prompt you want to compress…"
+            spellCheck={false}
+            aria-describedby="compress-lock-guide"
+          />
+          <div className="cp-editor-footer">
+            <span>{Array.from(text).length.toLocaleString()} characters</span>
+            <button
+              type="button"
+              className="button button-secondary cp-small-button"
+              disabled={loading || !hasSelection || hasSelectionLocked}
+              onClick={lockSelection}
+            >
+              Lock selection
+            </button>
+          </div>
+          <div className="cp-locks">
+            <p id="compress-lock-guide">Select important text and lock it to keep it verbatim. Editing clears existing locks.</p>
+            {spans.length > 0 && (
+              <ul aria-label="Protected spans">
+                {spans.map((span, index) => (
+                  <li key={`${span.start}-${span.end}`}>
+                    <span>{preview(text.slice(span.start, span.end))}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove lock on ${preview(text.slice(span.start, span.end))}`}
+                      disabled={loading}
+                      onClick={() => {
+                        setSpans((previous) => previous.filter((_, position) => position !== index));
+                        clearResult();
+                      }}
+                    >
+                      ×
+                    </button>
                   </li>
                 ))}
               </ul>
-            </div>
-          ) : (
-            <div className="risk risk-ok">
-              <strong>Meaning-risk check:</strong> no numbers, names, negations, or constraint
-              words were lost. This is a heuristic, not a guarantee.
-            </div>
-          )}
-
-          <div className="result-card">
-            <h2>
-              Diff
-              <span className="count">removed text struck through</span>
-            </h2>
-            <div className="diff">
-              {result.segments.map((s, i) => (
-                <span
-                  key={i}
-                  className={`seg seg-${s.kind}${s.risky ? " seg-risky" : ""}`}
-                  title={s.risky ? "Lost: " + s.lost.map((l) => l.token).join(", ") : undefined}
-                >
-                  {s.text}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="result-card">
-            <h2>
-              Compressed prompt
-              <button className="secondary small" onClick={copy}>
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </h2>
-            <pre className="compressed">{result.compressed}</pre>
+            )}
           </div>
         </div>
+
+        <fieldset className="panel cp-panel cp-settings" disabled={loading} aria-labelledby="compress-settings">
+          <div className="cp-panel-heading"><h2 id="compress-settings">Settings</h2></div>
+          <div className="cp-controls">
+            <div className="cp-field">
+              <label htmlFor="compress-method">Method</label>
+              <select id="compress-method" value={method} onChange={(event) => {
+                setMethod(event.target.value);
+                clearResult();
+              }} aria-describedby="compress-method-help">
+                {Object.entries(METHODS).map(([id, { label }]) => (
+                  <option value={id} key={id}>{label}</option>
+                ))}
+              </select>
+              <p id="compress-method-help">{config.description}</p>
+            </div>
+            {method !== "rules" && (
+              <div className="cp-field">
+                <label htmlFor="compress-strength">Strength</label>
+                <select id="compress-strength" value={level} onChange={(event) => {
+                  setLevel(event.target.value);
+                  clearResult();
+                }}>
+                  {Object.entries(STRENGTHS).map(([id, label]) => (
+                    <option value={id} key={id}>{label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {method === "lm" && (
+              <label className="cp-checkbox">
+                <input type="checkbox" checked={keepRisky} onChange={(event) => {
+                  setKeepRisky(event.target.checked);
+                  clearResult();
+                }} />
+                Keep detected numbers, names, negations, and constraints
+              </label>
+            )}
+            {config.needsQuery && (
+              <div className="cp-field">
+                <label htmlFor="compress-question">Question</label>
+                <input
+                  id="compress-question"
+                  type="text"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    clearResult();
+                  }}
+                  placeholder="What should the prompt answer?"
+                  required
+                />
+              </div>
+            )}
+            <details className="cp-counters">
+              <summary>Token counters <span>{counters.length} selected</span></summary>
+              <div className="cp-counter-options">
+                {Object.entries(labels).map(([id, label]) => (
+                  <label className="cp-checkbox" key={id}>
+                    <input type="checkbox" checked={counters.includes(id)} onChange={() => changeCounter(id)} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </details>
+            <button type="submit" className="button button-primary cp-submit" disabled={!canSubmit}>
+              {loading ? "Compressing…" : "Compress prompt"}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+      {error && <p className="cp-error" role="alert">{error}</p>}
+      {result ? <Results result={result} labels={labels} /> : (
+        <section className="cp-empty" role="status">
+          <div className={`cp-empty-icon${loading ? " cp-working" : ""}`} aria-hidden="true"><i /><i /><i /></div>
+          <div>
+            <h2>{loading ? "Compressing your prompt" : "Your comparison will appear here"}</h2>
+            <p>{loading ? "Model-based methods can take longer on the first run." : "Run compression to compare token counts, review changes, and copy your output."}</p>
+          </div>
+        </section>
       )}
-    </div>
+    </>
   );
 }

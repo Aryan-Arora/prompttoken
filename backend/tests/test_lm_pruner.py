@@ -100,6 +100,26 @@ def test_hybrid_preserves_protected_bytes_and_diff_contract():
     assert original == text and compressed == res["compressed"]
 
 
+def test_pruning_preserves_whitespace_only_locks():
+    text = "Keep \t   this message intact now."
+    span = {"start": 4, "end": 9}
+    scorer = lambda _: [(9, 13, -1)]
+
+    for result in (
+        prune(text, "aggressive", [span], scorer=scorer),
+        hybrid(text, "What message?", "aggressive", [span], scorer=scorer),
+    ):
+        assert " \t   " in result["compressed"]
+        assert "this" not in result["compressed"]
+        assert result["protected"] == {"total": 1, "intact": 1}
+
+    trailing = "Keep this. Remove these words. \t  "
+    result = select_sentences(trailing, "Keep this", "aggressive",
+                              [{"start": len(trailing) - 4, "end": len(trailing)}])
+    assert result["compressed"].endswith(" \t  ")
+    assert result["protected"] == {"total": 1, "intact": 1}
+
+
 def test_compress_api_exposes_hybrid_and_question_conditioned_methods(monkeypatch):
     from fastapi.testclient import TestClient
 

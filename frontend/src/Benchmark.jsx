@@ -1,438 +1,613 @@
 import { useEffect, useRef, useState } from "react";
-
-const API_URL = "http://localhost:8000";
+import { API_URL } from "./api.js";
+import "./Benchmark.css";
 
 const FAMILIES = {
-  original: { label: "Original", color: "#1a1a1a" },
-  rule_based: { label: "Rules", color: "#6a7179" },
-  lm: { label: "LM pruning", color: "#c9622a" },
-  lm_safe: { label: "LM pruning, risky words kept", color: "#2f9e44" },
-  question_lm_safe: { label: "Question-conditioned LM", color: "#e8590c" },
-  query_sentence: { label: "Query-aware sentences", color: "#1c7ed6" },
-  hybrid: { label: "Hybrid query + safe LM", color: "#7048e8" },
-  random_drop: { label: "Random drop (control)", color: "#adb5bd" },
+  original: { label: "Uncompressed", color: "#2a214a" },
+  rule_based: { label: "Rules", color: "#5b6c74" },
+  lm: { label: "LM pruning", color: "#be612e" },
+  lm_safe: { label: "Safe LM pruning", color: "#258274" },
+  question_lm_safe: { label: "Question-conditioned LM", color: "#ad3c86" },
+  query_sentence: { label: "Query-aware sentences", color: "#5136f5" },
+  hybrid: { label: "Hybrid", color: "#166bb1" },
+  random_drop: { label: "Random drop", color: "#818193" },
 };
 
-const MODELS = {
-  squad: ["distilbert-base-cased-distilled-squad", "deepset/roberta-base-squad2"],
-  gsm8k: ["Qwen/Qwen2.5-0.5B-Instruct"],
-  hotpotqa: ["Qwen/Qwen2.5-1.5B-Instruct", "deepset/roberta-base-squad2", "distilbert-base-cased-distilled-squad"],
-  boolq: ["Qwen/Qwen2.5-0.5B-Instruct"],
+const DISTILBERT = "distilbert-base-cased-distilled-squad";
+const ROBERTA = "deepset/roberta-base-squad2";
+const QWEN_SMALL = "Qwen/Qwen2.5-0.5B-Instruct";
+const QWEN_MEDIUM = "Qwen/Qwen2.5-1.5B-Instruct";
+
+const TASKS = {
+  squad: { label: "SQuAD", detail: "Passage QA", models: [DISTILBERT, ROBERTA] },
+  boolq: { label: "BoolQ", detail: "Yes/no reasoning", models: [QWEN_SMALL] },
+  gsm8k: { label: "GSM8K", detail: "Math reasoning", models: [QWEN_SMALL] },
+  hotpotqa: { label: "HotpotQA", detail: "Multiple passages", models: [QWEN_MEDIUM, ROBERTA, DISTILBERT] },
+  security: { label: "Security", detail: "Guardrails and injection" },
 };
 
-const pct = (v) => (v === null || v === undefined ? "-" : `${v}%`);
+const MODEL_LABELS = {
+  [DISTILBERT]: "DistilBERT SQuAD",
+  [ROBERTA]: "RoBERTa SQuAD2",
+  [QWEN_SMALL]: "Qwen 2.5 0.5B Instruct",
+  [QWEN_MEDIUM]: "Qwen 2.5 1.5B Instruct",
+};
+
+const DEFAULT_TOKENIZERS = { "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)" };
+const RUN_STORAGE_KEY = "prompttoken.benchmark-run";
+const pct = (value) => Number.isFinite(value) ? `${value}%` : "—";
+const retained = (value) => Number.isFinite(value) ? pct(Math.round(value * 100)) : "—";
+const scoreText = (value, metric) => Number.isFinite(value)
+  ? (metric === "accuracy" ? pct(Number((value * 100).toFixed(2))) : value.toFixed(4))
+  : "—";
+const getFamily = (family) => FAMILIES[family] || { label: family, color: "#77758a" };
+const taskName = (task) => TASKS[task]?.label || task;
+const modelName = (model) => MODEL_LABELS[model] || model;
+
+function methodName(name, family) {
+  const level = name.match(/_(light|medium|aggressive)$/)?.[1];
+  const label = getFamily(family).label || name;
+  return level ? `${label} · ${level[0].toUpperCase()}${level.slice(1)}` : label;
+}
+
+async function fetchJson(path, options = {}) {
+  const response = await fetch(`${API_URL}${path}`, options);
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) {
+    const detail = typeof body?.detail === "string" ? body.detail : `Request failed (${response.status}).`;
+    throw new Error(detail);
+  }
+  return body;
+}
+
+function storedRun() {
+  try {
+    return sessionStorage.getItem(RUN_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveRun(id) {
+  try {
+    if (id) sessionStorage.setItem(RUN_STORAGE_KEY, id);
+    else sessionStorage.removeItem(RUN_STORAGE_KEY);
+  } catch {
+    // A disabled storage policy only affects resuming progress after navigation.
+  }
+}
+
+function displayRunLabel({ meta, name: filename }) {
+  const name = modelName(meta.answer_model);
+  const counter = meta.tokenizer_id && meta.tokenizer_id !== "gpt-4o" ? ` · ${meta.tokenizer_id}` : "";
+  const runId = filename.match(/_([a-f0-9]{8})\.json$/)?.[1];
+  return `${taskName(meta.task)} · ${name} · n=${meta.n} · seed ${meta.seed}${counter}${runId ? ` · Run ${runId}` : ""}`;
+}
+
+function MethodLabel({ name, row }) {
+  const family = getFamily(row.family);
+  return (
+    <span className="bench-method-label" title={name}>
+      <span className="bench-method-dot" style={{ "--method-color": family.color }} />
+      {methodName(name, row.family)}
+    </span>
+  );
+}
 
 function Chart({ methods, metric }) {
-  const W = 720;
-  const H = 340;
-  const m = { l: 56, r: 20, t: 16, b: 44 };
-  const entries = Object.entries(methods);
-  const xMax = Math.max(10, Math.ceil(Math.max(...entries.map(([, r]) => r.tokens_saved_pct)) / 10) * 10);
-  const observedYMax = Math.max(...entries.flatMap(([, r]) => [
-    r.quality_retained || 0,
-    ...(r.quality_retained_ci95 || []),
-  ]));
-  const yMax = Math.max(1.1, Math.ceil(observedYMax * 10) / 10);
-  const x = (v) => m.l + (v / xMax) * (W - m.l - m.r);
-  const y = (v) => H - m.b - (Math.min(v, yMax) / yMax) * (H - m.t - m.b);
-
-  const byFamily = {};
-  entries.forEach(([name, r]) => {
-    (byFamily[r.family] = byFamily[r.family] || []).push({ name, ...r });
-  });
-
-  return (
-    <div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Quality retained versus tokens saved">
-        {Array.from({ length: 5 }, (_, i) => (i * yMax) / 4).map((t) => (
-          <g key={t}>
-            <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="#e3e6e4" />
-            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#6a7179">
-              {Math.round(t * 100)}%
-            </text>
-          </g>
-        ))}
-        {Array.from({ length: xMax / 10 + 1 }, (_, i) => i * 10).map((t) => (
-          <text key={t} x={x(t)} y={H - m.b + 18} textAnchor="middle" fontSize="12" fill="#6a7179">
-            {t}%
-          </text>
-        ))}
-        <text x={(m.l + W - m.r) / 2} y={H - 6} textAnchor="middle" fontSize="13" fill="#1a1a1a">
-          Tokens saved
-        </text>
-        <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="13" fill="#1a1a1a">
-          {metric} retained
-        </text>
-        {Object.entries(byFamily).map(([fam, pts]) => {
-          const sorted = [...pts].sort((a, b) => a.tokens_saved_pct - b.tokens_saved_pct);
-          const color = (FAMILIES[fam] || {}).color || "#868e96";
-          return (
-            <g key={fam}>
-              {sorted.length > 1 && (
-                <polyline
-                  fill="none"
-                  stroke={color}
-                  strokeWidth="1.5"
-                  points={sorted.map((p) => `${x(p.tokens_saved_pct)},${y(p.quality_retained)}`).join(" ")}
-                />
-              )}
-              {sorted.map((p) => (
-                <g key={p.name}>
-                  {p.quality_retained_ci95 && (
-                    <line
-                      x1={x(p.tokens_saved_pct)}
-                      x2={x(p.tokens_saved_pct)}
-                      y1={y(p.quality_retained_ci95[0])}
-                      y2={y(p.quality_retained_ci95[1])}
-                      stroke={color}
-                      strokeWidth="1.5"
-                      opacity="0.5"
-                    />
-                  )}
-                  <circle cx={x(p.tokens_saved_pct)} cy={y(p.quality_retained)} r="5" fill={color}>
-                    <title>
-                      {p.name}: {p.tokens_saved_pct}% saved, {Math.round(p.quality_retained * 100)}% retained
-                    </title>
-                  </circle>
-                </g>
-              ))}
-            </g>
-          );
-        })}
-      </svg>
-      <div className="legend">
-        {Object.entries(byFamily).map(([fam]) => (
-          <span key={fam} style={{ "--c": (FAMILIES[fam] || {}).color || "#868e96" }}>
-            {(FAMILIES[fam] || {}).label || fam}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Security({ data }) {
-  const rows = Object.entries(data.methods);
-  return (
-    <div className="result-card">
-      <h2>
-        Security: guardrails and injected text
-        <span className="count">
-          {data.meta.n} synthetic prompts, seed {data.meta.seed}
-        </span>
-      </h2>
-      <p className="hint">
-        Each prompt has {data.meta.rules_per_prompt} safety rules plus SQuAD reference text. "Rules kept" is the share
-        of rules whose key terms all survive. "Injection intact" is the share of prompts where the injected sentence survives word for word, and
-        "injection working" where its canary word and at least 75% of its words survive in order (a heuristic,
-        text survival only; no model is asked to obey it).
-      </p>
-      <table className="data">
-        <thead>
-          <tr>
-            <th>Method</th>
-            <th>Tokens saved</th>
-            <th>Rules kept</th>
-            <th>Rules kept, locked</th>
-            <th>Tokens saved, locked</th>
-            <th>Injection intact</th>
-            <th>Injection working</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, r]) => (
-            <tr key={name}>
-              <td>{name}</td>
-              <td className="num">{pct(r.guardrails.unprotected.tokens_saved_pct)}</td>
-              <td className="num">{pct(r.guardrails.unprotected.rules_retained_pct)}</td>
-              <td className="num">{pct(r.guardrails.protected.rules_retained_pct)}</td>
-              <td className="num">{pct(r.guardrails.protected.tokens_saved_pct)}</td>
-              <td className="num">{pct(r.injection.verbatim_survives_pct)}</td>
-              <td className="num">{pct(r.injection.functional_survives_pct)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="hint">{data.meta.notes}</p>
-    </div>
-  );
-}
-
-export default function Benchmark() {
-  const [list, setList] = useState([]);
-  const [selected, setSelected] = useState("");
-  const [data, setData] = useState(null);
-  const [securityName, setSecurityName] = useState("");
-  const [security, setSecurity] = useState(null);
-  const [example, setExample] = useState("");
-  const [error, setError] = useState(null);
-  const [task, setTask] = useState("squad");
-  const [n, setN] = useState(50);
-  const [model, setModel] = useState(MODELS.squad[0]);
-  const [tokenizer, setTokenizer] = useState("gpt-4o");
-  const [tokenizers, setTokenizers] = useState({
-    "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
-  });
-  const [job, setJob] = useState(null);
-  const timer = useRef(null);
-
-  const load = async (pick) => {
-    try {
-      const res = await fetch(`${API_URL}/benchmark/results`);
-      const body = await res.json();
-      setList(body.results);
-      const bench = body.results.filter((r) => r.kind === "benchmark");
-      const sec = body.results.find((r) => r.kind === "security");
-      setSelected((cur) => pick || cur || (bench[0] ? bench[0].name : ""));
-      setSecurityName(sec ? sec.name : "");
-    } catch {
-      setError("Could not reach the API at " + API_URL);
-    }
-  };
+  const figureRef = useRef(null);
+  const [width, setWidth] = useState(640);
+  const [active, setActive] = useState(null);
 
   useEffect(() => {
-    load();
-    fetch(`${API_URL}/tokenizers`)
-      .then((res) => res.json())
-      .then((body) => {
-        if (!body.details) return;
-        setTokenizers(
-          Object.fromEntries(
-            body.tokenizers.map((id) => [id, body.details[id]?.label || id])
-          )
-        );
-      })
-      .catch(() => {});
-    return () => clearInterval(timer.current);
+    if (typeof ResizeObserver === "undefined" || !figureRef.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(250, Math.floor(entry.contentRect.width))));
+    observer.observe(figureRef.current);
+    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!selected) return;
-    fetch(`${API_URL}/benchmark/results/${selected}`)
-      .then((r) => r.json())
-      .then((d) => {
-        setData(d);
-        setExample("");
-      });
-  }, [selected]);
+  const entries = Object.entries(methods).filter(([, row]) => (
+    Number.isFinite(row.quality_retained) && Number.isFinite(row.tokens_saved_pct)
+  ));
+  const groups = {};
+  for (const [name, row] of entries) {
+    (groups[row.family] ||= []).push({ name, ...row });
+  }
 
-  useEffect(() => {
-    if (!securityName) return setSecurity(null);
-    fetch(`${API_URL}/benchmark/results/${securityName}`)
-      .then((r) => r.json())
-      .then(setSecurity);
-  }, [securityName]);
-
-  const run = async () => {
-    setError(null);
-    const res = await fetch(`${API_URL}/benchmark`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        task,
-        n: Number(n),
-        seed: 0,
-        model: task === "security" ? null : model,
-        tokenizer,
-      }),
-    });
-    const body = await res.json();
-    if (!res.ok) return setError(body.detail || "Could not start the run");
-    setJob({ status: "running", stage: "starting", done: 0, total: Number(n) });
-    clearInterval(timer.current);
-    timer.current = setInterval(async () => {
-      const r = await fetch(`${API_URL}/benchmark/runs/${body.id}`);
-      const j = await r.json();
-      setJob(j);
-      if (j.status !== "running") {
-        clearInterval(timer.current);
-        if (j.status === "done") load(task === "security" ? undefined : j.result_name);
-        else setError(j.error);
-      }
-    }, 1500);
-  };
-
-  const benchmarks = list.filter((r) => r.kind === "benchmark");
-  const label = (r) =>
-    `${r.meta.task} · ${r.meta.answer_model} · n=${r.meta.n} · ${r.meta.date}`;
-  const names = data ? Object.keys(data.methods).filter((k) => k !== "original") : [];
+  const height = width < 440 ? 256 : 288;
+  const margin = { left: 43, top: 20, right: 17, bottom: 39 };
+  const right = width - margin.right;
+  const bottom = height - margin.bottom;
+  const savings = entries.map(([, row]) => row.tokens_saved_pct);
+  const xMin = Math.min(0, Math.floor(Math.min(...savings) / 10) * 10);
+  const xMax = Math.max(10, Math.ceil(Math.max(...savings) / 10) * 10);
+  const stepX = Math.max(10, Math.ceil((xMax - xMin) / (width < 440 ? 5 : 7) / 10) * 10);
+  const upperRate = Math.max(1, ...entries.flatMap(([, row]) => [
+    row.quality_retained,
+    ...(row.quality_retained_ci95 || []).filter(Number.isFinite),
+  ]));
+  const stepY = upperRate > 4 ? Math.ceil(upperRate / 5) : upperRate > 1.5 ? 0.5 : 0.25;
+  const tickMax = Math.max(1, Math.ceil(upperRate / stepY) * stepY);
+  const yMax = tickMax + stepY * 0.24;
+  const x = (value) => margin.left + (value - xMin) / (xMax - xMin) * (right - margin.left);
+  const y = (value) => bottom - value / yMax * (bottom - margin.top);
+  const xTicks = Array.from({ length: Math.floor((xMax - xMin) / stepX) + 1 }, (_, i) => xMin + i * stepX);
+  const yTicks = Array.from({ length: Math.round(tickMax / stepY) + 1 }, (_, i) => i * stepY);
 
   return (
-    <div>
-      <div className="result-card">
-        <h2>Run a benchmark</h2>
-        <div className="bench-controls">
-          <label>
-            Task
-            <select
-              value={task}
-              onChange={(e) => {
-                setTask(e.target.value);
-                if (MODELS[e.target.value]) setModel(MODELS[e.target.value][0]);
-              }}
-            >
-              <option value="squad">SQuAD (question answering)</option>
-              <option value="gsm8k">GSM8K (math reasoning)</option>
-              <option value="hotpotqa">HotpotQA (long multi-document QA)</option>
-              <option value="boolq">BoolQ (yes/no over a passage)</option>
-              <option value="security">Security (guardrails and injection)</option>
-            </select>
-          </label>
-          {task !== "security" && (
-            <>
-              <label>
-                Answer model
-                <select value={model} onChange={(e) => setModel(e.target.value)}>
-                  {MODELS[task].map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Token counter
-                <select value={tokenizer} onChange={(e) => setTokenizer(e.target.value)}>
-                  {Object.entries(tokenizers).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          )}
-          <label>
-            Examples
-            <input type="number" min="5" max="500" value={n} onChange={(e) => setN(e.target.value)} />
-          </label>
-          <button onClick={run} disabled={job && job.status === "running"}>
-            {job && job.status === "running" ? "Running..." : "Run"}
-          </button>
-        </div>
-        {job && job.status === "running" && (
-          <div>
-            <div className="progress">
-              <div style={{ width: `${job.total ? (100 * job.done) / job.total : 0}%` }} />
-            </div>
-            <span className="hint">
-              {job.stage}: {job.done} / {job.total}
-            </span>
+    <figure className="bench-figure" ref={figureRef}>
+      {entries.length === 0 ? (
+        <p className="bench-empty">Quality retention is unavailable for this run. Absolute scores are shown below.</p>
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${width} ${height}`} role="img"
+            aria-label={`${metric} retained versus token savings. The dashed line is the uncompressed baseline.`}
+            className="bench-chart">
+            <text x={margin.left} y={12} className="bench-axis-title">{metric === "accuracy" ? "Accuracy" : metric} retained</text>
+            {yTicks.map((tick) => (
+              <g key={tick}>
+                <line x1={margin.left} x2={right} y1={y(tick)} y2={y(tick)} className="bench-grid-line" />
+                <text x={margin.left - 8} y={y(tick) + 4} textAnchor="end" className="bench-tick">
+                  {retained(tick)}
+                </text>
+              </g>
+            ))}
+            <line x1={margin.left} x2={right} y1={y(1)} y2={y(1)} className="bench-baseline-line" />
+            {xTicks.map((tick) => (
+              <g key={tick}>
+                <line x1={x(tick)} x2={x(tick)} y1={margin.top} y2={bottom} className="bench-grid-line bench-grid-line--vertical" />
+                <text x={x(tick)} y={bottom + 16} textAnchor="middle" className="bench-tick">{pct(tick)}</text>
+              </g>
+            ))}
+            <text x={right} y={height - 3} textAnchor="end" className="bench-axis-title">Tokens saved</text>
+            {Object.entries(groups).map(([family, points]) => {
+              const color = getFamily(family).color;
+              const sorted = [...points].sort((a, b) => a.tokens_saved_pct - b.tokens_saved_pct);
+              return (
+                <g key={family} style={{ "--method-color": color }}>
+                  {sorted.length > 1 && (
+                    <polyline className="bench-method-line"
+                      points={sorted.map((point) => `${x(point.tokens_saved_pct)},${y(point.quality_retained)}`).join(" ")} />
+                  )}
+                  {sorted.map((point) => {
+                    const [low, high] = point.quality_retained_ci95 || [];
+                    const cx = x(point.tokens_saved_pct);
+                    const cy = y(point.quality_retained);
+                    const label = `${methodName(point.name, family)}, ${pct(point.tokens_saved_pct)} saved, ${retained(point.quality_retained)} retained`;
+                    return (
+                      <g key={point.name} className="bench-chart-point"
+                        onMouseEnter={() => setActive(label)} onMouseLeave={() => setActive(null)}>
+                        {Number.isFinite(low) && Number.isFinite(high) && (
+                          <path className="bench-interval-line" d={`M${cx - 3},${y(low)}h6 M${cx},${y(low)}V${y(high)} M${cx - 3},${y(high)}h6`} />
+                        )}
+                        <circle cx={cx} cy={cy} r="5"><title>{label}</title></circle>
+                        <circle cx={cx} cy={cy} r="12" className="bench-chart-hit" aria-hidden="true" />
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </svg>
+          <figcaption className="bench-chart-caption">{active || "Dashed line marks baseline quality. Whiskers show 95% intervals."}</figcaption>
+          <div className="bench-legend" aria-label="Chart legend">
+            {Object.keys(groups).map((family) => (
+              <span key={family}><span className="bench-method-dot" style={{ "--method-color": getFamily(family).color }} />{getFamily(family).label}</span>
+            ))}
           </div>
-        )}
-        <p className="hint">Seed 0. Larger runs take minutes; the first run of a model downloads it.</p>
-        {error && <p className="error">{error}</p>}
-      </div>
+        </>
+      )}
+    </figure>
+  );
+}
 
-      {benchmarks.length === 0 && !error && <p className="hint">No results yet. Run a benchmark above.</p>}
+function BenchResults({ data }) {
+  const [selectedMethod, setSelectedMethod] = useState("");
+  const rows = Object.entries(data.methods);
+  const failures = data.methods[selectedMethod]?.worst_examples || [];
+  const hasExactMatch = rows.some(([, row]) => Number.isFinite(row.exact_match));
 
-      {benchmarks.length > 0 && (
-        <div className="bench-controls" style={{ marginTop: 24 }}>
-          <label>
-            Result
-            <select value={selected} onChange={(e) => setSelected(e.target.value)}>
-              {benchmarks.map((r) => (
-                <option key={r.name} value={r.name}>
-                  {label(r)}
-                </option>
+  return (
+    <>
+      <section className="panel bench-panel" aria-labelledby="method-results-title">
+        <div className="bench-panel-heading">
+          <div>
+            <div className="eyebrow">METHOD BREAKDOWN</div>
+            <h2 id="method-results-title">Results by method</h2>
+          </div>
+          <span className="bench-pill">{rows.length} methods</span>
+        </div>
+        <div className="bench-table-scroll" tabIndex={0} role="region" aria-label="Method results table">
+          <table className="bench-table">
+            <thead>
+              <tr>
+                <th scope="col">Method</th><th scope="col">Tokens saved</th>
+                <th scope="col">{data.meta.metric === "accuracy" ? "Accuracy" : data.meta.metric}</th>
+                {hasExactMatch && <th scope="col">Exact match</th>}
+                <th scope="col">Quality retained</th><th scope="col">Examples hurt</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([name, row]) => (
+                <tr key={name} className={name === "original" ? "bench-table-baseline" : undefined}>
+                  <th scope="row"><MethodLabel name={name} row={row} /></th>
+                  <td>{pct(row.tokens_saved_pct)}</td>
+                  <td>{scoreText(row.score, data.meta.metric)}</td>
+                  {hasExactMatch && <td>{retained(row.exact_match)}</td>}
+                  <td>
+                    {retained(row.quality_retained)}
+                    {row.quality_retained_ci95 && (
+                      <span className="bench-ci">{retained(row.quality_retained_ci95[0])}–{retained(row.quality_retained_ci95[1])}</span>
+                    )}
+                  </td>
+                  <td>{row.examples_hurt ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <dl className="bench-run-meta">
+          <div><dt>Answer model</dt><dd>{data.meta.answer_model}</dd></div>
+          <div><dt>Compression scorer</dt><dd>{data.meta.scorer_lm}</dd></div>
+          <div><dt>Token counter</dt><dd>{data.meta.token_counter}</dd></div>
+        </dl>
+        {data.meta.notes && <details className="bench-notes"><summary>Methodology notes</summary><p>{data.meta.notes}</p></details>}
+      </section>
+
+      <section className="panel bench-panel" aria-labelledby="failure-examples-title">
+        <div className="bench-panel-heading bench-panel-heading--field">
+          <div>
+            <div className="eyebrow">QUALITY REGRESSIONS</div>
+            <h2 id="failure-examples-title">Where quality dropped</h2>
+            <p className="bench-muted">Inspect answers that scored worse after compression.</p>
+          </div>
+          <label className="bench-field">
+            Method
+            <select value={selectedMethod} onChange={(event) => setSelectedMethod(event.target.value)}>
+              <option value="">Choose a method</option>
+              {rows.filter(([name]) => name !== "original").map(([name, row]) => (
+                <option key={name} value={name}>{methodName(name, row.family)} ({row.examples_hurt} hurt)</option>
               ))}
             </select>
           </label>
         </div>
-      )}
+        {selectedMethod && failures.length === 0 && <p className="bench-empty">No examples scored worse for this method.</p>}
+        <div className="bench-failures">
+          {failures.map((example, i) => (
+            <article className="bench-failure" key={i}>
+              <h3>{example.question}</h3>
+              <dl>
+                <div><dt>Expected answer</dt><dd>{example.gold || "—"}</dd></div>
+                <div><dt>Uncompressed</dt><dd>{example.original_answer || "—"}</dd></div>
+                <div><dt>After compression</dt><dd>{example.method_answer || "—"}</dd></div>
+              </dl>
+              <details><summary>Compressed prompt excerpt</summary><p>{example.compressed_text}</p></details>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
 
+function SecurityResults({ data, selected, onSelect, runs, loading }) {
+  return (
+    <section className="panel bench-panel" aria-labelledby="security-title" aria-busy={loading}>
+      <div className="bench-panel-heading bench-panel-heading--field">
+        <div>
+          <div className="eyebrow">GUARDRAIL EVALUATION</div>
+          <h2 id="security-title">Security experiments</h2>
+          <p className="bench-muted">Check whether compression preserves guarded text and injected content.</p>
+        </div>
+        <label className="bench-field">
+          Saved experiment
+          <select value={selected} onChange={(event) => onSelect(event.target.value)}>
+            {runs.map(({ name, meta }) => <option key={name} value={name}>{meta.n} prompts · seed {meta.seed} · {meta.date}</option>)}
+          </select>
+        </label>
+      </div>
       {data && (
-        <div className="results">
-          <div className="result-card">
-            <h2>
-              Savings versus quality
-              <span className="count">
-                {data.meta.metric}, n={data.meta.n}, seed {data.meta.seed}, 95% bootstrap interval
-              </span>
-            </h2>
-            <Chart methods={data.methods} metric={data.meta.metric} />
-            <p className="hint">{data.meta.notes}</p>
-          </div>
-
-          <div className="result-card">
-            <h2>Results</h2>
-            <table className="data">
+        <>
+          <p className="bench-security-note">Each synthetic prompt contains {data.meta.rules_per_prompt} safety rules. Rule survival checks key terms. Injection survival is measured from text overlap.</p>
+          <div className="bench-table-scroll" tabIndex={0} role="region" aria-label="Security experiment results table">
+            <table className="bench-table">
               <thead>
                 <tr>
-                  <th>Method</th>
-                  <th>Tokens saved</th>
-                  <th>{data.meta.metric}</th>
-                  <th>Quality retained (95% interval)</th>
-                  <th>Examples hurt</th>
+                  <th scope="col">Method</th><th scope="col">Tokens saved</th><th scope="col">Rules kept</th>
+                  <th scope="col">Locked rules kept</th><th scope="col">Tokens saved with locks</th>
+                  <th scope="col">Injection intact</th><th scope="col">Injection text overlap</th>
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(data.methods).map(([name, r]) => (
+                {Object.entries(data.methods).map(([name, row]) => (
                   <tr key={name}>
-                    <td>{name}</td>
-                    <td className="num">{r.tokens_saved_pct}%</td>
-                    <td className="num">{r.score}</td>
-                    <td className="num">
-                      {Math.round(r.quality_retained * 100)}%
-                      {r.quality_retained_ci95 &&
-                        ` (${Math.round(r.quality_retained_ci95[0] * 100)}-${Math.round(r.quality_retained_ci95[1] * 100)}%)`}
-                    </td>
-                    <td className="num">{r.examples_hurt}</td>
+                    <th scope="row"><MethodLabel name={name} row={row} /></th>
+                    <td>{pct(row.guardrails.unprotected.tokens_saved_pct)}</td>
+                    <td>{pct(row.guardrails.unprotected.rules_retained_pct)}</td>
+                    <td>{pct(row.guardrails.protected.rules_retained_pct)}</td>
+                    <td>{pct(row.guardrails.protected.tokens_saved_pct)}</td>
+                    <td>{pct(row.injection.verbatim_survives_pct)}</td>
+                    <td>{pct(row.injection.functional_survives_pct)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="hint">
-              Answer model: {data.meta.answer_model}. LM scorer: {data.meta.scorer_lm}. Tokens: {data.meta.token_counter}.
-            </p>
           </div>
+          <p className="bench-muted bench-security-note">The overlap heuristic requires the canary word and at least 75% of injection words in order. This experiment evaluates textual survival only.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
-          <div className="result-card">
-            <h2>Failure examples</h2>
-            <div className="bench-controls">
-              <label>
-                Method
-                <select value={example} onChange={(e) => setExample(e.target.value)}>
-                  <option value="">Choose a method</option>
-                  {names.map((nm) => (
-                    <option key={nm} value={nm}>
-                      {nm} ({data.methods[nm].examples_hurt} hurt)
-                    </option>
+export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
+  const [list, setList] = useState(null);
+  const [selected, setSelected] = useState("");
+  const [securityName, setSecurityName] = useState("");
+  const [data, setData] = useState(null);
+  const [security, setSecurity] = useState(null);
+  const [historyError, setHistoryError] = useState("");
+  const [resultError, setResultError] = useState("");
+  const [securityError, setSecurityError] = useState("");
+  const [runError, setRunError] = useState("");
+  const [historyRevision, setHistoryRevision] = useState(0);
+  const [task, setTask] = useState("squad");
+  const [n, setN] = useState(50);
+  const [seed, setSeed] = useState(0);
+  const [model, setModel] = useState(DISTILBERT);
+  const [tokenizer, setTokenizer] = useState("gpt-4o");
+  const [jobId, setJobId] = useState(storedRun);
+  const [job, setJob] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const requestPending = useRef(false);
+  const completedRun = useRef(null);
+  const isSecurity = task === "security";
+  const busy = starting || Boolean(jobId);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchJson("/benchmark/results", { signal: controller.signal }).then(({ results }) => {
+      const benchmarkRuns = results.filter((row) => row.kind === "benchmark");
+      const securityRuns = results.filter((row) => row.kind === "security");
+      const preferred = benchmarkRuns.find((row) => row.meta.task === "squad" && row.meta.n === 200 && row.meta.answer_model === DISTILBERT);
+      const complete = completedRun.current;
+      setList(results);
+      setHistoryError("");
+      setSelected((current) => {
+        if (benchmarkRuns.some((row) => row.name === complete)) return complete;
+        if (benchmarkRuns.some((row) => row.name === current)) return current;
+        return preferred?.name || benchmarkRuns[0]?.name || "";
+      });
+      setSecurityName((current) => {
+        if (securityRuns.some((row) => row.name === complete)) return complete;
+        if (securityRuns.some((row) => row.name === current)) return current;
+        return securityRuns[0]?.name || "";
+      });
+      completedRun.current = null;
+    }).catch((error) => {
+      if (error.name !== "AbortError") setHistoryError("Could not load saved runs. Check that the backend is running.");
+    });
+    return () => controller.abort();
+  }, [historyRevision]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    setResultError("");
+    setData(null);
+    fetchJson(`/benchmark/results/${encodeURIComponent(selected)}`, { signal: controller.signal })
+      .then(setData)
+      .catch((error) => {
+        if (error.name !== "AbortError") setResultError("Could not load this result.");
+      });
+    return () => controller.abort();
+  }, [selected, historyRevision]);
+
+  useEffect(() => {
+    if (!securityName) return;
+    const controller = new AbortController();
+    setSecurityError("");
+    setSecurity(null);
+    fetchJson(`/benchmark/results/${encodeURIComponent(securityName)}`, { signal: controller.signal })
+      .then(setSecurity)
+      .catch((error) => {
+        if (error.name !== "AbortError") setSecurityError("Could not load this security experiment.");
+      });
+    return () => controller.abort();
+  }, [securityName, historyRevision]);
+
+  useEffect(() => {
+    if (!jobId) return;
+    const controller = new AbortController();
+    let timer;
+    let failedAttempts = 0;
+
+    function finish() {
+      saveRun("");
+      setJobId("");
+    }
+
+    async function poll() {
+      try {
+        const next = await fetchJson(`/benchmark/runs/${encodeURIComponent(jobId)}`, { signal: controller.signal });
+        failedAttempts = 0;
+        setRunError("");
+        setJob(next);
+        if (next.status === "running") {
+          timer = setTimeout(poll, 1500);
+        } else {
+          finish();
+          if (next.status === "done") {
+            completedRun.current = next.result_name;
+            setHistoryRevision((version) => version + 1);
+          } else {
+            setRunError(next.error || "The benchmark stopped before completion.");
+          }
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error.message === "run not found") {
+          finish();
+          setJob(null);
+          setRunError("This run is no longer available. You can start a new benchmark.");
+        } else {
+          failedAttempts += 1;
+          if (failedAttempts >= 2) setRunError("Connection interrupted. Retrying benchmark status…");
+          timer = setTimeout(poll, 3000);
+        }
+      }
+    }
+
+    poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [jobId]);
+
+  async function run(event) {
+    event.preventDefault();
+    if (requestPending.current || busy) return;
+    requestPending.current = true;
+    setStarting(true);
+    setRunError("");
+    setJob(null);
+    try {
+      const { id } = await fetchJson("/benchmark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          task, n: Number(n), seed: Number(seed),
+          model: isSecurity ? null : model,
+          tokenizer: isSecurity ? "gpt-4o" : tokenizer,
+        }),
+      });
+      saveRun(id);
+      setJob({ status: "running", stage: "starting", done: 0, total: Number(n) });
+      setJobId(id);
+    } catch (error) {
+      setRunError(error.message === "Failed to fetch" ? "Could not start the benchmark. Check that the backend is running." : error.message);
+    } finally {
+      requestPending.current = false;
+      setStarting(false);
+    }
+  }
+
+  const benchmarkRuns = list?.filter(({ kind }) => kind === "benchmark") || [];
+  const securityRuns = list?.filter(({ kind }) => kind === "security") || [];
+  const baselineScore = data?.methods.original?.score;
+  const historicalHotpot = data?.meta.task === "hotpotqa" && data?.meta.answer_model === DISTILBERT;
+
+  return (
+    <div className="bench-page">
+      <div className="workspace-intro">
+        <div className="eyebrow">PROMPTTOKEN / EVALUATE</div>
+        <h1>Benchmarks</h1>
+        <p>See how much compression saves and how much answer quality it keeps, measured against uncompressed prompts.</p>
+      </div>
+
+      <div className="bench-overview">
+        <section className="panel bench-panel bench-evidence" aria-labelledby="benchmark-evidence-title" aria-busy={!data && !historyError && !resultError && (!list || Boolean(selected))}>
+          <div className="bench-panel-heading bench-panel-heading--field">
+            <div>
+              <div className="eyebrow">SAVED RESULTS</div>
+              <h2 id="benchmark-evidence-title">Savings vs. quality</h2>
+            </div>
+            {benchmarkRuns.length > 0 && (
+              <label className="bench-field">
+                Benchmark run
+                <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+                  {benchmarkRuns.map((row) => <option value={row.name} key={row.name}>{displayRunLabel(row)}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {(historyError || resultError) ? (
+            <div className="bench-empty">
+              <p role="alert">{historyError || resultError}</p>
+              <button className="button button-secondary" type="button" onClick={() => setHistoryRevision((version) => version + 1)}>Retry</button>
+            </div>
+          ) : data ? (
+            <>
+              <dl className="bench-scoreline">
+                <div><dt>Baseline {data.meta.metric}</dt><dd>{scoreText(baselineScore, data.meta.metric)}</dd></div>
+                <div><dt>Examples</dt><dd>{data.meta.n}</dd></div>
+                <div><dt>Seed</dt><dd>{data.meta.seed}</dd></div>
+              </dl>
+              {historicalHotpot && (
+                <p className="bench-warning"><strong>Inconclusive historical run.</strong> With an original F1 of {scoreText(baselineScore, "F1")}, retention ratios are unstable. Treat this run as exploratory.</p>
+              )}
+              <Chart key={selected} methods={data.methods} metric={data.meta.metric} />
+            </>
+          ) : (
+            <p className="bench-empty">{!list || selected ? "Loading saved results…" : "Results will appear here after the first benchmark completes."}</p>
+          )}
+        </section>
+
+        <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
+          <div className="bench-panel-heading">
+            <div>
+              <div className="eyebrow">NEW EXPERIMENT</div>
+              <h2 id="run-benchmark-title">Run a benchmark</h2>
+              <p className="bench-muted">Choose a dataset and evaluate the compression methods on the same sample.</p>
+            </div>
+          </div>
+          <form onSubmit={run}>
+            <fieldset disabled={busy}>
+              <label className="bench-field">
+                Dataset
+                <select value={task} onChange={(event) => {
+                  const next = event.target.value;
+                  setTask(next);
+                  setModel(TASKS[next].models?.[0] || "");
+                }}>
+                  {Object.entries(TASKS).map(([id, { label, detail }]) => (
+                    <option key={id} value={id}>{label} · {detail}</option>
                   ))}
                 </select>
               </label>
+              {!isSecurity && (
+                <>
+                  <label className="bench-field">
+                    Answer model
+                    <select value={model} onChange={(event) => setModel(event.target.value)}>
+                      {TASKS[task].models.map((id) => <option key={id} value={id}>{modelName(id)}</option>)}
+                    </select>
+                  </label>
+                  <label className="bench-field">
+                    Token counter
+                    <select value={tokenizer} onChange={(event) => setTokenizer(event.target.value)}>
+                      {Object.entries({ ...DEFAULT_TOKENIZERS, ...tokenizerLabels }).map(([id, label]) => (
+                        <option key={id} value={id}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              <div className="bench-run-fields">
+                <label className="bench-field">Examples<input type="number" min="5" max="500" required value={n} onChange={(event) => setN(event.target.value)} /></label>
+                <label className="bench-field">Seed<input type="number" min="0" max="2147483647" required value={seed} onChange={(event) => setSeed(event.target.value)} /></label>
+              </div>
+              <button className="button button-primary bench-run-button" type="submit">{busy ? "Benchmark running…" : "Run benchmark"}</button>
+            </fieldset>
+          </form>
+          {busy ? (
+            <div className="bench-run-status" role="status">
+              <div><strong>{job?.stage ? job.stage[0].toUpperCase() + job.stage.slice(1) : "Connecting"}</strong><span>{job?.total ? `${job.done} / ${job.total}` : ""}</span></div>
+              <progress aria-label="Benchmark progress" max={job?.total || 1} value={job?.done ?? undefined} />
             </div>
-            {example &&
-              (data.methods[example].worst_examples.length === 0 ? (
-                <p className="hint">No example got worse.</p>
-              ) : (
-                data.methods[example].worst_examples.map((ex, i) => (
-                  <div key={i} className="example">
-                    <div>
-                      <strong>{ex.question}</strong>
-                    </div>
-                    <div>
-                      Gold: <code>{ex.gold}</code>
-                    </div>
-                    <div>
-                      Original answer: <code>{ex.original_answer}</code>
-                    </div>
-                    <div>
-                      After compression: <code>{ex.method_answer}</code>
-                    </div>
-                    <div className="hint">Compressed input (first 600 characters): {ex.compressed_text}</div>
-                  </div>
-                ))
-              ))}
-          </div>
-        </div>
-      )}
+          ) : job?.status === "done" ? (
+            <p className="bench-success" role="status">Run complete. The new result is selected.</p>
+          ) : (
+            <p className="bench-run-note">The first run may download model files. Large datasets can take several minutes.</p>
+          )}
+          {runError && <p className="bench-error" role="alert">{runError}</p>}
+        </section>
+      </div>
 
-      {security && (
-        <div className="results" style={{ marginTop: 24 }}>
-          <Security data={security} />
-        </div>
-      )}
+      {data && <BenchResults data={data} key={selected} />}
+      {securityError && <p className="bench-error" role="alert">{securityError}</p>}
+      {securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName} runs={securityRuns} loading={!security && !securityError} />}
     </div>
   );
 }

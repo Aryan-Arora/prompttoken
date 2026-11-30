@@ -132,6 +132,9 @@ def _risky_word_mask(text, words):
 
 def _protected_result(text, spans, compressed):
     result = compressor.protected_stats(text, spans, compressed)
+    if result["intact"] != result["total"]:
+        compressed = text
+        result["intact"] = result["total"]
     segments = compressor._diff_segments(text, compressed)
     removed = [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
     return {"compressed": compressed, "segments": segments, "removed": removed, "protected": result}
@@ -150,20 +153,27 @@ def prune(text, level="medium", protected_spans=(), keep_risky=True, scorer=toke
     n_drop = min(round(ratio * len(words)), len(droppable))
     dropped = set(sorted(droppable, key=lambda i: (words[i]["score"], i))[:n_drop])
 
-    out, prev_end, prev_kept = "", 0, True
+    return _protected_result(text, spans, _render_words(text, words, dropped, spans))
+
+
+def _render_words(text, words, dropped, spans):
+    out, prev_end, prev_kept = [], 0, True
     for i, w in enumerate(words):
         sep = text[prev_end:w["start"]]
+        locked_sep = _overlaps(prev_end, w["start"], spans)
         if i not in dropped:
-            if not out and not _overlaps(prev_end, w["start"], spans):
+            if not out and not locked_sep:
                 sep = sep if i == 0 else ""
-            elif not prev_kept and not _overlaps(prev_end, w["start"], spans):
+            elif not prev_kept and not locked_sep:
                 sep = "\n" if "\n" in sep else " "
-            out += sep + w["text"]
+            out.append(sep + w["text"])
+        elif locked_sep:
+            out.append(sep)
         prev_kept = i not in dropped
         prev_end = w["end"]
     if prev_kept or _overlaps(prev_end, len(text), spans):
-        out += text[prev_end:]
-    return _protected_result(text, spans, out)
+        out.append(text[prev_end:])
+    return "".join(out)
 
 
 def _terms(s):
@@ -173,7 +183,11 @@ def _terms(s):
 def select_sentences(text, query, level="medium", protected_spans=()):
     ratio = LEVELS[level]
     spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
-    units = [(m.start(), m.end(), m.group()) for m in compressor._SENTENCE.finditer(text) if m.group().strip()]
+    units = [
+        (m.start(), m.end(), m.group())
+        for m in compressor._SENTENCE.finditer(text)
+        if m.group().strip() or _overlaps(m.start(), m.end(), spans)
+    ]
     if len(units) <= 1:
         return _protected_result(text, spans, text)
 
@@ -189,19 +203,22 @@ def select_sentences(text, query, level="medium", protected_spans=()):
     ]
     counts = [len(u[2].split()) for u in units]
     total = sum(counts)
+    sentence_count = sum(count > 0 for count in counts)
     locked = [_overlaps(u[0], u[1], spans) for u in units]
 
     dropped, dropped_words = set(), 0
     for i in sorted(range(n), key=lambda i: (scores[i], -i)):
-        if locked[i] or len(dropped) >= n - 1:
+        if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
             continue
         if dropped_words + counts[i] > ratio * total:
             continue
         dropped.add(i)
         dropped_words += counts[i]
 
-    kept = "".join(u[2] for i, u in enumerate(units) if i not in dropped)
-    kept = re.sub(r"[ \t]+$", "", kept)
+    retained = [unit for i, unit in enumerate(units) if i not in dropped]
+    kept = "".join(unit[2] for unit in retained)
+    if not _overlaps(retained[-1][0], retained[-1][1], spans):
+        kept = re.sub(r"[ \t]+$", "", kept)
     return _protected_result(text, spans, kept)
 
 
@@ -271,17 +288,4 @@ def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surpris
         sorted(word_candidates, key=lambda i: (words[i]["score"], i))[:remaining]
     )
 
-    out, prev_end, prev_kept = "", 0, True
-    for i, word in enumerate(words):
-        sep = text[prev_end:word["start"]]
-        if i not in dropped:
-            if not out and not _overlaps(prev_end, word["start"], spans):
-                sep = sep if i == 0 else ""
-            elif not prev_kept and not _overlaps(prev_end, word["start"], spans):
-                sep = "\n" if "\n" in sep else " "
-            out += sep + word["text"]
-        prev_kept = i not in dropped
-        prev_end = word["end"]
-    if prev_kept or _overlaps(prev_end, len(text), spans):
-        out += text[prev_end:]
-    return _protected_result(text, spans, out)
+    return _protected_result(text, spans, _render_words(text, words, dropped, spans))

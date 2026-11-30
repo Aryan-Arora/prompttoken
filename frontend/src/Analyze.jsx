@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState } from "react";
+import { API_URL } from "./api.js";
+import "./Analyze.css";
+
+export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
+
+Keep version numbers exactly as written. Never include internal ticket IDs.
+
+Release 2.4.1 improves search, fixes the export button, and adds keyboard shortcuts.`;
+
+const TOKEN_COLORS = ["lilac", "mint", "peach", "sky", "pink", "lemon"];
+const LINT_LABELS = {
+  whitespace: "Whitespace",
+  long_number: "Long number",
+  long_string: "Long string",
+  emoji: "Emoji",
+  non_latin: "Non-Latin text",
+  filler: "Filler",
+  repeated: "Repetition",
+};
+
+const formatter = new Intl.NumberFormat();
+
+function countLabel(count, word) {
+  return `${formatter.format(count)} ${word}${count === 1 ? "" : "s"}`;
+}
+
+function tokenizerName(label) {
+  const parts = /^(.+?) \((.*)\)$/.exec(label);
+  return parts ? [parts[1], parts[2]] : [label, ""];
+}
+
+function visible(text) {
+  const excerpt = text.replace(/ /g, "·").replace(/\t/g, "⇥").replace(/\n/g, "↵");
+  return excerpt.length > 64 ? `${excerpt.slice(0, 61)}…` : excerpt;
+}
+
+function TokenMap({ tokens }) {
+  return (
+    <div className="an-token-map" aria-label="Tokenized prompt">
+      {tokens.map(({ id, text }, index) => (
+        <span
+          className={`an-token an-token--${TOKEN_COLORS[index % TOKEN_COLORS.length]}`}
+          key={index}
+          title={`Token ${index + 1} · ID ${id}`}
+        >
+          {text || "·"}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function LintPanel({ lint, error }) {
+  return (
+    <section className="panel an-panel an-lint" aria-labelledby="lint-heading">
+      <div className="an-panel-heading">
+        <div>
+          <h2 id="lint-heading">Prompt lint</h2>
+          <p>Patterns that can affect token counts.</p>
+        </div>
+        {lint && <span className="an-count-chip">{countLabel(lint.flag_count, "finding")}</span>}
+      </div>
+      {error && <p className="an-lint-notice">The lint check could not be loaded. Token counts are available above.</p>}
+      {lint?.flag_count === 0 && <p className="an-lint-notice">No lint findings for this prompt.</p>}
+      {lint?.flag_count > 0 && (
+        <>
+          {lint.tokens_wasted_estimate > 0 && (
+            <p className="an-lint-notice">
+              About <strong>{countLabel(lint.tokens_wasted_estimate, "token")}</strong> could be avoided.
+            </p>
+          )}
+          <ul className="an-findings">
+            {lint.flags.map((flag) => (
+              <li key={`${flag.start}-${flag.end}-${flag.kind}`}>
+                <div className="an-finding-title">
+                  <span>{LINT_LABELS[flag.kind] || flag.kind}</span>
+                  <code>{visible(flag.text)}</code>
+                </div>
+                <p>{flag.message}</p>
+                <small>
+                  {countLabel(flag.tokens, "token")}
+                  {flag.wasted > 0 && ` · ${formatter.format(flag.wasted)} avoidable`}
+                </small>
+              </li>
+            ))}
+          </ul>
+          {lint.truncated && <p className="an-lint-notice">Showing the first {lint.flags.length} findings.</p>}
+          <p className="an-lint-note">Lint estimates use the OpenAI o200k_base tokenizer.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+async function post(path, data, signal) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal,
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`,
+    );
+  }
+  return response.json();
+}
+
+export default function Analyze({ text, setText, tokenizerLabels }) {
+  const [selected, setSelected] = useState(["gpt-4o", "llama"]);
+  const [analysis, setAnalysis] = useState(null);
+  const [activeTokenizer, setActiveTokenizer] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const request = useRef(null);
+  const editor = useRef(null);
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  const options = Object.entries(tokenizerLabels);
+  const selectedOptions = options.filter(([id]) => selected.includes(id)).map(([id]) => id);
+  const canAnalyze = Boolean(text.trim() && selectedOptions.length && !loading);
+  const characterCount = Array.from(text).length;
+  const lineCount = text ? text.split("\n").length : 0;
+  const stale = analysis && (
+    analysis.source !== text || analysis.tokenizers.join("|") !== selectedOptions.join("|")
+  );
+
+  function toggleTokenizer(id) {
+    setSelected((previous) => previous.includes(id)
+      ? previous.filter((selectedId) => selectedId !== id)
+      : [...previous, id]);
+    setError("");
+  }
+
+  function updateText(value) {
+    setText(value);
+    setError("");
+  }
+
+  function useSample() {
+    updateText(ANALYZE_SAMPLE);
+    editor.current?.focus();
+  }
+
+  async function analyze(event) {
+    event.preventDefault();
+    if (!canAnalyze) return;
+
+    const controller = new AbortController();
+    request.current = controller;
+    setError("");
+    setLoading(true);
+    try {
+      const [tokenResponse, lintResponse] = await Promise.allSettled([
+        post("/tokenize", { text, tokenizers: selectedOptions }, controller.signal),
+        post("/lint", { text }, controller.signal),
+      ]);
+      if (controller.signal.aborted) return;
+      if (tokenResponse.status === "rejected") throw tokenResponse.reason;
+
+      setAnalysis({
+        source: text,
+        tokenizers: selectedOptions,
+        results: tokenResponse.value.results,
+        lint: lintResponse.status === "fulfilled" ? lintResponse.value : null,
+        lintError: lintResponse.status === "rejected",
+      });
+      setActiveTokenizer((previous) => (
+        selectedOptions.includes(previous) ? previous : selectedOptions[0]
+      ));
+    } catch (issue) {
+      if (!controller.signal.aborted) {
+        setError(issue instanceof TypeError
+          ? "Could not reach the PromptToken API. Check that the local backend is running."
+          : issue.message);
+      }
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
+
+  const activeResult = analysis?.results[activeTokenizer];
+
+  return (
+    <div className="analyze-page">
+      <div className="workspace-intro">
+        <span className="eyebrow">Tokenizer explorer</span>
+        <h1>Analyze a prompt</h1>
+        <p>See how models split the same text and pinpoint patterns that use extra tokens.</p>
+      </div>
+
+      <form className="an-workbench" onSubmit={analyze}>
+        <section className="panel an-panel an-editor" aria-labelledby="an-prompt-heading">
+          <div className="an-panel-heading">
+            <div>
+              <h2 id="an-prompt-heading"><label htmlFor="an-prompt">Prompt</label></h2>
+              <p>Paste or edit the text you want to inspect.</p>
+            </div>
+            <button className="button button-secondary an-sample" type="button" onClick={useSample}>
+              Use sample
+            </button>
+          </div>
+          <div className="an-editor-field">
+            <textarea
+              id="an-prompt"
+              ref={editor}
+              value={text}
+              onChange={(event) => updateText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                  analyze(event);
+                }
+              }}
+              placeholder="Paste a prompt or passage here…"
+              rows={10}
+              spellCheck={false}
+              aria-describedby="an-editor-meta"
+            />
+            <div className="an-editor-meta" id="an-editor-meta">
+              <span>{countLabel(characterCount, "character")} · {countLabel(lineCount, "line")}</span>
+              <button className="an-clear" type="button" disabled={!text} onClick={() => updateText("")}>
+                Clear
+              </button>
+            </div>
+          </div>
+          <div className="an-editor-actions">
+            <button className="button button-primary" type="submit" disabled={!canAnalyze}>
+              {loading ? "Analyzing…" : "Analyze prompt"}
+            </button>
+            <span className="an-keyboard-hint"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+          </div>
+          <span className="an-screen-reader" role="status">
+            {loading ? "Analyzing prompt." : analysis ? `Analysis completed for ${countLabel(analysis.tokenizers.length, "tokenizer")}.` : ""}
+          </span>
+          {error && <p className="an-error" role="alert">{error}</p>}
+        </section>
+
+        <section className="panel an-panel an-settings" aria-labelledby="an-tokenizers-heading">
+          <div className="an-panel-heading">
+            <div>
+              <h2 id="an-tokenizers-heading">Tokenizers</h2>
+              <p>Compare the same prompt across models.</p>
+            </div>
+            <span className="an-count-chip">{selectedOptions.length} selected</span>
+          </div>
+          <div className="an-options" role="group" aria-labelledby="an-tokenizers-heading">
+            {options.map(([id, label]) => {
+              const [name, detail] = tokenizerName(label);
+              return (
+                <label className="an-option" key={id}>
+                  <input type="checkbox" checked={selected.includes(id)} onChange={() => toggleTokenizer(id)} />
+                  <span>
+                    <strong>{name}</strong>
+                    {detail && <small>{detail}</small>}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="an-settings-note">Counts cover raw prompt text. Chat templates can add tokens.</p>
+        </section>
+      </form>
+
+      {analysis && activeResult && (
+        <div className="an-results">
+          <section className="panel an-panel" aria-labelledby="an-result-title" aria-busy={loading}>
+            <div className="an-panel-heading">
+              <div>
+                <h2 id="an-result-title">Token breakdown</h2>
+                <p>Select a tokenizer to inspect its individual tokens.</p>
+              </div>
+              {stale && <span className="an-count-chip an-count-chip--stale">Previous analysis</span>}
+            </div>
+            <div className="an-comparisons" role="group" aria-label="Tokenizer results">
+              {analysis.tokenizers.map((id) => (
+                <button
+                  className="an-comparison"
+                  type="button"
+                  key={id}
+                  aria-pressed={id === activeTokenizer}
+                  onClick={() => setActiveTokenizer(id)}
+                >
+                  <span>{tokenizerName(tokenizerLabels[id] || id)[0]}</span>
+                  <strong>{formatter.format(analysis.results[id].count)} <small>tokens</small></strong>
+                </button>
+              ))}
+            </div>
+            <TokenMap tokens={activeResult.tokens} />
+            <p className="an-lint-note">Hover over a token to see its vocabulary ID.</p>
+          </section>
+          <LintPanel lint={analysis.lint} error={analysis.lintError} />
+        </div>
+      )}
+    </div>
+  );
+}
