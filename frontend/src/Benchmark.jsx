@@ -3,14 +3,14 @@ import { API_URL } from "./api.js";
 import "./Benchmark.css";
 
 const FAMILIES = {
-  original: { label: "Uncompressed", color: "#2a214a" },
-  rule_based: { label: "Rules", color: "#5b6c74" },
-  lm: { label: "LM pruning", color: "#be612e" },
-  lm_safe: { label: "Safe LM pruning", color: "#258274" },
-  question_lm_safe: { label: "Question-conditioned LM", color: "#ad3c86" },
-  query_sentence: { label: "Query-aware sentences", color: "#5136f5" },
-  hybrid: { label: "Hybrid", color: "#166bb1" },
-  random_drop: { label: "Random drop", color: "#818193" },
+  original: { label: "Uncompressed", color: "var(--ink)" },
+  rule_based: { label: "Rules", color: "var(--bench-map-teal)" },
+  lm: { label: "LM pruning", color: "var(--warning)" },
+  lm_safe: { label: "Safe LM pruning", color: "var(--brand-lilac)" },
+  question_lm_safe: { label: "Question-conditioned LM", color: "var(--bench-map-pink)" },
+  query_sentence: { label: "Query-aware sentences", color: "var(--brand-lime)" },
+  hybrid: { label: "Hybrid", color: "var(--info)" },
+  random_drop: { label: "Random drop", color: "var(--brand-coral)" },
 };
 
 const DISTILBERT = "distilbert-base-cased-distilled-squad";
@@ -40,7 +40,7 @@ const retained = (value) => Number.isFinite(value) ? pct(Math.round(value * 100)
 const scoreText = (value, metric) => Number.isFinite(value)
   ? (metric === "accuracy" ? pct(Number((value * 100).toFixed(2))) : value.toFixed(4))
   : "—";
-const getFamily = (family) => FAMILIES[family] || { label: family, color: "#77758a" };
+const getFamily = (family) => FAMILIES[family] || { label: family, color: "var(--bench-map-muted)" };
 const taskName = (task) => TASKS[task]?.label || task;
 const modelName = (model) => MODEL_LABELS[model] || model;
 

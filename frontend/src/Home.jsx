@@ -76,8 +76,8 @@ export default function Home({ navigate }) {
           <h1 id="home-heading">Less prompt. <span>More signal.</span></h1>
           <p>See how models break up your prompts, cut tokens, and measure what happens to answer quality.</p>
           <div className="home-hero-actions">
-            <a href="/analyze" onClick={navigate} className="button home-primary">Analyze a prompt</a>
-            <a href="/benchmarks" onClick={navigate} className="button home-outline">View benchmarks</a>
+            <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
+            <a href="/benchmarks" onClick={navigate} className="button button-secondary">View benchmarks</a>
           </div>
         </div>
         <div className="home-hero-visual">
@@ -108,7 +108,7 @@ export default function Home({ navigate }) {
           <span className="home-kicker">From the benchmarks</span>
           <h2 id="evidence-heading">How much quality survives?</h2>
           <p>On this SQuAD run, selecting sentences by relevance preserved more answer quality than pruning words at similar token savings.</p>
-          <a href="/benchmarks" className="button home-outline" onClick={navigate}>Explore benchmark results</a>
+          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Explore benchmark results</a>
         </div>
         <div className="home-evidence-chart">
           <div className="home-chart-head">
@@ -128,7 +128,7 @@ export default function Home({ navigate }) {
 
       <section className="home-end site-width" aria-labelledby="home-end-heading">
         <h2 id="home-end-heading">Bring your own prompt.</h2>
-        <a href="/analyze" onClick={navigate} className="button home-primary">Open Analyze</a>
+        <a href="/analyze" onClick={navigate} className="button button-primary">Open Analyze</a>
       </section>
     </>
   );

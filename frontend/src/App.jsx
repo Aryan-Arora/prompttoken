@@ -48,7 +48,6 @@ export default function App() {
 
   useEffect(() => {
     document.title = page.path === "/" ? "PromptToken | Less prompt. More signal." : `${page.label} | PromptToken`;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", page.path === "/" ? "#0b0b20" : "#faf9fc");
     setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
   }, [page]);
 
@@ -82,7 +81,7 @@ export default function App() {
   return (
     <>
       <a className="skip-content" href="#main-content">Skip to content</a>
-      <header className={`site-header${page.path === "/" ? " is-landing" : ""}`}>
+      <header className="site-header">
         <div className="site-header-inner">
           <a href="/" className="brand" onClick={navigate} aria-label="PromptToken home"><Brand /></a>
           <nav className="site-nav" aria-label="Main navigation">
@@ -112,7 +111,7 @@ export default function App() {
         )}
         {page.path === "/" && <Home navigate={navigate} />}
       </main>
-      <footer className={`site-footer${page.path === "/" ? " is-landing" : ""}`}>
+      <footer className="site-footer">
         <div className="site-footer-inner">
           <a href="/" className="brand" onClick={navigate}><Brand /></a>
           <span className="footer-note">An open-source toolkit for prompt analysis.</span>

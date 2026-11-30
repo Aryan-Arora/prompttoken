@@ -46,7 +46,7 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 ## Product frontend
 
-The landing page uses a midnight palette with lime, coral, and lavender accents. Its interactive compression preview shows the real rule-based result from 12 to 9 `o200k_base` tokens. The Analyze, Compress, and Benchmarks workspaces retain their light theme.
+Home, Analyze, Compress, and Benchmarks share the midnight design system with lime, coral, and lavender accents. The brand palette, semantic colors, and default control styling live in `frontend/src/App.css`. The landing preview shows a real rule-based compression from 12 to 9 `o200k_base` tokens.
 
 Hero asset: `frontend/public/token-sculpture.webp` (built-in image generation, optimized for the web).
 

@@ -1,6 +1,4 @@
 .analyze-page {
-  --an-soft: #f6f3ff;
-  --an-violet-line: #ded7ff;
   --an-panel-padding: clamp(1rem, 3vw, 1.65rem);
 }
 
@@ -57,14 +55,14 @@
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: .8rem;
-  background: #fcfbff;
+  background: var(--surface-inset);
 }
 
 .an-editor-field:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--an-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .an-editor-field textarea {
@@ -115,7 +113,7 @@
 }
 
 .an-clear:not(:disabled):hover {
-  background: var(--an-soft);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -141,7 +139,7 @@
   padding: .22rem .34rem;
   border: 1px solid var(--line);
   border-radius: .32rem;
-  background: #fcfbff;
+  background: var(--surface-raised);
   font: .73rem/1.2 var(--mono, monospace);
 }
 
@@ -155,16 +153,16 @@
   align-items: center;
   padding: .34rem .6rem;
   border-radius: 99rem;
-  background: var(--an-soft);
-  color: #4c359e;
-  font-size: .75rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .8125rem;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .an-count-chip--stale {
-  background: #fff0dc;
-  color: #70431a;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .an-options {
@@ -187,13 +185,13 @@
 }
 
 .an-option:hover {
-  border-color: var(--an-violet-line);
-  background: #fcfbff;
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
 }
 
 .an-option:has(:checked) {
-  border-color: var(--an-violet-line);
-  background: var(--an-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .an-option input {
@@ -238,7 +236,11 @@
 
 .an-error {
   margin: .9rem 0 0;
-  color: #a42343;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: .92rem;
 }
 
@@ -258,20 +260,24 @@ button.an-comparison {
   padding: .78rem .92rem;
   border: 1px solid var(--line);
   border-radius: .62rem;
-  background: var(--surface, white);
+  background: var(--surface-inset);
   color: var(--ink);
   text-align: left;
   line-height: 1.35;
 }
 
-.an-comparison:hover,
-.an-comparison[aria-pressed="true"] {
-  border-color: var(--an-violet-line);
-  background: var(--an-soft);
+.an-comparison:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
 }
 
 .an-comparison[aria-pressed="true"] {
   border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.an-comparison[aria-pressed="true"] strong {
+  color: var(--accent);
 }
 
 .an-comparisons {
@@ -301,7 +307,7 @@ button.an-comparison {
   padding: 1rem 1.1rem;
   border: 1px solid var(--line);
   border-radius: .72rem;
-  background: #fcfbff;
+  background: var(--surface-inset);
   color: var(--ink);
   font: .88rem/2.1 var(--mono, monospace);
   white-space: pre-wrap;
@@ -312,23 +318,24 @@ button.an-comparison {
   margin-right: .1rem;
   padding: .13rem .11rem;
   border-radius: .24rem;
+  color: var(--on-accent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
-.an-token--lilac { background: #e7ddff; }
-.an-token--mint { background: #d5f4e7; }
-.an-token--peach { background: #ffe4c9; }
-.an-token--sky { background: #dceaff; }
-.an-token--pink { background: #f9dff0; }
-.an-token--lemon { background: #f9efbd; }
+.an-token--lilac { background: var(--brand-lilac); }
+.an-token--mint { background: var(--success); }
+.an-token--peach { background: var(--brand-coral); }
+.an-token--sky { background: var(--info); }
+.an-token--pink { background: var(--warning); }
+.an-token--lemon { background: var(--brand-lime); }
 
 .an-lint-notice {
   margin: 0;
   padding: .68rem .85rem;
   border: 1px solid var(--line);
   border-radius: .6rem;
-  background: #fcfbff;
+  background: var(--surface-inset);
   color: var(--ink);
   font-size: .91rem;
 }
@@ -351,6 +358,7 @@ button.an-comparison {
   padding: .8rem;
   border: 1px solid var(--line);
   border-radius: .6rem;
+  background: var(--surface-inset);
 }
 
 .an-finding-title {
@@ -367,9 +375,9 @@ button.an-comparison {
   max-width: 100%;
   padding: .13rem .27rem;
   border-radius: .24rem;
-  background: var(--an-soft);
+  background: var(--surface-hover);
   overflow-wrap: anywhere;
-  color: #4c359e;
+  color: var(--brand-lilac);
   font: .77rem/1.4 var(--mono, monospace);
 }
 

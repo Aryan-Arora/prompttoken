@@ -1,18 +1,6 @@
-.home-workflows,
-.home-evidence,
-.home-end {
-  --section-ink: #0b0b20;
-  --section-text: #f9f7ff;
-  --section-muted: #c5c0dc;
-  --section-lime: #e0ff57;
-  --section-peach: #ff795a;
-  --section-lilac: #bcacff;
-  color: var(--section-text);
-}
-
 .home-workflows {
   padding-block: clamp(3rem, 7vw, 6.5rem);
-  border-top: 1px solid #7874ac55;
+  border-top: 1px solid var(--line);
 }
 
 .home-section-heading {
@@ -46,7 +34,7 @@
 .home-evidence-copy p {
   max-width: 34ch;
   margin: 0;
-  color: var(--section-muted);
+  color: var(--muted);
   font-size: clamp(1rem, 1.4vw, 1.15rem);
   line-height: 1.6;
 }
@@ -58,7 +46,7 @@
 }
 
 .home-tool-card {
-  --card-background: var(--section-lime);
+  --card-background: var(--brand-lime);
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -70,12 +58,12 @@
   padding: clamp(1.25rem, 3.2vw, 2.7rem);
   border: 1px solid #ffffff60;
   border-radius: 1.1rem;
-  color: var(--section-ink);
+  color: var(--on-accent);
   background: var(--card-background);
 }
 
-.home-tool-card.is-peach { --card-background: var(--section-peach); }
-.home-tool-card.is-lilac { --card-background: var(--section-lilac); }
+.home-tool-card.is-peach { --card-background: var(--brand-coral); }
+.home-tool-card.is-lilac { --card-background: var(--brand-lilac); }
 
 .home-tool-card::before {
   position: absolute;
@@ -105,14 +93,14 @@
 }
 
 .home-tool-card:hover .home-tool-link {
-  background: var(--section-ink);
+  background: var(--on-accent);
   color: var(--card-background);
 }
 
 .home-tool-card:focus-visible,
 .home-evidence a:focus-visible,
 .home-end a:focus-visible {
-  outline: 3px solid var(--section-text);
+  outline: 3px solid var(--ink);
   outline-offset: 4px;
 }
 
@@ -122,7 +110,7 @@
   display: grid;
   place-items: center;
   margin-bottom: clamp(1.1rem, 2.5vw, 2rem);
-  border: 1px solid #0b0b204a;
+  border: 1px solid color-mix(in srgb, var(--on-accent) 29%, transparent);
   border-radius: .64rem;
   background: #ffffff43;
 }
@@ -149,7 +137,7 @@
   margin-top: auto;
   display: inline-block;
   padding: .45rem .72rem;
-  border: 1px solid #0b0b2073;
+  border: 1px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
   border-radius: .4rem;
   font-size: .875rem;
   font-weight: 760;
@@ -163,9 +151,9 @@
   align-items: center;
   gap: clamp(1.35rem, 5vw, 4.5rem);
   padding: clamp(1.25rem, 4vw, 4rem);
-  border: 1px solid #7770aa70;
+  border: 1px solid var(--line);
   border-radius: 1.19rem;
-  background: radial-gradient(ellipse at 6% 0%, #251a5d, transparent 56%), #11112a;
+  background: radial-gradient(ellipse at 6% 0%, var(--canvas-glow), transparent 56%), var(--surface);
 }
 
 .home-evidence-copy h2 { margin: .8rem 0 1rem; }
@@ -174,9 +162,9 @@
 .home-evidence-chart {
   min-width: 0;
   padding: clamp(1rem, 2.5vw, 2rem);
-  border: 1px solid #7a71b466;
+  border: 1px solid var(--line);
   border-radius: .85rem;
-  background: #0b0b21;
+  background: var(--surface-inset);
 }
 
 .home-chart-head,
@@ -192,7 +180,7 @@
 .home-chart-head > span,
 .home-benchmark-row small,
 .home-evidence-chart > p {
-  color: var(--section-muted);
+  color: var(--muted);
   font-size: .8125rem;
   line-height: 1.4;
 }
@@ -205,23 +193,23 @@
   height: .42rem;
   margin: .45rem 0 .28rem;
   border-radius: 1rem;
-  background: repeating-linear-gradient(90deg, #2c2954 0 calc(10% - 1px), #110e2b calc(10% - 1px) 10%);
+  background: repeating-linear-gradient(90deg, var(--surface-hover) 0 calc(10% - 1px), var(--surface-inset) calc(10% - 1px) 10%);
 }
 
 .home-benchmark-track > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--section-lime);
+  background: var(--brand-lime);
 }
 
-.home-benchmark-track > span.is-peach { background: var(--section-peach); }
-.home-benchmark-track > span.is-lilac { background: var(--section-lilac); }
+.home-benchmark-track > span.is-peach { background: var(--brand-coral); }
+.home-benchmark-track > span.is-lilac { background: var(--brand-lilac); }
 
 .home-evidence-chart > p {
   margin: .25rem 0 0;
   padding-top: .8rem;
-  border-top: 1px solid #7770aa59;
+  border-top: 1px solid var(--line);
 }
 
 .home-end {
@@ -231,10 +219,10 @@
   gap: 1.4rem;
   margin-block: clamp(2.5rem, 6vw, 5.5rem);
   padding-block: clamp(1.5rem, 4vw, 3.2rem);
-  border-block: 1px solid #7874ac55;
+  border-block: 1px solid var(--line);
 }
 
-.home-end h2 { color: var(--section-lime); font-size: clamp(2.15rem, 4.4vw, 4.4rem); }
+.home-end h2 { color: var(--brand-lime); font-size: clamp(2.15rem, 4.4vw, 4.4rem); }
 .home-end .button { max-width: 100%; }
 
 @media (max-width: 760px) {
