@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./HomeHero.css";
 import "./HomeSections.css";
+import "./HomeMotion.css";
 
 const iconPaths = {
   terminal: <><path d="m4 6 6 6-6 6M13 18h7" /></>,
@@ -21,9 +22,9 @@ export function Icon({ name, size = 22 }) {
 }
 
 const workflows = [
-  { name: "Analyze", path: "/analyze", icon: "tokens", color: "lime", verb: "Inspect tokens", detail: "Compare eight tokenizers and see which pieces of your prompt use the most tokens." },
-  { name: "Compress", path: "/compress", icon: "compress", color: "peach", verb: "Trim a prompt", detail: "Cut repeated text, lock the parts that matter, and review the changes." },
-  { name: "Benchmarks", path: "/benchmarks", icon: "chart", color: "lilac", verb: "Explore results", detail: "Measure token savings against answer quality on real datasets." },
+  { name: "Analyze", path: "/analyze", icon: "tokens", color: "white", verb: "Inspect tokens", detail: "Compare eight tokenizers and see which pieces of your prompt use the most tokens." },
+  { name: "Compress", path: "/compress", icon: "compress", color: "gray", verb: "Trim a prompt", detail: "Cut repeated text, lock the parts that matter, and review the changes." },
+  { name: "Benchmarks", path: "/benchmarks", icon: "chart", color: "silver", verb: "Explore results", detail: "Measure token savings against answer quality on real datasets." },
 ];
 
 const previewTokens = ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."];
@@ -61,14 +62,39 @@ function CompressionPreview() {
 }
 
 const evidence = [
-  { name: "Query-aware selection", retained: 92.7, saved: 30.8, interval: "88.0–97.3%", color: "lime" },
-  { name: "Safe LM pruning", retained: 80.4, saved: 30.5, interval: "75.4–85.7%", color: "lilac" },
-  { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "peach" },
+  { name: "Query-aware selection", retained: 92.7, saved: 30.8, interval: "88.0–97.3%", color: "white" },
+  { name: "Safe LM pruning", retained: 80.4, saved: 30.5, interval: "75.4–85.7%", color: "silver" },
+  { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "gray" },
 ];
 
 export default function Home({ navigate }) {
+  const content = useRef(null);
+
+  useEffect(() => {
+    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const targets = [...content.current.querySelectorAll("[data-scroll-reveal]")]
+      .filter((element) => element.getBoundingClientRect().top >= window.innerHeight);
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.removeAttribute("data-reveal-pending");
+        observer.unobserve(target);
+      }
+    }, { rootMargin: "0px 0px -6% 0px" });
+
+    for (const target of targets) {
+      target.setAttribute("data-reveal-pending", "");
+      observer.observe(target);
+    }
+    return () => {
+      observer.disconnect();
+      for (const target of targets) target.removeAttribute("data-reveal-pending");
+    };
+  }, []);
+
   return (
-    <>
+    <div ref={content}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-copy">
           <span className="home-kicker"><Icon name="layers" size={17} /> Open-source prompt toolkit</span>
@@ -86,13 +112,13 @@ export default function Home({ navigate }) {
       </section>
 
       <section className="home-workflows site-width" aria-labelledby="workflow-heading">
-        <div className="home-section-heading">
+        <div className="home-section-heading" data-scroll-reveal>
           <span className="home-kicker">The workspace</span>
           <h2 id="workflow-heading">See it. Shrink it. Test it.</h2>
         </div>
         <div className="home-tool-grid">
           {workflows.map((tool) => (
-            <a className={`home-tool-card is-${tool.color}`} href={tool.path} onClick={navigate} key={tool.path}>
+            <a className={`home-tool-card is-${tool.color}`} href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
               <span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span>
               <h3>{tool.name}</h3>
               <p>{tool.detail}</p>
@@ -102,7 +128,7 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-evidence site-width" aria-labelledby="evidence-heading">
+      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
         <div className="home-evidence-copy">
           <span className="home-kicker">From the benchmarks</span>
           <h2 id="evidence-heading">How much quality survives?</h2>
@@ -125,10 +151,10 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-end site-width" aria-labelledby="home-end-heading">
+      <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
         <h2 id="home-end-heading">Bring your own prompt.</h2>
         <a href="/analyze" onClick={navigate} className="button button-primary">Open Analyze</a>
       </section>
-    </>
+    </div>
   );
 }

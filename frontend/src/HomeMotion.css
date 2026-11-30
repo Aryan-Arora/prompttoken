@@ -1,0 +1,40 @@
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-reveal] {
+    --reveal-duration: 600ms;
+    --reveal-delay: 0ms;
+    transition:
+      opacity var(--reveal-duration) var(--ease-out) var(--reveal-delay),
+      transform var(--reveal-duration) var(--ease-out) var(--reveal-delay);
+  }
+
+  [data-scroll-reveal][data-reveal-pending] {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  [data-scroll-reveal][data-reveal-pending]:focus-within {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-tool-card[data-scroll-reveal] { --reveal-duration: 300ms; }
+
+  @media (min-width: 761px) {
+    .home-tool-card[data-scroll-reveal]:nth-child(2) { --reveal-delay: 50ms; }
+    .home-tool-card[data-scroll-reveal]:nth-child(3) { --reveal-delay: 100ms; }
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
+    .home-hero-art {
+      animation: home-art-drift auto linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes home-art-drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(8%); }
+}

@@ -161,6 +161,7 @@
 }
 
 .an-count-chip--stale {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -238,6 +239,7 @@
   margin: .9rem 0 0;
   padding: .65rem .8rem;
   border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--danger);
   border-radius: .6rem;
   background: var(--danger-soft);
   color: var(--danger);
@@ -315,20 +317,17 @@ button.an-comparison {
 }
 
 .an-token {
-  margin-right: .1rem;
-  padding: .13rem .11rem;
+  margin-inline-end: .14rem;
+  padding: .13rem .16rem;
   border-radius: .24rem;
   color: var(--on-accent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
-.an-token--lilac { background: var(--brand-lilac); }
-.an-token--mint { background: var(--success); }
-.an-token--peach { background: var(--brand-coral); }
-.an-token--sky { background: var(--info); }
-.an-token--pink { background: var(--warning); }
-.an-token--lemon { background: var(--brand-lime); }
+.an-token--smoke { background: var(--accent); }
+.an-token--silver { background: var(--accent-secondary); }
+.an-token--ash { background: var(--accent-tertiary); }
 
 .an-lint-notice {
   margin: 0;
@@ -377,7 +376,7 @@ button.an-comparison {
   border-radius: .24rem;
   background: var(--surface-hover);
   overflow-wrap: anywhere;
-  color: var(--brand-lilac);
+  color: var(--accent-secondary);
   font: .77rem/1.4 var(--mono, monospace);
 }
 

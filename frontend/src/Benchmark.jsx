@@ -3,14 +3,23 @@ import { API_URL } from "./api.js";
 import "./Benchmark.css";
 
 const FAMILIES = {
-  original: { label: "Uncompressed", color: "var(--ink)" },
-  rule_based: { label: "Rules", color: "var(--bench-map-teal)" },
-  lm: { label: "LM pruning", color: "var(--warning)" },
-  lm_safe: { label: "Safe LM pruning", color: "var(--brand-lilac)" },
-  question_lm_safe: { label: "Question-conditioned LM", color: "var(--bench-map-pink)" },
-  query_sentence: { label: "Query-aware sentences", color: "var(--brand-lime)" },
-  hybrid: { label: "Hybrid", color: "var(--info)" },
-  random_drop: { label: "Random drop", color: "var(--brand-coral)" },
+  original: { label: "Uncompressed", color: "var(--ink)", shape: "circle", hollow: true },
+  rule_based: { label: "Rules", color: "var(--accent-tertiary)", shape: "square", hollow: true },
+  lm: { label: "LM pruning", color: "var(--accent-secondary)", shape: "square", dash: "7 4" },
+  lm_safe: { label: "Safe LM pruning", color: "var(--accent-secondary)", shape: "diamond", dash: "3 3" },
+  question_lm_safe: { label: "Question-conditioned LM", color: "var(--ink)", shape: "triangle", dash: "8 3 2 3" },
+  query_sentence: { label: "Query-aware sentences", color: "var(--ink)", shape: "circle" },
+  hybrid: { label: "Hybrid", color: "var(--accent-secondary)", shape: "hexagon", dash: "12 4" },
+  random_drop: { label: "Random drop", color: "var(--accent-tertiary)", shape: "invertedTriangle", dash: "1 4" },
+};
+
+const MARKER_PATHS = {
+  circle: "M-4.6 0a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0-9.2 0",
+  square: "M-3.8-3.8h7.6v7.6h-7.6z",
+  diamond: "M0-5.3 5.3 0 0 5.3-5.3 0z",
+  triangle: "M0-5.4 5 3.7h-10z",
+  invertedTriangle: "M-5-3.7h10L0 5.4z",
+  hexagon: "M-2.5-4.2h5L5 0 2.5 4.2h-5L-5 0z",
 };
 
 const DISTILBERT = "distilbert-base-cased-distilled-squad";
@@ -40,7 +49,9 @@ const retained = (value) => Number.isFinite(value) ? pct(Math.round(value * 100)
 const scoreText = (value, metric) => Number.isFinite(value)
   ? (metric === "accuracy" ? pct(Number((value * 100).toFixed(2))) : value.toFixed(4))
   : "—";
-const getFamily = (family) => FAMILIES[family] || { label: family, color: "var(--bench-map-muted)" };
+const getFamily = (family) => FAMILIES[family] || {
+  label: family, color: "var(--accent-tertiary)", shape: "diamond", hollow: true, dash: "4 2 1 2",
+};
 const taskName = (task) => TASKS[task]?.label || task;
 const modelName = (model) => MODEL_LABELS[model] || model;
 
@@ -84,11 +95,33 @@ function displayRunLabel({ meta, name: filename }) {
   return `${taskName(meta.task)} · ${name} · n=${meta.n} · seed ${meta.seed}${counter}${runId ? ` · Run ${runId}` : ""}`;
 }
 
+function SeriesMarker({ series, x, y, children }) {
+  return (
+    <path d={MARKER_PATHS[series.shape]} transform={`translate(${x} ${y})`}
+      className={series.hollow ? "bench-marker bench-marker--hollow" : "bench-marker"}>
+      {children}
+    </path>
+  );
+}
+
+function MethodGlyph({ series, showLine = false }) {
+  const width = showLine ? 32 : 14;
+  return (
+    <svg className="bench-method-glyph" viewBox={`0 0 ${width} 14`} width={width} height="14"
+      style={{ "--method-color": series.color }} aria-hidden="true">
+      {showLine && (
+        <path d="M1 7h30" className="bench-method-line" strokeDasharray={series.dash} />
+      )}
+      <SeriesMarker series={series} x={width / 2} y={7} />
+    </svg>
+  );
+}
+
 function MethodLabel({ name, row }) {
   const family = getFamily(row.family);
   return (
     <span className="bench-method-label" title={name}>
-      <span className="bench-method-dot" style={{ "--method-color": family.color }} />
+      <MethodGlyph series={family} />
       {methodName(name, row.family)}
     </span>
   );
@@ -141,7 +174,7 @@ function Chart({ methods, metric }) {
       ) : (
         <>
           <svg viewBox={`0 0 ${width} ${height}`} role="img"
-            aria-label={`${metric} retained versus token savings. The dashed line is the uncompressed baseline.`}
+            aria-label={`${metric} retained versus token savings. The horizontal guide is the uncompressed baseline.`}
             className="bench-chart">
             <text x={margin.left} y={12} className="bench-axis-title">{metric === "accuracy" ? "Accuracy" : metric} retained</text>
             {yTicks.map((tick) => (
@@ -161,12 +194,12 @@ function Chart({ methods, metric }) {
             ))}
             <text x={right} y={height - 3} textAnchor="end" className="bench-axis-title">Tokens saved</text>
             {Object.entries(groups).map(([family, points]) => {
-              const color = getFamily(family).color;
+              const series = getFamily(family);
               const sorted = [...points].sort((a, b) => a.tokens_saved_pct - b.tokens_saved_pct);
               return (
-                <g key={family} style={{ "--method-color": color }}>
+                <g key={family} style={{ "--method-color": series.color }}>
                   {sorted.length > 1 && (
-                    <polyline className="bench-method-line"
+                    <polyline className="bench-method-line" strokeDasharray={series.dash}
                       points={sorted.map((point) => `${x(point.tokens_saved_pct)},${y(point.quality_retained)}`).join(" ")} />
                   )}
                   {sorted.map((point) => {
@@ -180,7 +213,7 @@ function Chart({ methods, metric }) {
                         {Number.isFinite(low) && Number.isFinite(high) && (
                           <path className="bench-interval-line" d={`M${cx - 3},${y(low)}h6 M${cx},${y(low)}V${y(high)} M${cx - 3},${y(high)}h6`} />
                         )}
-                        <circle cx={cx} cy={cy} r="5"><title>{label}</title></circle>
+                        <SeriesMarker series={series} x={cx} y={cy}><title>{label}</title></SeriesMarker>
                         <circle cx={cx} cy={cy} r="12" className="bench-chart-hit" aria-hidden="true" />
                       </g>
                     );
@@ -189,10 +222,10 @@ function Chart({ methods, metric }) {
               );
             })}
           </svg>
-          <figcaption className="bench-chart-caption">{active || "Dashed line marks baseline quality. Whiskers show 95% intervals."}</figcaption>
+          <figcaption className="bench-chart-caption">{active || "The horizontal guide marks baseline quality. Whiskers show 95% intervals."}</figcaption>
           <div className="bench-legend" aria-label="Chart legend">
-            {Object.keys(groups).map((family) => (
-              <span key={family}><span className="bench-method-dot" style={{ "--method-color": getFamily(family).color }} />{getFamily(family).label}</span>
+            {Object.entries(groups).map(([family, points]) => (
+              <span key={family}><MethodGlyph series={getFamily(family)} showLine={points.length > 1} />{getFamily(family).label}</span>
             ))}
           </div>
         </>

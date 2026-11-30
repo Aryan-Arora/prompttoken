@@ -104,11 +104,11 @@
   max-width: 100%;
   align-items: center;
   gap: .25rem;
-  border: 1px solid color-mix(in srgb, var(--brand-lilac) 50%, var(--line));
+  border: 1px solid var(--line-strong);
   border-radius: .45rem;
   padding: .15rem .25rem .15rem .6rem;
-  color: var(--brand-lilac);
-  background: color-mix(in srgb, var(--brand-lilac) 12%, var(--surface-inset));
+  color: var(--accent-secondary);
+  background: var(--surface-raised);
   font: .79rem/1.3 var(--mono);
 }
 
@@ -134,7 +134,7 @@
 }
 
 .cp-locks li button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand-lilac) 25%, var(--surface-inset));
+  background: var(--surface-hover);
 }
 
 .cp-controls {
@@ -259,6 +259,7 @@
 .cp-error {
   margin: 1rem 0 0;
   border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--line));
+  border-inline-start: 3px solid var(--danger);
   border-radius: .6rem;
   padding: .75rem 1rem;
   background: var(--danger-soft);
@@ -284,7 +285,7 @@
   display: grid;
   align-content: center;
   gap: .2rem;
-  background: var(--brand-lilac);
+  background: var(--accent-secondary);
   border-radius: .6rem;
 }
 
@@ -305,7 +306,7 @@
 }
 
 .cp-working {
-  outline: 2px dotted var(--brand-lilac);
+  outline: 2px dotted var(--accent-secondary);
   outline-offset: 2px;
 }
 
@@ -373,15 +374,17 @@
 }
 
 .cp-stat strong span {
-  color: var(--brand-lilac);
+  color: var(--accent-tertiary);
 }
 
-.cp-stat .cp-saving {
+.cp-stat > .cp-saving:last-child {
   color: var(--accent);
+  font-weight: 650;
 }
 
-.cp-stat .cp-warning {
+.cp-stat > .cp-warning:last-child {
   color: var(--danger);
+  font-weight: 650;
 }
 
 .cp-risk {
@@ -394,6 +397,7 @@
 
 .cp-risk-warning {
   border-color: color-mix(in srgb, var(--warning) 45%, var(--line));
+  border-inline-start: 3px solid var(--warning);
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -435,17 +439,23 @@
 }
 
 .cp-removed {
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--surface-hover);
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
 .cp-added {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--accent-secondary);
+  color: var(--on-accent);
+  text-decoration: underline;
+  text-underline-offset: .16em;
 }
 
-ins.cp-added {
-  text-underline-offset: .16em;
+.cp-removed,
+.cp-added {
+  border-radius: .15rem;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .cp-segment-risk {

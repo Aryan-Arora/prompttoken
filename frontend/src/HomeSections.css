@@ -46,7 +46,7 @@
 }
 
 .home-tool-card {
-  --card-background: var(--brand-lime);
+  --card-background: var(--accent);
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -62,8 +62,8 @@
   background: var(--card-background);
 }
 
-.home-tool-card.is-peach { --card-background: var(--brand-coral); }
-.home-tool-card.is-lilac { --card-background: var(--brand-lilac); }
+.home-tool-card.is-gray { --card-background: var(--accent-tertiary); }
+.home-tool-card.is-silver { --card-background: var(--accent-secondary); }
 
 .home-tool-card::before {
   position: absolute;
@@ -76,18 +76,18 @@
   pointer-events: none;
 }
 
-.home-tool-card.is-lime::before {
-  background: repeating-radial-gradient(circle at 68% 22%, transparent 0 7px, #383969 8px 9px, transparent 10px 15px);
+.home-tool-card.is-white::before {
+  background: repeating-radial-gradient(circle at 68% 22%, transparent 0 7px, var(--canvas) 8px 9px, transparent 10px 15px);
   mask-image: linear-gradient(225deg, black 30%, transparent 75%);
 }
 
-.home-tool-card.is-peach::before {
-  background: repeating-linear-gradient(135deg, transparent 0 7px, #302343 8px 9px, transparent 10px 13px);
+.home-tool-card.is-gray::before {
+  background: repeating-linear-gradient(135deg, transparent 0 7px, var(--canvas) 8px 9px, transparent 10px 13px);
   mask-image: linear-gradient(235deg, black 28%, transparent 77%);
 }
 
-.home-tool-card.is-lilac::before {
-  background-image: radial-gradient(#292448 1.2px, transparent 1.4px);
+.home-tool-card.is-silver::before {
+  background-image: radial-gradient(var(--canvas) 1.2px, transparent 1.4px);
   background-size: 9px 9px;
   mask-image: linear-gradient(230deg, black 28%, transparent 75%);
 }
@@ -200,11 +200,11 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--brand-lime);
+  background: var(--accent);
 }
 
-.home-benchmark-track > span.is-peach { background: var(--brand-coral); }
-.home-benchmark-track > span.is-lilac { background: var(--brand-lilac); }
+.home-benchmark-track > span.is-gray { background: var(--accent-tertiary); }
+.home-benchmark-track > span.is-silver { background: var(--accent-secondary); }
 
 .home-evidence-chart > p {
   margin: .25rem 0 0;
@@ -222,7 +222,7 @@
   border-block: 1px solid var(--line);
 }
 
-.home-end h2 { color: var(--brand-lime); font-size: clamp(2.15rem, 4.4vw, 4.4rem); }
+.home-end h2 { color: var(--accent); font-size: clamp(2.15rem, 4.4vw, 4.4rem); }
 .home-end .button { max-width: 100%; }
 
 @media (max-width: 760px) {

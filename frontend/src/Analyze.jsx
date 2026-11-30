@@ -8,7 +8,7 @@ Keep version numbers exactly as written. Never include internal ticket IDs.
 
 Release 2.4.1 improves search, fixes the export button, and adds keyboard shortcuts.`;
 
-const TOKEN_COLORS = ["lilac", "mint", "peach", "sky", "pink", "lemon"];
+const TOKEN_SHADES = ["smoke", "silver", "ash"];
 const LINT_LABELS = {
   whitespace: "Whitespace",
   long_number: "Long number",
@@ -40,7 +40,7 @@ function TokenMap({ tokens }) {
     <div className="an-token-map" aria-label="Tokenized prompt">
       {tokens.map(({ id, text }, index) => (
         <span
-          className={`an-token an-token--${TOKEN_COLORS[index % TOKEN_COLORS.length]}`}
+          className={`an-token an-token--${TOKEN_SHADES[index % TOKEN_SHADES.length]}`}
           key={index}
           title={`Token ${index + 1} · ID ${id}`}
         >

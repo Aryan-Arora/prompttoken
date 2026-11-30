@@ -1,37 +1,34 @@
 :root {
   color-scheme: dark;
 
-  /* Brand colors drive both the landing page and the workspaces. */
-  --brand-night: #0b0b20;
-  --brand-ivory: #faf6ee;
-  --brand-lime: #e0ff57;
-  --brand-coral: #ff795a;
-  --brand-lilac: #bcacff;
-
-  --canvas: var(--brand-night);
-  --canvas-glow: #21164e;
-  --surface: #15142b;
-  --surface-raised: #1c1933;
-  --surface-inset: #100f25;
-  --surface-hover: #262340;
-  --ink: var(--brand-ivory);
-  --muted: #d0c8e1;
-  --line: #443b60;
-  --line-strong: #75638e;
-  --accent: var(--brand-lime);
-  --accent-hover: color-mix(in srgb, var(--accent) 63%, var(--ink));
+  /* Shared monochrome palette for the landing page and workspaces. */
+  --canvas: #131313;
+  --canvas-glow: #292929;
+  --surface: #1d1d1d;
+  --surface-raised: #252525;
+  --surface-inset: #171717;
+  --surface-hover: #2d2d2d;
+  --ink: #efefed;
+  --muted: #bdbdbb;
+  --line: #414141;
+  --line-strong: #767675;
+  --accent: var(--ink);
+  --accent-secondary: #d4d4d2;
+  --accent-tertiary: #aeaeac;
+  --accent-hover: #fff;
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
-  --on-accent: var(--brand-night);
-  --info: #a2c4ff;
-  --success: #b6efab;
-  --warning: #ffd394;
-  --danger: #ffb29b;
+  --on-accent: var(--canvas);
+  --info: var(--accent-secondary);
+  --success: var(--accent);
+  --warning: #dededc;
+  --danger: var(--accent-secondary);
   --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
   --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
   --warning-soft: color-mix(in srgb, var(--warning) 12%, var(--surface));
   --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
   --radius-panel: 1rem;
   --radius-control: .625rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 16px;
@@ -54,7 +51,7 @@ button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-::selection { background: var(--brand-lilac); color: var(--on-accent); }
+::selection { background: var(--accent-secondary); color: var(--on-accent); }
 
 .site-width, .workspace, .site-header-inner, .site-footer-inner {
   width: min(1220px, calc(100% - 96px));
@@ -136,12 +133,12 @@ button:disabled, select:disabled { cursor: not-allowed; }
   box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .button-secondary { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
-.button-secondary:hover:not(:disabled) { border-color: var(--brand-lilac); background: var(--surface-hover); }
+.button-secondary:hover:not(:disabled) { border-color: var(--accent-secondary); background: var(--surface-hover); }
 .button:disabled { opacity: .55; }
 .header-cta { min-height: 40px; font-size: .85rem; padding-inline: .95rem; }
 
 .eyebrow,
-.home-kicker { color: var(--brand-lilac); font: 700 .875rem/1.4 var(--mono); letter-spacing: .065em; text-transform: uppercase; }
+.home-kicker { color: var(--accent-secondary); font: 700 .875rem/1.4 var(--mono); letter-spacing: .065em; text-transform: uppercase; }
 
 .workspace { padding-block: 58px 76px; }
 .workspace-intro { margin-bottom: 28px; }

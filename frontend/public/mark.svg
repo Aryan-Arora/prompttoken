@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
   <title>PromptToken</title>
-  <rect width="40" height="40" rx="11" fill="#e0ff57"/>
+  <rect width="40" height="40" rx="11" fill="#efefed"/>
   <path d="M8.5 11.5H15l5 5.5M8.5 20h10.75M8.5 28.5H15l5-5.5"
-    fill="none" stroke="#0b0b20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="24.5" y="15.5" width="9" height="9" rx="2" fill="#0b0b20"/>
+    fill="none" stroke="#131313" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24.5" y="15.5" width="9" height="9" rx="2" fill="#131313"/>
 </svg>

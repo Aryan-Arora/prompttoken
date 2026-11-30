@@ -46,11 +46,13 @@ Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), front
 
 ## Product frontend
 
-Home, Analyze, Compress, and Benchmarks share the midnight design system with lime, coral, and lavender accents. The brand palette, semantic colors, and default control styling live in `frontend/src/App.css`. The landing preview shows a real rule-based compression from 12 to 9 `o200k_base` tokens.
+Home, Analyze, Compress, and Benchmarks share a charcoal, smoky white, and gray design system. The palette, semantic colors, and default controls live in `frontend/src/App.css`. The benchmark chart uses marker shapes and line patterns to distinguish methods in grayscale. The landing preview shows a real rule-based compression from 12 to 9 `o200k_base` tokens.
 
 The PromptToken mark uses three lines converging toward a single token. The header, footer, and favicon share `frontend/public/mark.svg`.
 
 Hero asset: `frontend/public/token-sculpture.webp` (built-in image generation, optimized for the web).
+
+The hero displays the sculpture in grayscale. The landing page reveals sections once as they enter view and adds a subtle scroll-linked drift to the sculpture in supported browsers. Motion respects the visitor's reduced-motion preference.
 
 > Use case: stylized-concept. Hero artwork for a bold developer-tool landing page. A monumental knot sculpted from repeated floating translucent glass keyboard-key-shaped slabs and thick precision-cut acrylic tiles, as if hundreds of prompt tokens compress into one coherent, twisting physical object. Near-black blue studio background (#0b0b20), single centered sculptural object with generous negative space around every edge. Electric cobalt and violet backlight, bright hot tangerine reflections at one side, and a few acid-green glass highlights. Studio product photography precision, spectacular optical refraction, tangible polished surfaces, restrained black shadows, slight film grain. Energetic and editorial. Square composition, no crop through the object, no type, no logos, no lettering on any tile, no watermark, no interface, no planets or starfield.
 
