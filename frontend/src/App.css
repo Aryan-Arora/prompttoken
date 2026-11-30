@@ -150,6 +150,15 @@ button:disabled, select:disabled { cursor: not-allowed; }
   line-height: .99;
 }
 .workspace-intro p { margin: 0; max-width: 43rem; font-size: 1.07rem; line-height: 1.55; color: var(--muted); }
+.workspace-guide-link {
+  display: inline-block;
+  margin-top: .7rem;
+  color: var(--muted);
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+}
+.workspace-guide-link:hover { color: var(--ink); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .hint { color: var(--muted); font-size: .875rem; line-height: 1.5; }
 .error { color: var(--danger); line-height: 1.5; }

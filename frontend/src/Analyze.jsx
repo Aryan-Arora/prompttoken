@@ -32,20 +32,24 @@ function tokenizerName(label) {
 }
 
 function visible(text) {
-  const excerpt = text.replace(/ /g, "·").replace(/\t/g, "⇥").replace(/\n/g, "↵");
+  const excerpt = text.replace(/[^\S\n\t]/g, "·").replace(/\t/g, "⇥").replace(/\n/g, "↵");
   return excerpt.length > 64 ? `${excerpt.slice(0, 61)}…` : excerpt;
 }
 
 function TokenMap({ tokens }) {
+  if (tokens.length === 0) return <p className="an-token-empty">This tokenizer returned zero tokens.</p>;
+
   return (
     <div className="an-token-map" aria-label="Tokenized prompt">
       {tokens.map(({ id, text }, index) => (
-        <span
-          className={`an-token an-token--${TOKEN_SHADES[index % TOKEN_SHADES.length]}`}
-          key={index}
-          title={`Token ${index + 1} · ID ${id}`}
-        >
-          {text || "·"}
+        <span key={index}>
+          <span
+            className={`an-token an-token--${TOKEN_SHADES[index % TOKEN_SHADES.length]}`}
+            title={`Token ${index + 1} · ID ${id}`}
+          >
+            {text.trim() ? text : visible(text) || "·"}
+          </span>
+          {!text.trim() && "\n".repeat(text.split("\n").length - 1)}
         </span>
       ))}
     </div>
@@ -58,7 +62,7 @@ function LintPanel({ lint, error }) {
       <div className="an-panel-heading">
         <div>
           <h2 id="lint-heading">Prompt lint</h2>
-          <p>Patterns that can affect token counts.</p>
+          <p>Filler, repetition, and other patterns that can increase token counts.</p>
         </div>
         {lint && <span className="an-count-chip">{countLabel(lint.flag_count, "finding")}</span>}
       </div>
@@ -129,6 +133,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
   const stale = analysis && (
     analysis.source !== text || analysis.tokenizers.join("|") !== selectedOptions.join("|")
   );
+  const missingInput = !text.trim() ? "Enter a prompt to start." : !selectedOptions.length ? "Choose at least one tokenizer." : "";
 
   function toggleTokenizer(id) {
     setSelected((previous) => previous.includes(id)
@@ -185,21 +190,22 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
   }
 
   const activeResult = analysis?.results[activeTokenizer];
+  const [activeName, activeEncoding] = tokenizerName(tokenizerLabels[activeTokenizer] || activeTokenizer);
 
   return (
     <div className="analyze-page">
       <div className="workspace-intro">
         <span className="eyebrow">Tokenizer explorer</span>
         <h1>Analyze a prompt</h1>
-        <p>See how models split the same text and pinpoint patterns that use extra tokens.</p>
+        <p>Count tokens across models and see where your prompt could be shorter.</p>
+        <a className="workspace-guide-link" href="#analyze-guide">How tokenization works</a>
       </div>
 
-      <form className="an-workbench" onSubmit={analyze}>
-        <section className="panel an-panel an-editor" aria-labelledby="an-prompt-heading">
+      <form className="panel an-workbench" onSubmit={analyze}>
+        <section className="an-panel an-editor" aria-labelledby="an-prompt-heading">
           <div className="an-panel-heading">
             <div>
-              <h2 id="an-prompt-heading"><label htmlFor="an-prompt">Prompt</label></h2>
-              <p>Paste or edit the text you want to inspect.</p>
+              <h2 id="an-prompt-heading"><label htmlFor="an-prompt">Your prompt</label></h2>
             </div>
             <button className="button button-secondary an-sample" type="button" onClick={useSample}>
               Use sample
@@ -217,7 +223,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
                 }
               }}
               placeholder="Paste a prompt or passage here…"
-              rows={10}
+              rows={8}
               spellCheck={false}
               aria-describedby="an-editor-meta"
             />
@@ -228,23 +234,12 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
               </button>
             </div>
           </div>
-          <div className="an-editor-actions">
-            <button className="button button-primary" type="submit" disabled={!canAnalyze}>
-              {loading ? "Analyzing…" : "Analyze prompt"}
-            </button>
-            <span className="an-keyboard-hint"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
-          </div>
-          <span className="an-screen-reader" role="status">
-            {loading ? "Analyzing prompt." : analysis ? `Analysis completed for ${countLabel(analysis.tokenizers.length, "tokenizer")}.` : ""}
-          </span>
-          {error && <p className="an-error" role="alert">{error}</p>}
         </section>
 
-        <section className="panel an-panel an-settings" aria-labelledby="an-tokenizers-heading">
+        <section className="an-panel an-settings" aria-labelledby="an-tokenizers-heading">
           <div className="an-panel-heading">
             <div>
-              <h2 id="an-tokenizers-heading">Tokenizers</h2>
-              <p>Compare the same prompt across models.</p>
+              <h2 id="an-tokenizers-heading">Choose tokenizers</h2>
             </div>
             <span className="an-count-chip">{selectedOptions.length} selected</span>
           </div>
@@ -264,6 +259,24 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
           </div>
           <p className="an-settings-note">Counts cover raw prompt text. Chat templates can add tokens.</p>
         </section>
+
+        <div className="an-submit-bar">
+          <div className="an-submit-status" role="status">
+            {loading && <span>Counting tokens and checking the prompt…</span>}
+            {!loading && missingInput && <span>{missingInput}</span>}
+            {!loading && !missingInput && !error && !stale && analysis && (
+              <a href="#an-result-title">View analysis results</a>
+            )}
+            {!loading && !missingInput && !error && stale && <span>Run again to update your results.</span>}
+          </div>
+          <div className="an-editor-actions">
+            <span className="an-keyboard-hint"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+            <button className="button button-primary" type="submit" disabled={!canAnalyze}>
+              {loading ? "Analyzing…" : "Analyze prompt"}
+            </button>
+          </div>
+        </div>
+        {error && <p className="an-error" role="alert">{error}</p>}
       </form>
 
       {analysis && activeResult && (
@@ -271,27 +284,38 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
           <section className="panel an-panel" aria-labelledby="an-result-title" aria-busy={loading}>
             <div className="an-panel-heading">
               <div>
-                <h2 id="an-result-title">Token breakdown</h2>
-                <p>Select a tokenizer to inspect its individual tokens.</p>
+                <h2 id="an-result-title" tabIndex={-1}>Analysis results</h2>
+                <p>Compare token counts, then choose a tokenizer to see how it split your text.</p>
               </div>
               {stale && <span className="an-count-chip an-count-chip--stale">Previous analysis</span>}
             </div>
-            <div className="an-comparisons" role="group" aria-label="Tokenizer results">
-              {analysis.tokenizers.map((id) => (
-                <button
-                  className="an-comparison"
-                  type="button"
-                  key={id}
-                  aria-pressed={id === activeTokenizer}
-                  onClick={() => setActiveTokenizer(id)}
-                >
-                  <span>{tokenizerName(tokenizerLabels[id] || id)[0]}</span>
-                  <strong>{formatter.format(analysis.results[id].count)} <small>tokens</small></strong>
-                </button>
-              ))}
+            <div className="an-breakdown">
+              <div className="an-comparisons" role="group" aria-label="Token counts by tokenizer">
+                {analysis.tokenizers.map((id) => (
+                  <button
+                    className="an-comparison"
+                    type="button"
+                    key={id}
+                    aria-pressed={id === activeTokenizer}
+                    aria-controls="an-viewer"
+                    onClick={() => setActiveTokenizer(id)}
+                  >
+                    <span>{tokenizerName(tokenizerLabels[id] || id)[0]}</span>
+                    <strong>{countLabel(analysis.results[id].count, "token")}</strong>
+                  </button>
+                ))}
+              </div>
+              <div className="an-viewer" id="an-viewer" aria-labelledby="an-viewer-label">
+                <div className="an-viewer-header">
+                  <h3 id="an-viewer-label">{activeName}</h3>
+                  {activeEncoding && <code>{activeEncoding}</code>}
+                </div>
+                <TokenMap tokens={activeResult.tokens} />
+                {activeResult.count > 0 && (
+                  <p className="an-lint-note">Each shaded piece is a token. Hover to see its ID.</p>
+                )}
+              </div>
             </div>
-            <TokenMap tokens={activeResult.tokens} />
-            <p className="an-lint-note">Hover over a token to see its vocabulary ID.</p>
           </section>
           <LintPanel lint={analysis.lint} error={analysis.lintError} />
         </div>

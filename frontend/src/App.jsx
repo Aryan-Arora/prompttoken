@@ -3,6 +3,7 @@ import Analyze from "./Analyze.jsx";
 import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
 import Home, { Icon } from "./Home.jsx";
+import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 
@@ -113,6 +114,9 @@ export default function App() {
           </div>
         )}
         {page.path === "/" && <Home navigate={navigate} />}
+        {(page.path === "/analyze" || page.path === "/compress") && (
+          <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
+        )}
       </main>
       <footer className="site-footer">
         <div className="site-footer-inner">

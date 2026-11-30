@@ -57,21 +57,30 @@ function Results({ result, labels }) {
       await navigator.clipboard.writeText(result.compressed);
       setCopyStatus("Copied");
     } catch {
-      setCopyStatus("Copy failed. Select and copy the output below.");
+      setCopyStatus("Copy failed. Select and copy the compressed prompt.");
     }
   };
 
   return (
     <section className="cp-results" aria-labelledby="compression-results">
       <div className="cp-results-heading">
-        <h2 id="compression-results">Compression results</h2>
+        <h2 id="compression-results" tabIndex={-1}>Compression results</h2>
         <span>{result.latency_ms.toLocaleString()} ms processing time</span>
       </div>
       <div className="cp-stats">
         {Object.entries(result.tokens).map(([id, count]) => (
           <div key={id} className="panel cp-stat">
             <span className="cp-stat-label">{labels[id] || id}</span>
-            <strong>{count.before.toLocaleString()} <span>→</span> {count.after.toLocaleString()}</strong>
+            <dl className="cp-token-counts">
+              <div>
+                <dt>Before</dt>
+                <dd>{count.before.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>After</dt>
+                <dd>{count.after.toLocaleString()}</dd>
+              </div>
+            </dl>
             <span className={count.saved > 0 ? "cp-saving" : ""}>
               {count.saved >= 0
                 ? `${count.saved.toLocaleString()} tokens saved (${count.saved_pct}%)`
@@ -105,6 +114,23 @@ function Results({ result, labels }) {
       <div className="cp-output-grid">
         <section className="panel cp-panel">
           <div className="cp-panel-heading">
+            <h3>Compressed prompt</h3>
+            <button
+              type="button"
+              className="button button-secondary cp-small-button"
+              disabled={!result.compressed}
+              onClick={copy}
+            >
+              {copyStatus === "Copied" ? "Copied" : "Copy text"}
+            </button>
+          </div>
+          <pre className="cp-output-text">{result.compressed || "The compressed prompt is empty."}</pre>
+          <span className={`cp-copy-status${copyStatus === "Copied" ? " cp-screen-reader" : ""}`} role="status">
+            {copyStatus}
+          </span>
+        </section>
+        <section className="panel cp-panel">
+          <div className="cp-panel-heading">
             <h3>Changes</h3>
             <div className="cp-diff-key">
               <span className="cp-removed">Removed</span>
@@ -118,23 +144,13 @@ function Results({ result, labels }) {
                 <Segment
                   key={index}
                   className={`cp-${segment.kind}${segment.risky ? " cp-segment-risk" : ""}`}
-                  title={segment.risky ? `Lost: ${segment.lost.map((item) => item.token).join(", ")}` : undefined}
+                  title={segment.lost?.length ? `Lost: ${segment.lost.map((item) => item.token).join(", ")}` : undefined}
                 >
                   {segment.text}
                 </Segment>
               );
             })}
           </div>
-        </section>
-        <section className="panel cp-panel">
-          <div className="cp-panel-heading">
-            <h3>Compressed prompt</h3>
-            <button type="button" className="button button-secondary cp-small-button" onClick={copy}>
-              {copyStatus === "Copied" ? "Copied" : "Copy text"}
-            </button>
-          </div>
-          <pre className="cp-output-text">{result.compressed || "The compressed prompt is empty."}</pre>
-          <span className="cp-copy-status" role="status">{copyStatus === "Copied" ? "" : copyStatus}</span>
         </section>
       </div>
     </section>
@@ -188,8 +204,12 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     clearResult();
   };
 
-  const canSubmit = !loading && Boolean(text.trim()) && counters.length > 0 &&
-    (!config.needsQuery || Boolean(query.trim()));
+  const missingInput = !text.trim() ? "Enter a prompt to start."
+    : config.needsQuery && !query.trim() ? "Enter the question the prompt should answer."
+    : !counters.length ? "Select at least one token counter."
+    : "";
+  const hasModel = ["lm", "question_lm", "hybrid"].includes(method);
+  const canSubmit = !loading && !missingInput;
 
   const compress = async (event) => {
     event.preventDefault();
@@ -235,7 +255,8 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
       <div className="workspace-intro">
         <span className="eyebrow">Prompt workspace</span>
         <h1>Compress a prompt</h1>
-        <p>Trim your prompt, lock the text that must survive, and inspect exactly what changed.</p>
+        <p>Shorten a prompt and see which tokens were saved. Protect any text that needs to stay exactly as written.</p>
+        <a className="workspace-guide-link" href="#compress-guide">How compression works</a>
       </div>
       <form className="cp-form" onSubmit={compress}>
         <div className="panel cp-panel cp-editor">
@@ -275,11 +296,11 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               disabled={loading || !hasSelection || hasSelectionLocked}
               onClick={lockSelection}
             >
-              Lock selection
+              Protect selection
             </button>
           </div>
           <div className="cp-locks">
-            <p id="compress-lock-guide">Select important text and lock it to keep it verbatim. Editing clears existing locks.</p>
+            <p id="compress-lock-guide">Select text in the editor to protect it. Editing the prompt clears existing protections.</p>
             {spans.length > 0 && (
               <ul aria-label="Protected spans">
                 {spans.map((span, index) => (
@@ -287,7 +308,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                     <span>{preview(text.slice(span.start, span.end))}</span>
                     <button
                       type="button"
-                      aria-label={`Remove lock on ${preview(text.slice(span.start, span.end))}`}
+                      aria-label={`Remove protection from ${preview(text.slice(span.start, span.end))}`}
                       disabled={loading}
                       onClick={() => {
                         setSpans((previous) => previous.filter((_, position) => position !== index));
@@ -304,7 +325,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
         </div>
 
         <fieldset className="panel cp-panel cp-settings" disabled={loading} aria-labelledby="compress-settings">
-          <div className="cp-panel-heading"><h2 id="compress-settings">Settings</h2></div>
+          <div className="cp-panel-heading"><h2 id="compress-settings">Compression settings</h2></div>
           <div className="cp-controls">
             <div className="cp-field">
               <label htmlFor="compress-method">Method</label>
@@ -367,22 +388,26 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 ))}
               </div>
             </details>
-            <button type="submit" className="button button-primary cp-submit" disabled={!canSubmit}>
-              {loading ? "Compressing…" : "Compress prompt"}
-            </button>
           </div>
         </fieldset>
+        <div className="cp-actions">
+          <button
+            type="submit"
+            className="button button-primary cp-submit"
+            disabled={!canSubmit}
+            aria-describedby="compress-status"
+          >
+            {loading ? "Compressing…" : "Compress prompt"}
+          </button>
+          <div id="compress-status" role="status">
+            {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
+            {result && <>Compression complete. <a className="cp-text-link" href="#compression-results">View result</a></>}
+            {!loading && !result && missingInput}
+          </div>
+        </div>
       </form>
       {error && <p className="cp-error" role="alert">{error}</p>}
-      {result ? <Results result={result} labels={labels} /> : (
-        <section className="cp-empty" role="status">
-          <div className={`cp-empty-icon${loading ? " cp-working" : ""}`} aria-hidden="true"><i /><i /><i /></div>
-          <div>
-            <h2>{loading ? "Compressing your prompt" : "Your comparison will appear here"}</h2>
-            <p>{loading ? "Model-based methods can take longer on the first run." : "Run compression to compare token counts, review changes, and copy your output."}</p>
-          </div>
-        </section>
-      )}
+      {result && <Results result={result} labels={labels} />}
     </>
   );
 }
