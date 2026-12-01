@@ -14,6 +14,8 @@ The implementation sequence and proposed MCP tool boundary are documented in [do
 
 The first local MCP server is available in `backend/app/mcp_server.py`. It exposes read-only analysis and compression previews and has no tool that can paste, forward, or submit a prompt. See [docs/mcp.md](docs/mcp.md) for setup and the consent boundary.
 
+On Apple Silicon, `./mcp-runtime/build-macos.sh` produces a standalone MCP archive with bundled CPython, tokenizer data, an atomic installer, and a SHA-256 checksum. Users do not need a repository checkout or system Python after receiving the archive.
+
 ## Run the backend
 
 ```bash

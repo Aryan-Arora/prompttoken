@@ -17,7 +17,7 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
 | 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; new methods need full benchmark runs |
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
-| MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server done; installer/bundled runtime and benchmark tools remain |
+| MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
 
@@ -76,6 +76,8 @@ The 90-day launch plan in `docs/marketing/launch-plan.md` records the initial de
 Product positioning was corrected on 2026-12-01: Toksnip is a prompt analysis, compression, and evaluation tool for developers, with MCP as the next interface after the shared service is extracted from FastAPI. The landing page and documentation distinguish available surfaces from planned MCP support. See `docs/product-direction.md`. The existing marketing plan's RAG-heavy acquisition hypothesis needs a later rewrite and must not be treated as product positioning.
 
 The first MCP slice was implemented on 2026-12-01. FastAPI and MCP now share `app/services.py` for tokenization, lint, and compression. The stdio server exposes only read-only local tools and labels compression output as preview-only. It has no paste, replace, forward, submit, URL, or destination action. MCP hosts cannot provide every composer keystroke automatically; they can invoke Toksnip when a prompt-analysis workflow is relevant. See `docs/mcp.md`.
+
+The initial MCP distribution builder lives in `mcp-runtime/`. It creates an Apple Silicon macOS 14+ archive containing CPython, MCP and tokenizer dependencies, cached OpenAI encoding tables, the backend, an atomic installer, and a checksum. The installer does not edit host configuration. The small bundle intentionally omits Torch, datasets, and model weights, so its standalone compression surface is rules/query-first; public releases still need signing/notarization and builds for other platforms.
 
 ## Brand exploration archive
 

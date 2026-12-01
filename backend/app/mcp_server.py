@@ -102,11 +102,11 @@ def analyze_prompt(
     ],
     tokenizers: Annotated[
         list[str] | None,
-        Field(description="Tokenizer IDs; defaults to gpt-4o and llama"),
+        Field(description="Tokenizer IDs; defaults to gpt-4o"),
     ] = None,
 ) -> AnalysisOutput:
     """Analyze token boundaries and lint findings without changing the prompt."""
-    selected = tokenizers or ["gpt-4o", "llama"]
+    selected = tokenizers or ["gpt-4o"]
     result = services.analyze_prompt(text, selected)
     return AnalysisOutput.model_validate({
         **result,
@@ -157,7 +157,7 @@ def compress_prompt(
     result = services.compress_prompt(
         text=text,
         protected_spans=spans,
-        tokenizer_ids=tokenizers,
+        tokenizer_ids=tokenizers or ["gpt-4o"],
         method=method,
         level=level,
         keep_risky=keep_risky,

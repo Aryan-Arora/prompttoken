@@ -14,5 +14,9 @@ frontend/.env.*
 desktop/.build/
 desktop/dist/
 
+# Standalone MCP runtime builds
+mcp-runtime/.build/
+mcp-runtime/dist/
+
 # OS
 .DS_Store

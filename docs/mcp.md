@@ -37,6 +37,26 @@ cd backend
 
 The process waits for MCP messages on stdin and writes protocol messages to stdout. Do not run it as a normal interactive CLI.
 
+## Build the standalone macOS runtime
+
+The first no-Python distribution targets Apple Silicon Macs running macOS 14 or later, matching the desktop product's current support. Build it on an Apple Silicon Mac with `uv` installed:
+
+```bash
+./mcp-runtime/build-macos.sh
+```
+
+The builder creates:
+
+- `mcp-runtime/dist/Toksnip-MCP-macos-arm64/` — unpacked runtime;
+- `mcp-runtime/dist/Toksnip-MCP-macos-arm64.tar.gz` — distributable archive;
+- `mcp-runtime/dist/Toksnip-MCP-macos-arm64.tar.gz.sha256` — SHA-256 checksum.
+
+After extracting the archive, the user runs `./install.sh`. It installs the bundled runtime and a `toksnip-mcp` command under the user's local directories. It prints the installed plugin path but deliberately does not edit an MCP host's configuration. Re-running the installer moves the prior installation to a timestamped backup instead of deleting it.
+
+The bundle includes CPython, the MCP SDK, tokenizer support, the Toksnip backend, and cached OpenAI encoding tables. It does not include Torch, datasets, or language-model weights. Rule-based and query sentence compression work; LM, question-LM, and hybrid methods require the optional ML installation and are not part of this initial standalone runtime.
+
+The generated archive is a development build. Before public release, complete Developer ID signing, notarization, multi-platform builds, and a third-party license notice review.
+
 ## Tools
 
 - `list_tokenizers`: discover the local tokenizer catalog.
