@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "toksnip-local": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--with-requirements",
+        "requirements.txt",
+        "--with-requirements",
+        "requirements-mcp.txt",
+        "python",
+        "-m",
+        "app.mcp_server"
+      ],
+      "cwd": "${PLUGIN_ROOT}/../../backend"
+    }
+  }
+}

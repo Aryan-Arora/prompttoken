@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "toksnip",
+  "version": "0.1.0",
+  "description": "Analyze and preview prompt compression locally without sending or replacing prompts.",
+  "repository": "https://github.com/Aryan-Arora/prompttoken",
+  "author": { "name": "Toksnip" },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Toksnip",
+        "shortDescription": "Compress prompts safely",
+        "longDescription": "Analyze tokenization and preview protected prompt compression locally. Compressed text is never inserted or forwarded without user approval.",
+        "developerName": "Toksnip",
+        "category": "Productivity",
+        "capabilities": [],
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg",
+        "defaultPrompt": [
+          "Analyze this prompt with Toksnip.",
+          "Preview a safe compression of this prompt.",
+          "Compare token savings without replacing my prompt."
+        ]
+      }
+    }
+  }
+}

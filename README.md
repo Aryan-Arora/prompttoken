@@ -12,6 +12,8 @@ Toksnip is prompt-compression infrastructure for developers. It is not a RAG-spe
 
 The implementation sequence and proposed MCP tool boundary are documented in [docs/product-direction.md](docs/product-direction.md).
 
+The first local MCP server is available in `backend/app/mcp_server.py`. It exposes read-only analysis and compression previews and has no tool that can paste, forward, or submit a prompt. See [docs/mcp.md](docs/mcp.md) for setup and the consent boundary.
+
 ## Run the backend
 
 ```bash

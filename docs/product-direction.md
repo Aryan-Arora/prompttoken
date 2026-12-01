@@ -20,7 +20,7 @@ The product should expose one set of application operations through several inte
 2. **FastAPI** for scripts, internal tools, and product integrations.
 3. **MCP server** for coding agents and MCP-compatible clients.
 
-The MCP server is planned, not shipped. It must be a thin adapter over the same application service used by FastAPI. Compression logic must not be copied into the MCP layer.
+The first local MCP server is implemented for repository-backed development installs. It is a thin adapter over the same application service used by FastAPI; compression logic is not copied into the MCP layer. Public packaging and benchmark tools are not shipped yet.
 
 ## Proposed MCP tools
 
@@ -37,11 +37,12 @@ Quality-retained figures belong only to benchmark results. `compress_prompt` mus
 
 ## Architecture sequence
 
-1. Extract framework-independent Analyze, Compress, and Benchmark services from `backend/app/main.py`.
-2. Keep current FastAPI request and response contracts unchanged while routing them through those services.
-3. Add service-level tests for protected spans, dedupe safeguards, risk output, and benchmark metadata.
-4. Add an MCP adapter that translates tool inputs and outputs without changing service behavior.
-5. Test FastAPI and MCP responses against the same fixtures so they cannot drift.
+1. **Done:** extract framework-independent Analyze and Compress services from `backend/app/main.py`.
+2. **Done:** keep the current prompt API contracts while routing them through those services.
+3. **Done:** add the initial MCP adapter, structured tool schemas, protected-span tests, and preview-only consent fields.
+4. Extract the Benchmark service and add the recorded-result and long-running benchmark tools.
+5. Package a runtime or installer so a public plugin does not require a repository checkout or Python toolchain.
+6. Test FastAPI and MCP responses against shared fixtures so they cannot drift.
 
 ## Non-negotiable behavior
 

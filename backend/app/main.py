@@ -1,7 +1,6 @@
 import json
 import re
 import threading
-import time
 import uuid
 from typing import Literal
 
@@ -9,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import benchmark, compressor, lint, lm_pruner, risk, security, tokenizers
+from . import benchmark, security, services, tokenizers
 
 app = FastAPI(title="Toksnip API")
 
@@ -43,57 +42,20 @@ class CompressRequest(BaseModel):
 
 @app.post("/compress")
 def compress(req: CompressRequest):
-    if not req.text:
-        raise HTTPException(status_code=400, detail="text must not be empty")
-
-    spans = [s.model_dump() for s in req.protected_spans]
-    start = time.perf_counter()
     try:
-        if req.method == "lm":
-            result = lm_pruner.prune(req.text, req.level, spans, req.keep_risky)
-        elif req.method == "query":
-            if not req.query.strip():
-                raise HTTPException(status_code=400, detail="query is required for method 'query'")
-            result = lm_pruner.select_sentences(req.text, req.query, req.level, spans)
-        elif req.method in ("question_lm", "hybrid"):
-            if not req.query.strip():
-                raise HTTPException(status_code=400, detail=f"query is required for method '{req.method}'")
-            scorer = lambda text: lm_pruner.question_token_surprisals(text, req.query)
-            if req.method == "hybrid":
-                result = lm_pruner.hybrid(req.text, req.query, req.level, spans, scorer=scorer)
-            else:
-                result = lm_pruner.prune(
-                    req.text, req.level, spans, keep_risky=True, scorer=scorer
-                )
-        else:
-            result = compressor.compress(req.text, spans)
-    except ImportError as exc:
-        raise HTTPException(
-            status_code=503, detail="Model-based compression needs: pip install -r requirements-ml.txt"
-        ) from exc
-    latency_ms = round((time.perf_counter() - start) * 1000, 2)
-    result["lost"] = risk.find_lost(result["compressed"], result["segments"])
-
-    counts = {}
-    for tokenizer_id in req.tokenizers:
-        try:
-            before = tokenizers.tokenize(req.text, tokenizer_id)["count"]
-            after = tokenizers.tokenize(result["compressed"], tokenizer_id)["count"]
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        saved = before - after
-        counts[tokenizer_id] = {
-            "before": before,
-            "after": after,
-            "saved": saved,
-            "saved_pct": round(100 * saved / before, 1) if before else 0.0,
-        }
-
-    return {
-        **result,
-        "tokens": counts,
-        "latency_ms": latency_ms,
-    }
+        return services.compress_prompt(
+            text=req.text,
+            protected_spans=[s.model_dump() for s in req.protected_spans],
+            tokenizer_ids=req.tokenizers,
+            method=req.method,
+            level=req.level,
+            keep_risky=req.keep_risky,
+            query=req.query,
+        )
+    except services.ServiceInputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except services.ServiceDependencyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 class LintRequest(BaseModel):
@@ -102,35 +64,20 @@ class LintRequest(BaseModel):
 
 @app.post("/lint")
 def lint_prompt(req: LintRequest):
-    return lint.lint(req.text)
+    return services.lint_prompt(req.text)
 
 
 @app.get("/tokenizers")
 def list_tokenizers():
-    return {
-        "tokenizers": list(tokenizers.SUPPORTED.keys()),
-        "details": {
-            tokenizer_id: {"label": spec["label"]}
-            for tokenizer_id, spec in tokenizers.SUPPORTED.items()
-        },
-    }
+    return services.tokenizer_catalog()
 
 
 @app.post("/tokenize")
 def tokenize(req: TokenizeRequest):
-    if not req.text:
-        raise HTTPException(status_code=400, detail="text must not be empty")
-    if not req.tokenizers:
-        raise HTTPException(status_code=400, detail="tokenizers must not be empty")
-
-    results = {}
-    for tokenizer_id in req.tokenizers:
-        try:
-            results[tokenizer_id] = tokenizers.tokenize(req.text, tokenizer_id)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    return {"results": results}
+    try:
+        return services.tokenize_prompt(req.text, req.tokenizers)
+    except services.ServiceInputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # ---------- benchmark results and runs ----------

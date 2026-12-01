@@ -1,0 +1,135 @@
+"""Framework-independent Toksnip application services.
+
+FastAPI and MCP both call this module so prompt processing cannot drift between
+transports. These functions do not send prompt text to a model API or another
+service. Optional local model methods may download model weights on first use.
+"""
+
+import time
+from typing import Literal
+
+from . import compressor, lint, lm_pruner, risk, tokenizers
+
+CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid"]
+CompressionLevel = Literal["light", "medium", "aggressive"]
+
+
+class ServiceInputError(ValueError):
+    """The caller supplied an invalid Toksnip operation."""
+
+
+class ServiceDependencyError(RuntimeError):
+    """An optional local dependency required by an operation is unavailable."""
+
+
+def tokenizer_catalog() -> dict:
+    return {
+        "tokenizers": list(tokenizers.SUPPORTED.keys()),
+        "details": {
+            tokenizer_id: {"label": spec["label"]}
+            for tokenizer_id, spec in tokenizers.SUPPORTED.items()
+        },
+    }
+
+
+def tokenize_prompt(text: str, tokenizer_ids: list[str]) -> dict:
+    if not text:
+        raise ServiceInputError("text must not be empty")
+    if not tokenizer_ids:
+        raise ServiceInputError("tokenizers must not be empty")
+
+    results = {}
+    for tokenizer_id in tokenizer_ids:
+        try:
+            results[tokenizer_id] = tokenizers.tokenize(text, tokenizer_id)
+        except ValueError as exc:
+            raise ServiceInputError(str(exc)) from exc
+    return {"results": results}
+
+
+def analyze_prompt(text: str, tokenizer_ids: list[str]) -> dict:
+    """Return tokenization and lint evidence without changing or storing text."""
+    tokenized = tokenize_prompt(text, tokenizer_ids)
+    return {
+        **tokenized,
+        "lint": lint.lint(text),
+        "processing": {
+            "local": True,
+            "stored": False,
+            "forwarded": False,
+        },
+    }
+
+
+def lint_prompt(text: str) -> dict:
+    return lint.lint(text)
+
+
+def compress_prompt(
+    text: str,
+    protected_spans: list[dict] | None = None,
+    tokenizer_ids: list[str] | None = None,
+    method: CompressionMethod = "rules",
+    level: CompressionLevel = "medium",
+    keep_risky: bool = True,
+    query: str = "",
+) -> dict:
+    """Create a compression preview; never forwards or applies the result."""
+    if not text:
+        raise ServiceInputError("text must not be empty")
+
+    spans = protected_spans or []
+    selected_tokenizers = ["gpt-4o", "llama"] if tokenizer_ids is None else tokenizer_ids
+    start = time.perf_counter()
+    try:
+        if method == "lm":
+            result = lm_pruner.prune(text, level, spans, keep_risky)
+        elif method == "query":
+            if not query.strip():
+                raise ServiceInputError("query is required for method 'query'")
+            result = lm_pruner.select_sentences(text, query, level, spans)
+        elif method in ("question_lm", "hybrid"):
+            if not query.strip():
+                raise ServiceInputError(f"query is required for method '{method}'")
+            scorer = lambda value: lm_pruner.question_token_surprisals(value, query)
+            if method == "hybrid":
+                result = lm_pruner.hybrid(text, query, level, spans, scorer=scorer)
+            else:
+                result = lm_pruner.prune(
+                    text, level, spans, keep_risky=True, scorer=scorer
+                )
+        elif method == "rules":
+            result = compressor.compress(text, spans)
+        else:
+            raise ServiceInputError(f"unknown compression method: {method}")
+    except ImportError as exc:
+        raise ServiceDependencyError(
+            "Model-based compression needs: pip install -r requirements-ml.txt"
+        ) from exc
+
+    latency_ms = round((time.perf_counter() - start) * 1000, 2)
+    result["lost"] = risk.find_lost(result["compressed"], result["segments"])
+
+    counts = {}
+    for tokenizer_id in selected_tokenizers:
+        try:
+            before = tokenizers.tokenize(text, tokenizer_id)["count"]
+            after = tokenizers.tokenize(result["compressed"], tokenizer_id)["count"]
+        except ValueError as exc:
+            raise ServiceInputError(str(exc)) from exc
+        saved = before - after
+        counts[tokenizer_id] = {
+            "before": before,
+            "after": after,
+            "saved": saved,
+            "saved_pct": round(100 * saved / before, 1) if before else 0.0,
+        }
+
+    if result["protected"]["intact"] != result["protected"]["total"]:
+        raise RuntimeError("protected-span invariant failed")
+
+    return {
+        **result,
+        "tokens": counts,
+        "latency_ms": latency_ms,
+    }
