@@ -27,6 +27,29 @@ const workflows = [
   { name: "Benchmarks", path: "/benchmarks", icon: "chart", detail: "Compare token savings and answer quality across datasets and compression methods." },
 ];
 
+const productSurfaces = [
+  {
+    eyebrow: "Available now",
+    title: "Developer workspace",
+    detail: "Inspect token boundaries, protect exact text, compress prompts, and review every change in the web or Mac app.",
+  },
+  {
+    eyebrow: "Available now",
+    title: "Local API",
+    detail: "Use the FastAPI service from scripts and internal tools. Prompt processing stays on the backend you control.",
+  },
+  {
+    eyebrow: "Next surface",
+    title: "MCP server",
+    detail: "Expose the same Analyze, Compress, and Benchmark operations to coding agents and other MCP clients.",
+  },
+  {
+    eyebrow: "Evidence layer",
+    title: "Evaluation",
+    detail: "Measure savings against answer quality on benchmark runs before adopting a compression method.",
+  },
+];
+
 const preview = {
   original: ["Please", ",", " kindly", " summarize", " the", " report", " in", " order", " to", " save", " time", "."],
   compressed: ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."],
@@ -136,7 +159,7 @@ export default function Home({ navigate }) {
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-copy">
           <h1 id="home-heading">Make your prompts <span>smaller.</span></h1>
-          <p>Inspect token counts, shorten prompts while keeping key text intact, and use benchmarks to see where compression hurts answer quality.</p>
+          <p>A developer tool for inspecting, compressing, and benchmarking prompts—available locally today and designed to become an MCP server for agent workflows.</p>
           <div className="home-hero-actions">
             <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
             <a href="/benchmarks" onClick={navigate} className="button button-secondary">Explore benchmarks</a>
@@ -160,6 +183,26 @@ export default function Home({ navigate }) {
             </a>
           ))}
         </div>
+      </section>
+
+      <section className="home-platform site-width" aria-labelledby="platform-heading">
+        <div className="home-platform-heading" data-scroll-reveal>
+          <span className="home-kicker">Product direction</span>
+          <h2 id="platform-heading">One compression engine.<br />Every developer workflow.</h2>
+          <p>Toksnip is prompt infrastructure, not a single-use RAG utility. Use the interface directly, call the local API, and—next—connect the same operations to agents through MCP.</p>
+        </div>
+        <div className="home-surface-grid">
+          {productSurfaces.map((surface) => (
+            <article className="home-surface-card" key={surface.title} data-scroll-reveal>
+              <span>{surface.eyebrow}</span>
+              <h3>{surface.title}</h3>
+              <p>{surface.detail}</p>
+            </article>
+          ))}
+        </div>
+        <p className="home-platform-note" data-scroll-reveal>
+          RAG context compression is one use case. System prompts, tool instructions, agent context, API payloads, and CI regression checks are equally in scope.
+        </p>
       </section>
 
       <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>

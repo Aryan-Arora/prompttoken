@@ -59,10 +59,12 @@
   }
 
   .home .home-tool-card[data-scroll-reveal] { --reveal-duration: 360ms; }
+  .home .home-surface-card[data-scroll-reveal] { --reveal-duration: 380ms; }
 
   @media (min-width: 761px) {
     .home-tool-card:nth-child(2) { --reveal-delay: 55ms; }
     .home-tool-card:nth-child(3) { --reveal-delay: 110ms; }
+    .home-surface-card:nth-child(even) { --reveal-delay: 65ms; }
   }
 
   .home-benchmark-track > span {

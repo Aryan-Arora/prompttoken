@@ -4,7 +4,7 @@ Read this first. It says what exists, what is fixed, what is open, and what not 
 
 ## What this is
 
-A tool for developers: paste a prompt, see how it tokenizes across tokenizer families, compress it, and see exactly what was saved. The goal of v1 is evidence, not a demo: show how many tokens can be removed before answer quality measurably drops, including cases where compression hurts. Full PRD plan: 4 weeks (Analyzer, Baseline compressor, Model-based pruning, Evaluation).
+A prompt-compression developer tool: paste a prompt, see how it tokenizes across tokenizer families, compress it, and see exactly what was saved. The product is designed around one shared service for the UI, local API, and a future MCP adapter. RAG is one use case, not the product category. The goal of v1 is evidence, not a demo: show how many tokens can be removed before answer quality measurably drops, including cases where compression hurts. Full PRD plan: 4 weeks (Analyzer, Baseline compressor, Model-based pruning, Evaluation).
 
 Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, real-time API proxying, image/audio tokens.
 
@@ -69,6 +69,8 @@ The macOS app uses AppKit and WebKit with the same Vite frontend. Its start scre
 The footer links to `/docs`, `/support`, `/privacy`, and `/terms` on web and Mac. These pages render without loading API data. The legal pages describe the local and self-hosted preview. The operator name and privacy contact are supplied in the build environment. Confirm jurisdiction, provider and retention settings before publishing a hosted notice. See `docs/legal/launch-review.md`.
 
 The 90-day launch plan in `docs/marketing/launch-plan.md` records the initial developer audience, acquisition experiments, evidence limits, and itemized estimated costs.
+
+Product positioning was corrected on 2026-12-01: Toksnip is a prompt analysis, compression, and evaluation tool for developers, with MCP as the next interface after the shared service is extracted from FastAPI. The landing page and documentation distinguish available surfaces from planned MCP support. See `docs/product-direction.md`. The existing marketing plan's RAG-heavy acquisition hypothesis needs a later rewrite and must not be treated as product positioning.
 
 ## Brand exploration archive
 

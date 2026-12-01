@@ -1,6 +1,8 @@
 # Toksnip 90-day launch plan
 
-**Recommendation:** Launch Toksnip as an inspectable prompt compression tool for teams that build retrieval-augmented generation (RAG) features. Fund a **$3,978 cash discovery phase** first. Set aside another **$6,785** for launch and acquisition tests that pass the readiness checks. Total base cash is **$10,763**. The plan also allocates **270 internal hours**, valued at **$26,800** for planning.
+> **Positioning correction — 2026-12-01:** Toksnip is a prompt analysis, compression, and evaluation tool for developers, with a future MCP interface. RAG is one use case, not the product category. The acquisition assumptions below are retained for later review and should not be used as current product positioning.
+
+**Recommendation:** Launch Toksnip as an inspectable prompt compression tool for developers. Fund a **$3,978 cash discovery phase** first. Set aside another **$6,785** for launch and acquisition tests that pass the readiness checks. Total base cash is **$10,763**. The plan also allocates **270 internal hours**, valued at **$26,800** for planning.
 
 ## First audience
 

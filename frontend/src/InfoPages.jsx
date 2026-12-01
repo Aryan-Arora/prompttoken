@@ -63,6 +63,11 @@ npm install
 npm run dev`}</code></pre>
         <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
       </section>
+      <section id="mcp-direction">
+        <h2>MCP direction</h2>
+        <p>Toksnip is being structured as a developer tool with one compression service behind several surfaces. The local interface and FastAPI endpoints are available today. An MCP adapter is planned so coding agents and other MCP clients can call the same Analyze, Compress, and Benchmark operations.</p>
+        <p>The MCP server is not included in the current preview. The next architecture step is to separate the shared service logic from the HTTP routes, then add MCP as a thin transport without duplicating compression behavior or changing the existing API contract.</p>
+      </section>
     </>
   );
 }
@@ -172,9 +177,9 @@ function Terms({ navigate }) {
 const pageContent = {
   "/docs": {
     title: "Documentation",
-    description: "Analyze token counts, shorten prompts, and compare your results across benchmarks.",
+    description: "Analyze, compress, and benchmark prompts locally—with an MCP surface planned for agent workflows.",
     body: Documentation,
-    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"]],
+    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "MCP direction"]],
   },
   "/support": {
     title: "Support",
