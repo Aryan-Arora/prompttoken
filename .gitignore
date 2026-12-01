@@ -7,5 +7,9 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 
+# macOS desktop builds
+desktop/.build/
+desktop/dist/
+
 # OS
 .DS_Store

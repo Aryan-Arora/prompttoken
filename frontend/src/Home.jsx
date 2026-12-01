@@ -8,7 +8,6 @@ const iconPaths = {
   tokens: <><rect x="3" y="4" width="8" height="6" rx="1.3" /><rect x="14" y="4" width="7" height="6" rx="1.3" /><rect x="3" y="14" width="5" height="6" rx="1.3" /><rect x="11" y="14" width="10" height="6" rx="1.3" /></>,
   compress: <><path d="M4 8h16M4 16h16M9 2l3 3 3-3M9 22l3-3 3 3" /></>,
   chart: <><path d="M4 4v16h16M8 15l4-4 3 2 5-6" /><circle cx="20" cy="7" r="1" /></>,
-  layers: <><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></>,
   github: <path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.4c0-1 .1-1.3-.5-2 2.8-.3 5.7-1.4 5.7-6.2 0-1.4-.5-2.5-1.3-3.4.1-.3.6-1.6-.2-3.4 0 0-1-.3-3.5 1.3a12 12 0 0 0-6.4 0C6.5 2.6 5.5 3 5.5 3c-.8 1.8-.3 3.1-.2 3.4C4.5 7.3 4 8.4 4 9.8c0 4.8 2.9 5.9 5.7 6.2-.5.5-.7 1.1-.7 2v3.3" />,
 };
 
@@ -22,9 +21,9 @@ export function Icon({ name, size = 22 }) {
 }
 
 const workflows = [
-  { name: "Analyze", path: "/analyze", icon: "tokens", color: "white", verb: "Inspect tokens", detail: "Compare eight tokenizers and see which pieces of your prompt use the most tokens." },
-  { name: "Compress", path: "/compress", icon: "compress", color: "gray", verb: "Trim a prompt", detail: "Cut repeated text, lock the parts that matter, and review the changes." },
-  { name: "Benchmarks", path: "/benchmarks", icon: "chart", color: "silver", verb: "Explore results", detail: "Measure token savings against answer quality on real datasets." },
+  { name: "Analyze", path: "/analyze", icon: "tokens", verb: "Inspect tokens", detail: "Compare eight tokenizers and see how each splits the same text." },
+  { name: "Compress", path: "/compress", icon: "compress", verb: "Trim a prompt", detail: "Remove repetition, lock important wording, and review every change." },
+  { name: "Benchmarks", path: "/benchmarks", icon: "chart", verb: "Explore the results", detail: "Compare token savings and answer quality by dataset, method, and model." },
 ];
 
 const previewTokens = ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."];
@@ -35,7 +34,7 @@ function CompressionPreview() {
   return (
     <section className="home-demo" aria-label="Rule-based compression example">
       <div className="home-demo-top">
-        <strong><Icon name="terminal" size={17} /> Compression preview</strong>
+        <strong><Icon name="terminal" size={16} /> Rule-based compression</strong>
         <span className="home-demo-counter">o200k_base</span>
       </div>
       <div className="home-demo-controls">
@@ -97,9 +96,9 @@ export default function Home({ navigate }) {
     <div ref={content}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-copy">
-          <span className="home-kicker"><Icon name="layers" size={17} /> Open-source prompt toolkit</span>
-          <h1 id="home-heading">Less prompt. <span>More signal.</span></h1>
-          <p>See how models break up your prompts, cut tokens, and measure what happens to answer quality.</p>
+          <span className="home-kicker">Prompt analysis and compression</span>
+          <h1 id="home-heading">Trim your <span>token count.</span></h1>
+          <p>Compare tokenizers, compress prompts with protected text, and test how much answer quality survives.</p>
           <div className="home-hero-actions">
             <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
             <a href="/benchmarks" onClick={navigate} className="button button-secondary">View benchmarks</a>
@@ -114,11 +113,11 @@ export default function Home({ navigate }) {
       <section className="home-workflows site-width" aria-labelledby="workflow-heading">
         <div className="home-section-heading" data-scroll-reveal>
           <span className="home-kicker">The workspace</span>
-          <h2 id="workflow-heading">See it. Shrink it. Test it.</h2>
+          <h2 id="workflow-heading">Work with your prompts.</h2>
         </div>
         <div className="home-tool-grid">
           {workflows.map((tool) => (
-            <a className={`home-tool-card is-${tool.color}`} href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
+            <a className="home-tool-card" href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
               <span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span>
               <h3>{tool.name}</h3>
               <p>{tool.detail}</p>
@@ -130,15 +129,15 @@ export default function Home({ navigate }) {
 
       <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
         <div className="home-evidence-copy">
-          <span className="home-kicker">From the benchmarks</span>
+          <span className="home-kicker">Benchmark evidence</span>
           <h2 id="evidence-heading">How much quality survives?</h2>
           <p>On this SQuAD run, selecting sentences by relevance preserved more answer quality than pruning words at similar token savings.</p>
-          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Explore benchmark results</a>
+          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Read the benchmark</a>
         </div>
         <div className="home-evidence-chart">
           <div className="home-chart-head">
             <strong>SQuAD · F1 retained</strong>
-            <span>200 examples · seed 0</span>
+            <span>200 examples · DistilBERT</span>
           </div>
           {evidence.map((row) => (
             <div className="home-benchmark-row" key={row.name}>
@@ -147,13 +146,13 @@ export default function Home({ navigate }) {
               <small>{row.saved}% tokens saved · 95% CI {row.interval}</small>
             </div>
           ))}
-          <p>DistilBERT uncompressed baseline F1 · 0.888</p>
+          <p>Uncompressed F1 0.888 · Seed 0</p>
         </div>
       </section>
 
       <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
         <h2 id="home-end-heading">Bring your own prompt.</h2>
-        <a href="/analyze" onClick={navigate} className="button button-primary">Open Analyze</a>
+        <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
       </section>
     </div>
   );

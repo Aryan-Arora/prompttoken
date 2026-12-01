@@ -2,7 +2,7 @@
   margin-top: clamp(4.5rem, 10vw, 8rem);
   padding-top: clamp(2rem, 5vw, 3.5rem);
   border-top: 1px solid var(--line);
-  scroll-margin-top: 1.25rem;
+  scroll-margin-top: calc(var(--site-header-height) + 1.25rem);
 }
 
 .workspace-guide h2 {
@@ -23,7 +23,7 @@
 
 .guide-theater {
   position: sticky;
-  top: max(.75rem, calc((100vh - var(--guide-height)) / 2));
+  top: max(calc(var(--site-header-height) + .75rem), calc((100vh - var(--guide-height)) / 2));
   isolation: isolate;
   overflow: hidden;
   height: var(--guide-height);

@@ -1,0 +1,438 @@
+import AppKit
+import Darwin
+import WebKit
+
+@main
+enum Toksnip {
+    @MainActor
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = ToksnipApp()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+@MainActor
+private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+    private let canvas = NSColor(srgbRed: 17 / 255, green: 17 / 255, blue: 18 / 255, alpha: 1)
+    private let launchKey = UUID().uuidString + UUID().uuidString
+    private let configuration = WKWebViewConfiguration()
+    private let statusTitle = NSTextField(labelWithString: "")
+    private let statusDetail = NSTextField(wrappingLabelWithString: "")
+    private let progress = NSProgressIndicator()
+    private let retry = NSButton(title: "Try Again", target: nil, action: nil)
+
+    private var window: NSWindow!
+    private var webView: WKWebView!
+    private var statusView: NSStackView!
+    private var backend: Process?
+    private var output: FileHandle?
+    private var outputBuffer = Data()
+    private var launchTimer: Timer?
+    private var stopTimer: Timer?
+    private var localURL: URL?
+    private var stopping = false
+    private var quitting = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        buildMenus()
+        buildWindow()
+        NSApp.activate()
+        startBackend()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if quitting { return .terminateLater }
+        guard backend?.isRunning == true else { return .terminateNow }
+        quitting = true
+        stopBackend()
+        return .terminateLater
+    }
+
+    private func buildWindow() {
+        let size = NSSize(width: 1240, height: 820)
+        window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Toksnip"
+        window.contentMinSize = NSSize(width: 420, height: 540)
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = canvas
+
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.backgroundColor = canvas.cgColor
+        window.contentView = container
+
+        configuration.websiteDataStore = .nonPersistent()
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.underPageBackgroundColor = canvas
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        container.addSubview(webView)
+
+        statusTitle.font = .systemFont(ofSize: 27, weight: .semibold)
+        statusDetail.font = .systemFont(ofSize: 14)
+        statusDetail.textColor = .secondaryLabelColor
+        statusDetail.alignment = .center
+        statusDetail.maximumNumberOfLines = 0
+        progress.style = .spinning
+        progress.controlSize = .small
+        progress.setAccessibilityLabel("Loading")
+        retry.bezelStyle = .rounded
+        retry.target = self
+        retry.action = #selector(reloadWorkspace)
+
+        statusView = NSStackView(views: [statusTitle, statusDetail, progress, retry])
+        statusView.orientation = .vertical
+        statusView.alignment = .centerX
+        statusView.spacing = 12
+        statusView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(statusView)
+
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: container.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            statusView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            statusView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            statusView.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 30),
+            statusView.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -30),
+            statusDetail.widthAnchor.constraint(lessThanOrEqualToConstant: 390),
+        ])
+
+        showStatus("Starting Toksnip", "Opening your local workspace…", busy: true)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func showStatus(_ title: String, _ detail: String, busy: Bool = false) {
+        webView.isHidden = true
+        statusView.isHidden = false
+        statusTitle.stringValue = title
+        statusDetail.stringValue = detail
+        retry.isHidden = busy
+        retry.isEnabled = !stopping
+        progress.isHidden = !busy
+        if busy { progress.startAnimation(nil) } else { progress.stopAnimation(nil) }
+    }
+
+    private func startBackend() {
+        guard backend == nil, !quitting else { return }
+        localURL = nil
+        outputBuffer.removeAll()
+        showStatus("Starting Toksnip", "Opening your local workspace…", busy: true)
+
+        guard let resources = Bundle.main.resourceURL else {
+            showStatus("Toksnip couldn’t start", "The application resources are missing. Reinstall Toksnip and try again.")
+            return
+        }
+        let web = resources.appendingPathComponent("web", isDirectory: true)
+        let executable = resources.appendingPathComponent("backend/toksnip-api")
+        let files = FileManager.default
+        guard files.fileExists(atPath: web.appendingPathComponent("index.html").path),
+              files.isExecutableFile(atPath: executable.path) else {
+            showStatus("Toksnip couldn’t start", "The bundled workspace or local service is missing. Reinstall Toksnip and try again.")
+            return
+        }
+
+        let dataDirectory: URL
+        do {
+            let appSupport = try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            dataDirectory = appSupport.appendingPathComponent("Toksnip", isDirectory: true)
+            try files.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
+        } catch {
+            showStatus("Toksnip couldn’t start", "Check that you have write access to your Application Support folder.")
+            return
+        }
+
+        let process = Process()
+        let pipe = Pipe()
+        process.executableURL = executable
+        process.currentDirectoryURL = dataDirectory
+        process.arguments = [
+            "--web-dir", web.path,
+            "--data-dir", dataDirectory.path,
+            "--parent-pid", String(ProcessInfo.processInfo.processIdentifier),
+        ]
+        var environment = ProcessInfo.processInfo.environment
+        environment["TOKSNIP_DESKTOP_KEY"] = launchKey
+        process.environment = environment
+        process.standardOutput = pipe
+        let reader = pipe.fileHandleForReading
+        reader.readabilityHandler = { [weak self, weak process] handle in
+            let bytes = handle.availableData
+            if bytes.isEmpty {
+                handle.readabilityHandler = nil
+                return
+            }
+            DispatchQueue.main.async {
+                guard let self, let process, self.backend === process else { return }
+                self.readOutput(bytes)
+            }
+        }
+        process.terminationHandler = { [weak self] finished in
+            DispatchQueue.main.async { self?.backendExited(finished) }
+        }
+        backend = process
+        output = reader
+
+        do {
+            try process.run()
+        } catch {
+            clearBackend()
+            try? pipe.fileHandleForWriting.close()
+            showStatus("Toksnip couldn’t start", "The bundled local service failed to launch. Try again or reinstall Toksnip.")
+            return
+        }
+        launchTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(startupTimedOut), userInfo: nil, repeats: false)
+    }
+
+    private func readOutput(_ bytes: Data) {
+        guard localURL == nil, !stopping, !quitting else { return }
+        outputBuffer.append(bytes)
+        let prefix = "TOKSNIP_PORT="
+        while let end = outputBuffer.firstIndex(of: 0x0a) {
+            let line = String(decoding: outputBuffer[..<end], as: UTF8.self)
+            outputBuffer.removeSubrange(...end)
+            guard line.hasPrefix(prefix),
+                  let port = UInt16(line.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)),
+                  port > 0, let url = URL(string: "http://127.0.0.1:\(port)/") else { continue }
+            outputBuffer.removeAll()
+            localURL = url
+            showStatus("Starting Toksnip", "Loading the workspace…", busy: true)
+            loadAuthenticatedHome()
+            return
+        }
+        if outputBuffer.count > 65_536 { outputBuffer.removeAll() }
+    }
+
+    @objc private func startupTimedOut() {
+        launchTimer = nil
+        stopBackend()
+        showStatus("Toksnip took too long to start", "Try restarting the local workspace.")
+    }
+
+    private func stopBackend() {
+        launchTimer?.invalidate()
+        launchTimer = nil
+        localURL = nil
+        webView.stopLoading()
+        guard let backend, backend.isRunning, !stopping else { return }
+        stopping = true
+        backend.terminate()
+        stopTimer = Timer.scheduledTimer(timeInterval: 2, target: self, selector: #selector(forceStopBackend), userInfo: nil, repeats: false)
+    }
+
+    @objc private func forceStopBackend() {
+        stopTimer = nil
+        if let backend, backend.isRunning { kill(backend.processIdentifier, SIGKILL) }
+        if quitting { NSApp.reply(toApplicationShouldTerminate: true) }
+    }
+
+    private func clearBackend() {
+        launchTimer?.invalidate()
+        launchTimer = nil
+        stopTimer?.invalidate()
+        stopTimer = nil
+        output?.readabilityHandler = nil
+        try? output?.close()
+        output = nil
+        backend = nil
+        localURL = nil
+        stopping = false
+    }
+
+    private func backendExited(_ process: Process) {
+        guard backend === process else { return }
+        let expected = stopping
+        clearBackend()
+        if quitting {
+            NSApp.reply(toApplicationShouldTerminate: true)
+        } else if expected {
+            retry.isEnabled = true
+        } else {
+            showStatus("The local service stopped", "Restart the workspace to continue. (Exit code \(process.terminationStatus).)")
+        }
+    }
+
+    private func loadAuthenticatedHome() {
+        guard let localURL else { return }
+        var request = URLRequest(url: localURL, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue(launchKey, forHTTPHeaderField: "X-Toksnip-Launch")
+        webView.load(request)
+    }
+
+    private func isLocal(_ url: URL) -> Bool {
+        guard let localURL else { return false }
+        return url.scheme == localURL.scheme && url.host == localURL.host && url.port == localURL.port
+            && url.user == nil && url.password == nil
+    }
+
+    private func isExternalLink(_ action: WKNavigationAction, url: URL) -> Bool {
+        action.navigationType == .linkActivated && action.sourceFrame.isMainFrame
+            && action.targetFrame?.isMainFrame != false && action.request.httpMethod == "GET"
+            && (url.scheme == "http" || url.scheme == "https") && url.host != nil
+            && url.user == nil && url.password == nil
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if isLocal(url) {
+            decisionHandler(.allow)
+        } else if isExternalLink(action, url: url), action.targetFrame == nil {
+            // WKUIDelegate handles this user-requested new window.
+            decisionHandler(.allow)
+        } else {
+            decisionHandler(.cancel)
+            if isExternalLink(action, url: url) { NSWorkspace.shared.open(url) }
+        }
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard action.targetFrame == nil, let url = action.request.url else { return nil }
+        if isLocal(url), action.navigationType == .linkActivated {
+            webView.load(action.request)
+        } else if isExternalLink(action, url: url) {
+            NSWorkspace.shared.open(url)
+        }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        guard let url = response.response.url, isLocal(url) else { decisionHandler(.cancel); return }
+        if response.isForMainFrame, let http = response.response as? HTTPURLResponse, http.statusCode >= 400 {
+            decisionHandler(.cancel)
+            navigationFailed()
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let url = webView.url, isLocal(url) else { return }
+        launchTimer?.invalidate()
+        launchTimer = nil
+        progress.stopAnimation(nil)
+        statusView.isHidden = true
+        webView.isHidden = false
+        window.makeFirstResponder(webView)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        navigationFailed(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        navigationFailed(error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        navigationFailed()
+    }
+
+    private func navigationFailed(_ error: Error? = nil) {
+        guard localURL != nil else { return }
+        if let error = error as NSError?, error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return }
+        launchTimer?.invalidate()
+        launchTimer = nil
+        showStatus("The workspace couldn’t load", "Try opening the workspace again.")
+    }
+
+    @objc private func reloadWorkspace() {
+        if backend == nil {
+            startBackend()
+        } else if localURL != nil, statusView.isHidden {
+            webView.reloadFromOrigin()
+        } else if localURL != nil {
+            showStatus("Opening Toksnip", "Loading the workspace…", busy: true)
+            launchTimer?.invalidate()
+            launchTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(startupTimedOut), userInfo: nil, repeats: false)
+            loadAuthenticatedHome()
+        }
+    }
+
+    @objc private func goHome() {
+        guard statusView.isHidden, let localURL else { return }
+        webView.load(URLRequest(url: localURL))
+    }
+
+    @objc private func goBack() { webView.goBack() }
+    @objc private func goForward() { webView.goForward() }
+    @objc private func zoomIn() { webView.pageZoom = min(2, webView.pageZoom + 0.1) }
+    @objc private func zoomOut() { webView.pageZoom = max(0.6, webView.pageZoom - 0.1) }
+    @objc private func resetZoom() { webView.pageZoom = 1 }
+
+    private func buildMenus() {
+        let main = NSMenu()
+        func submenu(_ title: String) -> NSMenu {
+            let item = NSMenuItem()
+            let menu = NSMenu(title: title)
+            item.submenu = menu
+            main.addItem(item)
+            return menu
+        }
+        func add(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String = "",
+                 target: AnyObject? = nil, modifiers: NSEvent.ModifierFlags = [.command]) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.target = target
+            item.keyEquivalentModifierMask = modifiers
+            menu.addItem(item)
+        }
+
+        let app = submenu("Toksnip")
+        add(app, "About Toksnip", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp)
+        app.addItem(.separator())
+        add(app, "Hide Toksnip", #selector(NSApplication.hide(_:)), "h", target: NSApp)
+        add(app, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", target: NSApp, modifiers: [.command, .option])
+        add(app, "Show All", #selector(NSApplication.unhideAllApplications(_:)), target: NSApp)
+        app.addItem(.separator())
+        add(app, "Quit Toksnip", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
+
+        let file = submenu("File")
+        add(file, "Close Window", #selector(NSWindow.performClose(_:)), "w")
+
+        let edit = submenu("Edit")
+        add(edit, "Undo", Selector(("undo:")), "z")
+        add(edit, "Redo", Selector(("redo:")), "z", modifiers: [.command, .shift])
+        edit.addItem(.separator())
+        add(edit, "Cut", #selector(NSText.cut(_:)), "x")
+        add(edit, "Copy", #selector(NSText.copy(_:)), "c")
+        add(edit, "Paste", #selector(NSText.paste(_:)), "v")
+        add(edit, "Select All", #selector(NSText.selectAll(_:)), "a")
+
+        let view = submenu("View")
+        add(view, "Home", #selector(goHome), "h", target: self, modifiers: [.command, .shift])
+        add(view, "Back", #selector(goBack), "[", target: self)
+        add(view, "Forward", #selector(goForward), "]", target: self)
+        add(view, "Reload Workspace", #selector(reloadWorkspace), "r", target: self)
+        view.addItem(.separator())
+        add(view, "Zoom In", #selector(zoomIn), "=", target: self)
+        add(view, "Zoom Out", #selector(zoomOut), "-", target: self)
+        add(view, "Actual Size", #selector(resetZoom), "0", target: self)
+        view.addItem(.separator())
+        add(view, "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", modifiers: [.command, .control])
+
+        let windows = submenu("Window")
+        add(windows, "Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")
+        add(windows, "Zoom", #selector(NSWindow.performZoom(_:)))
+        NSApp.windowsMenu = windows
+        NSApp.mainMenu = main
+    }
+}

@@ -1,12 +1,16 @@
 .bench-page {
   display: grid;
-  gap: 22px;
+  gap: 24px;
   min-width: 0;
+}
+
+.bench-page > .workspace-intro {
+  margin-bottom: 0;
 }
 
 .bench-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(270px, 1fr);
+  grid-template-columns: minmax(0, 2.15fr) minmax(270px, 1fr);
   align-items: start;
   gap: 20px;
 }
@@ -29,7 +33,7 @@
 }
 
 .bench-panel-heading h2 {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--ink);
   font-size: clamp(1.25rem, 2.3vw, 1.55rem);
   letter-spacing: -.035em;
@@ -37,8 +41,22 @@
 }
 
 .bench-panel-heading .bench-field {
-  flex: 0 1 295px;
+  flex: 0 1 310px;
   min-width: 0;
+}
+
+.bench-panel-heading .bench-sort {
+  flex-basis: 165px;
+  width: 100%;
+  max-width: 165px;
+}
+
+.bench-run-detail {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .bench-muted,
@@ -148,7 +166,7 @@
   border: 1px solid var(--line);
   border-radius: 11px;
   overflow: hidden;
-  background: var(--surface-raised);
+  background: var(--surface-inset);
 }
 
 .bench-scoreline > div {
@@ -185,6 +203,13 @@
 .bench-figure {
   min-width: 0;
   margin: 0;
+}
+
+.bench-chart-surface {
+  padding: 12px 9px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-inset);
 }
 
 .bench-chart {
@@ -264,33 +289,55 @@
   stroke: var(--ink);
 }
 
+.bench-chart-point {
+  cursor: crosshair;
+}
+
 .bench-chart-caption {
-  min-height: 1.6em;
+  min-height: 1.55em;
   color: var(--muted);
   font-size: .8125rem;
   line-height: 1.5;
-  margin: 7px 0 12px;
+  margin: 9px 0 12px;
 }
 
 .bench-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px 13px;
-  padding-top: 11px;
-  border-top: 1px solid var(--line);
+  gap: 7px;
 }
 
-.bench-legend > span,
+.bench-legend > button,
 .bench-method-label {
   display: inline-flex;
   gap: 7px;
   align-items: center;
 }
 
-.bench-legend > span {
-  color: var(--muted);
+.bench-legend > button {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--ink);
   font-size: .8125rem;
-  white-space: nowrap;
+  text-align: left;
+}
+
+.bench-legend > button:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+}
+
+.bench-legend > button[aria-pressed="false"] {
+  color: var(--muted);
+  background: transparent;
+  text-decoration: line-through;
+}
+
+.bench-legend > button[aria-pressed="false"] .bench-method-glyph {
+  opacity: .45;
 }
 
 .bench-method-glyph {
@@ -331,19 +378,14 @@
   color: var(--success);
 }
 
-.bench-empty > p {
-  margin: 0 0 8px;
+.bench-success a {
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 
-.bench-pill {
-  flex: 0 0 auto;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 5px 10px;
-  color: var(--accent-secondary);
-  background: var(--surface-raised);
-  font-size: .8125rem;
-  font-weight: 650;
+.bench-empty > p {
+  margin: 0 0 8px;
 }
 
 .bench-table-scroll {
@@ -380,32 +422,69 @@
 }
 
 .bench-table tbody th {
-  white-space: nowrap;
+  min-width: 155px;
   font-weight: 550;
+}
+
+.bench-table :is(thead, tbody) th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 var(--line);
+}
+
+.bench-table tbody th:first-child {
+  background: var(--surface);
 }
 
 .bench-table tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-.bench-table-baseline {
-  background: var(--accent-soft);
+.bench-table-baseline,
+.bench-table .bench-table-baseline > th:first-child {
+  background: var(--surface-raised);
 }
 
 .bench-table-baseline th {
-  color: var(--accent);
+  color: var(--ink);
 }
 
-.bench-table tbody tr:hover {
+.bench-table tbody tr:hover,
+.bench-table tbody tr:hover > th:first-child {
   background: var(--surface-hover);
 }
 
+.bench-table-unit {
+  display: block;
+  margin-top: 3px;
+  font-size: .8rem;
+  font-weight: 500;
+}
+
 .bench-ci {
-  display: inline-block;
+  display: block;
   color: var(--muted);
-  margin-left: 6px;
+  margin-top: 2px;
   font-size: .8rem;
   white-space: nowrap;
+}
+
+.bench-link-button {
+  border: 0;
+  padding: 3px 4px;
+  margin: -3px -4px;
+  min-width: 24px;
+  min-height: 24px;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.bench-link-button:hover {
+  background: var(--surface-raised);
+  border-radius: 4px;
 }
 
 .bench-run-meta {
@@ -433,6 +512,12 @@
 .bench-failures {
   display: grid;
   gap: 10px;
+}
+
+.bench-failure-count {
+  margin: -5px 0 12px;
+  color: var(--muted);
+  font-size: .875rem;
 }
 
 .bench-failure {
@@ -524,5 +609,9 @@
 
   .bench-scoreline > div {
     padding-inline: 9px;
+  }
+
+  .bench-chart-surface {
+    padding-inline: 3px;
   }
 }

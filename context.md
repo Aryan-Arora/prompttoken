@@ -41,6 +41,7 @@ frontend/              Vite + React, plain CSS
   src/Compress.jsx     compression, protected text, diff, and savings
   src/WorkspaceGuide.jsx  scroll-driven 3D walkthroughs for Analyze and Compress
   src/Benchmark.jsx    historical results, benchmark runner, and evidence
+desktop/               standalone Apple Silicon app, bundled runtime build, and local server
 ```
 
 Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
@@ -60,6 +61,10 @@ The original three-loop sculpture continues to serve as the landing page hero ar
 The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
 Analyze groups the editor and tokenizer choices in one form and puts the token count comparison beside the token viewer. Compress guides the user through prompt editing, protection, settings, and review, with explicit before and after counts and the copyable prompt beside the diff. Both pages link to an optional 3D walkthrough below the workspace. Its layers change at each scroll step using API-verified examples. Reduced-motion mode shows a static illustration and the full written steps.
+
+The web product uses a shared graphite navigation bar, clearer landing actions, and matching Analyze and Compress forms with keyboard submission. Benchmarks groups saved runs by dataset, lets users toggle chart series and sort the results table, and links directly from affected-example counts to the examples. The archived HotpotQA warning, baselines, and confidence intervals are shown in the evidence UI.
+
+The macOS app uses AppKit and WebKit with the same Vite frontend. Its start screen shows the 3D Analyze and Compress cards. The bundle contains CPython, the FastAPI backend, and the default token tables. The backend starts on a private loopback port, authenticates the WebKit session, and exits with the app. Desktop builds use `VITE_TOKSNIP_DESKTOP=1` and same-origin API requests. Saved runs are written to `~/Library/Application Support/Toksnip/results`. The build script produces a locally signed Apple Silicon bundle.
 
 ## Brand exploration archive
 

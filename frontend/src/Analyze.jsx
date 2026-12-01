@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import "./Analyze.css";
 
@@ -115,7 +115,7 @@ async function post(path, data, signal) {
 }
 
 export default function Analyze({ text, setText, tokenizerLabels }) {
-  const [selected, setSelected] = useState(["gpt-4o", "llama"]);
+  const [selected, setSelected] = useState(DEFAULT_TOKENIZERS);
   const [analysis, setAnalysis] = useState(null);
   const [activeTokenizer, setActiveTokenizer] = useState("");
   const [loading, setLoading] = useState(false);
@@ -195,9 +195,8 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
   return (
     <div className="analyze-page">
       <div className="workspace-intro">
-        <span className="eyebrow">Tokenizer explorer</span>
         <h1>Analyze a prompt</h1>
-        <p>Count tokens across models and see where your prompt could be shorter.</p>
+        <p>Compare token counts across models and find patterns that make a prompt longer.</p>
         <a className="workspace-guide-link" href="#analyze-guide">How tokenization works</a>
       </div>
 
@@ -205,9 +204,9 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         <section className="an-panel an-editor" aria-labelledby="an-prompt-heading">
           <div className="an-panel-heading">
             <div>
-              <h2 id="an-prompt-heading"><label htmlFor="an-prompt">Your prompt</label></h2>
+              <h2 id="an-prompt-heading"><label htmlFor="an-prompt">Prompt</label></h2>
             </div>
-            <button className="button button-secondary an-sample" type="button" onClick={useSample}>
+            <button className="button button-secondary an-sample" type="button" disabled={loading} onClick={useSample}>
               Use sample
             </button>
           </div>
@@ -216,6 +215,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
               id="an-prompt"
               ref={editor}
               value={text}
+              readOnly={loading}
               onChange={(event) => updateText(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -229,7 +229,10 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
             />
             <div className="an-editor-meta" id="an-editor-meta">
               <span>{countLabel(characterCount, "character")} · {countLabel(lineCount, "line")}</span>
-              <button className="an-clear" type="button" disabled={!text} onClick={() => updateText("")}>
+              <button className="an-clear" type="button" disabled={!text || loading} onClick={() => {
+                updateText("");
+                editor.current?.focus();
+              }}>
                 Clear
               </button>
             </div>
@@ -239,7 +242,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         <section className="an-panel an-settings" aria-labelledby="an-tokenizers-heading">
           <div className="an-panel-heading">
             <div>
-              <h2 id="an-tokenizers-heading">Choose tokenizers</h2>
+              <h2 id="an-tokenizers-heading">Tokenizers</h2>
             </div>
             <span className="an-count-chip">{selectedOptions.length} selected</span>
           </div>
@@ -248,7 +251,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
               const [name, detail] = tokenizerName(label);
               return (
                 <label className="an-option" key={id}>
-                  <input type="checkbox" checked={selected.includes(id)} onChange={() => toggleTokenizer(id)} />
+                  <input type="checkbox" checked={selected.includes(id)} disabled={loading} onChange={() => toggleTokenizer(id)} />
                   <span>
                     <strong>{name}</strong>
                     {detail && <small>{detail}</small>}
@@ -261,7 +264,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         </section>
 
         <div className="an-submit-bar">
-          <div className="an-submit-status" role="status">
+          <div className="an-submit-status" id="an-submit-status" role="status">
             {loading && <span>Counting tokens and checking the prompt…</span>}
             {!loading && missingInput && <span>{missingInput}</span>}
             {!loading && !missingInput && !error && !stale && analysis && (
@@ -270,8 +273,9 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
             {!loading && !missingInput && !error && stale && <span>Run again to update your results.</span>}
           </div>
           <div className="an-editor-actions">
-            <span className="an-keyboard-hint"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
-            <button className="button button-primary" type="submit" disabled={!canAnalyze}>
+            <span className="an-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+            <button className="button button-primary" type="submit" disabled={!canAnalyze}
+              aria-keyshortcuts="Control+Enter Meta+Enter" aria-describedby="an-submit-status">
               {loading ? "Analyzing…" : "Analyze prompt"}
             </button>
           </div>

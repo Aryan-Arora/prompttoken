@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import Analyze from "./Analyze.jsx";
 import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
+import DesktopHome from "./DesktopHome.jsx";
 import Home, { Icon } from "./Home.jsx";
 import WorkspaceGuide from "./WorkspaceGuide.jsx";
-import { API_URL } from "./api.js";
+import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 
 const pages = [
-  { path: "/", label: "Overview" },
+  { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
   { path: "/analyze", label: "Analyze" },
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
@@ -29,7 +30,7 @@ function currentPath() {
 function Brand() {
   return (
     <>
-      <img className="brand-mark" src="/mark.svg" alt="" width="37" height="37" />
+      <img className="brand-mark" src="/mark.svg" alt="" width="34" height="34" />
       <span>{PRODUCT_NAME}</span>
     </>
   );
@@ -40,7 +41,10 @@ export default function App() {
   const [visited, setVisited] = useState(() => [currentPath()]);
   const [text, setText] = useState(sample);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const page = pages.find((entry) => entry.path === path) || pages[0];
+  const isHome = page.path === "/";
 
   useEffect(() => {
     const onPopState = () => setPath(currentPath());
@@ -49,8 +53,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = page.path === "/"
-      ? `${PRODUCT_NAME} | Less prompt. More signal.`
+    document.title = page.path === "/" && !DESKTOP_BUILD
+      ? `${PRODUCT_NAME} | Prompt analysis and compression`
       : `${page.label} | ${PRODUCT_NAME}`;
     setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
   }, [page]);
@@ -67,9 +71,16 @@ export default function App() {
           body.tokenizers.map((id) => [id, body.details?.[id]?.label || fallbackLabels[id] || id])
         ));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogError(true);
+      });
     return () => controller.abort();
-  }, []);
+  }, [catalogAttempt]);
+
+  function retryCatalog() {
+    setCatalogError(false);
+    setCatalogAttempt((attempt) => attempt + 1);
+  }
 
   function navigate(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -85,7 +96,7 @@ export default function App() {
   return (
     <>
       <a className="skip-content" href="#main-content">Skip to content</a>
-      <header className="site-header">
+      <header className={DESKTOP_BUILD ? "site-header desktop-site-header" : "site-header"}>
         <div className="site-header-inner">
           <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}><Brand /></a>
           <nav className="site-nav" aria-label="Main navigation">
@@ -96,12 +107,20 @@ export default function App() {
               </a>
             ))}
           </nav>
-          <a className="button button-primary header-cta" href="/analyze" onClick={navigate}>
-            <Icon name="terminal" size={16} /> Open workspace
-          </a>
+          {!DESKTOP_BUILD && isHome && (
+            <a className="button button-primary header-cta" href="/analyze" onClick={navigate}>
+              Open workspace
+            </a>
+          )}
         </div>
       </header>
-      <main id="main-content" className={page.path === "/" ? "home" : "workspace"} tabIndex={-1}>
+      <main id="main-content" className={isHome ? (DESKTOP_BUILD ? "desktop-home" : "home") : "workspace"} tabIndex={-1}>
+        {!isHome && catalogError && (
+          <div className="workspace-notice">
+            <p role="status">The tokenizer list couldn’t load. Check the local API connection.</p>
+            <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
+          </div>
+        )}
         {(page.path === "/analyze" || visited.includes("/analyze")) && (
           <div hidden={page.path !== "/analyze"}>
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
@@ -113,20 +132,21 @@ export default function App() {
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/" && <Home navigate={navigate} />}
+        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} />)}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}
       </main>
-      <footer className="site-footer">
-        <div className="site-footer-inner">
-          <a href="/" className="brand" onClick={navigate}><Brand /></a>
-          <span className="footer-note">An open-source toolkit for prompt analysis.</span>
-          <a href="https://github.com/Aryan-Arora/prompttoken" className="footer-link">
-            <Icon name="github" size={17} /> GitHub
-          </a>
-        </div>
-      </footer>
+      {!DESKTOP_BUILD && (
+        <footer className="site-footer">
+          <div className="site-footer-inner">
+            <a href="/" className="brand" onClick={navigate}><Brand /></a>
+            <a href="https://github.com/Aryan-Arora/prompttoken" className="footer-link">
+              <Icon name="github" size={17} /> GitHub
+            </a>
+          </div>
+        </footer>
+      )}
     </>
   );
 }

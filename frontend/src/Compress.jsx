@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import "./Compress.css";
 
 const METHODS = {
@@ -30,6 +30,7 @@ const METHODS = {
 
 const DEFAULT_COUNTERS = {
   "gpt-4o": "OpenAI GPT-4o / GPT-5",
+  "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4",
   llama: "TinyLlama",
 };
 const STRENGTHS = { light: "Light", medium: "Medium", aggressive: "Aggressive" };
@@ -170,7 +171,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   const [level, setLevel] = useState("medium");
   const [keepRisky, setKeepRisky] = useState(true);
   const [query, setQuery] = useState("");
-  const [counters, setCounters] = useState(Object.keys(DEFAULT_COUNTERS));
+  const [counters, setCounters] = useState(DEFAULT_TOKENIZERS);
   const config = METHODS[method];
   const hasSelection = selection.end > selection.start;
   const hasSelectionLocked = spans.some(
@@ -210,6 +211,8 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     : "";
   const hasModel = ["lm", "question_lm", "hybrid"].includes(method);
   const canSubmit = !loading && !missingInput;
+  const characterCount = Array.from(text).length;
+  const lineCount = text ? text.split("\n").length : 0;
 
   const compress = async (event) => {
     event.preventDefault();
@@ -251,17 +254,16 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   };
 
   return (
-    <>
+    <div className="compress-page">
       <div className="workspace-intro">
-        <span className="eyebrow">Prompt workspace</span>
         <h1>Compress a prompt</h1>
-        <p>Shorten a prompt and see which tokens were saved. Protect any text that needs to stay exactly as written.</p>
+        <p>Shorten a prompt, keep important text verbatim, and review the token savings and changes.</p>
         <a className="workspace-guide-link" href="#compress-guide">How compression works</a>
       </div>
-      <form className="cp-form" onSubmit={compress}>
-        <div className="panel cp-panel cp-editor">
+      <form className="panel cp-form" onSubmit={compress}>
+        <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
-            <label htmlFor="compress-prompt">Original prompt</label>
+            <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Prompt</label></h2>
             <button
               className="button button-secondary cp-small-button"
               type="button"
@@ -271,36 +273,50 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 editorRef.current?.focus();
               }}
             >
-              Load example
+              Use sample
             </button>
           </div>
-          <textarea
-            id="compress-prompt"
-            ref={editorRef}
-            value={text}
-            readOnly={loading}
-            onChange={(event) => changeText(event.target.value)}
-            onSelect={(event) => {
-              const { selectionStart: start, selectionEnd: end } = event.currentTarget;
-              setSelection({ start, end });
-            }}
-            placeholder="Paste the prompt you want to compress…"
-            spellCheck={false}
-            aria-describedby="compress-lock-guide"
-          />
-          <div className="cp-editor-footer">
-            <span>{Array.from(text).length.toLocaleString()} characters</span>
-            <button
-              type="button"
-              className="button button-secondary cp-small-button"
-              disabled={loading || !hasSelection || hasSelectionLocked}
-              onClick={lockSelection}
-            >
-              Protect selection
-            </button>
+          <div className="cp-editor-field">
+            <textarea
+              id="compress-prompt"
+              ref={editorRef}
+              value={text}
+              readOnly={loading}
+              onChange={(event) => changeText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) compress(event);
+              }}
+              onSelect={(event) => {
+                const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+                setSelection({ start, end });
+              }}
+              placeholder="Paste the prompt you want to compress…"
+              rows={8}
+              spellCheck={false}
+              aria-describedby="cp-editor-meta compress-lock-guide"
+            />
+            <div className="cp-editor-meta" id="cp-editor-meta">
+              <span>{characterCount.toLocaleString()} {characterCount === 1 ? "character" : "characters"} · {lineCount.toLocaleString()} {lineCount === 1 ? "line" : "lines"}</span>
+              <button className="cp-clear" type="button" disabled={!text || loading} onClick={() => {
+                changeText("");
+                editorRef.current?.focus();
+              }}>
+                Clear
+              </button>
+            </div>
           </div>
           <div className="cp-locks">
-            <p id="compress-lock-guide">Select text in the editor to protect it. Editing the prompt clears existing protections.</p>
+            <div className="cp-locks-header">
+              <p id="compress-lock-guide">Select text to keep it verbatim. Editing clears protections.</p>
+              <button
+                type="button"
+                className="button button-secondary cp-small-button"
+                disabled={loading || !hasSelection || hasSelectionLocked}
+                onClick={lockSelection}
+              >
+                Protect selection
+              </button>
+            </div>
             {spans.length > 0 && (
               <ul aria-label="Protected spans">
                 {spans.map((span, index) => (
@@ -322,10 +338,10 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               </ul>
             )}
           </div>
-        </div>
+        </section>
 
-        <fieldset className="panel cp-panel cp-settings" disabled={loading} aria-labelledby="compress-settings">
-          <div className="cp-panel-heading"><h2 id="compress-settings">Compression settings</h2></div>
+        <fieldset className="cp-form-section cp-settings" disabled={loading} aria-labelledby="compress-settings">
+          <div className="cp-panel-heading"><h2 id="compress-settings">Settings</h2></div>
           <div className="cp-controls">
             <div className="cp-field">
               <label htmlFor="compress-method">Method</label>
@@ -391,23 +407,27 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
           </div>
         </fieldset>
         <div className="cp-actions">
-          <button
-            type="submit"
-            className="button button-primary cp-submit"
-            disabled={!canSubmit}
-            aria-describedby="compress-status"
-          >
-            {loading ? "Compressing…" : "Compress prompt"}
-          </button>
-          <div id="compress-status" role="status">
+          <div className="cp-submit-status" id="compress-status" role="status">
             {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
-            {result && <>Compression complete. <a className="cp-text-link" href="#compression-results">View result</a></>}
+            {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
             {!loading && !result && missingInput}
           </div>
+          <div className="cp-editor-actions">
+            <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+            <button
+              type="submit"
+              className="button button-primary"
+              disabled={!canSubmit}
+              aria-describedby="compress-status"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+            >
+              {loading ? "Compressing…" : "Compress prompt"}
+            </button>
+          </div>
         </div>
+        {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
-      {error && <p className="cp-error" role="alert">{error}</p>}
       {result && <Results result={result} labels={labels} />}
-    </>
+    </div>
   );
 }

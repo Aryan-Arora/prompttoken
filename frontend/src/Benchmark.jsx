@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "./api.js";
-import { PRODUCT_NAME } from "./brand.js";
 import "./Benchmark.css";
 
 const FAMILIES = {
@@ -47,7 +46,7 @@ const DEFAULT_TOKENIZERS = { "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)" };
 const RUN_STORAGE_KEY = "toksnip.benchmark-run";
 const LEGACY_RUN_STORAGE_KEY = "prompttoken.benchmark-run";
 const pct = (value) => Number.isFinite(value) ? `${value}%` : "—";
-const retained = (value) => Number.isFinite(value) ? pct(Math.round(value * 100)) : "—";
+const retained = (value) => Number.isFinite(value) ? pct(Number((value * 100).toFixed(1))) : "—";
 const scoreText = (value, metric) => Number.isFinite(value)
   ? (metric === "accuracy" ? pct(Number((value * 100).toFixed(2))) : value.toFixed(4))
   : "—";
@@ -95,7 +94,7 @@ function displayRunLabel({ meta, name: filename }) {
   const name = modelName(meta.answer_model);
   const counter = meta.tokenizer_id && meta.tokenizer_id !== "gpt-4o" ? ` · ${meta.tokenizer_id}` : "";
   const runId = filename.match(/_([a-f0-9]{8})\.json$/)?.[1];
-  return `${taskName(meta.task)} · ${name} · n=${meta.n} · seed ${meta.seed}${counter}${runId ? ` · Run ${runId}` : ""}`;
+  return `${name} · ${meta.n} examples · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
 }
 
 function SeriesMarker({ series, x, y, children }) {
@@ -134,6 +133,7 @@ function Chart({ methods, metric }) {
   const figureRef = useRef(null);
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState(null);
+  const [hiddenFamilies, setHiddenFamilies] = useState([]);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined" || !figureRef.current) return;
@@ -150,7 +150,14 @@ function Chart({ methods, metric }) {
     (groups[row.family] ||= []).push({ name, ...row });
   }
 
-  const height = width < 440 ? 256 : 288;
+  function toggleFamily(family) {
+    setActive(null);
+    setHiddenFamilies((current) => current.includes(family)
+      ? current.filter((hidden) => hidden !== family)
+      : [...current, family]);
+  }
+
+  const height = width < 440 ? 250 : 304;
   const margin = { left: 43, top: 20, right: 17, bottom: 39 };
   const right = width - margin.right;
   const bottom = height - margin.bottom;
@@ -171,11 +178,12 @@ function Chart({ methods, metric }) {
   const yTicks = Array.from({ length: Math.round(tickMax / stepY) + 1 }, (_, i) => i * stepY);
 
   return (
-    <figure className="bench-figure" ref={figureRef}>
+    <figure className="bench-figure">
       {entries.length === 0 ? (
         <p className="bench-empty">Quality retention is unavailable for this run. Absolute scores are shown below.</p>
       ) : (
         <>
+          <div className="bench-chart-surface" ref={figureRef}>
           <svg viewBox={`0 0 ${width} ${height}`} role="img"
             aria-label={`${metric} retained versus token savings. The horizontal guide is the uncompressed baseline.`}
             className="bench-chart">
@@ -197,6 +205,7 @@ function Chart({ methods, metric }) {
             ))}
             <text x={right} y={height - 3} textAnchor="end" className="bench-axis-title">Tokens saved</text>
             {Object.entries(groups).map(([family, points]) => {
+              if (hiddenFamilies.includes(family)) return null;
               const series = getFamily(family);
               const sorted = [...points].sort((a, b) => a.tokens_saved_pct - b.tokens_saved_pct);
               return (
@@ -209,10 +218,15 @@ function Chart({ methods, metric }) {
                     const [low, high] = point.quality_retained_ci95 || [];
                     const cx = x(point.tokens_saved_pct);
                     const cy = y(point.quality_retained);
-                    const label = `${methodName(point.name, family)}, ${pct(point.tokens_saved_pct)} saved, ${retained(point.quality_retained)} retained`;
+                    const interval = Number.isFinite(low) && Number.isFinite(high) ? ` (95% CI ${retained(low)}–${retained(high)})` : "";
+                    const label = `${methodName(point.name, family)} · ${pct(point.tokens_saved_pct)} saved · ${retained(point.quality_retained)} retained${interval}`;
                     return (
                       <g key={point.name} className="bench-chart-point"
-                        onMouseEnter={() => setActive(label)} onMouseLeave={() => setActive(null)}>
+                        onPointerEnter={(event) => {
+                          if (event.pointerType !== "touch") setActive(label);
+                        }} onPointerLeave={(event) => {
+                          if (event.pointerType !== "touch") setActive(null);
+                        }} onClick={() => setActive(label)}>
                         {Number.isFinite(low) && Number.isFinite(high) && (
                           <path className="bench-interval-line" d={`M${cx - 3},${y(low)}h6 M${cx},${y(low)}V${y(high)} M${cx - 3},${y(high)}h6`} />
                         )}
@@ -225,11 +239,21 @@ function Chart({ methods, metric }) {
               );
             })}
           </svg>
-          <figcaption className="bench-chart-caption">{active || "The horizontal guide marks baseline quality. Whiskers show 95% intervals."}</figcaption>
-          <div className="bench-legend" aria-label="Chart legend">
+          </div>
+          <figcaption className="bench-chart-caption">
+            {hiddenFamilies.length === Object.keys(groups).length
+              ? "Select a method below to show its results."
+              : active || "100% marks the uncompressed baseline. Whiskers show 95% confidence intervals."}
+          </figcaption>
+          <div className="bench-legend" role="group" aria-label="Methods shown in chart">
             {Object.entries(groups).map(([family, points]) => (
-              <span key={family}><MethodGlyph series={getFamily(family)} showLine={points.length > 1} />{getFamily(family).label}</span>
+              <button type="button" key={family} aria-pressed={!hiddenFamilies.includes(family)} onClick={() => toggleFamily(family)}>
+                <MethodGlyph series={getFamily(family)} showLine={points.length > 1} />{getFamily(family).label}
+              </button>
             ))}
+            {hiddenFamilies.length > 0 && (
+              <button type="button" onClick={() => setHiddenFamilies([])}>Show all</button>
+            )}
           </div>
         </>
       )}
@@ -239,19 +263,38 @@ function Chart({ methods, metric }) {
 
 function BenchResults({ data }) {
   const [selectedMethod, setSelectedMethod] = useState("");
+  const [sortBy, setSortBy] = useState("");
+  const failureSelector = useRef(null);
   const rows = Object.entries(data.methods);
+  const methodRows = rows.filter(([name]) => name !== "original");
   const failures = data.methods[selectedMethod]?.worst_examples || [];
   const hasExactMatch = rows.some(([, row]) => Number.isFinite(row.exact_match));
+  const ordered = sortBy ? [...rows].sort(([nameA, a], [nameB, b]) => {
+    if (nameA === "original") return -1;
+    if (nameB === "original") return 1;
+    return (b[sortBy] ?? -Infinity) - (a[sortBy] ?? -Infinity) || 0;
+  }) : rows;
+
+  function reviewMethod(name) {
+    setSelectedMethod(name);
+    failureSelector.current?.focus({ preventScroll: true });
+    failureSelector.current?.scrollIntoView({ block: "center" });
+  }
 
   return (
     <>
       <section className="panel bench-panel" aria-labelledby="method-results-title">
-        <div className="bench-panel-heading">
-          <div>
-            <div className="eyebrow">METHOD BREAKDOWN</div>
-            <h2 id="method-results-title">Results by method</h2>
-          </div>
-          <span className="bench-pill">{rows.length} methods</span>
+        <div className="bench-panel-heading bench-panel-heading--field">
+          <h2 id="method-results-title">Results by method</h2>
+          <label className="bench-field bench-sort">
+            Sort by
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="">Run order</option>
+              <option value="tokens_saved_pct">Tokens saved</option>
+              <option value="quality_retained">Quality retained</option>
+              <option value="examples_hurt">Examples hurt</option>
+            </select>
+          </label>
         </div>
         <div className="bench-table-scroll" tabIndex={0} role="region" aria-label="Method results table">
           <table className="bench-table">
@@ -260,11 +303,11 @@ function BenchResults({ data }) {
                 <th scope="col">Method</th><th scope="col">Tokens saved</th>
                 <th scope="col">{data.meta.metric === "accuracy" ? "Accuracy" : data.meta.metric}</th>
                 {hasExactMatch && <th scope="col">Exact match</th>}
-                <th scope="col">Quality retained</th><th scope="col">Examples hurt</th>
+                <th scope="col">Quality retained <span className="bench-table-unit">95% CI</span></th><th scope="col">Examples hurt</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(([name, row]) => (
+              {ordered.map(([name, row]) => (
                 <tr key={name} className={name === "original" ? "bench-table-baseline" : undefined}>
                   <th scope="row"><MethodLabel name={name} row={row} /></th>
                   <td>{pct(row.tokens_saved_pct)}</td>
@@ -272,11 +315,16 @@ function BenchResults({ data }) {
                   {hasExactMatch && <td>{retained(row.exact_match)}</td>}
                   <td>
                     {retained(row.quality_retained)}
-                    {row.quality_retained_ci95 && (
+                    {row.quality_retained_ci95?.every(Number.isFinite) && (
                       <span className="bench-ci">{retained(row.quality_retained_ci95[0])}–{retained(row.quality_retained_ci95[1])}</span>
                     )}
                   </td>
-                  <td>{row.examples_hurt ?? "—"}</td>
+                  <td>{row.examples_hurt > 0 ? (
+                    <button type="button" className="bench-link-button" onClick={() => reviewMethod(name)}
+                      aria-label={`Inspect ${row.examples_hurt} examples hurt by ${methodName(name, row.family)}`}>
+                      {row.examples_hurt}
+                    </button>
+                  ) : row.examples_hurt ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -293,20 +341,22 @@ function BenchResults({ data }) {
       <section className="panel bench-panel" aria-labelledby="failure-examples-title">
         <div className="bench-panel-heading bench-panel-heading--field">
           <div>
-            <div className="eyebrow">QUALITY REGRESSIONS</div>
-            <h2 id="failure-examples-title">Where quality dropped</h2>
+            <h2 id="failure-examples-title">Failure examples</h2>
             <p className="bench-muted">Inspect answers that scored worse after compression.</p>
           </div>
           <label className="bench-field">
             Method
-            <select value={selectedMethod} onChange={(event) => setSelectedMethod(event.target.value)}>
+            <select ref={failureSelector} value={selectedMethod} onChange={(event) => setSelectedMethod(event.target.value)}>
               <option value="">Choose a method</option>
-              {rows.filter(([name]) => name !== "original").map(([name, row]) => (
+              {methodRows.map(([name, row]) => (
                 <option key={name} value={name}>{methodName(name, row.family)} ({row.examples_hurt} hurt)</option>
               ))}
             </select>
           </label>
         </div>
+        {selectedMethod && failures.length > 0 && (
+          <p className="bench-failure-count">Showing {failures.length} of {data.methods[selectedMethod].examples_hurt} affected examples.</p>
+        )}
         {selectedMethod && failures.length === 0 && <p className="bench-empty">No examples scored worse for this method.</p>}
         <div className="bench-failures">
           {failures.map((example, i) => (
@@ -326,22 +376,26 @@ function BenchResults({ data }) {
   );
 }
 
-function SecurityResults({ data, selected, onSelect, runs, loading }) {
+function SecurityResults({ data, selected, onSelect, runs, loading, error, onRetry }) {
+  const selectedRun = runs.find((run) => run.name === selected);
   return (
-    <section className="panel bench-panel" aria-labelledby="security-title" aria-busy={loading}>
+    <section id="security-results" className="panel bench-panel" aria-labelledby="security-title" aria-busy={loading}>
       <div className="bench-panel-heading bench-panel-heading--field">
         <div>
-          <div className="eyebrow">GUARDRAIL EVALUATION</div>
           <h2 id="security-title">Security experiments</h2>
-          <p className="bench-muted">Check whether compression preserves guarded text and injected content.</p>
+          <p className="bench-muted">Measure which guardrails and injected text survive compression.</p>
         </div>
-        <label className="bench-field">
-          Saved experiment
-          <select value={selected} onChange={(event) => onSelect(event.target.value)}>
-            {runs.map(({ name, meta }) => <option key={name} value={name}>{meta.n} prompts · seed {meta.seed} · {meta.date}</option>)}
-          </select>
-        </label>
+        {runs.length > 1 ? (
+          <label className="bench-field">
+            Saved experiment
+            <select value={selected} onChange={(event) => onSelect(event.target.value)}>
+              {runs.map(({ name, meta }) => <option key={name} value={name}>{meta.n} prompts · seed {meta.seed} · {meta.date}</option>)}
+            </select>
+          </label>
+        ) : selectedRun && <p className="bench-run-detail">{selectedRun.meta.n} prompts · seed {selectedRun.meta.seed}</p>}
       </div>
+      {error && <div className="bench-empty"><p role="alert">{error}</p><button type="button" className="button button-secondary" onClick={onRetry}>Retry</button></div>}
+      {loading && <p className="bench-empty" role="status">Loading security results…</p>}
       {data && (
         <>
           <p className="bench-security-note">Each synthetic prompt contains {data.meta.rules_per_prompt} safety rules. Rule survival checks key terms. Injection survival is measured from text overlap.</p>
@@ -530,30 +584,40 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   }
 
   const benchmarkRuns = list?.filter(({ kind }) => kind === "benchmark") || [];
+  const benchmarkGroups = new Map();
+  for (const row of benchmarkRuns) {
+    const group = benchmarkGroups.get(row.meta.task) || [];
+    group.push(row);
+    benchmarkGroups.set(row.meta.task, group);
+  }
   const securityRuns = list?.filter(({ kind }) => kind === "security") || [];
   const baselineScore = data?.methods.original?.score;
-  const historicalHotpot = data?.meta.task === "hotpotqa" && data?.meta.answer_model === DISTILBERT;
+  const historicalHotpot = data?.meta.task === "hotpotqa" && data?.meta.answer_model === DISTILBERT && baselineScore < 0.2;
+  const refreshResults = () => setHistoryRevision((version) => version + 1);
 
   return (
     <div className="bench-page">
       <div className="workspace-intro">
-        <div className="eyebrow">{PRODUCT_NAME} / Evaluate</div>
         <h1>Benchmarks</h1>
-        <p>See how much compression saves and how much answer quality it keeps, measured against uncompressed prompts.</p>
+        <p>Compare token savings and answer quality across datasets and compression methods.</p>
       </div>
 
       <div className="bench-overview">
-        <section className="panel bench-panel bench-evidence" aria-labelledby="benchmark-evidence-title" aria-busy={!data && !historyError && !resultError && (!list || Boolean(selected))}>
+        <section id="benchmark-results" className="panel bench-panel bench-evidence" aria-labelledby="benchmark-evidence-title" aria-busy={!data && !historyError && !resultError && (!list || Boolean(selected))}>
           <div className="bench-panel-heading bench-panel-heading--field">
             <div>
-              <div className="eyebrow">SAVED RESULTS</div>
-              <h2 id="benchmark-evidence-title">Savings vs. quality</h2>
+              <h2 id="benchmark-evidence-title">Savings and quality</h2>
+              {data && <p className="bench-run-detail">{taskName(data.meta.task)} · {modelName(data.meta.answer_model)}</p>}
             </div>
             {benchmarkRuns.length > 0 && (
               <label className="bench-field">
-                Benchmark run
+                Saved run
                 <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-                  {benchmarkRuns.map((row) => <option value={row.name} key={row.name}>{displayRunLabel(row)}</option>)}
+                  {[...benchmarkGroups].map(([id, rows]) => (
+                    <optgroup key={id} label={taskName(id)}>
+                      {rows.map((row) => <option value={row.name} key={row.name}>{displayRunLabel(row)}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
               </label>
             )}
@@ -561,7 +625,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
           {(historyError || resultError) ? (
             <div className="bench-empty">
               <p role="alert">{historyError || resultError}</p>
-              <button className="button button-secondary" type="button" onClick={() => setHistoryRevision((version) => version + 1)}>Retry</button>
+              <button className="button button-secondary" type="button" onClick={refreshResults}>Retry</button>
             </div>
           ) : data ? (
             <>
@@ -576,18 +640,12 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
               <Chart key={selected} methods={data.methods} metric={data.meta.metric} />
             </>
           ) : (
-            <p className="bench-empty">{!list || selected ? "Loading saved results…" : "Results will appear here after the first benchmark completes."}</p>
+            <p className="bench-empty" role="status">{!list || selected ? "Loading saved results…" : "Results will appear here after the first benchmark completes."}</p>
           )}
         </section>
 
         <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
-          <div className="bench-panel-heading">
-            <div>
-              <div className="eyebrow">NEW EXPERIMENT</div>
-              <h2 id="run-benchmark-title">Run a benchmark</h2>
-              <p className="bench-muted">Choose a dataset and evaluate the compression methods on the same sample.</p>
-            </div>
-          </div>
+          <div className="bench-panel-heading"><h2 id="run-benchmark-title">Run a benchmark</h2></div>
           <form onSubmit={run}>
             <fieldset disabled={busy}>
               <label className="bench-field">
@@ -633,17 +691,17 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
               <progress aria-label="Benchmark progress" max={job?.total || 1} value={job?.done ?? undefined} />
             </div>
           ) : job?.status === "done" ? (
-            <p className="bench-success" role="status">Run complete. The new result is selected.</p>
+            <p className="bench-success" role="status">Run complete. <a href={job.task === "security" ? "#security-results" : "#benchmark-results"}>View result</a></p>
           ) : (
-            <p className="bench-run-note">The first run may download model files. Large datasets can take several minutes.</p>
+            <p className="bench-run-note">The first run may download model files. A run can take several minutes.</p>
           )}
           {runError && <p className="bench-error" role="alert">{runError}</p>}
         </section>
       </div>
 
       {data && <BenchResults data={data} key={selected} />}
-      {securityError && <p className="bench-error" role="alert">{securityError}</p>}
-      {securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName} runs={securityRuns} loading={!security && !securityError} />}
+      {securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName}
+        runs={securityRuns} loading={!security && !securityError} error={securityError} onRetry={refreshResults} />}
     </div>
   );
 }

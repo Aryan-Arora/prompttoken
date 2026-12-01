@@ -30,6 +30,18 @@ Open [Toksnip](http://localhost:5173). The landing page links to three workspace
 
 Use `npm run build` to generate the static frontend. For a hosted setup, build with `VITE_API_URL=/api`, proxy `/api/*` to FastAPI with the prefix stripped, and serve `index.html` for workspace routes.
 
+## Build the macOS app
+
+On an Apple Silicon Mac with macOS 14 or later, use Xcode command-line tools, Node.js, and uv to build the app.
+
+```bash
+npm ci --prefix frontend
+./desktop/build-macos.sh
+open desktop/dist/Toksnip.app
+```
+
+The app bundles Python and starts its own local backend. It opens with the 3D Analyze and Compress cards and includes Benchmarks. The default token counters are bundled for offline use. Optional tokenizers, language models, and datasets can download files on first use. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
+
 ## What's here
 
 - `backend/app/tokenizers.py` — local tokenizer registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT and GPT-2

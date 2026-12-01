@@ -122,6 +122,26 @@ function GuidePlates({ variant }) {
   );
 }
 
+export function GuideTheater({ variant, stage, showProgress = false }) {
+  const { steps } = guides[variant];
+
+  return (
+    <div className="guide-theater" aria-hidden="true">
+      <div className="guide-floor" />
+      <div className="guide-camera"><GuidePlates variant={variant} /></div>
+      <div className="guide-stage-name">{steps[stage][0]}</div>
+      {showProgress && (
+        <>
+          <img className="guide-mark" src="/mark.svg" alt="" width="30" height="30" />
+          <div className="guide-progress">
+            {steps.map(([label], index) => <span key={label} data-current={index === stage || undefined} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function WorkspaceGuide({ variant }) {
   const section = useRef(null);
   const steps = useRef(null);
@@ -142,15 +162,7 @@ export default function WorkspaceGuide({ variant }) {
       aria-labelledby={heading} tabIndex={-1}>
       <h2 id={heading}>{guide.title}</h2>
       <div className="guide-layout" data-stage={stage}>
-        <div className="guide-theater" aria-hidden="true">
-          <div className="guide-floor" />
-          <div className="guide-camera"><GuidePlates variant={variant} /></div>
-          <div className="guide-stage-name">{guide.steps[stage][0]}</div>
-          <img className="guide-mark" src="/mark.svg" alt="" width="30" height="30" />
-          <div className="guide-progress">
-            {guide.steps.map(([label], index) => <span key={label} data-current={index === stage || undefined} />)}
-          </div>
-        </div>
+        <GuideTheater variant={variant} stage={stage} showProgress />
         <ol className="guide-steps" ref={steps}>
           {guide.steps.map(([label, title, description], index) => (
             <li key={label} data-current={index === stage || undefined}>
