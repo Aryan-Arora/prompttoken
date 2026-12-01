@@ -12,6 +12,11 @@
   align-items: stretch;
 }
 
+.an-workbench .an-settings {
+  border-start-end-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--surface-inset) 43%, var(--surface));
+}
+
 .an-panel {
   min-width: 0;
   padding: var(--an-panel-padding);
@@ -232,8 +237,9 @@
 }
 
 .an-option:has(:checked) {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
   background: var(--accent-soft);
+  box-shadow: inset 2px 0 var(--accent);
 }
 
 .an-option input {
@@ -257,7 +263,7 @@
 
 .an-option strong {
   color: var(--ink);
-  font-size: .87rem;
+  font-size: .875rem;
   font-weight: 650;
   line-height: 1.35;
 }
@@ -265,7 +271,7 @@
 .an-option small {
   margin-top: .2rem;
   color: var(--muted);
-  font-size: .76rem;
+  font-size: .8125rem;
   line-height: 1.35;
 }
 

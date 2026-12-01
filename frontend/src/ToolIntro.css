@@ -1,0 +1,45 @@
+.tool-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .6rem 1.35rem;
+  padding-bottom: clamp(.85rem, 2vw, 1.3rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-intro > div {
+  min-width: 0;
+}
+
+.tool-intro p {
+  max-width: 54ch;
+}
+
+.tool-intro .tool-intro-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  margin: 0;
+  padding: .6rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.tool-intro-link:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .tool-intro .tool-intro-link {
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
+    text-decoration: underline;
+  }
+}

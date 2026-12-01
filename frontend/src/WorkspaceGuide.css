@@ -61,7 +61,6 @@
   height: clamp(9.5rem, 21vh, 12rem);
   transform-style: preserve-3d;
   transform: translateY(3%) rotateX(25deg) rotateY(-25deg) rotateZ(-9deg);
-  transition: transform 720ms var(--ease-out);
 }
 
 .guide-plate {
@@ -79,7 +78,6 @@
   box-shadow: inset 0 1px 0 #ffffff37, 0 3px #858583, 0 6px #474746, 0 9px #252525,
     0 12px #121212, 0 22px 38px #0008;
   backface-visibility: hidden;
-  transition: transform 720ms var(--ease-out), opacity 280ms var(--ease-out);
 }
 
 .guide-plate--base {
@@ -93,13 +91,11 @@
 .guide-plate--split {
   opacity: 0;
   transform: translate3d(8%, 16%, -18px) scale(.94);
-  transition-delay: 50ms, 50ms;
 }
 
 .guide-plate--output {
   opacity: 0;
   transform: translate3d(13%, 19%, -22px) scale(.94);
-  transition-delay: 80ms, 80ms;
   background: linear-gradient(150deg, #dededb, #b5b5b3 58%, #d5d5d3);
   color: #161616;
   border-color: #fff;
@@ -195,7 +191,6 @@
   font: 650 clamp(.67rem, 1.1vw, .86rem)/1 var(--mono);
   opacity: 0;
   transform: translateZ(30px) scale(.95);
-  transition: transform 680ms var(--ease-out) 130ms, opacity 320ms var(--ease-out) 130ms;
 }
 
 .guide-layout[data-stage="2"] .guide-offcut {
@@ -212,8 +207,42 @@
 }
 .guide-mark { top: 1rem; right: 1.15rem; }
 .guide-progress { left: 1.35rem; bottom: 1.35rem; display: flex; gap: .3rem; }
-.guide-progress span { width: 1.1rem; height: 2px; background: #777; }
-.guide-progress [data-current] { background: var(--ink); }
+.guide-progress span { position: relative; width: 1.1rem; height: 2px; background: #777; }
+.guide-progress span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+}
+.guide-progress [data-current]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-guide {
+    --guide-motion-duration: 580ms;
+    --guide-motion-curve: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  .workspace-guide .guide-object {
+    transition: transform var(--guide-motion-duration) var(--guide-motion-curve);
+  }
+
+  .workspace-guide .guide-plate {
+    transition:
+      transform var(--guide-motion-duration) var(--guide-motion-curve) var(--guide-plate-delay, 0ms),
+      opacity 250ms var(--ease-out) var(--guide-plate-delay, 0ms);
+  }
+
+  .workspace-guide .guide-plate--split { --guide-plate-delay: 55ms; }
+  .workspace-guide .guide-plate--output { --guide-plate-delay: 110ms; }
+  .workspace-guide .guide-offcut {
+    transition: transform 520ms var(--guide-motion-curve) 165ms, opacity 250ms var(--ease-out) 165ms;
+  }
+
+  .workspace-guide .guide-progress span::after {
+    transition: opacity 160ms var(--ease-out);
+  }
+}
 
 .guide-steps { list-style: none; margin: 0; padding: 0; }
 .guide-steps li {
@@ -244,6 +273,11 @@
   .guide-steps { margin-top: 1rem; }
   .guide-steps li { min-height: clamp(13rem, 37vh, 19rem); }
   .guide-steps li:last-child { min-height: max(13rem, calc(var(--guide-height) + 2rem)); }
+}
+
+@media (max-height: 460px) {
+  .workspace-guide .guide-layout { --guide-height: clamp(10.5rem, 50svh, 14rem); }
+  .workspace-guide .guide-object { height: clamp(6.6rem, 26svh, 8rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,52 +30,71 @@ function useGuideStage(section, steps) {
   const [stage, setStage] = useState(0);
 
   useEffect(() => {
+    const guide = section.current;
+    const cards = Array.from(steps.current.children);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
+    let frame = null;
+    let nearViewport = !window.IntersectionObserver;
 
     function update() {
-      frame = 0;
-      if (motion.matches) {
-        setStage(0);
-        return;
-      }
-
+      frame = null;
       const viewport = window.innerHeight;
-      const { top, bottom } = section.current.getBoundingClientRect();
+      const { top, bottom } = guide.getBoundingClientRect();
       if (top >= viewport || bottom <= 0) return;
 
       const readingLine = viewport * 0.52;
-      const cards = Array.from(steps.current.children);
       let nextStage = 0;
       if (top < 0 && bottom <= viewport * 0.88) {
         // The last step can settle above the footer before it reaches the reading line.
         nextStage = cards.length - 1;
       } else {
-        cards.forEach((step, index) => {
-          if (step.getBoundingClientRect().top <= readingLine) nextStage = index;
-        });
+        for (const [index, card] of cards.entries()) {
+          if (card.getBoundingClientRect().top > readingLine) break;
+          nextStage = index;
+        }
       }
       setStage(nextStage);
     }
 
     function scheduleUpdate() {
-      if (!frame) frame = window.requestAnimationFrame(update);
+      if (frame === null && nearViewport && !motion.matches && !document.hidden) {
+        frame = window.requestAnimationFrame(update);
+      }
     }
+
+    function refresh() {
+      if (motion.matches) setStage(0);
+      if (motion.matches || document.hidden || !nearViewport) {
+        if (frame !== null) window.cancelAnimationFrame(frame);
+        frame = null;
+      } else {
+        scheduleUpdate();
+      }
+    }
+
+    const proximity = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+      nearViewport = entry.isIntersecting;
+      refresh();
+    }, { rootMargin: "120px 0px" });
+    proximity?.observe(guide);
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
-    motion.addEventListener("change", scheduleUpdate);
+    document.addEventListener("visibilitychange", refresh);
+    motion.addEventListener?.("change", refresh);
     // Results above the guide can change its position without a scroll event.
-    const layout = new ResizeObserver(scheduleUpdate);
-    layout.observe(section.current.closest("main"));
+    const layout = window.ResizeObserver && new ResizeObserver(scheduleUpdate);
+    layout?.observe(guide.closest("main") || guide);
     scheduleUpdate();
 
     return () => {
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
-      motion.removeEventListener("change", scheduleUpdate);
-      layout.disconnect();
-      window.cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", refresh);
+      motion.removeEventListener?.("change", refresh);
+      proximity?.disconnect();
+      layout?.disconnect();
+      if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, [section, steps]);
 

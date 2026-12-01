@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
+import ToolIntro from "./ToolIntro.jsx";
 import "./Compress.css";
 
 const METHODS = {
@@ -198,6 +199,11 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     clearResult();
   };
 
+  function syncSelection({ currentTarget }) {
+    const { selectionStart: start, selectionEnd: end } = currentTarget;
+    setSelection((previous) => previous.start === start && previous.end === end ? previous : { start, end });
+  }
+
   const changeCounter = (id) => {
     setCounters((previous) =>
       previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
@@ -255,11 +261,9 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
 
   return (
     <div className="compress-page">
-      <div className="workspace-intro">
-        <h1>Compress a prompt</h1>
-        <p>Shorten a prompt, keep important text verbatim, and review the token savings and changes.</p>
-        <a className="workspace-guide-link" href="#compress-guide">How compression works</a>
-      </div>
+      <ToolIntro title="Compress a prompt"
+        description="Shorten a prompt, keep important text verbatim, and review the token savings and changes."
+        link="How compression works" href="#compress-guide" />
       <form className="panel cp-form" onSubmit={compress}>
         <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
@@ -286,10 +290,9 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) compress(event);
               }}
-              onSelect={(event) => {
-                const { selectionStart: start, selectionEnd: end } = event.currentTarget;
-                setSelection({ start, end });
-              }}
+              onSelect={syncSelection}
+              onKeyUp={syncSelection}
+              onPointerUp={syncSelection}
               placeholder="Paste the prompt you want to compress…"
               rows={8}
               spellCheck={false}

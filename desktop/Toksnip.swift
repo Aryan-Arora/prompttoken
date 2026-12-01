@@ -283,8 +283,12 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
     }
 
     private func isExternalLink(_ action: WKNavigationAction, url: URL) -> Bool {
-        action.navigationType == .linkActivated && action.sourceFrame.isMainFrame
-            && action.targetFrame?.isMainFrame != false && action.request.httpMethod == "GET"
+        guard action.navigationType == .linkActivated, action.sourceFrame.isMainFrame,
+              action.targetFrame?.isMainFrame != false else { return false }
+        if url.scheme == "mailto" {
+            return url.path.contains("@") && url.query == nil && url.fragment == nil
+        }
+        return action.request.httpMethod == "GET"
             && (url.scheme == "http" || url.scheme == "https") && url.host != nil
             && url.user == nil && url.password == nil
     }

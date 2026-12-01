@@ -20,6 +20,10 @@
   padding: clamp(18px, 2.2vw, 27px);
 }
 
+.bench-run {
+  background: color-mix(in srgb, var(--surface-inset) 43%, var(--surface));
+}
+
 .bench-panel-heading {
   display: flex;
   align-items: center;
@@ -191,7 +195,7 @@
   color: var(--ink);
   font-family: var(--mono, monospace);
   font-weight: 650;
-  font-size: clamp(1.12rem, 2.5vw, 1.45rem);
+  font-size: clamp(1.25rem, 3vw, 1.85rem);
   letter-spacing: -.045em;
   line-height: 1.2;
 }

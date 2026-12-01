@@ -23,8 +23,8 @@ export default function DesktopHome({ navigate }) {
   return (
     <>
       <div className="desktop-home-intro">
-        <p className="eyebrow">Local workspace</p>
         <h1>Work with a prompt</h1>
+        <p>Inspect, shorten, and benchmark prompts on this Mac.</p>
       </div>
       <div className="desktop-workspace-grid">
         {workspaces.map(({ id, title, icon, description, stage }) => (

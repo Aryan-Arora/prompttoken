@@ -1,0 +1,230 @@
+import { useEffect } from "react";
+import { OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import "./InfoPages.css";
+
+export const infoPages = [
+  { path: "/docs", label: "Documentation" },
+  { path: "/support", label: "Support" },
+  { path: "/privacy", label: "Privacy" },
+  { path: "/terms", label: "Terms" },
+];
+
+function PageLink({ href, navigate, children }) {
+  return <a href={href} onClick={navigate}>{children}</a>;
+}
+
+function PrivacyContact() {
+  return PRIVACY_EMAIL ? (
+    <p>Email <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a> with a brief description of your request. Include only the information needed to respond.</p>
+  ) : (
+    <p>A private contact address is pending for this preview. Keep privacy requests and personal information out of public issue reports.</p>
+  );
+}
+
+function Documentation({ navigate }) {
+  return (
+    <>
+      <section id="analyze-prompt">
+        <h2>Analyze a prompt</h2>
+        <ol>
+          <li>Open <PageLink href="/analyze" navigate={navigate}>Analyze</PageLink> and paste a prompt or load the example.</li>
+          <li>Choose the tokenizers to compare and run the analysis.</li>
+          <li>Review the count for each tokenizer. Select a result to inspect individual token boundaries, then review the lint findings for patterns worth checking.</li>
+        </ol>
+        <p>Counts describe the text you enter. A model provider may count extra tokens for message formatting, tools, or other request fields.</p>
+      </section>
+      <section id="compress-prompt">
+        <h2>Compress a prompt</h2>
+        <ol>
+          <li>Open <PageLink href="/compress" navigate={navigate}>Compress</PageLink> and enter a prompt.</li>
+          <li>Select important text and choose <strong>Protect selection</strong>. Reapply protections after editing the prompt.</li>
+          <li>Start with rule-based cleanup for filler, repeated sentences, and whitespace. Question-aware methods need the question the reduced prompt should answer. Model-based methods can download model files on first use.</li>
+          <li>Compare the original and output. Check the protected-span count, review flagged changes, and copy the result when it fits your use case.</li>
+        </ol>
+        <p>Compression can remove context or alter meaning. Run your own evaluation before replacing a prompt in a deployed system.</p>
+      </section>
+      <section id="read-benchmarks">
+        <h2>Read and run benchmarks</h2>
+        <p>Open <PageLink href="/benchmarks" navigate={navigate}>Benchmarks</PageLink> to browse saved runs. Compare the original score, sample size, answer model, token counter, and confidence interval before interpreting a result.</p>
+        <p>To run an experiment, select a dataset and the available settings, then choose <strong>Run benchmark</strong>. The seed controls which examples are sampled. The first run may take several minutes while models or datasets download.</p>
+        <p>Quality retained compares scores against the uncompressed baseline for that run. A weak baseline can make the ratio unstable. These results describe the selected experiment and comparisons on other prompts require separate evaluation.</p>
+      </section>
+      <section id="local-setup">
+        <h2>Run Toksnip locally</h2>
+        <p>From the project root, start the backend in one terminal.</p>
+        <pre><code>{`cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-ml.txt
+uvicorn app.main:app --reload --port 8000`}</code></pre>
+        <p>From the project root in a second terminal, start the frontend, then open <a href="http://localhost:5173">localhost:5173</a>.</p>
+        <pre><code>{`cd frontend
+npm install
+npm run dev`}</code></pre>
+        <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
+      </section>
+    </>
+  );
+}
+
+function Support({ navigate }) {
+  return (
+    <>
+      <section id="common-issues">
+        <h2>Common issues</h2>
+        <dl className="info-details">
+          <div>
+            <dt>The tokenizer list or API is unavailable</dt>
+            <dd>When using the browser development setup, check that the backend is running and the frontend points to it. On Mac, reopen Toksnip to start a new local backend session.</dd>
+          </div>
+          <div>
+            <dt>The first analysis or benchmark is slow</dt>
+            <dd>Some tokenizers, models, and datasets download on first use. Check your connection and available disk space. A benchmark can take several minutes.</dd>
+          </div>
+          <div>
+            <dt>A protected span disappeared after editing</dt>
+            <dd>Protect the text again after editing. Selections refer to character positions in the previous prompt.</dd>
+          </div>
+        </dl>
+        <p>For workflows and setup, see <PageLink href="/docs" navigate={navigate}>Documentation</PageLink>.</p>
+      </section>
+      <section id="report-a-bug">
+        <h2>Report a bug or suggest a change</h2>
+        <p>Use the <a href={`${REPOSITORY_URL}/issues`}>GitHub issue tracker</a>. Include the steps to reproduce, your browser or Mac version, the method or tokenizer you chose, and a short example made up for the report. Issues are public. Remove credentials, personal information, and confidential prompts from text and screenshots.</p>
+      </section>
+      <section id="private-inquiries">
+        <h2>Privacy questions</h2>
+        <p>See the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink> for data handling and the private contact channel.</p>
+      </section>
+    </>
+  );
+}
+
+function Privacy() {
+  return (
+    <>
+      <section id="prompt-processing">
+        <h2>What happens to your prompt</h2>
+        <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. The preview implements these requests without persisting a prompt history or sending prompt text to a hosted model API.</p>
+        <dl className="info-details">
+          <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
+          <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
+        </dl>
+      </section>
+      <section id="device-storage">
+        <h2>What stays on your device or backend</h2>
+        <dl className="info-details">
+          <div><dt>Prompt editor</dt><dd>The current prompt is held in the running interface and shared between Analyze and Compress during that session. Clearing the editor removes the input from view. Reloading starts a fresh interface state.</dd></div>
+          <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
+          <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
+          <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
+          <div><dt>Clipboard</dt><dd>When you choose Copy, the app writes the compressed text to your system clipboard. Clipboard retention or syncing is controlled by your device and its settings.</dd></div>
+        </dl>
+      </section>
+      <section id="downloading-files">
+        <h2>Downloads and external links</h2>
+        <p>The backend can download tokenizer tables, model files, and benchmark datasets from their providers, including Hugging Face and the sources used by tiktoken. Download providers can receive network and request information from the machine making the request. The downloaded files can remain in that machine’s cache.</p>
+        <p>Hugging Face dependencies may send usage telemetry depending on their versions and configuration. Self-hosted operators can turn it off using <code>HF_HUB_DISABLE_TELEMETRY=1</code>. <a href="https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables#hf_hub_disable_telemetry">Hugging Face telemetry settings</a>.</p>
+        <p>GitHub and any other site you open from Toksnip handle your activity under their own policies. GitHub issue reports are public.</p>
+      </section>
+      <section id="preview-scope">
+        <h2>Preview scope</h2>
+        <p>The preview runs without account signup, billing, advertising trackers, or product analytics. This notice describes the local and self-hosted product code. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+      </section>
+      <section id="privacy-requests">
+        <h2>Contact and privacy requests</h2>
+        {OPERATOR_NAME && <p>{OPERATOR_NAME} is the Toksnip project operator. An independent installation is managed by its own operator.</p>}
+        <PrivacyContact />
+        <p>If you use an independent installation, direct requests about its data handling to the person or organization operating it. Applicable law determines which privacy rights are available in your circumstances.</p>
+      </section>
+    </>
+  );
+}
+
+function Terms({ navigate }) {
+  return (
+    <>
+      <section id="preview-use">
+        <h2>Using the preview</h2>
+        <p>Toksnip is a developer preview for inspecting, editing, and evaluating prompts.{OPERATOR_NAME && ` The project is operated by ${OPERATOR_NAME}.`} Use it in accordance with applicable law and your organization’s rules for handling data.</p>
+      </section>
+      <section id="terms-content">
+        <h2>Content and permissions</h2>
+        <p>You retain any rights you hold in your prompts. Use text and datasets you have permission to process. Review the settings of the backend you choose and keep credentials and restricted content out of shared installations and public support reports.</p>
+        <p>Third-party models, tokenizers, datasets, and software are subject to their own licenses and terms. The <a href={REPOSITORY_URL}>project repository</a> documents the build and dependencies.</p>
+      </section>
+      <section id="terms-results">
+        <h2>Review results before use</h2>
+        <p>Token counts depend on the tokenizer and request format. Compression can change meaning or remove instructions, and the risk check can miss important changes. Verify the output, protected text, and downstream behavior before relying on it. Benchmark figures apply to their recorded settings.</p>
+      </section>
+      <section id="terms-availability">
+        <h2>Availability and changes</h2>
+        <p>The preview is provided as available. Features, supported models, and compatibility can change. Keep copies of prompts and reports you need. Rights and protections that apply under mandatory law still apply.</p>
+      </section>
+      <section id="terms-help">
+        <h2>Questions</h2>
+        <p>See <PageLink href="/support" navigate={navigate}>Support</PageLink> for technical help and the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink> for data handling and private requests.</p>
+      </section>
+    </>
+  );
+}
+
+const pageContent = {
+  "/docs": {
+    title: "Documentation",
+    description: "Analyze token counts, shorten prompts, and compare your results across benchmarks.",
+    body: Documentation,
+    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"]],
+  },
+  "/support": {
+    title: "Support",
+    description: "Find help with setup, report an issue, or ask a privacy question.",
+    body: Support,
+    sections: [["common-issues", "Common issues"], ["report-a-bug", "Report a bug"], ["private-inquiries", "Privacy questions"]],
+  },
+  "/privacy": {
+    title: "Privacy notice",
+    description: "How the Toksnip preview handles prompts, benchmark files, and local storage.",
+    body: Privacy,
+    legal: true,
+    sections: [["prompt-processing", "Prompt processing"], ["device-storage", "Storage and retention"], ["downloading-files", "External downloads"], ["preview-scope", "Preview scope"], ["privacy-requests", "Contact and requests"]],
+  },
+  "/terms": {
+    title: "Preview terms",
+    description: "Conditions for using Toksnip’s local and self-hosted preview.",
+    body: Terms,
+    legal: true,
+    sections: [["preview-use", "Using the preview"], ["terms-content", "Content and permissions"], ["terms-results", "Review results"], ["terms-availability", "Availability and changes"], ["terms-help", "Questions"]],
+  },
+};
+
+export default function InfoPages({ path, navigate }) {
+  const page = pageContent[path];
+
+  useEffect(() => {
+    const anchor = page?.sections.find(([id]) => window.location.hash === `#${id}`);
+    if (anchor) document.getElementById(anchor[0])?.scrollIntoView();
+  }, [page]);
+
+  if (!page) return null;
+  const Body = page.body;
+
+  return (
+    <article className="info-page" aria-labelledby="info-title">
+      <header className="workspace-intro info-header">
+        <h1 id="info-title">{page.title}</h1>
+        <p>{page.description}</p>
+      </header>
+      {page.legal && (!OPERATOR_NAME || !PRIVACY_EMAIL) && (
+        <p className="info-draft">Draft for local preview. Operator contact details are pending.</p>
+      )}
+      <div className="info-layout">
+        <nav className="info-toc" aria-label="On this page">
+          <h2>On this page</h2>
+          <ul>{page.sections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        </nav>
+        <div className="info-content"><Body navigate={navigate} /></div>
+      </div>
+    </article>
+  );
+}

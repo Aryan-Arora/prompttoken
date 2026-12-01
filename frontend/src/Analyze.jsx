@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ToolIntro from "./ToolIntro.jsx";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import "./Analyze.css";
@@ -194,11 +195,9 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   return (
     <div className="analyze-page">
-      <div className="workspace-intro">
-        <h1>Analyze a prompt</h1>
-        <p>Compare token counts across models and find patterns that make a prompt longer.</p>
-        <a className="workspace-guide-link" href="#analyze-guide">How tokenization works</a>
-      </div>
+      <ToolIntro title="Analyze a prompt"
+        description="Compare token counts across models and find patterns that make a prompt longer."
+        link="How tokenization works" href="#analyze-guide" />
 
       <form className="panel an-workbench" onSubmit={analyze}>
         <section className="an-panel an-editor" aria-labelledby="an-prompt-heading">

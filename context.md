@@ -37,6 +37,8 @@ backend/
 frontend/              Vite + React, plain CSS
   src/App.jsx          routing, shared prompt text, tokenizer catalog
   src/Home.jsx         landing page and real compression example
+  src/InfoPages.jsx    documentation, support, privacy notice, and preview terms
+  src/SiteFooter.jsx   product, resource, and legal navigation
   src/Analyze.jsx      tokenizer comparison, token view, and lint
   src/Compress.jsx     compression, protected text, diff, and savings
   src/WorkspaceGuide.jsx  scroll-driven 3D walkthroughs for Analyze and Compress
@@ -52,11 +54,9 @@ Home, Analyze, Compress, and Benchmarks share a charcoal, smoky white, and gray 
 
 Toksnip uses the Fold Cut mark. Its two stepped forms are separated by a diagonal gap. The header, footer, and favicon share `frontend/public/mark.svg`.
 
-Hero asset: `frontend/public/token-sculpture.webp` (built-in image generation, optimized for the web).
+The landing hero uses a code-built interactive compression example in place of the original generated sculpture. It compares the exact original and compressed token pieces and shows the protected phrase. The landing page keeps benchmark evidence tied to its recorded data, model, seed, and confidence intervals.
 
-The original three-loop sculpture continues to serve as the landing page hero artwork and is displayed in grayscale. The landing page reveals sections once as they enter view and adds a subtle scroll-linked drift to the sculpture in supported browsers. Motion respects the visitor's reduced-motion preference.
-
-> Use case: stylized-concept. Hero artwork for a bold developer-tool landing page. A monumental knot sculpted from repeated floating translucent glass keyboard-key-shaped slabs and thick precision-cut acrylic tiles, as if hundreds of prompt tokens compress into one coherent, twisting physical object. Near-black blue studio background (#0b0b20), single centered sculptural object with generous negative space around every edge. Electric cobalt and violet backlight, bright hot tangerine reflections at one side, and a few acid-green glass highlights. Studio product photography precision, spectacular optical refraction, tangible polished surfaces, restrained black shadows, slight film grain. Energetic and editorial. Square composition, no crop through the object, no type, no logos, no lettering on any tile, no watermark, no interface, no planets or starfield.
+The live product uses system UI and monospace fonts, with no bundled font files or remote font requests. Landing motion animates the demo on entry, the example when its view changes, and the workflow and evidence sections when they enter the viewport. Analyze and Compress keep the scroll-driven 3D walkthroughs, and the guide suspends updates offscreen or in a hidden tab. Reduced-motion mode keeps the examples and walkthrough text available without motion.
 
 The responsive landing page at `/` links to `/analyze`, `/compress`, and `/benchmarks`. Analyze and Compress share prompt text, and all three workspaces use the backend tokenizer catalog. Compress converts browser selection offsets into Unicode code-point offsets before sending protected spans. Word pruning preserves whitespace-only locks. Benchmark runs accept a seed, keep their progress visible across page navigation, and save a new result file for each run started from the UI. The chart includes the full confidence intervals and flags the historical HotpotQA baseline as inconclusive. Browser checks at desktop and 390px covered live tokenization and lint, rules and hybrid compression, loading saved results, and completing a five-example SQuAD run.
 
@@ -65,6 +65,10 @@ Analyze groups the editor and tokenizer choices in one form and puts the token c
 The web product uses a shared graphite navigation bar, clearer landing actions, and matching Analyze and Compress forms with keyboard submission. Benchmarks groups saved runs by dataset, lets users toggle chart series and sort the results table, and links directly from affected-example counts to the examples. The archived HotpotQA warning, baselines, and confidence intervals are shown in the evidence UI.
 
 The macOS app uses AppKit and WebKit with the same Vite frontend. Its start screen shows the 3D Analyze and Compress cards. The bundle contains CPython, the FastAPI backend, and the default token tables. The backend starts on a private loopback port, authenticates the WebKit session, and exits with the app. Desktop builds use `VITE_TOKSNIP_DESKTOP=1` and same-origin API requests. Saved runs are written to `~/Library/Application Support/Toksnip/results`. The build script produces a locally signed Apple Silicon bundle.
+
+The footer links to `/docs`, `/support`, `/privacy`, and `/terms` on web and Mac. These pages render without loading API data. The legal pages describe the local and self-hosted preview. The operator name and privacy contact are supplied in the build environment. Confirm jurisdiction, provider and retention settings before publishing a hosted notice. See `docs/legal/launch-review.md`.
+
+The 90-day launch plan in `docs/marketing/launch-plan.md` records the initial developer audience, acquisition experiments, evidence limits, and itemized estimated costs.
 
 ## Brand exploration archive
 

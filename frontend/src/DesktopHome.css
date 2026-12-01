@@ -16,16 +16,26 @@
   padding-block: clamp(2rem, 7vh, 4.5rem) 3rem;
 }
 
-.desktop-home-intro { margin-bottom: clamp(1.2rem, 3vw, 2rem); }
-.desktop-home-intro p { margin: 0 0 .65rem; }
+.desktop-home-intro {
+  margin-bottom: clamp(1.2rem, 3vw, 2rem);
+  padding-bottom: clamp(1rem, 2.25vw, 1.5rem);
+  border-bottom: 1px solid var(--line);
+}
+.desktop-home-intro p {
+  max-width: 52ch;
+  margin: .6rem 0 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
 .desktop-home-intro h1 {
   margin: 0;
   color: var(--ink);
   font-size: clamp(2.35rem, 5vw, 4.3rem);
-  font-weight: 820;
+  font-weight: 750;
   line-height: 1.02;
-  letter-spacing: -.067em;
-  word-spacing: .07em;
+  letter-spacing: -.055em;
+  word-spacing: .05em;
 }
 
 .desktop-workspace-grid {

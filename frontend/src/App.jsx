@@ -3,7 +3,9 @@ import Analyze from "./Analyze.jsx";
 import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
 import DesktopHome from "./DesktopHome.jsx";
-import Home, { Icon } from "./Home.jsx";
+import Home from "./Home.jsx";
+import InfoPages, { infoPages } from "./InfoPages.jsx";
+import SiteFooter from "./SiteFooter.jsx";
 import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
@@ -14,6 +16,8 @@ const pages = [
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
 ];
+const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
+const notFound = { path: "/404", label: "Page not found" };
 
 const sample = "Please, kindly summarize the report in order to save time.";
 const fallbackLabels = {
@@ -43,8 +47,11 @@ export default function App() {
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
-  const page = pages.find((entry) => entry.path === path) || pages[0];
+  const infoPage = infoPages.find((entry) => entry.path === path);
+  const page = pages.find((entry) => entry.path === path) || infoPage || notFound;
   const isHome = page.path === "/";
+  const isWorkspace = workspacePaths.includes(page.path);
+  const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
 
   useEffect(() => {
     const onPopState = () => setPath(currentPath());
@@ -56,10 +63,13 @@ export default function App() {
     document.title = page.path === "/" && !DESKTOP_BUILD
       ? `${PRODUCT_NAME} | Prompt analysis and compression`
       : `${page.label} | ${PRODUCT_NAME}`;
-    setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
-  }, [page]);
+    if (isWorkspace) {
+      setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
+    }
+  }, [isWorkspace, page]);
 
   useEffect(() => {
+    if (!needsCatalog) return;
     const controller = new AbortController();
     fetch(`${API_URL}/tokenizers`, { signal: controller.signal })
       .then((response) => {
@@ -75,7 +85,7 @@ export default function App() {
         if (!controller.signal.aborted) setCatalogError(true);
       });
     return () => controller.abort();
-  }, [catalogAttempt]);
+  }, [catalogAttempt, needsCatalog]);
 
   function retryCatalog() {
     setCatalogError(false);
@@ -115,7 +125,7 @@ export default function App() {
         </div>
       </header>
       <main id="main-content" className={isHome ? (DESKTOP_BUILD ? "desktop-home" : "home") : "workspace"} tabIndex={-1}>
-        {!isHome && catalogError && (
+        {isWorkspace && catalogError && (
           <div className="workspace-notice">
             <p role="status">The tokenizer list couldn’t load. Check the local API connection.</p>
             <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
@@ -133,20 +143,18 @@ export default function App() {
           </div>
         )}
         {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} />)}
+        {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}
+        {page === notFound && (
+          <section className="workspace-intro">
+            <h1>Page not found</h1>
+            <p>Check the address or <a className="workspace-guide-link" href="/" onClick={navigate}>return to Toksnip</a>.</p>
+          </section>
+        )}
       </main>
-      {!DESKTOP_BUILD && (
-        <footer className="site-footer">
-          <div className="site-footer-inner">
-            <a href="/" className="brand" onClick={navigate}><Brand /></a>
-            <a href="https://github.com/Aryan-Arora/prompttoken" className="footer-link">
-              <Icon name="github" size={17} /> GitHub
-            </a>
-          </div>
-        </footer>
-      )}
+      <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path} />
     </>
   );
 }

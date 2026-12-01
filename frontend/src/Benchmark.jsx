@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "./api.js";
+import ToolIntro from "./ToolIntro.jsx";
 import "./Benchmark.css";
 
 const FAMILIES = {
@@ -597,10 +598,9 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
 
   return (
     <div className="bench-page">
-      <div className="workspace-intro">
-        <h1>Benchmarks</h1>
-        <p>Compare token savings and answer quality across datasets and compression methods.</p>
-      </div>
+      <ToolIntro title="Benchmarks"
+        description="Compare token savings and answer quality across datasets and compression methods."
+        link="Configure a run" href="#run-benchmark-title" />
 
       <div className="bench-overview">
         <section id="benchmark-results" className="panel bench-panel bench-evidence" aria-labelledby="benchmark-evidence-title" aria-busy={!data && !historyError && !resultError && (!list || Boolean(selected))}>
@@ -645,7 +645,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
         </section>
 
         <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
-          <div className="bench-panel-heading"><h2 id="run-benchmark-title">Run a benchmark</h2></div>
+          <div className="bench-panel-heading"><h2 id="run-benchmark-title" tabIndex={-1}>Run a benchmark</h2></div>
           <form onSubmit={run}>
             <fieldset disabled={busy}>
               <label className="bench-field">

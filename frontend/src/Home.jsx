@@ -8,6 +8,7 @@ const iconPaths = {
   tokens: <><rect x="3" y="4" width="8" height="6" rx="1.3" /><rect x="14" y="4" width="7" height="6" rx="1.3" /><rect x="3" y="14" width="5" height="6" rx="1.3" /><rect x="11" y="14" width="10" height="6" rx="1.3" /></>,
   compress: <><path d="M4 8h16M4 16h16M9 2l3 3 3-3M9 22l3-3 3 3" /></>,
   chart: <><path d="M4 4v16h16M8 15l4-4 3 2 5-6" /><circle cx="20" cy="7" r="1" /></>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" /></>,
   github: <path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.4c0-1 .1-1.3-.5-2 2.8-.3 5.7-1.4 5.7-6.2 0-1.4-.5-2.5-1.3-3.4.1-.3.6-1.6-.2-3.4 0 0-1-.3-3.5 1.3a12 12 0 0 0-6.4 0C6.5 2.6 5.5 3 5.5 3c-.8 1.8-.3 3.1-.2 3.4C4.5 7.3 4 8.4 4 9.8c0 4.8 2.9 5.9 5.7 6.2-.5.5-.7 1.1-.7 2v3.3" />,
 };
 
@@ -21,40 +22,62 @@ export function Icon({ name, size = 22 }) {
 }
 
 const workflows = [
-  { name: "Analyze", path: "/analyze", icon: "tokens", verb: "Inspect tokens", detail: "Compare eight tokenizers and see how each splits the same text." },
-  { name: "Compress", path: "/compress", icon: "compress", verb: "Trim a prompt", detail: "Remove repetition, lock important wording, and review every change." },
-  { name: "Benchmarks", path: "/benchmarks", icon: "chart", verb: "Explore the results", detail: "Compare token savings and answer quality by dataset, method, and model." },
+  { name: "Analyze", path: "/analyze", icon: "tokens", detail: "See token boundaries, compare tokenizers, and find avoidable tokens in your prompt." },
+  { name: "Compress", path: "/compress", icon: "compress", detail: "Choose what to keep exactly as written. Compare the shorter prompt with your original." },
+  { name: "Benchmarks", path: "/benchmarks", icon: "chart", detail: "Compare token savings and answer quality across datasets and compression methods." },
 ];
 
-const previewTokens = ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."];
+const preview = {
+  original: ["Please", ",", " kindly", " summarize", " the", " report", " in", " order", " to", " save", " time", "."],
+  compressed: ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."],
+};
 
 function CompressionPreview() {
-  const [compressed, setCompressed] = useState(true);
+  const [version, setVersion] = useState("compressed");
+  const tokens = preview[version];
 
   return (
     <section className="home-demo" aria-label="Rule-based compression example">
       <div className="home-demo-top">
-        <strong><Icon name="terminal" size={16} /> Rule-based compression</strong>
+        <strong><Icon name="terminal" size={17} /> Compression example</strong>
         <span className="home-demo-counter">o200k_base</span>
       </div>
-      <div className="home-demo-controls">
+      <div className="home-demo-body">
+        <dl className="home-demo-metrics">
+          <div>
+            <dt>Original</dt>
+            <dd>12 <span>tokens</span></dd>
+          </div>
+          <div>
+            <dt>Compressed</dt>
+            <dd>9 <span>tokens</span></dd>
+          </div>
+          <div className="home-demo-saving">
+            <dt>Reduction</dt>
+            <dd>25<span>%</span></dd>
+          </div>
+        </dl>
         <div className="home-demo-toggle" role="group" aria-label="Prompt version">
-          <button type="button" aria-pressed={!compressed} onClick={() => setCompressed(false)}>Original</button>
-          <button type="button" aria-pressed={compressed} onClick={() => setCompressed(true)}>Compressed</button>
+          {Object.keys(preview).map((name) => (
+            <button type="button" key={name} aria-pressed={version === name} onClick={() => setVersion(name)}>
+              {name === "original" ? "Original" : "Compressed"}
+            </button>
+          ))}
         </div>
-        <span className="home-demo-savings">25% fewer tokens</span>
-      </div>
-      <div className="home-demo-result" aria-live="polite">
-        <span className="home-demo-count">{compressed ? "9 tokens" : "12 tokens"}</span>
-        {compressed ? (
-          <div className="home-demo-chips" role="img" aria-label="Summarize the report to save time.">
-            {previewTokens.map((piece, index) => (
-              <span key={index} aria-hidden="true">{piece}</span>
+        <div className="home-demo-result" aria-live="polite" aria-atomic="true" data-preview-version={version}>
+          <span className="home-demo-count">{tokens.length} tokens</span>
+          <div className="home-demo-comparison">
+            {Object.entries(preview).map(([name, pieces]) => (
+              <div key={name} className="home-demo-chips" data-demo-copy={name} role="img"
+                aria-label={pieces.join("")} aria-hidden={name !== version || undefined}>
+                {pieces.map((piece, index) => (
+                  <span key={index} aria-hidden="true">{piece}</span>
+                ))}
+              </div>
             ))}
           </div>
-        ) : (
-          <code><del>Please, kindly</del> summarize the report <del>in order</del> to save time.</code>
-        )}
+        </div>
+        <div className="home-demo-note"><Icon name="lock" size={16} /> <span>Preserved exactly: <code>the report</code></span></div>
       </div>
     </section>
   );
@@ -66,11 +89,16 @@ const evidence = [
   { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "gray" },
 ];
 
+let heroSeen = false;
+
 export default function Home({ navigate }) {
   const content = useRef(null);
+  const [animateHero] = useState(() => !heroSeen && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
-    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    heroSeen = true;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!window.IntersectionObserver || motion.matches) return;
 
     const targets = [...content.current.querySelectorAll("[data-scroll-reveal]")]
       .filter((element) => element.getBoundingClientRect().top >= window.innerHeight);
@@ -86,9 +114,20 @@ export default function Home({ navigate }) {
       target.setAttribute("data-reveal-pending", "");
       observer.observe(target);
     }
-    return () => {
+
+    function revealAll() {
       observer.disconnect();
       for (const target of targets) target.removeAttribute("data-reveal-pending");
+    }
+
+    function onMotionChange(event) {
+      if (event.matches) revealAll();
+    }
+
+    motion.addEventListener?.("change", onMotionChange);
+    return () => {
+      motion.removeEventListener?.("change", onMotionChange);
+      revealAll();
     };
   }, []);
 
@@ -96,24 +135,21 @@ export default function Home({ navigate }) {
     <div ref={content}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-copy">
-          <span className="home-kicker">Prompt analysis and compression</span>
-          <h1 id="home-heading">Trim your <span>token count.</span></h1>
-          <p>Compare tokenizers, compress prompts with protected text, and test how much answer quality survives.</p>
+          <h1 id="home-heading">Make your prompts <span>smaller.</span></h1>
+          <p>Inspect token counts, shorten prompts while keeping key text intact, and use benchmarks to see where compression hurts answer quality.</p>
           <div className="home-hero-actions">
             <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
-            <a href="/benchmarks" onClick={navigate} className="button button-secondary">View benchmarks</a>
+            <a href="/benchmarks" onClick={navigate} className="button button-secondary">Explore benchmarks</a>
           </div>
         </div>
-        <div className="home-hero-visual">
-          <img className="home-hero-art" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
+        <div className="home-hero-visual" data-intro-motion={animateHero || undefined}>
           <CompressionPreview />
         </div>
       </section>
 
       <section className="home-workflows site-width" aria-labelledby="workflow-heading">
         <div className="home-section-heading" data-scroll-reveal>
-          <span className="home-kicker">The workspace</span>
-          <h2 id="workflow-heading">Work with your prompts.</h2>
+          <h2 id="workflow-heading">From tokens to tradeoffs</h2>
         </div>
         <div className="home-tool-grid">
           {workflows.map((tool) => (
@@ -121,7 +157,6 @@ export default function Home({ navigate }) {
               <span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span>
               <h3>{tool.name}</h3>
               <p>{tool.detail}</p>
-              <span className="home-tool-link">{tool.verb}</span>
             </a>
           ))}
         </div>
@@ -129,9 +164,8 @@ export default function Home({ navigate }) {
 
       <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
         <div className="home-evidence-copy">
-          <span className="home-kicker">Benchmark evidence</span>
-          <h2 id="evidence-heading">How much quality survives?</h2>
-          <p>On this SQuAD run, selecting sentences by relevance preserved more answer quality than pruning words at similar token savings.</p>
+          <h2 id="evidence-heading">See what compression changes</h2>
+          <p>In this 200-example SQuAD run, question-aware sentence selection retained 92.7% of the original F1 score while saving 30.8% of tokens. Results differ by task, model, and method.</p>
           <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Read the benchmark</a>
         </div>
         <div className="home-evidence-chart">
@@ -151,8 +185,11 @@ export default function Home({ navigate }) {
       </section>
 
       <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
-        <h2 id="home-end-heading">Bring your own prompt.</h2>
-        <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
+        <div>
+          <h2 id="home-end-heading">Ready to shorten a prompt?</h2>
+          <p>Try the built-in sample or paste a prompt of your own.</p>
+        </div>
+        <a href="/compress" onClick={navigate} className="button button-primary">Open Compress</a>
       </section>
     </div>
   );

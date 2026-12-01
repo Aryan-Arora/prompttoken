@@ -18,7 +18,10 @@ import uvicorn
 
 HOST = "127.0.0.1"
 SESSION_COOKIE = "toksnip_session"
-PAGES = ("/", "/analyze", "/compress", "/benchmark", "/benchmarks")
+PAGES = (
+    "/", "/analyze", "/compress", "/benchmark", "/benchmarks",
+    "/docs", "/support", "/privacy", "/terms",
+)
 BUNDLED_DATA = Path(__file__).resolve().parent
 
 

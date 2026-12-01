@@ -1,0 +1,66 @@
+import { OPERATOR_NAME, PRODUCT_NAME, REPOSITORY_URL } from "./brand.js";
+import "./SiteFooter.css";
+
+const footerGroups = [
+  {
+    title: "Product",
+    links: [
+      { href: "/analyze", label: "Analyze" },
+      { href: "/compress", label: "Compress" },
+      { href: "/benchmarks", label: "Benchmarks" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { href: "/docs", label: "Documentation" },
+      { href: "/support", label: "Support" },
+      { href: REPOSITORY_URL, label: "GitHub" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+    ],
+  },
+];
+
+export default function SiteFooter({ brand, desktop, navigate, path }) {
+  const groups = desktop ? footerGroups.slice(1) : footerGroups;
+
+  return (
+    <footer className={desktop ? "site-footer site-footer--compact" : "site-footer"}>
+      <div className="site-footer-layout site-width">
+        {!desktop && (
+          <div className="site-footer-identity">
+            <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}>{brand}</a>
+            {OPERATOR_NAME && <p>Built by {OPERATOR_NAME}</p>}
+          </div>
+        )}
+        <nav aria-label="Footer" className="site-footer-nav">
+          {groups.map(({ title, links }) => (
+            <div className="site-footer-group" key={title}>
+              {!desktop && <h2>{title}</h2>}
+              <ul aria-label={desktop ? title : undefined}>
+                {links.map(({ href, label }) => (
+                  <li key={href}>
+                    <a
+                      className="site-footer-link"
+                      href={href}
+                      onClick={href.startsWith("/") ? navigate : undefined}
+                      aria-current={path === href ? "page" : undefined}
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+    </footer>
+  );
+}

@@ -17,6 +17,8 @@
 .cp-settings {
   border: 0;
   border-inline-start: 1px solid var(--line);
+  border-start-end-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--surface-inset) 43%, var(--surface));
 }
 
 .cp-text-link {
@@ -171,6 +173,10 @@
   align-items: center;
   justify-content: space-between;
   gap: .55rem .85rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset);
 }
 
 .cp-locks p,
