@@ -1,5 +1,13 @@
 """Tokenizer registry for local, key-free token counting."""
+import os
 from functools import lru_cache
+
+# Vercel functions have a read-only home directory. Hugging Face and tiktoken
+# may download tokenizer metadata on the first cold start, so their caches must
+# use the writable temporary filesystem in hosted runs.
+if os.getenv("VERCEL"):
+    os.environ.setdefault("HF_HOME", "/tmp/toksnip-huggingface")
+    os.environ.setdefault("TIKTOKEN_CACHE_DIR", "/tmp/toksnip-tiktoken")
 
 import tiktoken
 from transformers import AutoTokenizer

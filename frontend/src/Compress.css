@@ -611,3 +611,5 @@
     width: 100%;
   }
 }
+.cp-result-actions { display: flex; align-items: center; gap: .8rem; }
+@media (max-width: 620px) { .cp-result-actions { align-items: flex-end; flex-direction: column; } }

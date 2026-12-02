@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
+import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
 
 export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
@@ -291,6 +292,14 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
                 <p>Compare token counts, then choose a tokenizer to see how it split your text.</p>
               </div>
               {stale && <span className="an-count-chip an-count-chip--stale">Previous analysis</span>}
+              {!stale && (
+                <SaveRunButton
+                  kind="analysis"
+                  originalText={analysis.source}
+                  result={{ results: analysis.results, lint: analysis.lint }}
+                  title={`Analysis · ${analysis.tokenizers.length} tokenizer${analysis.tokenizers.length === 1 ? "" : "s"}`}
+                />
+              )}
             </div>
             <div className="an-breakdown">
               <div className="an-comparisons" role="group" aria-label="Token counts by tokenizer">

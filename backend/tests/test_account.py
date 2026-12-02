@@ -1,0 +1,74 @@
+from fastapi.testclient import TestClient
+
+from app import saved_runs
+from app.auth import get_current_user
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_account_routes_require_sign_in():
+    assert client.get("/account").status_code == 401
+    assert client.get("/account/runs").status_code == 401
+    assert client.post("/account/runs", json={}).status_code == 401
+
+
+def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
+    seen = []
+    app.dependency_overrides[get_current_user] = lambda: {
+        "sub": "user-123",
+        "email": "developer@example.com",
+    }
+
+    monkeypatch.setattr(saved_runs, "list_runs", lambda user_id: seen.append(("list", user_id)) or [])
+    monkeypatch.setattr(
+        saved_runs,
+        "create_run",
+        lambda user_id, kind, title, original_text, result: seen.append(
+            ("create", user_id, kind, title, original_text, result)
+        ) or {"id": "run-1", "kind": kind, "title": title},
+    )
+    monkeypatch.setattr(
+        saved_runs,
+        "delete_run",
+        lambda user_id, run_id: seen.append(("delete", user_id, run_id)) or True,
+    )
+
+    try:
+        assert client.get("/account").json() == {
+            "id": "user-123",
+            "email": "developer@example.com",
+        }
+        assert client.get("/account/runs").json() == {"runs": []}
+        saved = client.post(
+            "/account/runs",
+            json={
+                "kind": "analysis",
+                "title": "  Token review  ",
+                "original_text": "Keep this prompt private.",
+                "result": {"tokens": 5},
+            },
+        )
+        assert saved.status_code == 201
+        assert saved.json()["title"] == "Token review"
+        deleted = client.delete("/account/runs/0d9ccfa8-fd64-48ee-a896-4f3f16871ddb")
+        assert deleted.status_code == 204
+    finally:
+        app.dependency_overrides.clear()
+
+    assert seen[0] == ("list", "user-123")
+    assert seen[1][0:4] == ("create", "user-123", "analysis", "Token review")
+    assert seen[2][0:2] == ("delete", "user-123")
+
+
+def test_saved_run_rejects_blank_title():
+    app.dependency_overrides[get_current_user] = lambda: {"sub": "user-123"}
+    try:
+        response = client.post(
+            "/account/runs",
+            json={"kind": "analysis", "title": "   ", "original_text": "prompt", "result": {}},
+        )
+        assert response.status_code == 422
+    finally:
+        app.dependency_overrides.clear()

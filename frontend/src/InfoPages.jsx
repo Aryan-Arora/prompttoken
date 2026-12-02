@@ -110,7 +110,7 @@ function Privacy() {
     <>
       <section id="prompt-processing">
         <h2>What happens to your prompt</h2>
-        <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. The preview implements these requests without persisting a prompt history or sending prompt text to a hosted model API.</p>
+        <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. Toksnip does not add the prompt to your account automatically. Prompt text and results are stored only when you explicitly choose <strong>Save to account</strong>.</p>
         <dl className="info-details">
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
@@ -120,6 +120,7 @@ function Privacy() {
         <h2>What stays on your device or backend</h2>
         <dl className="info-details">
           <div><dt>Prompt editor</dt><dd>The current prompt is held in the running interface and shared between Analyze and Compress during that session. Clearing the editor removes the input from view. Reloading starts a fresh interface state.</dd></div>
+          <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records, sessions, and results you explicitly save. A saved item includes its title, original prompt text, analysis or compression result, timestamps, and your account identifier. You can delete saved items from the Account page.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
           <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
           <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
@@ -134,7 +135,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>The preview runs without account signup, billing, advertising trackers, or product analytics. This notice describes the local and self-hosted product code. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Toksnip does not currently include billing, advertising trackers, or product analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>

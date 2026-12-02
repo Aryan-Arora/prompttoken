@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
+import SaveRunButton from "./SaveRunButton.jsx";
 import "./Compress.css";
 
 const METHODS = {
@@ -49,7 +50,7 @@ function codePointOffset(text, offset) {
   return Array.from(text.slice(0, offset)).length;
 }
 
-function Results({ result, labels }) {
+function Results({ result, labels, originalText }) {
   const [copyStatus, setCopyStatus] = useState("");
   const dropped = result.lost.length;
   const hasLocks = result.protected.total > 0;
@@ -67,7 +68,10 @@ function Results({ result, labels }) {
     <section className="cp-results" aria-labelledby="compression-results">
       <div className="cp-results-heading">
         <h2 id="compression-results" tabIndex={-1}>Compression results</h2>
-        <span>{result.latency_ms.toLocaleString()} ms processing time</span>
+        <div className="cp-result-actions">
+          <span>{result.latency_ms.toLocaleString()} ms processing time</span>
+          <SaveRunButton kind="compression" originalText={originalText} result={result} title="Compression result" />
+        </div>
       </div>
       <div className="cp-stats">
         {Object.entries(result.tokens).map(([id, count]) => (
@@ -430,7 +434,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
         </div>
         {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
-      {result && <Results result={result} labels={labels} />}
+      {result && <Results result={result} labels={labels} originalText={text} />}
     </div>
   );
 }

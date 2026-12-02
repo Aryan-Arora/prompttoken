@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Account from "./Account.jsx";
 import Analyze from "./Analyze.jsx";
 import Benchmark from "./Benchmark.jsx";
 import Compress from "./Compress.jsx";
@@ -9,6 +10,7 @@ import SiteFooter from "./SiteFooter.jsx";
 import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
+import { useAuth } from "./AuthContext.jsx";
 
 const pages = [
   { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
@@ -41,6 +43,7 @@ function Brand() {
 }
 
 export default function App() {
+  const { configured: authConfigured, loading: authLoading, user } = useAuth();
   const [path, setPath] = useState(currentPath);
   const [visited, setVisited] = useState(() => [currentPath()]);
   const [text, setText] = useState(sample);
@@ -48,7 +51,8 @@ export default function App() {
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const infoPage = infoPages.find((entry) => entry.path === path);
-  const page = pages.find((entry) => entry.path === path) || infoPage || notFound;
+  const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
+  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || notFound;
   const isHome = page.path === "/";
   const isWorkspace = workspacePaths.includes(page.path);
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
@@ -117,7 +121,13 @@ export default function App() {
               </a>
             ))}
           </nav>
-          {!DESKTOP_BUILD && isHome && (
+          {!DESKTOP_BUILD && authConfigured && (
+            <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+              <span className="header-account-dot" aria-hidden="true" />
+              {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+            </a>
+          )}
+          {!DESKTOP_BUILD && !authConfigured && isHome && (
             <a className="button button-primary header-cta" href="/analyze" onClick={navigate}>
               Open workspace
             </a>
@@ -144,6 +154,7 @@ export default function App() {
         )}
         {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} />)}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
+        {accountPage && <Account navigate={navigate} restoreText={setText} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}

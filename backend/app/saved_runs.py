@@ -1,0 +1,57 @@
+"""Persistence for user-saved prompt analysis and compression results."""
+
+import json
+import os
+from contextlib import contextmanager
+
+import psycopg
+from fastapi import HTTPException
+from psycopg.rows import dict_row
+
+
+@contextmanager
+def connection():
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise HTTPException(status_code=503, detail="Saved work is not configured.")
+    try:
+        with psycopg.connect(database_url, row_factory=dict_row) as conn:
+            yield conn
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail="Saved work is temporarily unavailable.") from exc
+
+
+def list_runs(user_id: str, limit: int = 50) -> list[dict]:
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, kind, title, original_text, result, created_at, updated_at
+            FROM prompt_runs
+            WHERE user_id = %s
+            ORDER BY created_at DESC
+            LIMIT %s
+            """,
+            (user_id, limit),
+        )
+        return list(cur.fetchall())
+
+
+def create_run(user_id: str, kind: str, title: str, original_text: str, result: dict) -> dict:
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO prompt_runs (user_id, kind, title, original_text, result)
+            VALUES (%s, %s, %s, %s, %s::jsonb)
+            RETURNING id, kind, title, original_text, result, created_at, updated_at
+            """,
+            (user_id, kind, title, original_text, json.dumps(result)),
+        )
+        return cur.fetchone()
+
+
+def delete_run(user_id: str, run_id: str) -> bool:
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM prompt_runs WHERE id = %s AND user_id = %s", (run_id, user_id))
+        return cur.rowcount == 1

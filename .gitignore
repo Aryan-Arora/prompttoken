@@ -20,3 +20,5 @@ mcp-runtime/dist/
 
 # OS
 .DS_Store
+.vercel
+.env*

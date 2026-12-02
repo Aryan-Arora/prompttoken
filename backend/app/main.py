@@ -1,14 +1,16 @@
 import json
+import os
 import re
 import threading
 import uuid
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from . import benchmark, security, services, tokenizers
+from . import benchmark, saved_runs, security, services, tokenizers
+from .auth import get_current_user
 
 app = FastAPI(title="Toksnip API")
 
@@ -119,6 +121,44 @@ class RunRequest(BaseModel):
     tokenizer: str = "gpt-4o"
 
 
+class SavedRunRequest(BaseModel):
+    kind: Literal["analysis", "compression"]
+    title: str = Field(min_length=1, max_length=120)
+    original_text: str = Field(min_length=1, max_length=200_000)
+    result: dict
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("title must not be blank")
+        return value
+
+
+@app.get("/account")
+def account(user: dict = Depends(get_current_user)):
+    return {"id": user["sub"], "email": user.get("email")}
+
+
+@app.get("/account/runs")
+def account_runs(user: dict = Depends(get_current_user)):
+    return {"runs": saved_runs.list_runs(user["sub"])}
+
+
+@app.post("/account/runs", status_code=201)
+def save_account_run(req: SavedRunRequest, user: dict = Depends(get_current_user)):
+    return saved_runs.create_run(
+        user["sub"], req.kind, req.title, req.original_text, req.result
+    )
+
+
+@app.delete("/account/runs/{run_id}", status_code=204)
+def delete_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    if not saved_runs.delete_run(user["sub"], str(run_id)):
+        raise HTTPException(status_code=404, detail="Saved item not found.")
+
+
 def _run_job(job_id, req):
     def progress(done, total, stage):
         JOBS[job_id].update(done=done, total=total, stage=stage)
@@ -143,6 +183,11 @@ def _run_job(job_id, req):
 
 @app.post("/benchmark")
 def start_run(req: RunRequest):
+    if os.getenv("VERCEL"):
+        raise HTTPException(
+            status_code=503,
+            detail="Benchmark runs are local-only; the hosted app provides recorded results.",
+        )
     if req.model is not None and req.model not in ALLOWED_MODELS:
         raise HTTPException(status_code=400, detail=f"model must be one of {sorted(ALLOWED_MODELS)}")
     if req.tokenizer not in tokenizers.SUPPORTED:

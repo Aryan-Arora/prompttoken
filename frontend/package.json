@@ -9,11 +9,22 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neondatabase/auth": "^0.7.0-beta",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
     "vite": "^5.4.6"
+  },
+  "overrides": {
+    "@neondatabase/auth": {
+      "@better-auth/core": "1.7.29",
+      "@better-auth/oauth-provider": "1.7.29",
+      "better-auth": "1.7.29",
+      "zod": "4.6.7"
+    },
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
   }
 }

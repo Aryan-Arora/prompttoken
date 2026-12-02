@@ -6,7 +6,7 @@ Read this first. It says what exists, what is fixed, what is open, and what not 
 
 A prompt-compression developer tool: paste a prompt, see how it tokenizes across tokenizer families, compress it, and see exactly what was saved. The product is designed around one shared service for the UI, local API, and a future MCP adapter. RAG is one use case, not the product category. The goal of v1 is evidence, not a demo: show how many tokens can be removed before answer quality measurably drops, including cases where compression hurts. Full PRD plan: 4 weeks (Analyzer, Baseline compressor, Model-based pruning, Evaluation).
 
-Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, real-time API proxying, image/audio tokens.
+Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
 ## Status
 
@@ -18,6 +18,7 @@ Non-goals for v1: hosted SaaS/accounts/billing, training a compression model, re
 | 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; new methods need full benchmark runs |
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
 | MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
+| Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Implemented on 2026-12-02; deployment verification remains |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
 
@@ -67,11 +68,17 @@ Analyze groups the editor and tokenizer choices in one form and puts the token c
 
 The web product uses a shared graphite navigation bar, clearer landing actions, and matching Analyze and Compress forms with keyboard submission. Benchmarks groups saved runs by dataset, lets users toggle chart series and sort the results table, and links directly from affected-example counts to the examples. The archived HotpotQA warning, baselines, and confidence intervals are shown in the evidence UI.
 
+Optional accounts use Neon Managed Better Auth. Analysis and compression still work anonymously. Prompt text is never added to an account automatically: the user must choose **Save to account** on a completed result. FastAPI verifies Neon's short-lived EdDSA JWT against the managed JWKS and scopes every saved-run query to the token's `sub` claim. Saved results live in the Neon `prompt_runs` table and can be reopened or deleted from `/account`. Local development reads the Vercel integration environment from the ignored root `.env.local`; no credentials belong in the repository.
+
+The Vercel deployment includes recorded benchmark JSON for evidence browsing but returns 503 when asked to start a new benchmark. Benchmark jobs remain local-only because they are model-heavy, write result files, and the in-memory job registry is not durable across serverless invocations.
+
 The macOS app uses AppKit and WebKit with the same Vite frontend. Its start screen shows the 3D Analyze and Compress cards. The bundle contains CPython, the FastAPI backend, and the default token tables. The backend starts on a private loopback port, authenticates the WebKit session, and exits with the app. Desktop builds use `VITE_TOKSNIP_DESKTOP=1` and same-origin API requests. Saved runs are written to `~/Library/Application Support/Toksnip/results`. The build script produces a locally signed Apple Silicon bundle.
 
 The footer links to `/docs`, `/support`, `/privacy`, and `/terms` on web and Mac. These pages render without loading API data. The legal pages describe the local and self-hosted preview. The operator name and privacy contact are supplied in the build environment. Confirm jurisdiction, provider and retention settings before publishing a hosted notice. See `docs/legal/launch-review.md`.
 
 The 90-day launch plan in `docs/marketing/launch-plan.md` records the initial developer audience, acquisition experiments, evidence limits, and itemized estimated costs.
+
+The engineering launch gate is tracked in `docs/launch-checklist.md`. As of 2026-12-02, the recommendation is a public beta in five working days after Neon trusted-origin setup, a full account flow, a clear hosted/local model-method boundary, account deletion, and basic production controls.
 
 Product positioning was corrected on 2026-12-01: Toksnip is a prompt analysis, compression, and evaluation tool for developers, with MCP as the next interface after the shared service is extracted from FastAPI. The landing page and documentation distinguish available surfaces from planned MCP support. See `docs/product-direction.md`. The existing marketing plan's RAG-heavy acquisition hypothesis needs a later rewrite and must not be treated as product positioning.
 
@@ -106,6 +113,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
  latency_ms}
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
+
+Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`, `GET /account/runs` -> `{runs}`, `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row, and `DELETE /account/runs/{uuid}` -> 204. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
 
 ## Benchmark results (seed 0, n=200 SQuAD v1.1 validation examples)
 
@@ -214,6 +223,7 @@ An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
 - Benchmark jobs are in memory and do not survive a backend restart.
+- Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.

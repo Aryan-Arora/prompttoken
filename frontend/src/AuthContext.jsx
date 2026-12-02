@@ -1,0 +1,84 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { auth, authConfigured } from "./auth.js";
+import { API_URL } from "./api.js";
+
+const AuthContext = createContext(null);
+
+function authMessage(result, fallback) {
+  return result?.error?.message || result?.error?.code || fallback;
+}
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(authConfigured);
+
+  const refresh = useCallback(async () => {
+    if (!auth) {
+      setSession(null);
+      setLoading(false);
+      return null;
+    }
+    try {
+      const response = await auth.adapter.getSession();
+      const next = response?.data || null;
+      setSession(next);
+      return next;
+    } catch {
+      setSession(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const signIn = useCallback(async (email, password) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const response = await auth.adapter.signIn.email({ email, password });
+    if (response?.error) throw new Error(authMessage(response, "Sign in failed."));
+    await refresh();
+  }, [refresh]);
+
+  const signUp = useCallback(async (name, email, password) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const response = await auth.adapter.signUp.email({ name, email, password });
+    if (response?.error) throw new Error(authMessage(response, "Account creation failed."));
+    await refresh();
+  }, [refresh]);
+
+  const signOut = useCallback(async () => {
+    if (auth) await auth.adapter.signOut();
+    setSession(null);
+  }, []);
+
+  const apiFetch = useCallback(async (path, options = {}) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const token = await auth.getJWTToken();
+    if (!token) throw new Error("Your session expired. Sign in again.");
+    return fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: { ...options.headers, Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const value = useMemo(() => ({
+    configured: authConfigured,
+    loading,
+    session,
+    user: session?.user || null,
+    refresh,
+    signIn,
+    signUp,
+    signOut,
+    apiFetch,
+  }), [apiFetch, loading, refresh, session, signIn, signOut, signUp]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider");
+  return value;
+}
