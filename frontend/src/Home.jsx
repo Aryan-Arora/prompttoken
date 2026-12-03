@@ -56,18 +56,21 @@ const runtimes = [
     title: "Fast inspection",
     detail: "Tokenizer comparison, lint, rule cleanup, query-aware selection, and recorded benchmark evidence.",
     status: "Live",
+    capabilities: ["Analyze", "Rule cleanup", "Query-aware"],
   },
   {
     label: "Local stack",
     title: "Full model lab",
     detail: "Run LM, question-conditioned, and hybrid methods locally when the optional ML dependencies are installed.",
     status: "Full control",
+    capabilities: ["LM pruning", "Qwen scorer", "Hybrid"],
   },
   {
     label: "MCP runtime",
     title: "Agent-side preview",
     detail: "Rules and query-first compression in a compact local runtime. Toksnip never submits the result for you.",
     status: "Local",
+    capabilities: ["Analyze", "Preview", "Never submits"],
   },
 ];
 
@@ -205,13 +208,16 @@ export default function Home({ navigate }) {
           <span className="home-kicker">Choose the right surface</span>
           <h2 id="runtime-heading">Clear boundaries.<br />No hidden model calls.</h2>
           <p>The hosted product stays fast and predictable. Model-heavy experiments remain local until they have durable inference infrastructure.</p>
+          <div className="home-runtime-assurance"><Icon name="lock" size={17} /><span>Your prompt only goes where you explicitly send it.</span></div>
         </div>
-        <div className="home-runtime-grid">
+        <div className="home-runtime-grid" role="list" aria-label="Toksnip runtime options">
           {runtimes.map((runtime) => (
-            <article className="home-runtime-card" key={runtime.label} data-scroll-reveal>
-              <div><span>{runtime.label}</span><strong>{runtime.status}</strong></div>
-              <h3>{runtime.title}</h3>
-              <p>{runtime.detail}</p>
+            <article className="home-runtime-card" key={runtime.label} role="listitem" data-scroll-reveal>
+              <div className="home-runtime-card-top"><span>{runtime.label}</span><strong>{runtime.status}</strong></div>
+              <div className="home-runtime-card-copy"><h3>{runtime.title}</h3><p>{runtime.detail}</p></div>
+              <ul aria-label={`${runtime.label} capabilities`}>
+                {runtime.capabilities.map((capability) => <li key={capability}>{capability}</li>)}
+              </ul>
             </article>
           ))}
         </div>
