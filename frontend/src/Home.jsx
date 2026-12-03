@@ -178,6 +178,13 @@ export default function Home({ navigate }) {
   return (
     <div ref={content}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
+        <div className="home-hero-atmosphere" aria-hidden="true">
+          <div className="home-hero-sculpture-wrap">
+            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
+          </div>
+          <span className="home-hero-orbit home-hero-orbit-one" />
+          <span className="home-hero-orbit home-hero-orbit-two" />
+        </div>
         <div className="home-hero-copy">
           <div className="home-availability"><span aria-hidden="true" /> Live web app · Local MCP</div>
           <h1 id="home-heading">Make your prompts <span>smaller.</span></h1>
