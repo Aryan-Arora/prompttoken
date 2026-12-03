@@ -4,7 +4,7 @@ Read this first. It says what exists, what is fixed, what is open, and what not 
 
 ## What this is
 
-A prompt-compression developer tool: paste a prompt, see how it tokenizes across tokenizer families, compress it, and see exactly what was saved. The product is designed around one shared service for the UI, local API, and a future MCP adapter. RAG is one use case, not the product category. The goal of v1 is evidence, not a demo: show how many tokens can be removed before answer quality measurably drops, including cases where compression hurts. Full PRD plan: 4 weeks (Analyzer, Baseline compressor, Model-based pruning, Evaluation).
+A prompt-compression developer tool: paste a prompt, see how it tokenizes across tokenizer families, compress it, and see exactly what was saved. The product uses one shared service for the UI, local API, and local MCP adapter. RAG is one use case, not the product category. The goal of v1 is evidence, not a demo: show how many tokens can be removed before answer quality measurably drops, including cases where compression hurts. Full PRD plan: 4 weeks (Analyzer, Baseline compressor, Model-based pruning, Evaluation).
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
@@ -80,7 +80,7 @@ The 90-day launch plan in `docs/marketing/launch-plan.md` records the initial de
 
 The engineering launch gate is tracked in `docs/launch-checklist.md`. As of 2026-12-02, the recommendation is a public beta in five working days after Neon trusted-origin setup, a full account flow, a clear hosted/local model-method boundary, account deletion, and basic production controls.
 
-Product positioning was corrected on 2026-12-01: Toksnip is a prompt analysis, compression, and evaluation tool for developers, with MCP as the next interface after the shared service is extracted from FastAPI. The landing page and documentation distinguish available surfaces from planned MCP support. See `docs/product-direction.md`. The existing marketing plan's RAG-heavy acquisition hypothesis needs a later rewrite and must not be treated as product positioning.
+Product positioning was corrected on 2026-12-01: Toksnip is a prompt analysis, compression, and evaluation tool for developers, with a local MCP interface over the shared application service. The landing page and documentation distinguish hosted, full local, and compact MCP capabilities. See `docs/product-direction.md`. The existing marketing plan's RAG-heavy acquisition hypothesis needs a later rewrite and must not be treated as product positioning.
 
 The first MCP slice was implemented on 2026-12-01. FastAPI and MCP now share `app/services.py` for tokenization, lint, and compression. The stdio server exposes only read-only local tools and labels compression output as preview-only. It has no paste, replace, forward, submit, URL, or destination action. MCP hosts cannot provide every composer keystroke automatically; they can invoke Toksnip when a prompt-analysis workflow is relevant. See `docs/mcp.md`.
 
@@ -237,5 +237,9 @@ An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct
 3. Run larger n and several seeds after same-sample comparisons complete.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
-6. Architecture target chosen by the owner: developer tool with a stable service boundary suitable for a future MCP adapter and product UI. `app/main.py` still mixes routes, in-memory jobs, result I/O and compression; refactor this before adding the MCP transport.
+6. Architecture target chosen by the owner: developer tool with a stable service boundary supporting the product UI and local MCP adapter. `app/main.py` still mixes routes, in-memory jobs, and result I/O; separate those concerns before expanding the MCP surface.
+
+## Frontend capability and trust pass (2026-12-03)
+
+The product UI now states the hosted, full-local, and MCP runtime boundaries explicitly. Hosted production enables rule cleanup and query-aware sentence selection; LM, question-conditioned Qwen, and hybrid methods are labelled local-only and disabled unless `VITE_MODEL_METHODS=1`. Local development and desktop builds retain the full selector. The landing page now presents MCP as available, links to setup documentation, and repeats the consent boundary: Toksnip can preview but never forwards or submits a prompt. The optional account experience explains explicit saving, provides clearer empty/loading states, and requires an inline confirmation before deleting a saved result.
 7. Write-up, UI redesign, CI, deploy.

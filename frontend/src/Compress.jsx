@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Compress.css";
@@ -12,6 +12,7 @@ const METHODS = {
   lm: {
     label: "DistilGPT-2 word pruning",
     description: "Remove words the model scores as less informative.",
+    modelBacked: true,
   },
   query: {
     label: "Query-aware sentences",
@@ -22,11 +23,13 @@ const METHODS = {
     label: "Question-conditioned Qwen",
     description: "Score words with your question as context and keep detected risky terms.",
     needsQuery: true,
+    modelBacked: true,
   },
   hybrid: {
     label: "Hybrid",
     description: "Select relevant sentences first, then prune words using question-conditioned Qwen.",
     needsQuery: true,
+    modelBacked: true,
   },
 };
 
@@ -356,12 +359,21 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 setMethod(event.target.value);
                 clearResult();
               }} aria-describedby="compress-method-help">
-                {Object.entries(METHODS).map(([id, { label }]) => (
-                  <option value={id} key={id}>{label}</option>
+                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
+                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
+                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
+                  </option>
                 ))}
               </select>
               <p id="compress-method-help">{config.description}</p>
             </div>
+            {!MODEL_METHODS_AVAILABLE && (
+              <div className="cp-hosted-note" role="note">
+                <strong>Hosted beta</strong>
+                <span>Rule cleanup and query-aware selection run here. LM, Qwen, and hybrid methods require the local ML setup.</span>
+                <a href="/docs#local-setup">View local setup</a>
+              </div>
+            )}
             {method !== "rules" && (
               <div className="cp-field">
                 <label htmlFor="compress-strength">Strength</label>

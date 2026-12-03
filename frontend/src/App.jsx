@@ -100,10 +100,15 @@ export default function App() {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const next = event.currentTarget.pathname;
-    if (next === path) return;
-    window.history.pushState(null, "", next);
+    const destination = `${next}${event.currentTarget.search}${event.currentTarget.hash}`;
+    if (next === path && !event.currentTarget.hash) return;
+    window.history.pushState(null, "", destination);
     setPath(next);
-    window.scrollTo(0, 0);
+    if (event.currentTarget.hash) {
+      requestAnimationFrame(() => document.querySelector(event.currentTarget.hash)?.scrollIntoView());
+    } else {
+      window.scrollTo(0, 0);
+    }
     document.getElementById("main-content")?.focus({ preventScroll: true });
   }
 

@@ -1,13 +1,13 @@
 # Toksnip
 
-A local developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip is designed around one shared service that can power the product UI, local API, and a future MCP server. See [context.md](context.md) for API details and benchmark results.
+A developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip uses one shared service for the product UI, local API, and local MCP server. See [context.md](context.md) for API details and benchmark results.
 
 ## Product direction
 
 Toksnip is prompt-compression infrastructure for developers. It is not a RAG-specific product; retrieval context is one use case alongside system prompts, tool instructions, agent context, API payloads, and CI regression checks.
 
 - **Available:** React workspace, Apple Silicon app, FastAPI endpoints, protected-span compression, and benchmark evidence.
-- **Next:** extract the shared application service from the FastAPI routes and expose the same Analyze, Compress, and Benchmark operations through MCP.
+- **MCP:** local, consent-first Analyze and Compress previews are available now; benchmark tools and signed cross-platform packages remain future work.
 - **Principle:** every interface must use the same compression rules, protected-span guarantees, and benchmark semantics.
 
 The implementation sequence and proposed MCP tool boundary are documented in [docs/product-direction.md](docs/product-direction.md).

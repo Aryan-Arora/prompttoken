@@ -39,14 +39,35 @@ const productSurfaces = [
     detail: "Use the FastAPI service from scripts and internal tools. Prompt processing stays on the backend you control.",
   },
   {
-    eyebrow: "Next surface",
-    title: "MCP server",
-    detail: "Expose the same Analyze, Compress, and Benchmark operations to coding agents and other MCP clients.",
+    eyebrow: "Available now",
+    title: "Consent-first MCP",
+    detail: "Analyze prompts and preview compression from compatible coding agents without automatically replacing or submitting text.",
   },
   {
     eyebrow: "Evidence layer",
     title: "Evaluation",
     detail: "Measure savings against answer quality on benchmark runs before adopting a compression method.",
+  },
+];
+
+const runtimes = [
+  {
+    label: "Hosted web",
+    title: "Fast inspection",
+    detail: "Tokenizer comparison, lint, rule cleanup, query-aware selection, and recorded benchmark evidence.",
+    status: "Live",
+  },
+  {
+    label: "Local stack",
+    title: "Full model lab",
+    detail: "Run LM, question-conditioned, and hybrid methods locally when the optional ML dependencies are installed.",
+    status: "Full control",
+  },
+  {
+    label: "MCP runtime",
+    title: "Agent-side preview",
+    detail: "Rules and query-first compression in a compact local runtime. Toksnip never submits the result for you.",
+    status: "Local",
   },
 ];
 
@@ -158,15 +179,34 @@ export default function Home({ navigate }) {
     <div ref={content}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-copy">
+          <div className="home-availability"><span aria-hidden="true" /> Live web app · Local MCP</div>
           <h1 id="home-heading">Make your prompts <span>smaller.</span></h1>
-          <p>A developer tool for inspecting, compressing, and benchmarking prompts—available locally today and designed to become an MCP server for agent workflows.</p>
+          <p>Inspect how prompts tokenize, remove avoidable text, and review exactly what changed—before anything reaches your model.</p>
           <div className="home-hero-actions">
             <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
             <a href="/benchmarks" onClick={navigate} className="button button-secondary">Explore benchmarks</a>
           </div>
+          <p className="home-hero-trust">No automatic forwarding. No single-prompt quality claims. Protected text stays byte-for-byte intact.</p>
         </div>
         <div className="home-hero-visual" data-intro-motion={animateHero || undefined}>
           <CompressionPreview />
+        </div>
+      </section>
+
+      <section className="home-runtime site-width" aria-labelledby="runtime-heading">
+        <div className="home-runtime-heading" data-scroll-reveal>
+          <span className="home-kicker">Choose the right surface</span>
+          <h2 id="runtime-heading">Clear boundaries.<br />No hidden model calls.</h2>
+          <p>The hosted product stays fast and predictable. Model-heavy experiments remain local until they have durable inference infrastructure.</p>
+        </div>
+        <div className="home-runtime-grid">
+          {runtimes.map((runtime) => (
+            <article className="home-runtime-card" key={runtime.label} data-scroll-reveal>
+              <div><span>{runtime.label}</span><strong>{runtime.status}</strong></div>
+              <h3>{runtime.title}</h3>
+              <p>{runtime.detail}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -189,7 +229,7 @@ export default function Home({ navigate }) {
         <div className="home-platform-heading" data-scroll-reveal>
           <span className="home-kicker">Product direction</span>
           <h2 id="platform-heading">One compression engine.<br />Every developer workflow.</h2>
-          <p>Toksnip is prompt infrastructure, not a single-use RAG utility. Use the interface directly, call the local API, and—next—connect the same operations to agents through MCP.</p>
+          <p>Toksnip is prompt infrastructure, not a single-use RAG utility. Use the interface directly, call the local API, or connect the consent-first MCP runtime to compatible agents.</p>
         </div>
         <div className="home-surface-grid">
           {productSurfaces.map((surface) => (
@@ -232,7 +272,10 @@ export default function Home({ navigate }) {
           <h2 id="home-end-heading">Ready to shorten a prompt?</h2>
           <p>Try the built-in sample or paste a prompt of your own.</p>
         </div>
-        <a href="/compress" onClick={navigate} className="button button-primary">Open Compress</a>
+        <div className="home-end-actions">
+          <a href="/compress" onClick={navigate} className="button button-primary">Open Compress</a>
+          <a href="/docs#mcp-direction" onClick={navigate} className="button button-secondary">Set up MCP</a>
+        </div>
       </section>
     </div>
   );

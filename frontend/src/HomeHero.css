@@ -15,6 +15,25 @@
   min-width: 0;
 }
 
+.home-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: 1.15rem;
+  color: var(--muted);
+  font: 700 .78rem/1.4 var(--mono);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.home-availability span {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 .24rem #ffffff10;
+}
+
 .home-hero h1 {
   margin: 0 0 1.2rem;
   color: var(--ink);
@@ -48,6 +67,14 @@
 
 .home-hero-actions .button {
   min-height: 48px;
+}
+
+.home-hero-copy .home-hero-trust {
+  max-width: 47ch;
+  margin-top: 1.1rem;
+  color: var(--accent-tertiary);
+  font-size: .84rem;
+  line-height: 1.55;
 }
 
 .home-hero-visual {

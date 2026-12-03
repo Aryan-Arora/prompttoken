@@ -1,6 +1,6 @@
 # Toksnip launch checklist
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 ## Launch recommendation
 
@@ -22,7 +22,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 - [x] Ship recorded benchmark evidence in the hosted build and keep new benchmark jobs local-only until durable workers exist.
 - [x] Verify the Neon account email and add `https://toksnip.vercel.app` as an allowed Auth origin.
 - [ ] Complete one production signup → Analyze → Save → reopen → delete flow.
-- [ ] Decide the hosted method boundary: either provide a durable model-inference service for LM/Qwen/hybrid methods or label those methods local-only and disable them in the hosted selector.
+- [x] Label LM/Qwen/hybrid methods local-only and disable them in the hosted selector unless durable inference is explicitly configured.
 - [ ] Add email verification to public signup or document the chosen account-verification policy.
 - [ ] Add a complete account deletion path, including saved prompt data and the Neon Auth identity.
 - [ ] Configure a real privacy/support role email and complete `docs/legal/launch-review.md`.
@@ -41,7 +41,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 
 ## P1 — product readiness
 
-- [ ] State clearly which compression methods run locally and which run on hosted infrastructure.
+- [x] State clearly which compression methods run locally and which run on hosted infrastructure.
 - [ ] Show a first-run explanation of protected spans and the risk heuristic.
 - [ ] Ensure no single-prompt UI claims measured answer quality; link only to benchmark evidence.
 - [ ] Add an MCP install page with supported hosts, consent-first behavior, and platform availability.
