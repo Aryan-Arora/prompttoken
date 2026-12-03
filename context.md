@@ -18,7 +18,7 @@ Non-goals for the research v1: billing, training a compression model, real-time 
 | 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; new methods need full benchmark runs |
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
 | MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
-| Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Implemented on 2026-12-02; deployment verification remains |
+| Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Live origin configured on 2026-12-03; full signup/save/delete production flow remains |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
 

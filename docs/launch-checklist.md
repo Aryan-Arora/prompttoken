@@ -20,7 +20,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 - [x] Keep secrets and generated environment files out of Git.
 - [x] Redirect hosted tokenizer caches to Vercel's writable `/tmp` filesystem.
 - [x] Ship recorded benchmark evidence in the hosted build and keep new benchmark jobs local-only until durable workers exist.
-- [ ] Verify the Neon account email and add `https://toksnip.vercel.app` as an allowed Auth origin.
+- [x] Verify the Neon account email and add `https://toksnip.vercel.app` as an allowed Auth origin.
 - [ ] Complete one production signup → Analyze → Save → reopen → delete flow.
 - [ ] Decide the hosted method boundary: either provide a durable model-inference service for LM/Qwen/hybrid methods or label those methods local-only and disable them in the hosted selector.
 - [ ] Add email verification to public signup or document the chosen account-verification policy.
