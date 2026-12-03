@@ -22,9 +22,16 @@ export function Icon({ name, size = 22 }) {
 }
 
 const workflows = [
-  { name: "Analyze", path: "/analyze", icon: "tokens", detail: "See token boundaries, compare tokenizers, and find avoidable tokens in your prompt." },
-  { name: "Compress", path: "/compress", icon: "compress", detail: "Choose what to keep exactly as written. Compare the shorter prompt with your original." },
-  { name: "Benchmarks", path: "/benchmarks", icon: "chart", detail: "Compare token savings and answer quality across datasets and compression methods." },
+  { name: "See the prompt", path: "/analyze", icon: "tokens", label: "Analyze", detail: "Compare tokenizer families, inspect every boundary, and surface patterns that waste context." },
+  { name: "Cut with control", path: "/compress", icon: "compress", label: "Compress", detail: "Lock exact text, choose a method, and inspect every removal before copying the result." },
+  { name: "Prove the tradeoff", path: "/benchmarks", icon: "chart", label: "Benchmark", detail: "Measure savings against answer quality with baselines, sample sizes, seeds, and confidence intervals." },
+];
+
+const trustSignals = [
+  ["8", "tokenizer families"],
+  ["Byte-for-byte", "protected spans"],
+  ["Consent-first", "local MCP"],
+  ["Evidence", "not quality guesses"],
 ];
 
 const productSurfaces = [
@@ -189,17 +196,70 @@ export default function Home({ navigate }) {
           <span className="home-hero-orbit home-hero-orbit-two" />
         </div>
         <div className="home-hero-copy">
-          <div className="home-availability"><span aria-hidden="true" /> Live web app · Local MCP</div>
-          <h1 id="home-heading">Make your prompts <span>smaller.</span></h1>
-          <p>Inspect how prompts tokenize, remove avoidable text, and review exactly what changed—before anything reaches your model.</p>
+          <div className="home-availability"><span aria-hidden="true" /> Prompt intelligence for developers</div>
+          <h1 id="home-heading">Make every token <span>earn its place.</span></h1>
+          <p>See exactly how a prompt tokenizes, remove what adds no value, and verify the tradeoff before the shorter prompt reaches a model.</p>
           <div className="home-hero-actions">
             <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
-            <a href="/benchmarks" onClick={navigate} className="button button-secondary">Explore benchmarks</a>
+            <a href="/compress" onClick={navigate} className="button button-secondary">Open Compress</a>
           </div>
-          <p className="home-hero-trust">No automatic forwarding. No single-prompt quality claims. Protected text stays byte-for-byte intact.</p>
+          <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
         </div>
         <div className="home-hero-visual" data-intro-motion={animateHero || undefined}>
           <CompressionPreview />
+        </div>
+      </section>
+
+      <section className="home-proof site-width" aria-label="Product trust signals" data-scroll-reveal>
+        {trustSignals.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+      </section>
+
+      <section className="home-manifesto site-width" aria-labelledby="manifesto-heading">
+        <div className="home-manifesto-statement" data-scroll-reveal>
+          <span className="home-kicker">The principle</span>
+          <h2 id="manifesto-heading">Compression without visibility is just deletion.</h2>
+        </div>
+        <div className="home-manifesto-notes">
+          <p data-scroll-reveal><strong>Inspect first.</strong><span>Token boundaries and lint findings show where the prompt spends context.</span></p>
+          <p data-scroll-reveal><strong>Protect what matters.</strong><span>Locked spans are copied exactly, not reconstructed by a model.</span></p>
+          <p data-scroll-reveal><strong>Measure the consequence.</strong><span>Quality retained belongs to benchmark runs—not to one prompt in a text box.</span></p>
+        </div>
+      </section>
+
+      <section className="home-workflows site-width" aria-labelledby="workflow-heading">
+        <div className="home-section-heading home-section-heading-split" data-scroll-reveal>
+          <div><span className="home-kicker">The product loop</span><h2 id="workflow-heading">See it. Shrink it. Test it.</h2></div>
+          <p>One workflow from token-level inspection to evidence you can actually reason about.</p>
+        </div>
+        <div className="home-tool-grid">
+          {workflows.map((tool) => (
+            <a className="home-tool-card" href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
+              <div className="home-tool-card-top"><span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span><span>{tool.label}</span></div>
+              <h3>{tool.name}</h3>
+              <p>{tool.detail}</p>
+              <span className="home-tool-action">Open {tool.label}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
+        <div className="home-evidence-copy">
+          <span className="home-kicker">Measured, not implied</span>
+          <h2 id="evidence-heading">Savings mean nothing without the baseline.</h2>
+          <p>In this 200-example SQuAD run, question-aware sentence selection retained 92.7% of the original F1 score while saving 30.8% of tokens. Results differ by task, answer model, and method.</p>
+          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Read the benchmark</a>
+        </div>
+        <div className="home-evidence-chart">
+          <div className="home-chart-head"><strong>SQuAD · F1 retained</strong><span>200 examples · DistilBERT</span></div>
+          {evidence.map((row) => (
+            <div className="home-benchmark-row" key={row.name}>
+              <div><span>{row.name}</span><strong>{row.retained}%</strong></div>
+              <div className="home-benchmark-track" aria-hidden="true"><span className={`is-${row.color}`} style={{ width: `${row.retained}%` }} /></div>
+              <small>{row.saved}% tokens saved · 95% CI {row.interval}</small>
+            </div>
+          ))}
+          <p>Uncompressed baseline F1 0.888 · Seed 0</p>
         </div>
       </section>
 
@@ -223,70 +283,30 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-workflows site-width" aria-labelledby="workflow-heading">
-        <div className="home-section-heading" data-scroll-reveal>
-          <h2 id="workflow-heading">From tokens to tradeoffs</h2>
+      <section className="home-developer site-width" aria-labelledby="developer-heading">
+        <div className="home-developer-head" data-scroll-reveal>
+          <span className="home-kicker">Built for the developer loop</span>
+          <h2 id="developer-heading">A product when you want one.<br />Infrastructure when you need it.</h2>
+          <p>Use Toksnip in the browser, call the local FastAPI service, or expose analysis and compression previews through MCP.</p>
         </div>
-        <div className="home-tool-grid">
-          {workflows.map((tool) => (
-            <a className="home-tool-card" href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
-              <span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span>
-              <h3>{tool.name}</h3>
-              <p>{tool.detail}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-platform site-width" aria-labelledby="platform-heading">
-        <div className="home-platform-heading" data-scroll-reveal>
-          <span className="home-kicker">Product direction</span>
-          <h2 id="platform-heading">One compression engine.<br />Every developer workflow.</h2>
-          <p>Toksnip is prompt infrastructure, not a single-use RAG utility. Use the interface directly, call the local API, or connect the consent-first MCP runtime to compatible agents.</p>
+        <div className="home-terminal" data-scroll-reveal aria-label="Local MCP server example">
+          <div><span /><span /><span /><strong>toksnip-mcp</strong></div>
+          <pre><code><span>$</span> cd backend{"\n"}<span>$</span> .venv/bin/python -m app.mcp_server{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only</small></code></pre>
+          <p><Icon name="lock" size={16} /> No paste, replace, forward, or submit tool.</p>
         </div>
         <div className="home-surface-grid">
           {productSurfaces.map((surface) => (
             <article className="home-surface-card" key={surface.title} data-scroll-reveal>
-              <span>{surface.eyebrow}</span>
-              <h3>{surface.title}</h3>
-              <p>{surface.detail}</p>
+              <span>{surface.eyebrow}</span><h3>{surface.title}</h3><p>{surface.detail}</p>
             </article>
           ))}
-        </div>
-        <p className="home-platform-note" data-scroll-reveal>
-          RAG context compression is one use case. System prompts, tool instructions, agent context, API payloads, and CI regression checks are equally in scope.
-        </p>
-      </section>
-
-      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
-        <div className="home-evidence-copy">
-          <h2 id="evidence-heading">See what compression changes</h2>
-          <p>In this 200-example SQuAD run, question-aware sentence selection retained 92.7% of the original F1 score while saving 30.8% of tokens. Results differ by task, model, and method.</p>
-          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Read the benchmark</a>
-        </div>
-        <div className="home-evidence-chart">
-          <div className="home-chart-head">
-            <strong>SQuAD · F1 retained</strong>
-            <span>200 examples · DistilBERT</span>
-          </div>
-          {evidence.map((row) => (
-            <div className="home-benchmark-row" key={row.name}>
-              <div><span>{row.name}</span><strong>{row.retained}%</strong></div>
-              <div className="home-benchmark-track" aria-hidden="true"><span className={`is-${row.color}`} style={{ width: `${row.retained}%` }} /></div>
-              <small>{row.saved}% tokens saved · 95% CI {row.interval}</small>
-            </div>
-          ))}
-          <p>Uncompressed F1 0.888 · Seed 0</p>
         </div>
       </section>
 
       <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
-        <div>
-          <h2 id="home-end-heading">Ready to shorten a prompt?</h2>
-          <p>Try the built-in sample or paste a prompt of your own.</p>
-        </div>
+        <div><span className="home-kicker">Start with the prompt in front of you</span><h2 id="home-end-heading">Know what every token is doing.</h2><p>Analyze anonymously in the browser. Save only when you choose to.</p></div>
         <div className="home-end-actions">
-          <a href="/compress" onClick={navigate} className="button button-primary">Open Compress</a>
+          <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
           <a href="/docs#mcp-direction" onClick={navigate} className="button button-secondary">Set up MCP</a>
         </div>
       </section>
