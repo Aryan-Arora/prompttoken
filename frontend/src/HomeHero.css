@@ -31,7 +31,7 @@
   position: absolute;
   z-index: -1;
   top: 50%;
-  left: clamp(-18rem, -18vw, -8rem);
+  left: clamp(-4rem, -3vw, -1.5rem);
   width: clamp(28rem, 48vw, 45rem);
   aspect-ratio: 1;
   transform: translateY(-50%);
@@ -353,8 +353,8 @@
 
   .home-hero-atmosphere {
     top: 25%;
-    left: clamp(-17rem, -34vw, -9rem);
-    width: clamp(27rem, 78vw, 38rem);
+    left: -4.5rem;
+    width: clamp(27rem, 90vw, 38rem);
   }
 }
 
