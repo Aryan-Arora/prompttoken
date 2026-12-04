@@ -194,7 +194,7 @@ def make_extractive_qa(model_name):
     return lambda pairs, progress=None: [answer(q, c) for q, c in pairs]
 
 
-def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
+def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k", messages_fn=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -205,16 +205,18 @@ def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
 
     def solve(pairs, progress=None):
         system = BOOLQ_SYSTEM if task == "boolq" else HOTPOT_SYSTEM if task == "hotpotqa" else GSM8K_SYSTEM
+
+        def default_messages(question, text):
+            return [{"role": "system", "content": system},
+                    {"role": "user", "content": (
+                        f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq"
+                        else f"Context: {text}\n\nQuestion: {question}" if task == "hotpotqa"
+                        else text
+                    )}]
+
+        build = messages_fn or default_messages
         prompts = [
-            tok.apply_chat_template(
-                [{"role": "system", "content": system},
-                 {"role": "user", "content": (
-                     f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq"
-                     else f"Context: {text}\n\nQuestion: {question}" if task == "hotpotqa"
-                     else text
-                 )}],
-                tokenize=False, add_generation_prompt=True,
-            )
+            tok.apply_chat_template(build(question, text), tokenize=False, add_generation_prompt=True)
             for question, text in pairs
         ]
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))

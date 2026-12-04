@@ -10,7 +10,7 @@ import random
 import re
 from functools import lru_cache
 
-from . import compressor, lm_pruner
+from . import compressor, lm_pruner, router
 
 LEVELS = list(lm_pruner.LEVELS)
 
@@ -58,11 +58,25 @@ def build_methods(with_query=True):
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
                 t, lvl, sp, keep_risky=False, scorer=_random_scorer(s, i, lvl))["compressed"]
         )
+    for lvl in LEVELS:
+        methods[f"router_{lvl}"] = (
+            lambda t, q, i, s, sp, lvl=lvl: _routed(t, q, lvl, sp)
+        )
     return methods
 
 
+def _routed(text, query, level, spans):
+    """Dispatch to the method router.choose() picks; query-aware and rule routes ignore the scorer."""
+    pick = router.choose(text, query, level)
+    if pick["method"] == "query":
+        return lm_pruner.select_sentences(text, query, level, spans)["compressed"]
+    if pick["method"] == "rules":
+        return compressor.compress(text, spans)["compressed"]
+    return lm_pruner.prune(text, level, spans, keep_risky=True, scorer=cached_surprisals)["compressed"]
+
+
 def family(name):
-    for prefix in ("random_drop", "question_lm_safe", "lm_safe", "lm", "query_sentence", "hybrid"):
+    for prefix in ("random_drop", "question_lm_safe", "lm_safe", "lm", "query_sentence", "hybrid", "router"):
         if name.startswith(prefix + "_"):
             return prefix
     return name
