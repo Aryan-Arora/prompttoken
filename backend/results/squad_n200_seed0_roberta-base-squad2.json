@@ -6,11 +6,12 @@
     "seed": 0,
     "metric": "F1",
     "answer_model": "deepset/roberta-base-squad2",
-    "scorer_lm": "distilgpt2 (lm_* methods)",
-    "token_counter": "tiktoken o200k_base, question + context",
-    "date": "2026-10-17",
-    "runtime_s": 174.2,
-    "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, negations, or constraint words. query_sentence_* uses the question."
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 189.0,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
   },
   "methods": {
     "original": {
@@ -70,6 +71,82 @@
           "original_answer": "nervous breakdown",
           "method_answer": "drowned in the Mur River",
           "compressed_text": "In December 1878, Tesla left Graz and severed all relations with his family to hide the fact that he dropped out of school. His friends thought that he had drowned in the Mur River. Tesla went to Maribor (now in Slovenia), where he worked as a draftsman for 60 florins a month. He spent his spare time playing cards with local men on the streets. In March 1879, Milutin Tesla went to Maribor to beg his son to return home, but Nikola refused.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_light": {
+      "family": "hybrid",
+      "tokens_saved_pct": 15.9,
+      "score": 0.853,
+      "exact_match": 0.7,
+      "quality_retained": 0.9245,
+      "quality_retained_ci95": [
+        0.8841,
+        0.9644
+      ],
+      "examples_hurt": 44,
+      "worst_examples": [
+        {
+          "question": "What music did the fourth soundtrack feature?",
+          "gold": "music from the 2008\u20132010 specials",
+          "original_answer": "2008\u20132010 specials",
+          "method_answer": "The Next Doctor to End of Time Part 2",
+          "compressed_text": "The first featured tracks from the first two series, the second and music the third and series respectively. The was released on 4 October 2010 as a two disc special edition and contained music the 2008\u20132010 specials (The Next Doctor to End of Time Part 2). The soundtrack for Series 5 was 8 November 2010. In February 2011, a soundtrack was the 2010 Christmas special: \"A Christmas Carol\", and in December 2011 the for Series 6 released, both by Silva Screen Records.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is necessary to disobey?",
+          "gold": "rules that conflict with morality",
+          "original_answer": "rules that conflict with morality",
+          "method_answer": "publicly announced",
+          "compressed_text": "It is usually recognized lawbreaking, if it is not done publicly, at least must publicly announced in order to constitute civil disobedience. But Stephen Eilmann argues if it necessary to rules that conflict morality, we might ask why disobedience should take the public civil rather simply covert lawbreaking. If a lawyer wishes help a client overcome legal obstacles to securing her or natural rights, he might, for instance, find that assisting in fabricating evidence or committing perjury is more effective open disobedience. The Fully Informed Jury Association's publication \"A Primer for Prosp",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who kidnapped Tem\u00fcjin's first wife soon after they were married?",
+          "gold": "the Merkits",
+          "original_answer": "Merkits",
+          "method_answer": "Jamukha",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin married B\u00f6rte of Onggirat tribe when around 16 in order cement alliances between their respective Soon B\u00f6rte's to Tem\u00fcjin, she the Merkits and reportedly given away wife. Tem\u00fcjin rescued with the his friend and future rival, Jamukha, his protector, Toghrul Khan of Keraite tribe. She gave a son, Jochi (1185\u20131226), nine months later, clouding issue his parentage. Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's only empress, though he did follow tradition by taking several morganatic wives.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_light": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 15.08,
+      "score": 0.8485,
+      "exact_match": 0.685,
+      "quality_retained": 0.9196,
+      "quality_retained_ci95": [
+        0.8802,
+        0.9535
+      ],
+      "examples_hurt": 47,
+      "worst_examples": [
+        {
+          "question": "Who kidnapped Tem\u00fcjin's first wife soon after they were married?",
+          "gold": "the Merkits",
+          "original_answer": "Merkits",
+          "method_answer": "Jamukha",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin married B\u00f6rte of Onggirat tribe when around 16 in order cement alliances between their respective Soon B\u00f6rte's to Tem\u00fcjin, she the Merkits and reportedly given away wife. Tem\u00fcjin rescued with the his friend and future rival, Jamukha, his protector, Toghrul Khan of Keraite tribe. She gave a son, Jochi (1185\u20131226), nine months later, clouding issue his parentage. Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's only empress, though he did follow tradition by taking several morganatic wives.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What type of civil disobedience is commonly accepted?",
+          "gold": "non-violent",
+          "original_answer": "non-violence",
+          "method_answer": "Civil disobedients' refraining violence",
+          "compressed_text": "There have debates as whether civil must necessarily be non-violent. Black's Law Dictionary includes non-violence in its definition disobedience. Christian Bay's encyclopedia article states civil requires \"carefully chosen and legitimate means,\" but holds they do not have non-violent. It has argued that, while both civil civil rebellion are justified by appeal constitutional defects, rebellion is much destructive; therefore, the defects justifying rebellion must much more serious than disobedience, and if one cannot justify civil rebellion, then one cannot a disobedients' use force and violenc",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What actually causes rigidity in matter?",
+          "gold": "the Pauli exclusion principle",
+          "original_answer": "Pauli exclusion principle",
+          "method_answer": "electromagnetic force",
+          "compressed_text": "It is a common misconception to ascribe the stiffness and solid matter the repulsion of like charges under the the electromagnetic force. However, these characteristics actually result Pauli principle.[citation needed] Since electrons are fermions, they cannot mechanical as other electrons. When the electrons in material are densely together, there are not lower quantum mechanical for them all, so some of them must be in higher states. This means it takes energy pack them together. While this effect is manifested macroscopically as a structural force, it is technically only the result the exis",
           "score_drop": 1.0
         }
       ]
@@ -226,6 +303,82 @@
         }
       ]
     },
+    "hybrid_medium": {
+      "family": "hybrid",
+      "tokens_saved_pct": 33.06,
+      "score": 0.7174,
+      "exact_match": 0.53,
+      "quality_retained": 0.7775,
+      "quality_retained_ci95": [
+        0.7187,
+        0.8343
+      ],
+      "examples_hurt": 79,
+      "worst_examples": [
+        {
+          "question": "What music did the fourth soundtrack feature?",
+          "gold": "music from the 2008\u20132010 specials",
+          "original_answer": "2008\u20132010 specials",
+          "method_answer": "A Christmas Carol",
+          "compressed_text": "The featured tracks the first two series, the and music the series The was 4 October 2010 as a two disc special and contained music the 2008\u20132010 specials (The Next Doctor to End of Time Part 2). In February 2011, a soundtrack the 2010 Christmas special: \"A Christmas Carol\", and December 2011 the Series 6 released, both by Silva Screen Records.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "BQP and QMA are examples of complexity classes most commonly associated with what type of Turing machine?",
+          "gold": "quantum",
+          "original_answer": "quantum",
+          "method_answer": "probabilistic",
+          "compressed_text": "Other important include BPP, ZPP and RP, which defined using probabilistic Turing machines; AC and NC, Boolean BQP and QMA, Turing machines. #P is an important of counting (not decision problems). Classes like IP and AM defined Interactive proof systems.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who kidnapped Tem\u00fcjin's first wife soon after they were married?",
+          "gold": "the Merkits",
+          "original_answer": "Merkits",
+          "method_answer": "Toghrul Khan",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin B\u00f6rte of Onggirat when around 16 in order cement alliances between their respective Soon B\u00f6rte's to Tem\u00fcjin, she Merkits reportedly given away wife. Tem\u00fcjin rescued with friend and future rival, Jamukha, his protector, Toghrul Khan of Keraite Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's only empress, though he did follow tradition taking several morganatic wives.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_medium": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 31.11,
+      "score": 0.6857,
+      "exact_match": 0.475,
+      "quality_retained": 0.7431,
+      "quality_retained_ci95": [
+        0.6813,
+        0.7989
+      ],
+      "examples_hurt": 89,
+      "worst_examples": [
+        {
+          "question": "What are the anitmicrobial peptides secreted by the skin called?",
+          "gold": "\u03b2-defensins",
+          "original_answer": "\u03b2-defensins",
+          "method_answer": "antibacterials",
+          "compressed_text": "Chemical barriers also against infection. and respiratory secrete such the \u03b2-defensins. Enzymes phospholipase A2 in saliva, breast antibacterials. Vaginal serve chemical following menarche, when they become slightly acidic, while semen defensins zinc to kill In stomach, gastric proteases serve powerful chemical defenses ingested",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The steam contributed much thermodynamic theory; however, only applications scientific theory that influenced steam the original concepts harnessing atmospheric and knowledge properties heat steam. experimental made Watt led separate condenser. Watt independently discovered latent heat, was confirmed the original discoverer Joseph Black, who also advised Watt experimental procedures. Watt was also aware change boiling with pressure. Otherwise, the improvements engine itself more mechanical in thermodynamic concepts Rankine did give engineers the understanding needed calculate efficiency which ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who said the homeless in the area would have to leave?",
+          "gold": "mayor Ed Lee",
+          "original_answer": "Ed Lee",
+          "method_answer": "Jane Kim",
+          "compressed_text": "The annual NFL Experience the Moscone Center San Francisco. addition, \"Super Bowl City\" opened January 30 Justin Herman Plaza The Embarcadero, games will the Bay Area's technology, culinary creations, More 1 are the San Francisco Super Bowl Week. San Francisco Ed Lee of the highly visible this \"they San Francisco city supervisor Jane Kim unsuccessfully lobbied the NFL reimburse San Francisco city the amount $5",
+          "score_drop": 1.0
+        }
+      ]
+    },
     "lm_medium": {
       "family": "lm",
       "tokens_saved_pct": 31.47,
@@ -374,6 +527,82 @@
           "original_answer": "$5 million",
           "method_answer": "Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively.",
           "compressed_text": "The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_aggressive": {
+      "family": "hybrid",
+      "tokens_saved_pct": 50.28,
+      "score": 0.5833,
+      "exact_match": 0.395,
+      "quality_retained": 0.6322,
+      "quality_retained_ci95": [
+        0.5654,
+        0.6953
+      ],
+      "examples_hurt": 106,
+      "worst_examples": [
+        {
+          "question": "In what part of the United States did many students migrate to Christian academies during the desegregation period?",
+          "gold": "South",
+          "original_answer": "South",
+          "method_answer": "Mississippi",
+          "compressed_text": "In many United States, after 1954 decision court Brown Education Topeka demanded United States \"with local families organized a wave private \"Christian academies\". white academies, public became in turn heavily concentrated African-American (see List Mississippi). Since 1970s, \"segregation shut operate.[citation",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The steam contributed much thermodynamic theory; however, only applications scientific theory influenced steam original concepts harnessing atmospheric and knowledge properties heat steam. experimental Watt led separate condenser. Watt independently discovered latent confirmed original discoverer Joseph Black, advised Watt experimental procedures. thermodynamic concepts Rankine did give engineers understanding calculate efficiency which aided modern high-pressure and -temperature boilers",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What music did the fourth soundtrack feature?",
+          "gold": "music from the 2008\u20132010 specials",
+          "original_answer": "2008\u20132010 specials",
+          "method_answer": "A Christmas Carol",
+          "compressed_text": "The featured the series, the the series The 4 October 2010 a the 2008\u20132010 specials (The Next Doctor to End Time Part 2). February 2011, a the 2010 Christmas special: \"A Christmas Carol\", December 2011 the Series 6 Silva Screen Records.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_aggressive": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 47.67,
+      "score": 0.5242,
+      "exact_match": 0.34,
+      "quality_retained": 0.5681,
+      "quality_retained_ci95": [
+        0.5064,
+        0.6316
+      ],
+      "examples_hurt": 120,
+      "worst_examples": [
+        {
+          "question": "In what part of the United States did many students migrate to Christian academies during the desegregation period?",
+          "gold": "South",
+          "original_answer": "South",
+          "method_answer": "Mississippi",
+          "compressed_text": "In many United States, 1954 decision court Brown Education Topeka demanded United States \"with local families organized private \"Christian much U.S. academies, public became in heavily concentrated African-American (see List Mississippi). academic content College Preparatory. Since 1970s, \"segregation shut operate.[citation",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What direction did Watson say the mistake went in?",
+          "gold": "making it seem like climate change is more serious by overstating the impact",
+          "original_answer": "making it seem like climate change is more serious by overstating the impact",
+          "method_answer": "generally also marginal the assessment",
+          "compressed_text": "Former IPCC Robert Watson \"The all the by the worrying. The IPCC trend the errors ask Martin Parry, co-chair the IPCC II, \"What began unfortunate over Himalayan clamour without substance\" the IPCC investigated the other alleged \"generally also marginal the assessment\".",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The contributed much thermodynamic theory; only applications scientific influenced original concepts harnessing atmospheric knowledge properties heat steam. experimental Watt led separate condenser. Watt independently latent confirmed original discoverer Joseph Black, advised Watt experimental procedures. Watt aware change boiling Otherwise, improvements itself more mechanical thermodynamic concepts Rankine did give engineers understanding calculate which aided high-pressure -temperature boilers",
           "score_drop": 1.0
         }
       ]

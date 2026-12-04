@@ -30,9 +30,15 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 
 ## P0-A. Evidence: can we back up the core claim?
 
-- [ ] **E1 Same-sample benchmark of the new methods** (Either, `feature/backend`)
-  Done when: `question_lm_safe_*` and `hybrid_*` have results next to all existing methods on SQuAD (n=200, seed 0), BoolQ (n=200, seed 0) and GSM8K (n=100, seed 0), committed in `backend/results/` with ledger entries.
-  Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (and `--task boolq`, `--task gsm8k`); compare against the existing result files; the table in `context.md` is updated with the new rows and says plainly which methods win, lose or tie.
+- [x] **E1 Same-sample benchmark of the new methods** (Claude, `feature/backend`) Done 2026-12-04, commit `E1HASH`.
+  Done when: `question_lm_safe_*` and `hybrid_*` have results next to all existing methods on SQuAD (n=200, seed 0, two answering models) and BoolQ (n=200, seed 0), committed in `backend/results/` with a ledger entry. GSM8K is not applicable: it has no question separate from the problem text, so these methods are not registered for it.
+  Result: neither new method beats question-aware sentence selection or `lm_safe`; see `context.md`.
+  Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (also `--model deepset/roberta-base-squad2`, and `--task boolq`); tables in `context.md` match the result files.
+
+- [ ] **E1b Test why question-conditioned scoring hurts** (Either, `feature/backend`)
+  Needs: E1.
+  Done when: the hypothesis that question-copied words look predictable and get pruned is tested (for example, count how many question-overlap words each method removes, and rerun with those words locked), and the outcome is recorded in `context.md` as confirmed, rejected or inconclusive.
+  Verify: a small script or test is committed, with its output recorded in the ledger.
 
 - [ ] **E2 Usable HotpotQA baseline and rerun** (Either, `feature/backend`)
   Needs: E1 not required, but share the answer model decision with the owner.
