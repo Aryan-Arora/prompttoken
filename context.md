@@ -128,6 +128,8 @@ The public prompt, account, and benchmark-result/run endpoints enforce a 256,000
 
 The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04. Requiring this gate before production remains an owner-level GitHub/Vercel setting; see `docs/ci.md`.
 
+The backend CI job also starts disposable PostgreSQL 17, applies the real `001_prompt_runs.sql` migration, and verifies saved-run creation, user-scoped listing, cross-user deletion rejection, owner deletion, and JSONB round-tripping. It never connects to the production Neon database.
+
 ## Benchmark results (seed 0, n=200 SQuAD v1.1 validation examples)
 
 Setup: compress the context passage only, keep the question, answer with an extractive QA model, score SQuAD F1, tokens counted with o200k_base over question+context. Quality retained = method F1 / original F1 (95% paired-bootstrap intervals are in the result files and the Benchmark tab). Reproduce: `cd backend && pip install -r requirements-ml.txt && python -m app.benchmark --task squad --n 200 --seed 0 [--model deepset/roberta-base-squad2]`.

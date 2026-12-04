@@ -83,12 +83,12 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
   Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
 
-- [x] **B4 Split `main.py`** (Claude, `feature/backend`) Done 2026-12-04, commit pending.
+- [x] **B4 Split `main.py`** (Claude, `feature/backend`) Done 2026-12-04, commit `d294bdc`.
   Needs: ask the owner before starting; this is a major refactor.
   Done when: routes, benchmark job orchestration and result persistence live in separate modules, the public API responses are unchanged, and all tests pass.
   Verify: tests pass unchanged; a before-and-after diff of the OpenAPI schema shows no breaking change.
 
-- [ ] **B5 Database integration tests** (Either, `feature/backend`)
+- [x] **B5 Database integration tests** (Either, `feature/backend`) Done 2026-12-04, commit `ad4c820`.
   Done when: the real `prompt_runs` migration and the saved-run create, list and delete paths run in tests against a disposable Postgres.
   Verify: the tests run in CI against a service container and pass.
 
