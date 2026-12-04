@@ -11,10 +11,12 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import benchmark, saved_runs, security, services, tokenizers
 from .auth import get_current_user
+from .limits import RequestLimitsMiddleware
 from .observability import request_observability
 
 app = FastAPI(title="Toksnip API")
 
+app.add_middleware(RequestLimitsMiddleware)
 app.middleware("http")(request_observability)
 
 app.add_middleware(
