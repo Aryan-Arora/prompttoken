@@ -36,6 +36,23 @@ For every change, including a small fix, copy change, configuration adjustment, 
 - Record deployments as preview or production and include the deployment URL. Never imply a preview is production.
 - Never place secrets, tokens, email verification links, personal prompt data, `.env` values, or private database contents in this file.
 
+## Shared backend branch: `feature/backend`
+
+Claude and GPT/Codex both work on **one shared branch, `feature/backend`**, for all backend work. Frontend and design work stay on separate branches and never on this one.
+
+Scope (`backend/` and the documents that describe it): benchmark runs and results, HotpotQA rerun, compression methods, the shared services layer, the MCP server, auth and saved runs, account deletion, rate limits, request limits, logging, health endpoints, tests, CI, and the `main.py` split. The launch-blocker and hardening lists in `handoff.md` are the backlog.
+
+Rules for working on it together:
+
+1. Start every session with `git switch feature/backend && git pull --rebase origin feature/backend`, then read the Active work table below.
+2. Reserve files before editing: add a row to Active work, commit it, and push it so the other agent sees it. Edit only files you have reserved. If you need a file the other agent holds, wait or ask the owner.
+3. Keep changes small. Commit after each finished piece, run `cd backend && .venv/bin/python -m pytest` before every commit, and add the Change ledger entry in the same commit.
+4. Run `git pull --rebase origin feature/backend` immediately before every push, then push right away. Do not leave unpushed commits at the end of a session.
+5. Never force-push, rewrite history, or reset this branch, and never delete the other agent's commits. If a rebase conflicts, resolve it by keeping both agents' intent and record the resolution in the ledger. If unsure, stop and ask the owner.
+6. Release your Active work row when you finish, in the same push.
+7. Merging `feature/backend` into `main`, or pushing to `main`, needs the owner's explicit approval each time. Prefer a squash or fast-forward and run the full tests and frontend build first.
+8. Benchmark result files go in `backend/results/` and are committed with a ledger entry that records the command, dataset, `n`, seed, answer model, baseline score, metric, confidence intervals, and whether the result is conclusive.
+
 ## Active work
 
 | Agent | Started | Branch/worktree | Scope | Files reserved | Status / handoff |
@@ -48,6 +65,7 @@ Newest entries go first.
 
 | Date | Agent | Change | Branch / commit | Files | Verification | Notes for the other agent |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | Claude | Merged the clean static-homepage branch into `main` and pushed it. Deleted `feature/premium-home-flythrough` (local and GitHub; its tip was `a2f2dee`). Created `feature/backend` as the shared Claude and GPT/Codex branch and documented the rules above. | `feature/backend` / `pending` | `AGENTS.md`, `handoff.md` | `main` fast-forwarded to `11ef8d6` and pushed; backend tests run before commit | Backend work now goes on `feature/backend`. `feature/hybrid-query-safe-pruning` still exists on GitHub at `1b9455a`, already contained in `main`. |
 | 2026-12-04 | Claude | Squashed the static-homepage restoration and the shared-agent docs from `feature/premium-home-flythrough` into one commit on a new branch off `main`, so the rejected flythrough commits (`5ceed4b`, `62da26b`) stay out of `main` history. Updated the branch lines in `handoff.md`. Commits `6c01142` and `e76a72f` named in the entries below exist only on the old branch; their content is in this squash. | `feature/premium-home-static` / `e847281` | `AGENTS.md`, `handoff.md`, `context.md`, `frontend/src/Home.jsx`, `frontend/src/HomeHero.css` | See commit message; backend tests and frontend build run before commit | Old branch left unchanged on the remote. Nothing pushed or merged to `main`; the owner decides. |
 | 2026-12-04 | Codex | Replaced the stale takeover prompt with a current Claude handoff and created the mandatory shared-agent protocol/change ledger. | `feature/premium-home-flythrough` / `e76a72f` | `handoff.md`, `AGENTS.md` | Reviewed against `context.md`, current routes, MCP docs, database migration, test suite, branch state, and READY preview | Claude must read both files before editing and record every change here. |
 | 2026-12-04 | Codex | Restored the homepage to a static layout; removed the rejected section-fold flythrough, scroll listener, and all decorative hero motion while retaining the static sculpture. | `feature/premium-home-flythrough` / `6c01142` | `frontend/src/Home.jsx`, `frontend/src/HomeHero.css`, `context.md` | Frontend build passed; backend 53/53 tests passed; local browser review passed; preview READY at `https://toksnip-6gfzjemk1-aryan-arora-5794s-projects.vercel.app` | Production `main` is unchanged. Do not restore commits `5ceed4b` or `62da26b` as the accepted direction. |

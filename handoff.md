@@ -20,13 +20,13 @@ Architecture direction is decided: build a developer tool with a stable service 
 
 - Repository: `https://github.com/Aryan-Arora/prompttoken`
 - Production branch: `main`
-- Production `main` at handoff: `1b9455a`
-- Current working branch: `feature/premium-home-static` (one squashed commit on top of `main` `1b9455a`; created 2026-12-04 so the rejected motion commits never reach `main`)
-- Original experiment branch: `feature/premium-home-flythrough` (kept unchanged for reference; its history contains the rejected commits, so do not merge it directly)
+- Production `main` at handoff: `11ef8d6`
+- Current working branch: `feature/backend`, shared by Claude and GPT/Codex for all backend work (rules in `AGENTS.md`)
+- The rejected flythrough branch was deleted on 2026-12-04; the static homepage is already on `main`
 - Static preview: `https://toksnip-6gfzjemk1-aryan-arora-5794s-projects.vercel.app`
 - Production: `https://toksnip.vercel.app`
 
-The 3D flythrough experiments (`5ceed4b`, `62da26b`) were rejected because the page planes looked like flashcards. Commit `6c01142` removes the flythrough and all scroll-driven section transforms. The homepage is static again, with the sculpture retained as static hero artwork. Do not merge the rejected motion commits to `main` as the desired frontend direction; merge `feature/premium-home-static` instead.
+The 3D flythrough experiments were rejected because the page planes looked like flashcards. The homepage is static again, with the sculpture kept as static hero artwork, and that version is on `main`. The experiment branch and its commits were deleted. Do not restore scroll-driven section transforms as the desired frontend direction.
 
 ## Working system
 
