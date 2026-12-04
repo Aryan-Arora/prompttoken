@@ -67,6 +67,10 @@ def test_real_migration_and_saved_run_crud(monkeypatch):
         }
         assert saved_runs.delete_run(other_id, str(owner_run["id"])) is False
         assert saved_runs.delete_run(owner_id, str(owner_run["id"])) is True
+        remaining, remaining_cursor = saved_runs.list_runs(owner_id)
+        assert [run["id"] for run in remaining] == [owner_run_2["id"]]
+        assert remaining_cursor is None
+        assert saved_runs.delete_run(owner_id, str(owner_run_2["id"])) is True
         assert saved_runs.list_runs(owner_id) == ([], None)
     finally:
         with psycopg.connect(database_url, autocommit=True) as conn:
