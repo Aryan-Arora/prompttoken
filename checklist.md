@@ -30,7 +30,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 
 ## P0-A. Evidence: can we back up the core claim?
 
-- [x] **E1 Same-sample benchmark of the new methods** (Claude, `feature/backend`) Done 2026-12-04, commit `E1HASH`.
+- [x] **E1 Same-sample benchmark of the new methods** (Claude, `feature/backend`) Done 2026-12-04, commit `5b0515b`.
   Done when: `question_lm_safe_*` and `hybrid_*` have results next to all existing methods on SQuAD (n=200, seed 0, two answering models) and BoolQ (n=200, seed 0), committed in `backend/results/` with a ledger entry. GSM8K is not applicable: it has no question separate from the problem text, so these methods are not registered for it.
   Result: neither new method beats question-aware sentence selection or `lm_safe`; see `context.md`.
   Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (also `--model deepset/roberta-base-squad2`, and `--task boolq`); tables in `context.md` match the result files.
