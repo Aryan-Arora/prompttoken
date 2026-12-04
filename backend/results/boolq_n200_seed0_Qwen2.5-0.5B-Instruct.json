@@ -6,17 +6,18 @@
     "seed": 0,
     "metric": "accuracy",
     "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
-    "scorer_lm": "distilgpt2 (lm_* methods)",
-    "token_counter": "tiktoken o200k_base, question + context",
-    "date": "2026-11-22",
-    "runtime_s": 858.3,
-    "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, negations, or constraint words. query_sentence_* uses the question."
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 352.6,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
   },
   "methods": {
     "original": {
       "family": "original",
       "tokens_saved_pct": 0.0,
-      "score": 0.685,
+      "score": 0.68,
       "exact_match": null,
       "quality_retained": 1.0,
       "quality_retained_ci95": null,
@@ -26,7 +27,7 @@
     "rule_based": {
       "family": "rule_based",
       "tokens_saved_pct": 0.02,
-      "score": 0.685,
+      "score": 0.68,
       "exact_match": null,
       "quality_retained": 1.0,
       "quality_retained_ci95": [
@@ -39,12 +40,12 @@
     "query_sentence_light": {
       "family": "query_sentence",
       "tokens_saved_pct": 11.66,
-      "score": 0.705,
+      "score": 0.71,
       "exact_match": null,
-      "quality_retained": 1.0292,
+      "quality_retained": 1.0441,
       "quality_retained_ci95": [
-        0.9784,
-        1.0846
+        0.9929,
+        1.1014
       ],
       "examples_hurt": 4,
       "worst_examples": [
@@ -57,19 +58,95 @@
           "score_drop": 1.0
         },
         {
+          "question": "is breaking and entering into a car a felony",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "In the United States, burglary is prosecuted as a felony or misdemeanor and involves trespassing and theft, entering a building or automobile, or loitering unlawfully with intent to commit any crime, not necessarily a theft--for example, vandalism. Even if nothing is stolen in a burglary, the act is a statutory offense. Burglary may be an element in crimes involving rape, arson, kidnapping, identity theft, or violation of civil rights; indeed, the ``plumbers'' of the Watergate scandal were technically burglars. As with all legal definitions in the U.S., the foregoing description may not be app",
+          "score_drop": 1.0
+        },
+        {
           "question": "is multithreading useful even on a single processor",
           "gold": "yes",
           "original_answer": "yes",
           "method_answer": "no",
           "compressed_text": "In computer architecture, multithreading is the ability of a central processing unit (CPU) (or a single core in a multi-core processor) to execute multiple processes or threads concurrently, supported by the operating system. In a multithreaded application, the processes and threads share the resources of a single or multiple cores, which include the computing units, the CPU caches, and the translation lookaside buffer (TLB).",
           "score_drop": 1.0
-        },
+        }
+      ]
+    },
+    "hybrid_light": {
+      "family": "hybrid",
+      "tokens_saved_pct": 15.37,
+      "score": 0.675,
+      "exact_match": null,
+      "quality_retained": 0.9926,
+      "quality_retained_ci95": [
+        0.9308,
+        1.064
+      ],
+      "examples_hurt": 12,
+      "worst_examples": [
         {
-          "question": "is there an interstate that goes coast to coast",
+          "question": "is a rugby field bigger than a football field",
           "gold": "yes",
           "original_answer": "yes",
           "method_answer": "no",
-          "compressed_text": "Highway 20 (US 20) is an east--west United States highway that stretches from the Pacific Northwest all the way to New England. Spanning 3,365 miles (5,415 km), it is the longest road in the United States, and particularly from Idaho to Massachusetts, the route roughly parallels that of Interstate 90 (I-90), which is in turn the longest Interstate Highway in the U.S. There is a discontinuity in the official designation of US 20 through Yellowstone National Park, with unnumbered roads used to traverse the park.",
+          "compressed_text": "Although both codes are played on similar sized rectangular fields, the dimensions rugby union fields can up a maximum size that is larger the fixed size American fields. Rugby union fields are limited a maximum length 144 metres (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), while American have fixed length 120 yards (110 m) (100 yards (91 m) goal lines) a width 160 feet (49 m). The scoring end zone in American has a fixed depth 10 yards (9.1 m) whilst in Rugby Union the goal area must be between a minimum depth 10 metres (11 yd) maximum of 22 metres (24 yd) between the ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Official Lightning connectors contain an authentication that was intended make it difficult third-party manufacturers produce compatible accessories without being approved Apple; however, the has been cracked.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the united states postal service owned by the government",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The USPS is often mistaken a government-owned corporation (e.g., Amtrak) because it operates much like business. It is, an ``establishment of executive of Government of United States'', (39 U.S.C. 201) as it controlled Presidential appointees and the Postmaster General. As a government agency, it has many special privileges, including sovereign immunity, eminent powers, powers to negotiate postal treaties with foreign nations, an exclusive legal right deliver first-class and third-class mail. Supreme Court ruled in a unanimous USPS was not a government-owned corporation, and therefore could no",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_light": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 14.78,
+      "score": 0.675,
+      "exact_match": null,
+      "quality_retained": 0.9926,
+      "quality_retained_ci95": [
+        0.9301,
+        1.063
+      ],
+      "examples_hurt": 12,
+      "worst_examples": [
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes are played on similar sized rectangular fields, the dimensions rugby union fields can up a maximum size that is larger the fixed size American fields. Rugby union fields are limited a maximum length 144 metres (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), while American have fixed length 120 yards (110 m) (100 yards (91 m) goal lines) a width 160 feet (49 m). The scoring end zone in American has a fixed depth 10 yards (9.1 m) whilst in Rugby Union the goal area must be between a minimum depth 10 metres (11 yd) maximum of 22 metres (24 yd) between the ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Official Lightning connectors contain an authentication that was intended make it difficult third-party manufacturers produce compatible accessories without being approved Apple; however, the has been cracked.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is english the most commonly spoken language in the world",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Estimates that include second language speakers vary greatly, from 470 to more 1 billion. David Crystal calculates that, as 2003, non-native outnumbered by a ratio 3 to 1. When combining native and non-native English is the most widely worldwide.",
           "score_drop": 1.0
         }
       ]
@@ -77,12 +154,12 @@
     "lm_light": {
       "family": "lm",
       "tokens_saved_pct": 15.3,
-      "score": 0.66,
+      "score": 0.655,
       "exact_match": null,
-      "quality_retained": 0.9635,
+      "quality_retained": 0.9632,
       "quality_retained_ci95": [
-        0.8963,
-        1.0317
+        0.8966,
+        1.0345
       ],
       "examples_hurt": 15,
       "worst_examples": [
@@ -117,10 +194,10 @@
       "tokens_saved_pct": 14.77,
       "score": 0.675,
       "exact_match": null,
-      "quality_retained": 0.9854,
+      "quality_retained": 0.9926,
       "quality_retained_ci95": [
-        0.9179,
-        1.0593
+        0.9272,
+        1.0634
       ],
       "examples_hurt": 12,
       "worst_examples": [
@@ -155,10 +232,10 @@
       "tokens_saved_pct": 18.55,
       "score": 0.655,
       "exact_match": null,
-      "quality_retained": 0.9562,
+      "quality_retained": 0.9632,
       "quality_retained_ci95": [
-        0.8714,
-        1.0391
+        0.8722,
+        1.0519
       ],
       "examples_hurt": 21,
       "worst_examples": [
@@ -179,11 +256,11 @@
           "score_drop": 1.0
         },
         {
-          "question": "has cleveland ever beat golden state in the finals",
-          "gold": "yes",
-          "original_answer": "yes",
-          "method_answer": "no",
-          "compressed_text": "The Cavaliers--Warriors rivalry a National Basketball Association (NBA) rivalry between the Cleveland Cavaliers and the Golden State Warriors. While the teams have played each since Cavaliers joined the league in 1970, rivalry began to develop in the 2014--15 season, when they met in first of four consecutive Finals series. to the streak beginning, pair teams had each other in more than two Finals. Of these four series, the won three 2017, and and the in 2016.",
+          "question": "can i use a net10 card on a tracfone",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "Yes",
+          "compressed_text": "NET10 also allows customers to T-Mobile, Sprint, or unlocked GSM phones to NET10 by buying a SIM card or kit air time from the This program does work with Blackberry and branded Straight Talk, TracFone, Wireless, and NET10 phones.",
           "score_drop": 1.0
         }
       ]
@@ -193,12 +270,12 @@
       "tokens_saved_pct": 28.37,
       "score": 0.68,
       "exact_match": null,
-      "quality_retained": 0.9927,
+      "quality_retained": 1.0,
       "quality_retained_ci95": [
-        0.9323,
-        1.0576
+        0.938,
+        1.0703
       ],
-      "examples_hurt": 9,
+      "examples_hurt": 10,
       "worst_examples": [
         {
           "question": "is an associates degree considered a college degree",
@@ -226,17 +303,93 @@
         }
       ]
     },
+    "hybrid_medium": {
+      "family": "hybrid",
+      "tokens_saved_pct": 32.47,
+      "score": 0.64,
+      "exact_match": null,
+      "quality_retained": 0.9412,
+      "quality_retained_ci95": [
+        0.8603,
+        1.0303
+      ],
+      "examples_hurt": 24,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "(Spanish: San Agust\u00edn) a the Southeastern United States, on Atlantic northeastern Florida. Founded 1565 by Spanish explorers, occupied European-established settlement within borders continental United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes are played similar sized rectangular dimensions rugby union fields can up a maximum size that larger the fixed size American Rugby union limited maximum 144 (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), American have fixed 120 yards (110 (100 (91 160 feet (49 The scoring end zone in American has fixed depth 10 (9.1 whilst in Rugby Union the goal area must between a minimum 10 metres (11 yd) maximum of 22 (24 yd) between line dead at rear field.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a chip in the apple lightning cable",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Official Lightning connectors contain an authentication was intended make third-party manufacturers produce compatible accessories without being approved Apple; cracked.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_medium": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 30.42,
+      "score": 0.615,
+      "exact_match": null,
+      "quality_retained": 0.9044,
+      "quality_retained_ci95": [
+        0.8138,
+        1.0
+      ],
+      "examples_hurt": 30,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. (Spanish: San Agust\u00edn) a the Southeastern United States, on Atlantic northeastern Florida. Founded 1565 Spanish explorers, occupied European-established settlement within borders continental United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, extremely musky. It considered preferable delay neutering sexual has at approximately six old, after the full descent testicles. Neutering the will smell to almost nothing. The same applies for females, but spaying them is also important own Unless they going female will go extended heat. A that does not can aplastic without medical It possible use vasectomised take a",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes are played similar sized rectangular dimensions rugby union fields can up a maximum size that larger the fixed size American Rugby union limited maximum 144 (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), American have fixed 120 yards (110 (100 (91 160 feet (49 The scoring end zone in American has fixed depth 10 (9.1 whilst in Rugby Union the goal area must between a minimum 10 metres (11 yd) maximum of 22 (24 yd) between line dead at rear field.",
+          "score_drop": 1.0
+        }
+      ]
+    },
     "lm_medium": {
       "family": "lm",
       "tokens_saved_pct": 31.44,
       "score": 0.625,
       "exact_match": null,
-      "quality_retained": 0.9124,
+      "quality_retained": 0.9191,
       "quality_retained_ci95": [
-        0.8333,
+        0.8462,
         1.0
       ],
-      "examples_hurt": 25,
+      "examples_hurt": 23,
       "worst_examples": [
         {
           "question": "do female ferrets die if they don't mate",
@@ -267,14 +420,14 @@
     "lm_safe_medium": {
       "family": "lm_safe",
       "tokens_saved_pct": 29.97,
-      "score": 0.675,
+      "score": 0.67,
       "exact_match": null,
-      "quality_retained": 0.9854,
+      "quality_retained": 0.9853,
       "quality_retained_ci95": [
-        0.9085,
-        1.0746
+        0.911,
+        1.0672
       ],
-      "examples_hurt": 17,
+      "examples_hurt": 16,
       "worst_examples": [
         {
           "question": "is st augustine florida the oldest city in america",
@@ -305,14 +458,14 @@
     "random_drop_medium": {
       "family": "random_drop",
       "tokens_saved_pct": 36.69,
-      "score": 0.595,
+      "score": 0.59,
       "exact_match": null,
-      "quality_retained": 0.8686,
+      "quality_retained": 0.8676,
       "quality_retained_ci95": [
-        0.7793,
-        0.9638
+        0.7808,
+        0.9618
       ],
-      "examples_hurt": 36,
+      "examples_hurt": 35,
       "worst_examples": [
         {
           "question": "is st augustine florida the oldest city in america",
@@ -345,12 +498,12 @@
       "tokens_saved_pct": 44.87,
       "score": 0.665,
       "exact_match": null,
-      "quality_retained": 0.9708,
+      "quality_retained": 0.9779,
       "quality_retained_ci95": [
-        0.8951,
-        1.0432
+        0.9037,
+        1.0522
       ],
-      "examples_hurt": 15,
+      "examples_hurt": 14,
       "worst_examples": [
         {
           "question": "is st augustine florida the oldest city in america",
@@ -378,17 +531,93 @@
         }
       ]
     },
+    "hybrid_aggressive": {
+      "family": "hybrid",
+      "tokens_saved_pct": 49.45,
+      "score": 0.58,
+      "exact_match": null,
+      "quality_retained": 0.8529,
+      "quality_retained_ci95": [
+        0.7518,
+        0.9562
+      ],
+      "examples_hurt": 40,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "(Spanish: San Agust\u00edn) Southeastern United States, Atlantic northeastern Florida. Founded 1565 Spanish European-established within borders United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, extremely musky. It considered preferable delay neutering sexual has at approximately six old, after full descent testicles. Unless going female will go extended heat. A that does not can aplastic without medical It possible use vasectomised take a",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Rugby union limited maximum 144 (157 yd) long (100 metres (110 between goal lines) width 70 (77 yd), American have fixed 120 yards (110 (100 (91 160 feet (49 scoring end zone in American has fixed depth 10 (9.1 whilst Rugby Union goal area must between a minimum 10 metres (11 yd) maximum 22 (24 between dead at rear",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_aggressive": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 46.71,
+      "score": 0.53,
+      "exact_match": null,
+      "quality_retained": 0.7794,
+      "quality_retained_ci95": [
+        0.6797,
+        0.8864
+      ],
+      "examples_hurt": 49,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "St. (Spanish: Agust\u00edn) Southeastern United States, Atlantic northeastern Florida. Founded 1565 Spanish European-established within borders United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do female ferrets die if they don't mate",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Males, if not neutered, extremely musky. It considered preferable delay sexual at approximately old, after full descent testicles. Neutering the smell to almost same spaying also Unless going go extended heat. A that not can aplastic without medical It use vasectomised take",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a rugby field bigger than a football field",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Although both codes similar sized rectangular dimensions rugby union up maximum size that fixed American Rugby union limited maximum 144 (157 long (100 metres (110 between 70 (77 American fixed 120 yards (110 (100 (91 160 (49 scoring end zone American fixed 10 (9.1 whilst Rugby Union must between minimum 10 (11 maximum 22 (24 between dead at rear",
+          "score_drop": 1.0
+        }
+      ]
+    },
     "lm_aggressive": {
       "family": "lm",
       "tokens_saved_pct": 48.58,
-      "score": 0.57,
+      "score": 0.565,
       "exact_match": null,
-      "quality_retained": 0.8321,
+      "quality_retained": 0.8309,
       "quality_retained_ci95": [
-        0.7344,
-        0.9308
+        0.7364,
+        0.9242
       ],
-      "examples_hurt": 39,
+      "examples_hurt": 38,
       "worst_examples": [
         {
           "question": "is st augustine florida the oldest city in america",
@@ -402,7 +631,7 @@
           "question": "do female ferrets die if they don't mate",
           "gold": "yes",
           "original_answer": "yes",
-          "method_answer": "no",
+          "method_answer": "No",
           "compressed_text": "Males, if neutered, extremely musky. considered preferable delay sexual has approximately six old, full descent testicles. Neutering the reduce smell almost same spaying Unless going used breeding female ferrets go extended heat. that mate die aplastic anemia without medical vasectomised take heat.",
           "score_drop": 1.0
         },
@@ -421,10 +650,10 @@
       "tokens_saved_pct": 45.78,
       "score": 0.575,
       "exact_match": null,
-      "quality_retained": 0.8394,
+      "quality_retained": 0.8456,
       "quality_retained_ci95": [
-        0.741,
-        0.9386
+        0.7464,
+        0.9457
       ],
       "examples_hurt": 39,
       "worst_examples": [
@@ -457,12 +686,12 @@
     "random_drop_aggressive": {
       "family": "random_drop",
       "tokens_saved_pct": 55.04,
-      "score": 0.535,
+      "score": 0.53,
       "exact_match": null,
-      "quality_retained": 0.781,
+      "quality_retained": 0.7794,
       "quality_retained_ci95": [
-        0.6853,
-        0.8852
+        0.68,
+        0.8855
       ],
       "examples_hurt": 48,
       "worst_examples": [

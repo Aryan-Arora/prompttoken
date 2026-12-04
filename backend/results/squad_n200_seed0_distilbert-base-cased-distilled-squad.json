@@ -6,11 +6,12 @@
     "seed": 0,
     "metric": "F1",
     "answer_model": "distilbert-base-cased-distilled-squad",
-    "scorer_lm": "distilgpt2 (lm_* methods)",
-    "token_counter": "tiktoken o200k_base, question + context",
-    "date": "2026-10-17",
-    "runtime_s": 104.9,
-    "notes": "random_drop_* are blind controls. lm_safe_* never drop numbers, names, negations, or constraint words. query_sentence_* uses the question."
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 118.4,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
   },
   "methods": {
     "original": {
@@ -83,15 +84,91 @@
         }
       ]
     },
+    "hybrid_light": {
+      "family": "hybrid",
+      "tokens_saved_pct": 15.9,
+      "score": 0.8076,
+      "exact_match": 0.635,
+      "quality_retained": 0.9095,
+      "quality_retained_ci95": [
+        0.8701,
+        0.9497
+      ],
+      "examples_hurt": 46,
+      "worst_examples": [
+        {
+          "question": "Who kidnapped Tem\u00fcjin's first wife soon after they were married?",
+          "gold": "the Merkits",
+          "original_answer": "the Merkits",
+          "method_answer": "Jamukha",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin married B\u00f6rte of Onggirat tribe when around 16 in order cement alliances between their respective Soon B\u00f6rte's to Tem\u00fcjin, she the Merkits and reportedly given away wife. Tem\u00fcjin rescued with the his friend and future rival, Jamukha, his protector, Toghrul Khan of Keraite tribe. She gave a son, Jochi (1185\u20131226), nine months later, clouding issue his parentage. Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's only empress, though he did follow tradition by taking several morganatic wives.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What kind of economy did northern California start to grow in the 2000s?",
+          "gold": "tech-oriented",
+          "original_answer": "tech-oriented",
+          "method_answer": "tech",
+          "compressed_text": "As the 2010 United States Census, southern California has a 22,680,010. Despite a reputation high growth rates, southern California's rate grew less than the state average of 10.0% in 2000s as California's growth became concentrated northern part due a stronger, tech-oriented in Bay Area and an emerging Greater Sacramento region.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Where are the rows of combs located?",
+          "gold": "from near the mouth to the opposite end",
+          "original_answer": "near the mouth to the opposite end",
+          "method_answer": "statocyst",
+          "compressed_text": "There eight that run from near mouth to the opposite end, and are spaced evenly round body. The \"combs\" beat in a metachronal rather like that a Mexican wave. From each balancer in statocyst a ciliary groove runs out under dome and then splits to connect with two adjacent comb rows, and in some species runs all along comb rows. This forms mechanical system for transmitting the beat rhythm from combs balancers, via water disturbances created cilia.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_light": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 15.08,
+      "score": 0.801,
+      "exact_match": 0.6,
+      "quality_retained": 0.9021,
+      "quality_retained_ci95": [
+        0.8587,
+        0.9441
+      ],
+      "examples_hurt": 53,
+      "worst_examples": [
+        {
+          "question": "Who kidnapped Tem\u00fcjin's first wife soon after they were married?",
+          "gold": "the Merkits",
+          "original_answer": "the Merkits",
+          "method_answer": "Jamukha",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin married B\u00f6rte of Onggirat tribe when around 16 in order cement alliances between their respective Soon B\u00f6rte's to Tem\u00fcjin, she the Merkits and reportedly given away wife. Tem\u00fcjin rescued with the his friend and future rival, Jamukha, his protector, Toghrul Khan of Keraite tribe. She gave a son, Jochi (1185\u20131226), nine months later, clouding issue his parentage. Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's only empress, though he did follow tradition by taking several morganatic wives.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What kind of economy did northern California start to grow in the 2000s?",
+          "gold": "tech-oriented",
+          "original_answer": "tech-oriented",
+          "method_answer": "tech",
+          "compressed_text": "As the 2010 United States Census, southern California has a 22,680,010. Despite a reputation high growth rates, southern California's rate grew less than the state average of 10.0% in 2000s as California's growth became concentrated northern part due a stronger, tech-oriented in Bay Area and an emerging Greater Sacramento region.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Where are the rows of combs located?",
+          "gold": "from near the mouth to the opposite end",
+          "original_answer": "near the mouth to the opposite end",
+          "method_answer": "statocyst",
+          "compressed_text": "There eight that run from near mouth to the opposite end, and are spaced evenly round body. The \"combs\" beat in a metachronal rather like that a Mexican wave. From each balancer in statocyst a ciliary groove runs out under dome and then splits to connect with two adjacent comb rows, and in some species runs all along comb rows. This forms mechanical system for transmitting the beat rhythm from combs balancers, via water disturbances created cilia.",
+          "score_drop": 1.0
+        }
+      ]
+    },
     "lm_light": {
       "family": "lm",
       "tokens_saved_pct": 15.3,
-      "score": 0.816,
+      "score": 0.82,
       "exact_match": 0.62,
-      "quality_retained": 0.919,
+      "quality_retained": 0.9235,
       "quality_retained_ci95": [
-        0.8786,
-        0.9507
+        0.885,
+        0.955
       ],
       "examples_hurt": 50,
       "worst_examples": [
@@ -235,15 +312,91 @@
         }
       ]
     },
+    "hybrid_medium": {
+      "family": "hybrid",
+      "tokens_saved_pct": 33.06,
+      "score": 0.6739,
+      "exact_match": 0.465,
+      "quality_retained": 0.759,
+      "quality_retained_ci95": [
+        0.6983,
+        0.8162
+      ],
+      "examples_hurt": 83,
+      "worst_examples": [
+        {
+          "question": "What is the name of the border to the south?",
+          "gold": "Mexico\u2013United States border",
+          "original_answer": "Mexico\u2013United States border",
+          "method_answer": "Arizona",
+          "compressed_text": "To east is Colorado Desert and Colorado River at the border Arizona, and the Mojave Desert at the Nevada. Mexico\u2013United States border.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "BQP and QMA are examples of complexity classes most commonly associated with what type of Turing machine?",
+          "gold": "quantum",
+          "original_answer": "quantum",
+          "method_answer": "probabilistic",
+          "compressed_text": "Other important include BPP, ZPP and RP, which defined using probabilistic Turing machines; AC and NC, Boolean BQP and QMA, Turing machines. #P is an important of counting (not decision problems). Classes like IP and AM defined Interactive proof systems.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which logo was used for the third Doctor Who's last season?",
+          "gold": "The logo from 1973\u201380",
+          "original_answer": "The logo from 1973\u201380",
+          "method_answer": "First Doctor",
+          "compressed_text": "The original logo used the First Doctor (and briefly the Second Doctor) reused a slightly format the 50th \"The Day the Doctor\" during the Eleventh Doctor's run. The logo used in the television movie featuring the Eighth Doctor an updated the logo the Third Doctor. The logo from 1973\u201380 the Third Doctor's final and for the majority the Fourth Doctor's tenure. The following logo, while most associated the Fifth Doctor, also the Fourth Doctor's The the Eleventh Doctor had the \"DW\" TARDIS insignia placed to the in 2012, the same font remained, albeit slight edit the texture every episode, with the",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_medium": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 31.11,
+      "score": 0.6387,
+      "exact_match": 0.425,
+      "quality_retained": 0.7193,
+      "quality_retained_ci95": [
+        0.6633,
+        0.7777
+      ],
+      "examples_hurt": 95,
+      "worst_examples": [
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The steam contributed much thermodynamic theory; however, only applications scientific theory that influenced steam the original concepts harnessing atmospheric and knowledge properties heat steam. experimental made Watt led separate condenser. Watt independently discovered latent heat, was confirmed the original discoverer Joseph Black, who also advised Watt experimental procedures. Watt was also aware change boiling with pressure. Otherwise, the improvements engine itself more mechanical in thermodynamic concepts Rankine did give engineers the understanding needed calculate efficiency which ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who said the homeless in the area would have to leave?",
+          "gold": "mayor Ed Lee",
+          "original_answer": "Ed Lee",
+          "method_answer": "Jane Kim",
+          "compressed_text": "The annual NFL Experience the Moscone Center San Francisco. addition, \"Super Bowl City\" opened January 30 Justin Herman Plaza The Embarcadero, games will the Bay Area's technology, culinary creations, More 1 are the San Francisco Super Bowl Week. San Francisco Ed Lee of the highly visible this \"they San Francisco city supervisor Jane Kim unsuccessfully lobbied the NFL reimburse San Francisco city the amount $5",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What music did the fourth soundtrack feature?",
+          "gold": "music from the 2008\u20132010 specials",
+          "original_answer": "2008\u20132010 specials",
+          "method_answer": "The 4 October 2010",
+          "compressed_text": "Six soundtrack releases 2005. The featured tracks the series, the music the series The 4 October 2010 a two special and contained the 2008\u20132010 specials (The Next Doctor to End of Time Part 2). The Series 5 8 November 2010. February 2011, a soundtrack the 2010 Christmas special: \"A Christmas Carol\", December 2011 the Series 6 both by Silva Screen Records.",
+          "score_drop": 1.0
+        }
+      ]
+    },
     "lm_medium": {
       "family": "lm",
       "tokens_saved_pct": 31.47,
-      "score": 0.6987,
+      "score": 0.7012,
       "exact_match": 0.48,
-      "quality_retained": 0.7868,
+      "quality_retained": 0.7897,
       "quality_retained_ci95": [
-        0.7275,
-        0.8455
+        0.7302,
+        0.8496
       ],
       "examples_hurt": 82,
       "worst_examples": [
@@ -383,6 +536,82 @@
           "original_answer": "entire diatom endosymbiont",
           "method_answer": "genome reduction",
           "compressed_text": "These chloroplasts are bounded by up to five membranes, (depending on whether you count the entire diatom endosymbiont as the chloroplast, or just the red algal derived chloroplast inside it). The diatom endosymbiont's nucleus is present, but it probably can't be called a nucleomorph because it shows no sign of genome reduction, and might have even been expanded.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_aggressive": {
+      "family": "hybrid",
+      "tokens_saved_pct": 50.28,
+      "score": 0.5456,
+      "exact_match": 0.335,
+      "quality_retained": 0.6145,
+      "quality_retained_ci95": [
+        0.5473,
+        0.6809
+      ],
+      "examples_hurt": 112,
+      "worst_examples": [
+        {
+          "question": "In what part of the United States did many students migrate to Christian academies during the desegregation period?",
+          "gold": "South",
+          "original_answer": "South",
+          "method_answer": "African-American",
+          "compressed_text": "In many United States, after 1954 decision court Brown Education Topeka demanded United States \"with local families organized a wave private \"Christian academies\". white academies, public became in turn heavily concentrated African-American (see List Mississippi). Since 1970s, \"segregation shut operate.[citation",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The steam contributed much thermodynamic theory; however, only applications scientific theory influenced steam original concepts harnessing atmospheric and knowledge properties heat steam. experimental Watt led separate condenser. Watt independently discovered latent confirmed original discoverer Joseph Black, advised Watt experimental procedures. thermodynamic concepts Rankine did give engineers understanding calculate efficiency which aided modern high-pressure and -temperature boilers",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What music did the fourth soundtrack feature?",
+          "gold": "music from the 2008\u20132010 specials",
+          "original_answer": "2008\u20132010 specials",
+          "method_answer": "The Next Doctor to End Time Part 2",
+          "compressed_text": "The featured the series, the the series The 4 October 2010 a the 2008\u20132010 specials (The Next Doctor to End Time Part 2). February 2011, a the 2010 Christmas special: \"A Christmas Carol\", December 2011 the Series 6 Silva Screen Records.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_aggressive": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 47.67,
+      "score": 0.4882,
+      "exact_match": 0.295,
+      "quality_retained": 0.5499,
+      "quality_retained_ci95": [
+        0.4883,
+        0.6176
+      ],
+      "examples_hurt": 123,
+      "worst_examples": [
+        {
+          "question": "In what part of the United States did many students migrate to Christian academies during the desegregation period?",
+          "gold": "South",
+          "original_answer": "South",
+          "method_answer": "African-American",
+          "compressed_text": "In many United States, 1954 decision court Brown Education Topeka demanded United States \"with local families organized private \"Christian much U.S. academies, public became in heavily concentrated African-American (see List Mississippi). academic content College Preparatory. Since 1970s, \"segregation shut operate.[citation",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is sometimes but not always counted regarding Durinskia's chloroplast membranes?",
+          "gold": "the entire diatom endosymbiont as the chloroplast",
+          "original_answer": "entire diatom endosymbiont",
+          "method_answer": "can't store food",
+          "compressed_text": "Some dinophytes, Kryptoperidinium Durinskia diatom (heterokontophyte) derived bounded up (depending you diatom endosymbiont red algal derived inside reduced relatively little\u2014it mitochondria, endoplasmic a of red chloroplasts\u2014practically cell, inside host's endoplasmic lumen. can't store food\u2014its starch found granules dinophyte host's instead. nucleus present, probably can't nucleomorph shows no genome reduction, might expanded. Diatoms engulfed at least",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who made experimental measurements on a model steam engine?",
+          "gold": "Watt",
+          "original_answer": "Watt",
+          "method_answer": "Joseph Black",
+          "compressed_text": "The contributed much thermodynamic theory; only applications scientific influenced original concepts harnessing atmospheric knowledge properties heat steam. experimental Watt led separate condenser. Watt independently latent confirmed original discoverer Joseph Black, advised Watt experimental procedures. Watt aware change boiling Otherwise, improvements itself more mechanical thermodynamic concepts Rankine did give engineers understanding calculate which aided high-pressure -temperature boilers",
           "score_drop": 1.0
         }
       ]

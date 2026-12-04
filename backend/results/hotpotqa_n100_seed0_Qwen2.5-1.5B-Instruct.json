@@ -1,0 +1,725 @@
+{
+  "meta": {
+    "task": "hotpotqa",
+    "dataset": "hotpotqa/hotpot_qa",
+    "n": 100,
+    "seed": 0,
+    "metric": "F1",
+    "answer_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 13279.9,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.4831,
+      "exact_match": 0.4,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.44,
+      "score": 0.4854,
+      "exact_match": 0.4,
+      "quality_retained": 1.0046,
+      "quality_retained_ci95": [
+        1.0,
+        1.0152
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 19.46,
+      "score": 0.4882,
+      "exact_match": 0.4,
+      "quality_retained": 1.0106,
+      "quality_retained_ci95": [
+        0.8733,
+        1.1798
+      ],
+      "examples_hurt": 10,
+      "worst_examples": [
+        {
+          "question": "How has played in more bands, Kim Wilson or Chino Moreno?",
+          "gold": "Chino Moreno",
+          "original_answer": "Chino Moreno",
+          "method_answer": "Kim Wilson",
+          "compressed_text": "Tempest (Deftones song): \"Tempest\" is the second single by Sacramento, California-based alternative metal band Deftones, from their seventh studio album, \"Koi No Yokan\". The song debuted on PureVolume's official website on October 3, 2012 along with a video featuring band members Chino Moreno and Sergio Vega giving some insight regarding the track. The song's lyrical content is representative of the supposed end of the world that would have occurred on December 21, 2012, according to various myths related to the Mayan calendar. It was featured in the trailer for the film \"Jack the Giant Slayer",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What man won an Academy Award for his work on a drama based on the life of Rocky Graziano?",
+          "gold": "Francis Keogh Gleason",
+          "original_answer": "Francis Keogh Gleason",
+          "method_answer": "Thomas Rocco Barbella",
+          "compressed_text": "Rocky V: Rocky V is a 1990 American sports drama film. It is the fifth film in the \"Rocky\" series, written by and starring Sylvester Stallone, and co-starring Talia Shire, Stallone's real-life son Sage, and real-life boxer Tommy Morrison, with Morrison in the role of Tommy Gunn, a talented yet raw boxer. Sage played Robert Balboa, whose relationship with his famous father is explored. After Stallone directed the second through fourth films in the series, \"Rocky V\" saw the return of John G. Avildsen, whose direction of \"Rocky\" won him an Academy Award for Best Directing.\n\nRocky Graziano: Thomas",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What Mexican actress of film, television, and theatre was a protagonist in La Heredera?",
+          "gold": "Silvia Navarro",
+          "original_answer": "Silvia Navarro",
+          "method_answer": "Sof\u00eda Espinosa",
+          "compressed_text": "Ang\u00e9lica Vale: Ang\u00e9lica Vale (born Ang\u00e9lica Mar\u00eda Vale Hartman on November 11, 1975 in Mexico City, Mexico) is a Mexican actress, singer, and comedian known also as the daughter of Ang\u00e9lica Mar\u00eda, \"La Novia de Mexico\" (Mexico's Sweetheart), and as the daughter of comedian Ra\u00fal Vale. She has been working as an actress for almost 30 years, but achieved fame in 2006 when she became the protagonist of \"La Fea M\u00e1s Bella\" (\"The Prettiest Ugly Girl\"), a Mexican telenovela, with her real-life mother. She starred in the webnovela \"No me hallo\" as Luchita Guerra a young woman with a big dream of becomin",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_light": {
+      "family": "hybrid",
+      "tokens_saved_pct": 17.06,
+      "score": 0.4727,
+      "exact_match": 0.37,
+      "quality_retained": 0.9785,
+      "quality_retained_ci95": [
+        0.8401,
+        1.1365
+      ],
+      "examples_hurt": 11,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk is the debut studio by Australian rock Big Pig. It in March 1988 on White Label Records. The went gold, then platinum in Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The album was released in America by A&M Records in 1988, and the music for \"Breakaway\" played on MTV. \"Breakaway\" was featured on the \"Bill & Ted's Excellent Adventure\" soundtrack and \"Hungry Town\" on the \"Young Einstein\" soundtrack. \"Breakaway\" and \"Money God\" used in the \"Miami Vice\" TV series in the 1980s. \"Breakaway\" was also featured in Season 1, Episode 4 \"Glitch (TV s",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Terry Drinkwater",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born February 9, 1928) an American broadcast journalist, most recently working as the primary anchor for The History Channel. Previously, Mudd was weekend and weekday substitute anchor for the \"CBS Evening News\", the co-anchor of the weekday \"NBC Nightly News\", the host the NBC-TV \"Meet the Press,\" and \"American Almanac\" TV programs. Mudd is the winner the Peabody Award, the Joan Shorenstein Award for Distinguished Washington Reporting, and five Emmy Awards.\n\nMar\u00eda Elena Salinas: Elena Salinas is an American broadcast journalist, news anchor, and author. Called",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is the shared country of ancestry between Art Laboe and Scout Tufankjian?",
+          "gold": "Armenian",
+          "original_answer": "Armenian",
+          "method_answer": "Armenia",
+          "compressed_text": "Art Laboe: Art Laboe (born Arthur Egnoian on August 7, 1925) an Armenian American disc jockey, songwriter, record and radio station owner, generally credited with coining the \"Oldies But Goodies\".\n\nChinese Australians: Chinese Australians () Australian of Chinese ancestry. Chinese Australians are one the largest groups Overseas Chinese people, forming the Overseas Chinese community Oceania. Per capita, Australia has more people Chinese country outside of Asia. Many Chinese Australians are immigrants Mainland China, Hong Kong, Macau, Taiwan, and other such Indonesia, Malaysia, Singapore and the",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_light": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 14.62,
+      "score": 0.5116,
+      "exact_match": 0.42,
+      "quality_retained": 1.0588,
+      "quality_retained_ci95": [
+        0.9252,
+        1.2259
+      ],
+      "examples_hurt": 10,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk is the debut Australian rock Big Pig. in March 1988 on White Label Records. The went gold, then platinum in Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The released America by A&M Records in 1988, and the music \"Breakaway\" played on MTV. \"Breakaway\" featured on the \"Bill & Ted's Excellent Adventure\" and \"Hungry Town\" on the \"Young Einstein\" \"Breakaway\" and \"Money God\" used the \"Miami Vice\" TV in the 1980s. \"Breakaway\" also Season 1, Episode 4 \"Glitch (TV series)\".\n\nWPIG: WPIG an FM located Olean, New York. Branded \u201c95.7 The Big Pig,\u201d the",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born February 9, 1928) American most recently working the primary anchor The History Channel. Previously, Mudd weekend and weekday substitute anchor the \"CBS Evening News\", the co-anchor the weekday \"NBC Nightly News\", the host the NBC-TV \"Meet the Press,\" and \"American Almanac\" TV programs. Mudd is the winner the Peabody Award, the Joan Shorenstein Award for Distinguished Washington Reporting, five Emmy Awards.\n\nMar\u00eda Elena Salinas: Elena Salinas is American broadcast news anchor, author. Called the \"Voice Hispanic America\" \"The New York Times\", Salinas one th",
+          "score_drop": 1.0
+        },
+        {
+          "question": "SkyJump Las Vegas is located at a hotel on what street?",
+          "gold": "Las Vegas Boulevard",
+          "original_answer": "Las Vegas Boulevard",
+          "method_answer": "Fremont Street",
+          "compressed_text": "Sports in the Las Vegas metropolitan area: The Las Vegas metropolitan many sports, most of take the unincorporated communities around Las Vegas rather the itself. The Las Vegas Valley has one major league professional team: the Vegas Golden Knights the National Hockey League (NHL) who began 2017 as the region's major pro team. The Oakland Raiders the National Football League (NFL) will begin Las Vegas as the \"Las Vegas Raiders\" by 2020 and become the region's second team. Las Vegas one minor league sports the Las Vegas 51s the Triple-A Pacific Coast League (Minor League Baseball). The 51s are ",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.53,
+      "score": 0.4859,
+      "exact_match": 0.39,
+      "quality_retained": 1.0057,
+      "quality_retained_ci95": [
+        0.8814,
+        1.1777
+      ],
+      "examples_hurt": 12,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk is the debut studio by Australian rock Big Pig. It was March 1988 on White Label Records. The went gold, then in Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The released America by A&M 1988, the music video \"Breakaway\" played MTV. \"Breakaway\" featured \"Bill & Ted's Excellent Adventure\" soundtrack and \"Hungry on \"Young Einstein\" \"Breakaway\" and \"Money God\" used \"Miami Vice\" TV series in the 1980s. \"Breakaway\" also featured in Season 1, Episode 4 of \"Glitch (TV series)\".\n\nWPIG: WPIG is an FM located Olean, New York. Branded \u201c95.7 The Big P",
+          "score_drop": 1.0
+        },
+        {
+          "question": "SkyJump Las Vegas is located at a hotel on what street?",
+          "gold": "Las Vegas Boulevard",
+          "original_answer": "Las Vegas Boulevard",
+          "method_answer": "Fremont Street",
+          "compressed_text": "Sports in the Las metropolitan area: The Las metropolitan is home many sports, most of take the unincorporated communities around Las rather in city itself. The Las Valley has one major league professional team: Vegas Golden of National (NHL) who began play 2017 as the region's first major pro team. The Oakland of National Football (NFL) will begin play Las as the \"Las Raiders\" by 2020 and become region's second team. Las is also one minor sports team: Las 51s of Triple-A Pacific (Minor Baseball). The 51s are currently the only team to actually city of Vegas, playing at the city owned Cashman ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What American bluegrass singer performed the song Restless with The New Nashville Cats?",
+          "gold": "Mark O'Connor",
+          "original_answer": "Mark O'Connor",
+          "method_answer": "Rhonda Vincent",
+          "compressed_text": "Restless (Carl Perkins song): \"Restless\" is 1968 written Carl and released as single on Columbia Records. The recorded on September 27, 1968, and released as 45 single, 4-44723, on Columbia, in December, 1968, backed with \"11-43\", reaching no. 20 \"Billboard\" country chart. The recording, produced Bill Denny and Larry Butler, also appeared May, Columbia LP \"Carl Perkins' Greatest Hits\". The also appeared 1992 Carl compilation album \"Restless: The Columbia Recordings\". The became a major again 1991 in a new all-star recording by Mark O'Connor and The New Nashville Cats. Carl performed on Kraft M",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.47,
+      "score": 0.5097,
+      "exact_match": 0.42,
+      "quality_retained": 1.0549,
+      "quality_retained_ci95": [
+        0.9336,
+        1.2114
+      ],
+      "examples_hurt": 8,
+      "worst_examples": [
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Daniel Irvin Rather",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born February 9, 1928) American broadcast journalist, most working the primary anchor The History Channel. Previously, Mudd weekend and weekday substitute anchor the \"CBS Evening News\", the co-anchor the weekday \"NBC Nightly News\", the host the NBC-TV \"Meet the Press,\" and \"American Almanac\" TV programs. Mudd the winner the Peabody Award, the Joan Shorenstein Award for Distinguished Washington Reporting, five Emmy Awards.\n\nMar\u00eda Elena Salinas: Mar\u00eda Elena Salinas American broadcast news anchor, author. Called the \"Voice Hispanic America\" \"The New York Times\", S",
+          "score_drop": 1.0
+        },
+        {
+          "question": "SkyJump Las Vegas is located at a hotel on what street?",
+          "gold": "Las Vegas Boulevard",
+          "original_answer": "Las Vegas Boulevard",
+          "method_answer": "Fremont Street",
+          "compressed_text": "Sports in the Las Vegas metropolitan area: The Las Vegas metropolitan many sports, most take the unincorporated communities around Las Vegas rather the The Las Vegas Valley one major league professional team: the Vegas Golden Knights of the National Hockey League (NHL) who began play 2017 as the region's major pro The Oakland Raiders of the National Football League (NFL) will begin Las Vegas as the \"Las Vegas Raiders\" by 2020 and become the region's Las Vegas one minor league sports the Las Vegas 51s of the Triple-A Pacific Coast League (Minor League Baseball). The 51s currently the only team ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What American bluegrass singer performed the song Restless with The New Nashville Cats?",
+          "gold": "Mark O'Connor",
+          "original_answer": "Mark O'Connor",
+          "method_answer": "Rhonda Vincent",
+          "compressed_text": "Restless (Carl Perkins song): \"Restless\" 1968 written Carl Perkins and released as Columbia Records. The recorded on September 27, 1968, released 45 single, 4-44723, Columbia, in December, 1968, backed with \"11-43\", reaching no. 20 the \"Billboard\" country The recording, produced Bill Denny Larry Butler, also appeared the May, 1969 Columbia LP \"Carl Perkins' Greatest Hits\". The also the 1992 Carl Perkins compilation album \"Restless: The Columbia Recordings\". The became major again 1991 in a new all-star recording by Mark O'Connor The New Nashville Cats. Carl Perkins performed the the Kraft Musi",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 19.64,
+      "score": 0.4485,
+      "exact_match": 0.35,
+      "quality_retained": 0.9282,
+      "quality_retained_ci95": [
+        0.8005,
+        1.0776
+      ],
+      "examples_hurt": 14,
+      "worst_examples": [
+        {
+          "question": "What man won an Academy Award for his work on a drama based on the life of Rocky Graziano?",
+          "gold": "Francis Keogh Gleason",
+          "original_answer": "Francis Keogh Gleason",
+          "method_answer": "Thomas Rocco",
+          "compressed_text": "Rocky V: Rocky V is a 1990 sports drama is the film in the \"Rocky\" series, written by and starring Stallone, and co-starring Talia Stallone's real-life son Sage, and real-life boxer Tommy with Morrison the of Tommy Gunn, talented yet raw boxer. played Robert Balboa, whose relationship with his famous father is explored. After Stallone directed the fourth films in the series, \"Rocky V\" saw the return of John G. Avildsen, whose direction \"Rocky\" won him an Academy Award for Best Directing. Graziano: Thomas Rocco (January 1, 1919 \u2013 22, better known as American boxer who held the World Middleweigh",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What Mexican actress of film, television, and theatre was a protagonist in La Heredera?",
+          "gold": "Silvia Navarro",
+          "original_answer": "Silvia Navarro",
+          "method_answer": "Sof\u00eda Espinosa Carrasco",
+          "compressed_text": "Vale: Vale (born Ang\u00e9lica Mar\u00eda Vale Hartman on November 1975 in Mexico Mexico) is Mexican actress, and comedian known as the daughter Ang\u00e9lica \"La Novia de Mexico\" (Mexico's Sweetheart), as the of Ra\u00fal Vale. She has working as an for almost 30 years, but fame in 2006 when she the protagonist \"La Fea M\u00e1s (\"The Prettiest Ugly a telenovela, with her real-life mother. She starred in the \"No me hallo\" as woman a big dream of becoming a singer. Early in Vale was a team captain on the Mexican TV Show \"Parodiando\", Televisa network.\n\nMar\u00eda Eugenia Llamas: Mar\u00eda Eugenia Andresco (19 February 1944 \u2013 31",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who married a man who starred in Marcus Welby, M.D.?",
+          "gold": "Barbra Streisand",
+          "original_answer": "Barbra Streisand",
+          "method_answer": "Nancy Nolan",
+          "compressed_text": "The Outrage (Marcus Welby, M.D.): \"The Outrage\" is 1974 episode of M.D.\", a long-running American drama on ABC. The episode tells the a teenage boy who is raped by his male teacher. which originally aired October 8, 1974, sparked controversy and anger for equation of homosexuality to \"The Outrage\" was targeted by LGBT rights groups network affiliates to broadcast it.\n\nRandolph Mantooth: Randolph Mantooth (born Randy DeRoy Mantooth, September 19, 1945), is an American actor who has worked television, documentaries, and film for 40 years. A graduate of the American Academy of Dramatic Arts, he w",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 38.76,
+      "score": 0.4769,
+      "exact_match": 0.39,
+      "quality_retained": 0.987,
+      "quality_retained_ci95": [
+        0.8442,
+        1.1659
+      ],
+      "examples_hurt": 13,
+      "worst_examples": [
+        {
+          "question": "What American actress stars in Tainted?",
+          "gold": "Shari Shattuck",
+          "original_answer": "Shari Shattuck",
+          "method_answer": "Marcia Cross",
+          "compressed_text": "motion picture written and directed by Orestes Matacena and starring Shari Shattuck. The movie is a low-budget suspense drama about Cathy (Shattuck) a young school teacher married to the owner of a crematorium. The movie is centered on Cathy's attempt to cover-up the murder of an intruder who attempted to rape her. The cover up of the rape is due to the man that raped her being her ex-husband in the movie.\n\nShari Shattuck: Shari Shattuck (born November 18, 1960) is an American actress and author.\n\nRobin Wright: Robin Gayle Wright (born April 8, 1966) is an American actress and director. She st",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What man won an Academy Award for his work on a drama based on the life of Rocky Graziano?",
+          "gold": "Francis Keogh Gleason",
+          "original_answer": "Francis Keogh Gleason",
+          "method_answer": "Sylvester Stallone",
+          "compressed_text": "It is the fifth film in the \"Rocky\" series, written by and starring Sylvester Stallone, and co-starring Talia Shire, Stallone's real-life son Sage, and real-life boxer Tommy Morrison, with Morrison in the role of Tommy Gunn, a talented yet raw boxer. Avildsen, whose direction of \"Rocky\" won him an Academy Award for Best Directing.\n\nRocky Graziano: Thomas Rocco Barbella (January 1, 1919 \u2013 May 22, 1990), better known as Rocky Graziano, was an American professional boxer who held the World Middleweight title. Graziano is considered one of the greatest knockout artists in boxing history, often dis",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What Mexican actress of film, television, and theatre was a protagonist in La Heredera?",
+          "gold": "Silvia Navarro",
+          "original_answer": "Silvia Navarro",
+          "method_answer": "Sof\u00eda Espinosa",
+          "compressed_text": "Ang\u00e9lica Vale: Ang\u00e9lica Vale (born Ang\u00e9lica Mar\u00eda Vale Hartman on November 11, 1975 in Mexico City, Mexico) is a Mexican actress, singer, and comedian known also as the daughter of Ang\u00e9lica Mar\u00eda, \"La Novia de Mexico\" (Mexico's Sweetheart), and as the daughter of comedian Ra\u00fal Vale. She has been working as an actress for almost 30 years, but achieved fame in 2006 when she became the protagonist of \"La Fea M\u00e1s Bella\" (\"The Prettiest Ugly Girl\"), a Mexican telenovela, with her real-life mother. Mar\u00eda Eugenia Llamas: Mar\u00eda Eugenia Llamas Andresco (19 February 1944 \u2013 31 August 2014) was a Mexican ",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_medium": {
+      "family": "hybrid",
+      "tokens_saved_pct": 34.39,
+      "score": 0.4787,
+      "exact_match": 0.38,
+      "quality_retained": 0.9908,
+      "quality_retained_ci95": [
+        0.8319,
+        1.1901
+      ],
+      "examples_hurt": 15,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk the debut Australian Big Pig. March 1988 on White Label Records. The went gold, then platinum Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The released America by A&M Records in 1988, the music \"Breakaway\" played MTV. \"Breakaway\" featured the \"Bill & Ted's Excellent Adventure\" and \"Hungry Town\" on the \"Young Einstein\" \"Breakaway\" and \"Money God\" used the \"Miami Vice\" TV in the 1980s. \"Breakaway\" also Season 1, Episode 4 \"Glitch (TV series)\".\n\nWPIG: WPIG an FM located Olean, New York. Branded \u201c95.7 The Big Pig,\u201d the operates at 95.7\u00a0MHz on",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd February 9, 1928) American most recently working the primary anchor The History Channel. Previously, Mudd weekend and substitute anchor the \"CBS Evening News\", the co-anchor the weekday \"NBC Nightly News\", the host the NBC-TV \"Meet the Press,\" and \"American Almanac\" TV programs.\nMar\u00eda Elena Salinas: Elena Salinas is American news anchor, author. the co-anchor \"Noticiero Univision,\" the primary evening news broadcast Univision, the co-host the news magazine program \"Aqu\u00ed y Ahora\" (\"Here Now\").\n\nReporters Committee Freedom the Press: The Reporters Committee Freedo",
+          "score_drop": 1.0
+        },
+        {
+          "question": "SkyJump Las Vegas is located at a hotel on what street?",
+          "gold": "Las Vegas Boulevard",
+          "original_answer": "Las Vegas Boulevard",
+          "method_answer": "Paradise Road",
+          "compressed_text": "Sports in the Las Vegas metropolitan area: The Las Vegas sports, most the unincorporated communities around Las Vegas rather the The Las Vegas Valley has one major league professional team: the Vegas Golden Knights the National Hockey League (NHL) who began 2017 as the region's major pro The Oakland Raiders the National Football League (NFL) will Las Vegas as the \"Las Vegas Raiders\" by 2020 and become the region's second Las Vegas one minor league sports the Las Vegas 51s the Triple-A Pacific Coast League (Minor League Baseball). The 51s currently the only to actually the Las Vegas, playing th",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_medium": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 29.98,
+      "score": 0.4422,
+      "exact_match": 0.34,
+      "quality_retained": 0.9152,
+      "quality_retained_ci95": [
+        0.7834,
+        1.0728
+      ],
+      "examples_hurt": 13,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk the Australian Big Pig. March 1988 White Label Records. The went gold, then Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The America A&M Records 1988, the music \"Breakaway\" played MTV. \"Breakaway\" featured the \"Bill & Ted's Excellent Adventure\" \"Hungry Town\" on the \"Young Einstein\" \"Breakaway\" \"Money God\" the \"Miami Vice\" TV in the 1980s. \"Breakaway\" Season 1, Episode 4 \"Glitch (TV series)\".\n\nWPIG: WPIG FM Olean, New York. Branded \u201c95.7 The Big Pig,\u201d the operates at 95.7\u00a0MHz the FM operates a mainstream country music Community Broadcaster",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Harrison Mudd February 9, 1928) American working the primary anchor The History Channel. Previously, Mudd weekend substitute anchor the \"CBS Evening News\", the co-anchor the weekday \"NBC Nightly News\", the the NBC-TV \"Meet the Press,\" \"American Almanac\" TV programs. Mudd the winner the Peabody Award, the Joan Shorenstein Award Distinguished Washington Reporting, five Emmy Awards.\n\nMar\u00eda Elena Salinas: Elena Salinas American news anchor, Called the \"Voice Hispanic America\" \"The New York Times\", Salinas the Hispanic the United States. the \"Noticiero Univision,\" the evening news Univi",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who is older, Jed Hoyer or John William Henry II?",
+          "gold": "John William Henry II",
+          "original_answer": "John William Henry II",
+          "method_answer": "Jed Hoyer",
+          "compressed_text": "John W. Henry: John William Henry II September 13, 1949) American and the John W. Henry Company, the principal \"The Boston Globe\", the Boston Red Sox Liverpool Football Club co-owner Roush Fenway Racing. March 2006, \"Boston Magazine\" estimated Henry's $1.1 but noted company recently experienced difficulties. November 2012, the company stop managing clients' by the the John Henry confirmed total the $2.5 2006 $100 as late 2012.\n\nConstitutions Clarendon: The Constitutions Clarendon legislative procedures passed Henry II England 1164. The Constitutions composed 16 represent restrict ecclesiastica",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.64,
+      "score": 0.4617,
+      "exact_match": 0.35,
+      "quality_retained": 0.9557,
+      "quality_retained_ci95": [
+        0.8305,
+        1.1005
+      ],
+      "examples_hurt": 14,
+      "worst_examples": [
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Daniel Irvin Rather",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born February 9, 1928) broadcast journalist, most working the primary anchor History Previously, Mudd weekend and weekday substitute anchor \"CBS News\", the co-anchor weekday \"NBC Nightly NBC-TV \"Meet Press,\" and \"American Almanac\" TV programs. Mudd winner Peabody Award, Joan Shorenstein for Distinguished Washington Reporting, five\nMar\u00eda Elena Salinas: Mar\u00eda broadcast news author. Called \"Voice Hispanic America\" \"The New Salinas one recognized female co-anchor \"Noticiero Univision,\" primary evening broadcast Univision, co-host news magazine program \"Aqu\u00ed y Ahora",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is the shared country of ancestry between Art Laboe and Scout Tufankjian?",
+          "gold": "Armenian",
+          "original_answer": "Armenian",
+          "method_answer": "American",
+          "compressed_text": "Art Laboe: Art (born Arthur Egnoian on August 7, 1925) Armenian American disc jockey, songwriter, record radio station owner, generally credited coining term \"Oldies But Goodies\".\n\nChinese Australians: Chinese () are Australian Chinese ancestry. Chinese one groups Overseas people, forming Overseas Oceania. Per capita, Australia people country outside Asia. Many immigrants Mainland Hong Macau, other such Indonesia, such immigrants. a subgroup East and represent single ethnicity As whole, Australian residents identifying having made 5.6% those nominating ancestry at census and numbered 1,213,903",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What man won an Academy Award for his work on a drama based on the life of Rocky Graziano?",
+          "gold": "Francis Keogh Gleason",
+          "original_answer": "Francis Keogh Gleason",
+          "method_answer": "Thomas Rocco Barbella",
+          "compressed_text": "Rocky V: Rocky is 1990 American sports drama film. fifth \"Rocky\" series, written and Sylvester and co-starring Talia Shire, Stallone's real-life son Sage, real-life boxer Tommy Morrison, with Morrison in Tommy Gunn, talented yet raw boxer. Sage played Robert Balboa, whose relationship his famous father is explored. After Stallone directed second through fourth films \"Rocky V\" saw return John G. Avildsen, whose direction of \"Rocky\" won an Directing.\n\nRocky Graziano: Thomas Rocco Barbella (January 1, 1919 May 22, 1990), better Rocky Graziano, an professional held World Middleweight title. Grazia",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 29.61,
+      "score": 0.4695,
+      "exact_match": 0.36,
+      "quality_retained": 0.9718,
+      "quality_retained_ci95": [
+        0.8521,
+        1.1155
+      ],
+      "examples_hurt": 11,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk the debut studio Australian Big Pig. March 1988 White Label Records. The gold, then Australia top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The America A&M Records 1988, the music \"Breakaway\" played MTV. \"Breakaway\" featured the \"Bill Ted's Excellent Adventure\" \"Hungry Town\" the \"Young Einstein\" \"Breakaway\" \"Money God\" the \"Miami Vice\" TV the 1980s. \"Breakaway\" Season 1, Episode 4 \"Glitch (TV series)\".\n\nWPIG: WPIG FM Olean, New York. Branded \u201c95.7 The Big Pig,\u201d the station operates 95.7\u00a0MHz the FM a mainstream country music format. Community Broadcasters, LLC.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Harrison Mudd (born February 9, 1928) American broadcast most the primary anchor The History Channel. Previously, Mudd weekend substitute anchor the \"CBS Evening News\", the co-anchor the weekday \"NBC Nightly News\", the the NBC-TV \"Meet the Press,\" \"American Almanac\" TV Mudd the winner the Peabody Award, the Joan Shorenstein Award Distinguished Washington Reporting, five Emmy Awards.\n\nMar\u00eda Elena Salinas: Elena Salinas American news anchor, Called the \"Voice Hispanic America\" \"The New York Times\", Salinas the Hispanic female the United States. the \"Noticiero Univision,\" the primary ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who was an American cartoonist and publisher who had Fred Carter working for him?",
+          "gold": "Jack Chick",
+          "original_answer": "Jack Chick",
+          "method_answer": "Bradley Parker",
+          "compressed_text": "Jack Chick: Jack Thomas Chick (April 13, 1924 October 23, 2016) American publisher, evangelical fundamentalist Christian \"Chick tracts\", presented perspective on a through sequential-art morality plays.\n\n1992\u201393 Philadelphia 76ers season: The 1992\u201393 NBA the 76ers 44th the National Basketball Association, 30th Philadelphia. the offseason, the Sixers Jeff Hornacek, Andrew Lang Tim Perry the Phoenix Suns. The Sixers got off losing 11 14 The that greater 50 (at Kings 154\u201398 on Jan. 2, and Sonics 149\u201393 on Mar. 6). As the NBA in the 1990s emphasized more defensive head Doug Moe tried implement up-",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 39.12,
+      "score": 0.4034,
+      "exact_match": 0.31,
+      "quality_retained": 0.8349,
+      "quality_retained_ci95": [
+        0.6806,
+        1.0156
+      ],
+      "examples_hurt": 21,
+      "worst_examples": [
+        {
+          "question": "What apartment complex originally constructed in 1927 is included in Manhattan Community Board 6?",
+          "gold": "Tudor City",
+          "original_answer": "Tudor City",
+          "method_answer": "Turtle Bay",
+          "compressed_text": "Community 6: Manhattan Board New City community of the government apparatus the for the East of Manhattan Street 59th This includes the of Gramercy Park, Peter Waterside Plaza, Bay, Turtle Tudor Sutton Place. The eastern borders East River and except between 34th Street 40th where the extends Madison Avenue, and between 20th Street and Street it west to Community Board is a York City board encompassing neighborhoods Harlem Polo Grounds in of Manhattan. is by and Morris Park on the Central on south, Harlem River Avenue, Nicholas Avenue, the 123rd street Morningside Avenue on west, well as by th",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Tony Andrea Mitchell",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born February is an most recently working the anchor The History Channel. Mudd weekend and anchor for the \"CBS News\", the co-anchor of the weekday Nightly News\", the host of the NBC-TV \"Meet the Press,\" and \"American programs. is the winner of the Peabody Award, the for Distinguished five Emmy Awards.\n\nMar\u00eda Elena Elena Salinas is American news anchor, and author. the \"Voice of Hispanic America\" Times\", Salinas is the most Hispanic journalists in the United States. She is the co-anchor of \"Noticiero primary evening news Univision, and co-host of the news magazi",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What American actress stars in Tainted?",
+          "gold": "Shari Shattuck",
+          "original_answer": "Shari Shattuck",
+          "method_answer": "Cathy",
+          "compressed_text": "Tainted: is a U.S. picture written directed by Orestes Matacena and starring Shari a low-budget suspense drama about (Shattuck) a young married the owner of a The movie is Cathy's to cover-up murder an intruder who attempted to The cover of rape due the her ex-husband in the Shari Shattuck November 18, an American actress and author.\n\nRobin Wright: April 8, 1966) is actress She stars Underwood the Netflix drama \"House of for she Golden Globe Award Best Series in 2013, making the first actress win a Golden Globe for television Wright has also consecutive Primetime Emmy nominations in the Lead A",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 58.22,
+      "score": 0.4885,
+      "exact_match": 0.42,
+      "quality_retained": 1.0112,
+      "quality_retained_ci95": [
+        0.8567,
+        1.1847
+      ],
+      "examples_hurt": 12,
+      "worst_examples": [
+        {
+          "question": "The person \"Planet Earth Rock and Roll Orchestra\" was the final solo album for died on what date?",
+          "gold": "January 28, 2016",
+          "original_answer": "January 28, 2016",
+          "method_answer": "June 18, 2002",
+          "compressed_text": "Planet Earth (soundtrack): Planet Earth is a television soundtrack album of incidental music commissioned by the BBC Natural History Unit for its 2006 nature documentary series of the same name. Fenton had previously composed scores for several BBC wildlife series, among them \"Life in the Freezer\", \"The Trials of Life\" and the predecessor to \"Planet Earth\", \"The Blue Planet\".\n\nPlanet Earth (Eskimo Joe song): \"Planet Earth\" is the third single by Eskimo Joe, taken from their debut album \"Girl\". \"Planet Earth\" reached #31 on Triple J's Hottest 100 for 2001.\n\nPlanet Earth Rock and Roll Orchestra ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What man won an Academy Award for his work on a drama based on the life of Rocky Graziano?",
+          "gold": "Francis Keogh Gleason",
+          "original_answer": "Francis Keogh Gleason",
+          "method_answer": "Sylvester Stallone",
+          "compressed_text": "It is the fifth film in the \"Rocky\" series, written by and starring Sylvester Stallone, and co-starring Talia Shire, Stallone's real-life son Sage, and real-life boxer Tommy Morrison, with Morrison in the role of Tommy Gunn, a talented yet raw boxer. Avildsen, whose direction of \"Rocky\" won him an Academy Award for Best Directing.\n\nRocky Graziano: Thomas Rocco Barbella (January 1, 1919 \u2013 May 22, 1990), better known as Rocky Graziano, was an American professional boxer who held the World Middleweight title. Graziano is considered one of the greatest knockout artists in boxing history, often dis",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did the park at which Tivolis Koncertsal is located open?",
+          "gold": "15 August 1843",
+          "original_answer": "15 August 1843",
+          "method_answer": "1983",
+          "compressed_text": "Tivolis Koncertsal: Tivolis Koncertsal is a 1,660-capacity concert hall located at Tivoli Gardens in Copenhagen, Denmark. Takino Suzuran Hillside National Government Park: Takino Suzuran Hillside National Government Park (\u56fd\u55b6\u6edd\u91ce\u3059\u305a\u3089\u3093\u4e18\u9675\u516c\u5712 , Kokuei Takino Suzuran Ky\u016bry\u014d K\u014den ) is a Japanese national government park located in Sapporo, Hokkaido. The park grounds are separated into six zones: the Mountain Stream Zone, Central Zone, Lodging Zone, Forest Experience Zone (planned to be open in 2009), Nature Observation Zone (planned to be open in 2010), and Preservation Zone (not open to the public). Ta",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "hybrid_aggressive": {
+      "family": "hybrid",
+      "tokens_saved_pct": 51.89,
+      "score": 0.4116,
+      "exact_match": 0.29,
+      "quality_retained": 0.8519,
+      "quality_retained_ci95": [
+        0.6927,
+        1.0455
+      ],
+      "examples_hurt": 21,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk the Australian Big Pig. March 1988 White Label Records. The went then Australia with three top-twenty singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The America A&M Records 1988, the music \"Breakaway\" played MTV. \"Breakaway\" the \"Bill & Ted's Excellent Adventure\" \"Hungry Town\" on the \"Young Einstein\" \"Breakaway\" \"Money God\" the \"Miami Vice\" TV the 1980s. \"Breakaway\" Season 1, Episode 4 \"Glitch (TV series)\".\n\nWPIG: WPIG FM Olean, New York. Branded \u201c95.7 The Big Pig,\u201d the operates 95.7\u00a0MHz the FM a mainstream music Community Broadcasters, LLC.\n\nBig Pig: Big Pig were Austral",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Harrison Mudd February 9, 1928) American the primary anchor The History Channel. Previously, Mudd weekend substitute anchor the \"CBS Evening News\", the the \"NBC Nightly News\", the the NBC-TV \"Meet the Press,\" \"American Almanac\" TV\nMar\u00eda Elena Salinas: Elena Salinas American news anchor, the \"Noticiero Univision,\" the evening news Univision, the the news \"Aqu\u00ed Ahora\" (\"Here Now\").\n\nReporters Committee Freedom the Press: The Reporters Committee Freedom the Press (RCFP) American 1970, Washington, D.C., the committee David Bordman. The steering committee Wolf Blitzer, Tony Mauro, Andre",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who is older, Jed Hoyer or John William Henry II?",
+          "gold": "John William Henry II",
+          "original_answer": "John William Henry II",
+          "method_answer": "Jed Hoyer",
+          "compressed_text": "Henry: John William Henry II September 13, 1949) American the John W. Henry Company, the principal \"The Boston Globe\", the Boston Red Sox Liverpool Football Club co-owner Roush Fenway Racing. March 2006, \"Boston Magazine\" estimated Henry's $1.1 but noted company recently difficulties. November 2012, the company stop managing clients' by the the John Henry confirmed total the $2.5 2006 $100 late 2012.\n\nConstitutions Clarendon: The Constitutions Clarendon legislative procedures passed Henry II England 1164. The Constitutions composed 16 represent restrict ecclesiastical privileges curb the the C",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "question_lm_safe_aggressive": {
+      "family": "question_lm_safe",
+      "tokens_saved_pct": 44.5,
+      "score": 0.4086,
+      "exact_match": 0.3,
+      "quality_retained": 0.8456,
+      "quality_retained_ci95": [
+        0.7029,
+        1.0175
+      ],
+      "examples_hurt": 19,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk Bonk the Australian Big Pig. March 1988 White Label Records. The Australia singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The America A&M Records 1988, the music \"Breakaway\" MTV. \"Breakaway\" the \"Bill Ted's Excellent Adventure\" \"Hungry Town\" the \"Young Einstein\" \"Breakaway\" \"Money God\" the \"Miami Vice\" TV the 1980s. \"Breakaway\" Season 1, Episode 4 \"Glitch (TV\nWPIG: WPIG FM Olean, New York. \u201c95.7 The Big Pig,\u201d the 95.7\u00a0MHz the FM a music Community Broadcasters, LLC.\n\nBig Pig: Big Pig Australian 1985 1991. Sherine Bang); Tony Antonaides Neil Baker Nick Disbray Tim Rosewarne Adrian Scagli",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Reporters Committee For Freedom Of The Press",
+          "compressed_text": "Mudd: Harrison Mudd February 9, 1928) American the anchor The History Channel. Mudd weekend anchor the \"CBS Evening News\", the the \"NBC Nightly News\", the the NBC-TV \"Meet the Press,\" \"American Almanac\" TV Mudd the the Peabody Award, the Joan Shorenstein Award Distinguished Washington Reporting, Emmy Awards. Elena Salinas: Elena Salinas American news anchor, the \"Voice Hispanic America\" \"The New York Times\", Salinas the Hispanic the United States. the \"Noticiero Univision,\" the evening news Univision, the the news \"Aqu\u00ed Ahora\" (\"Here Now\").\n\nReporters Committee Freedom the Press: The Reporters",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What American actress stars in Tainted?",
+          "gold": "Shari Shattuck",
+          "original_answer": "Shari Shattuck",
+          "method_answer": "Amy Smart",
+          "compressed_text": "1988 U.S. motion picture Orestes Matacena Shari Shattuck. The drama Cathy (Shattuck) the The Cathy's the The the the man the\nShari Shattuck: Shari Shattuck November 18, 1960) American actress Wright: Gayle Wright April 8, 1966) American actress stars Claire Underwood the Netflix drama \"House Cards\", the Golden Globe Award Best Actress Television Series Drama 2013, the actress Golden Globe television series. Wright Primetime Emmy the Outstanding Lead Actress Drama \"House Cards\" 2013 2017. Adlon: Fionna Adlon Segall; July 9, 1966) American actress, actress, Adlon Bobby Hill \"King the Hill\", Emmy",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 49.8,
+      "score": 0.4041,
+      "exact_match": 0.3,
+      "quality_retained": 0.8364,
+      "quality_retained_ci95": [
+        0.6954,
+        0.9999
+      ],
+      "examples_hurt": 20,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk (album): Bonk debut studio Australian Big Pig. 1988 White gold, then top-twenty (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). America A&M 1988, music \"Breakaway\" played MTV. \"Breakaway\" featured \"Bill Ted's Excellent Adventure\" \"Hungry \"Young Einstein\" \"Money God\" \"Miami Vice\" TV Season 1, \"Glitch (TV series)\".\n\nWPIG: WPIG FM Olean, Branded \u201c95.7 The Pig,\u201d station operates MHz mainstream country format. Community Broadcasters, LLC.\n\nBig Big were funk, existed 1985 An line-up Sherine on lead percussion (ex-Editions, Bang); Tony Antonaides harmonica; Neil Baker Nick Disbray Tim Rosewarne keyboa",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "David Bordman",
+          "compressed_text": "Roger Mudd: Roger Harrison Mudd (born 1928) broadcast most working primary anchor History Previously, weekend and weekday substitute anchor \"CBS co-anchor weekday \"NBC NBC-TV \"Meet \"American Almanac\" TV programs. winner Peabody Joan Shorenstein Distinguished Washington Reporting, five\nMar\u00eda Elena Salinas: news author. Called \"Voice Hispanic \"The Salinas one female \"Noticiero Univision,\" primary evening co-host news magazine program \"Aqu\u00ed y Ahora\" (\"Here\nReporters Committee Reporters (RCFP) nonprofit 1970, legal and on offices executive committee David Bordman. steering Wolf Tony Mauro, Andrea ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "SkyJump Las Vegas is located at a hotel on what street?",
+          "gold": "Las Vegas Boulevard",
+          "original_answer": "Las Vegas Boulevard",
+          "method_answer": "Stratosphere Avenue",
+          "compressed_text": "Sports in Las metropolitan metropolitan sports, most take unincorporated communities around rather Valley major league professional team: of (NHL) who began play 2017 region's pro Oakland Football begin as \"Las Raiders\" by 2020 become region's Las minor 51s Triple-A Pacific (Minor 51s actually city playing city owned Cashman They Lights FC of Soccer one leagues collectively second level U.S. men's system.\n\nSkyJump Las holds Guinness commercial decelerator descent with official height 829 Stratosphere As grand event, Las Mayor Oscar presented written proclamation deeming April 2010 SkyJump Day\n",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 44.28,
+      "score": 0.3946,
+      "exact_match": 0.29,
+      "quality_retained": 0.8167,
+      "quality_retained_ci95": [
+        0.6751,
+        0.993
+      ],
+      "examples_hurt": 20,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk Bonk the Australian Big Pig. March 1988 White Label Records. The Australia singles (\"Hungry Town\", \"Breakaway\" \"Big Hotel\"). The America A&M Records 1988, the music \"Breakaway\" MTV. \"Breakaway\" the \"Bill Ted's Excellent Adventure\" \"Hungry Town\" the \"Young Einstein\" \"Breakaway\" \"Money God\" the \"Miami Vice\" TV the 1980s. \"Breakaway\" Season 1, Episode 4 \"Glitch (TV\nWPIG: WPIG FM Olean, New York. \u201c95.7 The Big Pig,\u201d the 95.7\u00a0MHz the FM a music Community Broadcasters, LLC.\n\nBig Pig: Big Pig Australian 1985 1991. Sherine Bang); Tony Antonaides Neil Baker Nick Disbray Tim Rosewarne Adrian Scagli",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Reporters Committee For Freedom Of The Press",
+          "compressed_text": "Mudd: Harrison Mudd February 9, 1928) American the anchor The History Channel. Mudd weekend anchor the \"CBS Evening News\", the the \"NBC Nightly News\", the the NBC-TV \"Meet the Press,\" \"American Almanac\" TV Mudd the the Peabody Award, the Joan Shorenstein Award Distinguished Washington Reporting, Emmy Awards. Elena Salinas: Elena Salinas American news anchor, the \"Voice Hispanic America\" \"The New York Times\", Salinas the Hispanic the United States. the \"Noticiero Univision,\" the evening news Univision, the the news \"Aqu\u00ed Ahora\" (\"Here Now\").\n\nReporters Committee Freedom the Press: The Reporters",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What American actress stars in Tainted?",
+          "gold": "Shari Shattuck",
+          "original_answer": "Shari Shattuck",
+          "method_answer": "Amy Smart",
+          "compressed_text": "1988 U.S. motion picture Orestes Matacena Shari Shattuck. The drama Cathy (Shattuck) the The Cathy's the The the the man the\nShari Shattuck: Shari Shattuck November 18, 1960) American actress Wright: Gayle Wright April 8, 1966) American actress stars Claire Underwood the Netflix drama \"House Cards\", the Golden Globe Award Best Actress Television Series Drama 2013, the actress Golden Globe television series. Wright Primetime Emmy the Outstanding Lead Actress Drama \"House Cards\" 2013 2017. Adlon: Fionna Adlon Segall; July 9, 1966) American actress, actress, Adlon Bobby Hill \"King the Hill\", Emmy",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 58.92,
+      "score": 0.2832,
+      "exact_match": 0.23,
+      "quality_retained": 0.5862,
+      "quality_retained_ci95": [
+        0.429,
+        0.7938
+      ],
+      "examples_hurt": 34,
+      "worst_examples": [
+        {
+          "question": "Which band was active the longest, Spirit of the West or Big Pig?",
+          "gold": "Spirit of the West",
+          "original_answer": "Spirit of the West",
+          "method_answer": "Big Pig",
+          "compressed_text": "Bonk the debut album rock band Big Pig. was March on The album then with Town\", and The released by Records music video for \"Breakaway\" soundtrack soundtrack. God\" were used the \"Miami Vice\" series \"Breakaway\" featured 1, 4 of (TV an station in Olean, York. Branded as Pig,\u201d the operates at on the mainstream music format. is owned by Broadcasters,\nBig Pig: were band existed from 1991. An line-up on and percussion (ex-Editions, Bang); Antonaides on harmonica; Neil Baker on Nick Disbray on and Rosewarne on and Oleh on and percussion (March \"You Lucky People\" November 1990), the imprint Mushroom o",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which of the steering committee was an American broadcast journalist, best known as anchorman for the \"CBS Evening News\" for 19 years?",
+          "gold": "Walter Cronkite",
+          "original_answer": "Walter Cronkite",
+          "method_answer": "Tony Mitchell",
+          "compressed_text": "Roger Harrison Mudd 1928) broadcast most working as the for History was substitute weekday NBC-TV \"Meet the and \"American Almanac\" TV Mudd Peabody the Joan Reporting, and Awards. Elena Mar\u00eda news anchor, author. \"Voice America\" \"The York is one of Hispanic in the United co-anchor of \"Noticiero Univision,\" the primary evening news of news magazine program Ahora\" (\"Here Now\").\n\nReporters Committee of the Reporters Committee Freedom the in provides free on behalf of Its are located is chaired by The committee Blitzer, Tony Mitchell, Judy member until publishes News and Katherine Couric ; 1957) is",
+          "score_drop": 1.0
+        },
+        {
+          "question": "whats the famous bavagheet by arun date?",
+          "gold": "Shukratara",
+          "original_answer": "Shukratara",
+          "method_answer": "Marathi culture",
+          "compressed_text": "Kanthari comedy movie the of Baba R Prabhukumar. Directed and By \"Kanthari\" movie Balaji others. movie songs background (music) by Choudary, and released date of\nArun is known Bhavageete. engineer, Arun Date after 28 for in singing. song Date\" was as in remains of the song Marathi culture. Arun Date was first of His government Indore, and part literary and Ramu-bhayya friends with famous Gandharva, Pu Deshpande, Va Pu Kale. Arun Ravi, Arun \u2013 June 1984) actor singer Kolhapur, Maharashtra, India. He was Pt. Sarnaik of classical Sarnaik\" Atrauli Gharana July\nRamanand (29 December 1917 2005) (born",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

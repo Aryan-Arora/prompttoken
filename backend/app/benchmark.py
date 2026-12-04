@@ -194,7 +194,7 @@ def make_extractive_qa(model_name):
     return lambda pairs, progress=None: [answer(q, c) for q, c in pairs]
 
 
-def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
+def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k", messages_fn=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -205,16 +205,18 @@ def make_generator(model_name, batch_size=16, max_new_tokens=320, task="gsm8k"):
 
     def solve(pairs, progress=None):
         system = BOOLQ_SYSTEM if task == "boolq" else HOTPOT_SYSTEM if task == "hotpotqa" else GSM8K_SYSTEM
+
+        def default_messages(question, text):
+            return [{"role": "system", "content": system},
+                    {"role": "user", "content": (
+                        f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq"
+                        else f"Context: {text}\n\nQuestion: {question}" if task == "hotpotqa"
+                        else text
+                    )}]
+
+        build = messages_fn or default_messages
         prompts = [
-            tok.apply_chat_template(
-                [{"role": "system", "content": system},
-                 {"role": "user", "content": (
-                     f"Passage: {text}\n\nQuestion: {question}?" if task == "boolq"
-                     else f"Context: {text}\n\nQuestion: {question}" if task == "hotpotqa"
-                     else text
-                 )}],
-                tokenize=False, add_generation_prompt=True,
-            )
+            tok.apply_chat_template(build(question, text), tokenize=False, add_generation_prompt=True)
             for question, text in pairs
         ]
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
@@ -258,13 +260,20 @@ def score_one(task, pred, golds):
 
 
 def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o",
-        progress=None, answerer=None):
+        progress=None, answerer=None, only=None):
     progress = progress or (lambda done, total, stage: None)
     model = model or DEFAULT_MODELS[task]
     started = time.time()
     examples = load_examples(task, n, seed)
     n = len(examples)
     methods = methods_mod.build_methods(with_query=(task in HAS_QUESTION))
+    if only is not None:
+        # Validation runs, for example "is the uncompressed baseline usable?" before paying for
+        # every method. The original text is always kept as the reference.
+        unknown = sorted(set(only) - set(methods))
+        if unknown:
+            raise ValueError(f"unknown methods: {unknown}")
+        methods = {k: v for k, v in methods.items() if k == "original" or k in only}
 
     compressed = {}
     for idx, ex in enumerate(examples):
@@ -340,8 +349,9 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
         "methods": report,
     }
     tokenizer_suffix = "" if tokenizer_id == "gpt-4o" else f"_{tokenizer_id}"
+    subset_suffix = "_subset-" + ("-".join(sorted(only)) or "original") if only is not None else ""
     out = Path(out) if out else RESULTS_DIR / (
-        f"{task}_n{n}_seed{seed}_{model.split('/')[-1]}{tokenizer_suffix}.json"
+        f"{task}_n{n}_seed{seed}_{model.split('/')[-1]}{tokenizer_suffix}{subset_suffix}.json"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
@@ -365,7 +375,13 @@ if __name__ == "__main__":
     ap.add_argument("--model", default=None)
     ap.add_argument("--tokenizer", choices=list(tokenizers.SUPPORTED), default="gpt-4o")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--only", default=None,
+                    help="comma-separated method names to run besides 'original' (validation runs); "
+                         "use 'original' alone to run just the uncompressed baseline")
     args = ap.parse_args()
+    only = [m for m in (args.only or "").split(",") if m and m != "original"] or None
+    if args.only is not None and only is None:
+        only = []
 
     def show(done, total, stage):
         if done == total or done % 25 == 0:
@@ -373,7 +389,7 @@ if __name__ == "__main__":
 
     res, path = run(
         args.task, args.n, args.seed, args.out, args.model,
-        tokenizer_id=args.tokenizer, progress=show,
+        tokenizer_id=args.tokenizer, progress=show, only=only,
     )
     print_table(res)
     print(f"\nSaved {path}")

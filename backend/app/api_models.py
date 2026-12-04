@@ -1,0 +1,52 @@
+"""Pydantic request models for the public HTTP API."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class TokenizeRequest(BaseModel):
+    text: str
+    tokenizers: list[str]
+
+
+class Span(BaseModel):
+    start: int
+    end: int
+
+
+class CompressRequest(BaseModel):
+    text: str
+    protected_spans: list[Span] = []
+    tokenizers: list[str] = ["gpt-4o", "llama"]
+    method: Literal["rules", "lm", "query", "question_lm", "hybrid"] = "rules"
+    level: Literal["light", "medium", "aggressive"] = "medium"
+    keep_risky: bool = True
+    query: str = ""
+
+
+class LintRequest(BaseModel):
+    text: str
+
+
+class RunRequest(BaseModel):
+    task: Literal["squad", "gsm8k", "hotpotqa", "boolq", "security"] = "squad"
+    n: int = Field(50, ge=5, le=500)
+    seed: int = 0
+    model: str | None = None
+    tokenizer: str = "gpt-4o"
+
+
+class SavedRunRequest(BaseModel):
+    kind: Literal["analysis", "compression"]
+    title: str = Field(min_length=1, max_length=120)
+    original_text: str = Field(min_length=1, max_length=200_000)
+    result: dict
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("title must not be blank")
+        return value

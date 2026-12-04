@@ -23,19 +23,53 @@ def connection():
         raise HTTPException(status_code=503, detail="Saved work is temporarily unavailable.") from exc
 
 
-def list_runs(user_id: str, limit: int = 50) -> list[dict]:
+def list_runs(
+    user_id: str, limit: int = 20, cursor: str | None = None
+) -> tuple[list[dict], str | None]:
+    with connection() as conn, conn.cursor() as cur:
+        if cursor is None:
+            cur.execute(
+                """
+                SELECT id, kind, title, created_at, updated_at
+                FROM prompt_runs
+                WHERE user_id = %s
+                ORDER BY created_at DESC, id DESC
+                LIMIT %s
+                """,
+                (user_id, limit + 1),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT id, kind, title, created_at, updated_at
+                FROM prompt_runs
+                WHERE user_id = %s
+                  AND (created_at, id) < (
+                      SELECT created_at, id
+                      FROM prompt_runs
+                      WHERE id = %s AND user_id = %s
+                  )
+                ORDER BY created_at DESC, id DESC
+                LIMIT %s
+                """,
+                (user_id, cursor, user_id, limit + 1),
+            )
+        rows = list(cur.fetchall())
+        next_cursor = str(rows[limit - 1]["id"]) if len(rows) > limit else None
+        return rows[:limit], next_cursor
+
+
+def get_run(user_id: str, run_id: str) -> dict | None:
     with connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
             SELECT id, kind, title, original_text, result, created_at, updated_at
             FROM prompt_runs
-            WHERE user_id = %s
-            ORDER BY created_at DESC
-            LIMIT %s
+            WHERE id = %s AND user_id = %s
             """,
-            (user_id, limit),
+            (run_id, user_id),
         )
-        return list(cur.fetchall())
+        return cur.fetchone()
 
 
 def create_run(user_id: str, kind: str, title: str, original_text: str, result: dict) -> dict:

@@ -2,6 +2,8 @@
 
 A developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip uses one shared service for the product UI, local API, and local MCP server. See [context.md](context.md) for API details and benchmark results.
 
+The public HTTP contract is frozen at API v1. OpenAPI reports version `1.0.0`, and responses include `X-Toksnip-API-Version: 1`.
+
 ## Product direction
 
 Toksnip is prompt-compression infrastructure for developers. It is not a RAG-specific product; retrieval context is one use case alongside system prompts, tool instructions, agent context, API payloads, and CI regression checks.
@@ -61,7 +63,9 @@ The app bundles Python and starts its own local backend. It opens with the 3D An
 ## What's here
 
 - `backend/app/tokenizers.py` — local tokenizer registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT and GPT-2
-- `backend/app/main.py` — `POST /tokenize` endpoint
+- `backend/app/main.py` — FastAPI application assembly and middleware
+- `backend/app/routes.py`, `backend/app/api_models.py` — public routes and request schemas
+- `backend/app/benchmark_jobs.py`, `backend/app/result_store.py` — local benchmark jobs and recorded-result access
 - `frontend/src/App.jsx`, `frontend/src/Home.jsx` — navigation and landing page
 - `frontend/src/Analyze.jsx` — editor, tokenizer picker, token highlighter, and lint
 

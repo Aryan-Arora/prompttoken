@@ -78,8 +78,10 @@ function AuthForm({ navigate }) {
 function SavedWorkspace({ navigate, restoreText }) {
   const { user, signOut, apiFetch } = useAuth();
   const [runs, setRuns] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
+  const [opening, setOpening] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -88,7 +90,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || "Could not load saved work.");
         return response.json();
       })
-      .then((body) => { if (active) { setRuns(body.runs); setStatus(""); } })
+      .then((body) => { if (active) { setRuns(body.runs); setNextCursor(body.next_cursor); setStatus(""); } })
       .catch((error) => { if (active) setStatus(error.message); });
     return () => { active = false; };
   }, [apiFetch]);
@@ -102,9 +104,35 @@ function SavedWorkspace({ navigate, restoreText }) {
     else setStatus("Could not delete that saved item.");
   }
 
-  function reopen(event, run) {
-    restoreText(run.original_text);
-    navigate(event);
+  async function loadMore() {
+    setStatus("Loading more saved work…");
+    const response = await apiFetch(`/account/runs?cursor=${encodeURIComponent(nextCursor)}`);
+    if (!response.ok) {
+      setStatus("Could not load more saved work.");
+      return;
+    }
+    const body = await response.json();
+    setRuns((previous) => [...previous, ...body.runs]);
+    setNextCursor(body.next_cursor);
+    setStatus("");
+  }
+
+  async function reopen(event, run) {
+    event.preventDefault();
+    const destination = event.currentTarget.getAttribute("href");
+    setOpening(run.id);
+    setStatus("");
+    const response = await apiFetch(`/account/runs/${run.id}`);
+    if (!response.ok) {
+      setOpening("");
+      setStatus("Could not open that saved item.");
+      return;
+    }
+    const detail = await response.json();
+    restoreText(detail.original_text);
+    window.history.pushState(null, "", destination);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.scrollTo(0, 0);
   }
 
   return (
@@ -114,7 +142,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
       <section className="account-saved" aria-labelledby="saved-work-title">
-        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length} saved</span></div>
+        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
         {status && <p className="account-status" role="status">{status}</p>}
         {!status && runs.length === 0 && <div className="panel account-empty"><span className="account-empty-mark" aria-hidden="true">+</span><h3>No saved results yet</h3><p>Run Analyze or Compress, then choose Save to account.</p><div><a className="button button-secondary" href="/analyze" onClick={navigate}>Open Analyze</a><a className="button button-secondary" href="/compress" onClick={navigate}>Open Compress</a></div></div>}
         <div className="account-run-grid">
@@ -122,9 +150,9 @@ function SavedWorkspace({ navigate, restoreText }) {
             <article className="panel account-run" key={run.id}>
               <div><span className="account-kind">{run.kind}</span><time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time></div>
               <h3>{run.title}</h3>
-              <p>{run.original_text.replace(/\s+/g, " ").slice(0, 150)}{run.original_text.length > 150 ? "…" : ""}</p>
+              <p>Prompt content stays unloaded until you choose to open this saved item.</p>
               <div className="account-run-actions">
-                <a className="button button-secondary" href={run.kind === "analysis" ? "/analyze" : "/compress"} onClick={(event) => reopen(event, run)}>Open prompt</a>
+                <a className="button button-secondary" href={run.kind === "analysis" ? "/analyze" : "/compress"} onClick={(event) => reopen(event, run)}>{opening === run.id ? "Opening…" : "Open prompt"}</a>
                 {confirmDelete === run.id ? (
                   <span className="account-delete-confirm">
                     <button type="button" onClick={() => remove(run.id)}>Delete now</button>
@@ -135,6 +163,7 @@ function SavedWorkspace({ navigate, restoreText }) {
             </article>
           ))}
         </div>
+        {nextCursor && !status && <button className="button button-secondary" type="button" onClick={loadMore}>Load more</button>}
       </section>
     </div>
   );

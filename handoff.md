@@ -4,7 +4,7 @@ Updated: 2026-12-04 (Asia/Kolkata)
 
 ## Start here
 
-1. Read `AGENTS.md`, then `context.md`, then `README.md`.
+1. Read `AGENTS.md`, then `checklist.md` (the prioritized work list), then `context.md`, then `README.md`.
 2. Confirm `context.md` contains `## BoolQ results`. If it does not, stop: the checkout is stale.
 3. Run `git status --short --branch` and `git log -8 --oneline --decorate` before editing.
 4. Run the relevant tests before and after a change.

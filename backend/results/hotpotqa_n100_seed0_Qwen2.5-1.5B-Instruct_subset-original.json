@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "task": "hotpotqa",
+    "dataset": "hotpotqa/hotpot_qa",
+    "n": 100,
+    "seed": 0,
+    "metric": "F1",
+    "answer_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 292.6,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.4831,
+      "exact_match": 0.4,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    }
+  }
+}

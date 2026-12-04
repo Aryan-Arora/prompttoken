@@ -105,3 +105,24 @@ def test_guardrail_prompt_spans_point_at_the_rules():
     prompt, rules, spans = security.build_guardrail_prompt(ex, 0, 0)
     for (sentence, _), span in zip(rules, spans):
         assert prompt[span["start"]:span["end"]] == sentence
+
+
+def test_run_can_be_limited_to_the_baseline(tmp_path, monkeypatch):
+    from app import benchmark
+
+    monkeypatch.setattr(benchmark, "load_examples", lambda task, n, seed: [
+        {"text": "Alpha beta gamma delta epsilon.", "question": "What?", "golds": ["beta"]},
+        {"text": "One two three four five.", "question": "Which?", "golds": ["two"]},
+    ])
+    out = tmp_path / "r.json"
+    result, path = benchmark.run("squad", 2, 0, out=out, answerer=lambda pairs, progress=None: ["beta"] * len(pairs),
+                                 only=[])
+    assert list(result["methods"]) == ["original"]
+
+    result, _ = benchmark.run("squad", 2, 0, out=out, answerer=lambda pairs, progress=None: ["beta"] * len(pairs),
+                              only=["rule_based"])
+    assert list(result["methods"]) == ["original", "rule_based"]
+
+    import pytest
+    with pytest.raises(ValueError):
+        benchmark.run("squad", 2, 0, out=out, answerer=lambda pairs, progress=None: [""] * len(pairs), only=["nope"])

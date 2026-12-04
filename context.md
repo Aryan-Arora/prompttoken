@@ -15,8 +15,8 @@ Non-goals for the research v1: billing, training a compression model, real-time 
 | 1 | Tokenizer analyzer (`/tokenize`, Analyze tab) | Done |
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
-| 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; new methods need full benchmark runs |
-| 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
+| 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; benchmarked on SQuAD and BoolQ (2026-12-04): they do not beat query-aware selection or lm_safe |
+| 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA rerun complete (below); write-up outstanding |
 | MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
 | Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Live origin configured on 2026-12-03; full signup/save/delete production flow remains |
 
@@ -26,7 +26,11 @@ Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11
 
 ```
 backend/
-  app/main.py          FastAPI: GET /tokenizers, POST /tokenize, POST /compress
+  app/main.py          FastAPI application assembly and middleware
+  app/routes.py        public HTTP route definitions
+  app/api_models.py    public request schemas
+  app/benchmark_jobs.py local benchmark job validation and orchestration
+  app/result_store.py  benchmark result-file persistence
   app/services.py      shared prompt services used by FastAPI and MCP
   app/mcp_server.py    local stdio MCP server: tokenizer list, analysis, compression preview
   app/tokenizers.py    local registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT, GPT-2
@@ -50,7 +54,7 @@ frontend/              Vite + React, plain CSS
 desktop/               standalone Apple Silicon app, bundled runtime build, and local server
 ```
 
-Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origin `https://toksnip.vercel.app` and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## Product frontend
 
@@ -114,7 +118,21 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
 
-Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`, `GET /account/runs` -> `{runs}`, `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row, and `DELETE /account/runs/{uuid}` -> 204. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
+Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
+
+### Public API hardening
+
+The frozen public contract is API v1. OpenAPI reports `1.0.0`, and every API response carries `X-Toksnip-API-Version: 1`. Additive fields and endpoints may be introduced within v1; removals, renamed fields, changed field meanings, or new required inputs require a new major API version and coordinated API, frontend, MCP, and documentation updates.
+
+The public prompt, account, and benchmark-result/run endpoints enforce a 256,000-byte request-body limit and a fixed-window limit of 60 requests per 60 seconds by default. Configure these beta limits with `TOKSNIP_MAX_REQUEST_BYTES`, `TOKSNIP_RATE_LIMIT_REQUESTS`, and `TOKSNIP_RATE_LIMIT_WINDOW_SECONDS`. Oversized requests return 413; bursts return 429 with `Retry-After`. Counters are in-process, which is suitable for the current single-instance/local beta but must move to a shared store before horizontally scaled enforcement.
+
+`GET /health` reports API liveness and `GET /ready` reports whether the API and tokenizer registry are ready. Every response has an `X-Request-ID`. Structured failure logs contain only the request ID, HTTP method, declared route template, status, duration, and exception type; prompt bodies, authorization values, saved-run content, query strings, response bodies, and exception messages are never logged.
+
+The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04; see `docs/ci.md`.
+
+GitHub now protects `main` and requires all three quality jobs through a pull request, including for administrators. The Vercel Production Deployment Check cannot be imported until the workflow is merged to the default branch; that final gate remains blocked on the owner's explicit merge approval.
+
+The backend CI job also starts disposable PostgreSQL 17, applies the real `001_prompt_runs.sql` migration, and verifies saved-run creation, user-scoped listing, cross-user deletion rejection, owner deletion, and JSONB round-tripping. It never connects to the production Neon database.
 
 ## Benchmark results (seed 0, n=200 SQuAD v1.1 validation examples)
 
@@ -124,15 +142,20 @@ Quality retained at about 30% tokens saved ("medium"), two QA models:
 
 | Method | Saved | distilbert | roberta-squad2 |
 | --- | --- | --- | --- |
-| rule_based | 0.03% | 99.8% | 100% |
-| query_sentence (uses the question) | 30.8% | 92.7% | 91.2% |
-| lm_safe (risky words kept) | 30.5% | 80.4% | 84.5% |
-| lm (distilgpt2 word surprisal) | 31.5% | 78.7% | 81.5% |
-| random_drop (blind control) | 36.9% | 55.5% | 56.7% |
+| rule_based | 0.03% | 100% [99-100%] | 100% [100-100%] |
+| query_sentence (uses the question) | 30.76% | 93% [88-97%] | 91% [87-96%] |
+| hybrid (query sentences, then question-conditioned safe pruning) | 33.06% | 76% [70-82%] | 78% [72-83%] |
+| question_lm_safe (Qwen2.5-0.5B, conditioned on the question) | 31.11% | 72% [66-78%] | 74% [68-80%] |
+| lm_safe (risky words kept) | 30.54% | 80% [75-86%] | 84% [80-89%] |
+| lm (distilgpt2 word surprisal) | 31.47% | 79% [73-85%] | 81% [76-86%] |
+| random_drop (blind control) | 36.88% | 56% [49-62%] | 57% [51-62%] |
+
+Baseline F1: 0.888 (distilbert), 0.923 (roberta-squad2); intervals are 95% paired bootstrap. Rerun on 2026-12-04 with all methods in one run (checklist E1); older methods reproduced the earlier scores except `lm_light` and `lm_medium` on distilbert, which moved by 0.004 and 0.003 F1.
 
 What this says:
 - Model-based pruning clearly beats blind dropping, and keeping risky words helps a little (intervals overlap on distilbert, clearer on roberta).
 - It does NOT beat question-aware sentence selection. If you have the question (RAG), selecting sentences by relevance is the better method here. Gate 3 as the PRD wrote it (beat the rule baseline) is trivially met because the rule baseline saves ~0% on Wikipedia text; the meaningful comparison is the query-aware baseline, and the LM method loses to it.
+- The two newer methods do NOT help. At medium savings hybrid (76% / 78%) and question_lm_safe (72% / 74%) both trail question-aware sentence selection (93% / 91%) by 13 to 21 points, and question_lm_safe is worse than the older distilgpt2 `lm_safe` (80% / 84%). The same ordering holds at light and aggressive levels on both answering models. Both still beat random dropping by a wide margin. Hypothesis, not tested: conditioning the scorer on the question makes words that repeat the question look predictable, so they are pruned although the answer depends on them.
 - Findings agree across both QA models. One dataset family (SQuAD), small models, 200 examples: do not generalize.
 - GSM8K results are in the next section.
 
@@ -184,30 +207,54 @@ What this says (this is the "where compression hurts" result the PRD asks for):
 
 ## BoolQ results (yes/no over a passage, n=200, seed 0, Qwen2.5-0.5B-Instruct)
 
-Setup: compress the passage, keep the question, parse the first yes/no in the reply, score accuracy. Original accuracy 68.5%; always answering "yes" would score 57.5% on this sample (115 of 200), so the usable range is narrow. Reproduce: `python -m app.benchmark --task boolq --n 200 --seed 0`.
+Setup: compress the passage, keep the question, parse the first yes/no in the reply, score accuracy. Original accuracy 68.0%; always answering "yes" would score 57.5% on this sample (115 of 200), so the usable range is narrow. Reproduce: `python -m app.benchmark --task boolq --n 200 --seed 0`.
 
-| Method | Saved | Quality retained (95% CI) |
+| Method and level | Saved | Quality retained (95% CI) |
 | --- | --- | --- |
-| query_sentence_medium | 28.4% | 99% [93-108%] |
-| lm_safe_medium | 30.0% | 99% [91-107%] |
-| lm_medium | 31.4% | 91% [83-100%] |
-| random_drop_medium | 36.7% | 87% [78-96%] |
-| query_sentence_aggressive | 44.9% | 97% [90-104%] |
-| lm_safe_aggressive | 45.8% | 84% [74-94%] |
-| lm_aggressive | 48.6% | 83% [73-93%] |
-| random_drop_aggressive | 55.0% | 78% [69-89%] |
+| query_sentence, medium | 28.37% | 100% [94-107%] |
+| hybrid, medium | 32.47% | 94% [86-103%] |
+| lm_safe, medium | 29.97% | 99% [91-107%] |
+| question_lm_safe, medium | 30.42% | 90% [81-100%] |
+| lm, medium | 31.44% | 92% [85-100%] |
+| random_drop, medium | 36.69% | 87% [78-96%] |
+| query_sentence, aggressive | 44.87% | 98% [90-105%] |
+| hybrid, aggressive | 49.45% | 85% [75-96%] |
+| lm_safe, aggressive | 45.78% | 85% [75-95%] |
+| lm, aggressive | 48.58% | 83% [74-92%] |
+| question_lm_safe, aggressive | 46.71% | 78% [68-89%] |
+| random_drop, aggressive | 55.04% | 78% [68-89%] |
 
-At medium, query-aware and lm_safe show no measurable loss; at aggressive, word-level pruning measurably hurts and query-aware selection does not measurably. Intervals between methods overlap and savings differ, so do not rank close methods.
+What this says:
+- Medium: query-aware selection and lm_safe show no measurable loss; hybrid (94%) and question_lm_safe (90%) sit below them but their intervals overlap, so BoolQ alone cannot rank them.
+- Aggressive: question_lm_safe (78% at 46.71% saved) is no better than blind random dropping (78% at 55.04% saved) and below lm_safe (85%); hybrid (85%) is about equal to lm_safe; query-aware selection is clearly best (98%). This matches SQuAD.
+- Noise floor: the earlier run of the same command gave 68.5% for the unchanged original text, this one 68.0%. Eight methods moved by one example (0.5 point). Generation uses bf16 on the Apple GPU with batches whose makeup changes when the set of unique prompts changes, so expect about one example of run-to-run drift. Differences of 1 to 2 points are not evidence.
 
-## HotpotQA results (n=100, seed 0, distilbert-squad): NOT USABLE AS EVIDENCE
+## HotpotQA results (n=100, seed 0, Qwen2.5-1.5B-Instruct generative answerer)
 
-Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
+Setup: 10-paragraph distractor setting, yes/no questions dropped, 100 examples, seed 0, o200k_base token counts, F1 metric, 95% bootstrap intervals on quality retained. Command: `python -m app.benchmark --task hotpotqa --n 100 --seed 0 --model Qwen/Qwen2.5-1.5B-Instruct`. Result file: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json` (runtime about 3.7 hours).
 
-An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct scored 0.398 F1 and 0.30 exact match. This is a small baseline pilot. The full n=100, seed-0 generative rerun is in progress locally, followed by SQuAD n=200 seed 0 and n=300 seeds 1 and 2.
+The uncompressed baseline is usable: F1 0.483, exact match 0.40 (the earlier extractive distilbert run scored F1 0.16, so it is superseded; its file `hotpotqa_n100_seed0_distilbert-base-cased-distilled-squad.json` is kept for history only and must not be cited).
 
-## Question-conditioned and hybrid implementation (full benchmarks pending)
+| Method | Saved % | F1 | Retained | 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.44 | 0.485 | 100% | 100-102% |
+| query_sentence_light | 19.5 | 0.488 | 101% | 87-118% |
+| query_sentence_medium | 38.8 | 0.477 | 99% | 84-117% |
+| query_sentence_aggressive | 58.2 | 0.489 | 101% | 86-118% |
+| hybrid_medium | 34.4 | 0.479 | 99% | 83-119% |
+| hybrid_aggressive | 51.9 | 0.412 | 85% | 69-105% |
+| lm_safe_medium | 29.6 | 0.470 | 97% | 85-112% |
+| lm_safe_aggressive | 44.3 | 0.395 | 82% | 68-99% |
+| lm_aggressive | 49.8 | 0.404 | 84% | 70-100% |
+| question_lm_safe_aggressive | 44.5 | 0.409 | 85% | 70-102% |
+| random_drop_medium | 39.1 | 0.403 | 83% | 68-102% |
+| random_drop_aggressive | 58.9 | 0.283 | 59% | 43-79% |
 
-`question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. A five-example plumbing smoke test passed, but it used a stand-in answerer and is not quality evidence.
+Reading it: at 100 examples the intervals are wide (about 30 points), so differences between the query-aware, hybrid and lm_safe methods at light and medium are within noise. What is clear: query-aware sentence selection kept about 100% of baseline F1 at 58% tokens saved, while random dropping at the same saving fell to 59% [43-79%], and word-level pruning at aggressive lost 15 to 18 points. This agrees with SQuAD and BoolQ. Retained values slightly above 100% (for example question_lm_safe_light 106%) are inside their intervals and are not evidence that compression helps. Sample size is the limit; E3 covers larger n.
+
+## Question-conditioned and hybrid implementation (benchmarked: no gain, see SQuAD and BoolQ sections)
+
+`question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. They are not applicable to GSM8K, which has no question separate from the problem text. Quality results are in the SQuAD and BoolQ sections.
 
 ## Invariants (these are the point of the project)
 
@@ -223,6 +270,8 @@ An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
 - Benchmark jobs are in memory and do not survive a backend restart.
+- Hosted benchmark execution is intentionally out of scope for the beta: Vercel returns 503 for `POST /benchmark` while still serving committed result evidence. Local and desktop runs remain available. If hosted execution becomes a product requirement, replace the in-memory store with a durable queue before enabling it.
+- Request-rate counters are in memory and do not coordinate across multiple backend instances.
 - Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
@@ -232,12 +281,12 @@ An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct
 
 ## Suggested next work (in order)
 
-1. Benchmark the question-conditioned and hybrid methods against existing methods on the same n and seed.
-2. Validate the Qwen2.5-1.5B generative HotpotQA baseline, then run compression only if it is usable.
+1. (Done 2026-12-04, checklist E1) Same-sample benchmark of the question-conditioned and hybrid methods: no gain over existing methods. Next: test the explanation (checklist E1b) before dropping them.
+2. (Done 2026-12-04, checklist E2) Qwen2.5-1.5B HotpotQA baseline validated (F1 0.483) and compression run on top.
 3. Run larger n and several seeds after same-sample comparisons complete.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
-6. Architecture target chosen by the owner: developer tool with a stable service boundary supporting the product UI and local MCP adapter. `app/main.py` still mixes routes, in-memory jobs, and result I/O; separate those concerns before expanding the MCP surface.
+6. (Done 2026-12-04, checklist B4) The stable service boundary now has separate application assembly, HTTP routes, request models, local benchmark jobs, and result-file access. The generated OpenAPI contract was unchanged by the split.
 
 ## Frontend capability and trust pass (2026-12-03)
 

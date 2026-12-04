@@ -1,0 +1,133 @@
+"""Public FastAPI route definitions."""
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from . import benchmark_jobs, result_store, saved_runs, services
+from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
+from .auth import get_current_user
+
+
+router = APIRouter()
+
+
+@router.get("/health")
+def health():
+    """Process liveness: the API process can receive and answer requests."""
+    return {"status": "ok"}
+
+
+@router.get("/ready")
+def ready():
+    """Core readiness: anonymous prompt analysis dependencies can initialize."""
+    try:
+        catalog = services.tokenizer_catalog()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Core prompt services are unavailable.") from exc
+    if not catalog["tokenizers"]:
+        raise HTTPException(status_code=503, detail="No tokenizers are configured.")
+    return {"status": "ready", "checks": {"api": "ok", "tokenizers": "ok"}}
+
+
+@router.post("/compress")
+def compress(req: CompressRequest):
+    try:
+        return services.compress_prompt(
+            text=req.text,
+            protected_spans=[span.model_dump() for span in req.protected_spans],
+            tokenizer_ids=req.tokenizers,
+            method=req.method,
+            level=req.level,
+            keep_risky=req.keep_risky,
+            query=req.query,
+        )
+    except services.ServiceInputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except services.ServiceDependencyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/lint")
+def lint_prompt(req: LintRequest):
+    return services.lint_prompt(req.text)
+
+
+@router.get("/tokenizers")
+def list_tokenizers():
+    return services.tokenizer_catalog()
+
+
+@router.post("/tokenize")
+def tokenize(req: TokenizeRequest):
+    try:
+        return services.tokenize_prompt(req.text, req.tokenizers)
+    except services.ServiceInputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/benchmark/results")
+def list_results():
+    return {"results": result_store.list_results()}
+
+
+@router.get("/benchmark/results/{name}")
+def get_result(name: str):
+    result = result_store.get_result(name)
+    if result is None:
+        raise HTTPException(status_code=404, detail="result not found")
+    return result
+
+
+@router.get("/account")
+def account(user: dict = Depends(get_current_user)):
+    return {"id": user["sub"], "email": user.get("email")}
+
+
+@router.get("/account/runs")
+def account_runs(
+    limit: int = Query(20, ge=1, le=100),
+    cursor: uuid.UUID | None = None,
+    user: dict = Depends(get_current_user),
+):
+    runs, next_cursor = saved_runs.list_runs(
+        user["sub"], limit=limit, cursor=str(cursor) if cursor else None
+    )
+    return {"runs": runs, "next_cursor": next_cursor}
+
+
+@router.get("/account/runs/{run_id}")
+def get_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    run = saved_runs.get_run(user["sub"], str(run_id))
+    if run is None:
+        raise HTTPException(status_code=404, detail="Saved item not found.")
+    return run
+
+
+@router.post("/account/runs", status_code=201)
+def save_account_run(req: SavedRunRequest, user: dict = Depends(get_current_user)):
+    return saved_runs.create_run(
+        user["sub"], req.kind, req.title, req.original_text, req.result
+    )
+
+
+@router.delete("/account/runs/{run_id}", status_code=204)
+def delete_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    if not saved_runs.delete_run(user["sub"], str(run_id)):
+        raise HTTPException(status_code=404, detail="Saved item not found.")
+
+
+@router.post("/benchmark")
+def start_run(req: RunRequest):
+    try:
+        return {"id": benchmark_jobs.start(req)}
+    except benchmark_jobs.JobRejected as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.get("/benchmark/runs/{job_id}")
+def get_run(job_id: str):
+    job = benchmark_jobs.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return job
