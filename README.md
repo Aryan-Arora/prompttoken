@@ -61,7 +61,9 @@ The app bundles Python and starts its own local backend. It opens with the 3D An
 ## What's here
 
 - `backend/app/tokenizers.py` — local tokenizer registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT and GPT-2
-- `backend/app/main.py` — `POST /tokenize` endpoint
+- `backend/app/main.py` — FastAPI application assembly and middleware
+- `backend/app/routes.py`, `backend/app/api_models.py` — public routes and request schemas
+- `backend/app/benchmark_jobs.py`, `backend/app/result_store.py` — local benchmark jobs and recorded-result access
 - `frontend/src/App.jsx`, `frontend/src/Home.jsx` — navigation and landing page
 - `frontend/src/Analyze.jsx` — editor, tokenizer picker, token highlighter, and lint
 

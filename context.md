@@ -26,7 +26,11 @@ Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11
 
 ```
 backend/
-  app/main.py          FastAPI: GET /tokenizers, POST /tokenize, POST /compress
+  app/main.py          FastAPI application assembly and middleware
+  app/routes.py        public HTTP route definitions
+  app/api_models.py    public request schemas
+  app/benchmark_jobs.py local benchmark job validation and orchestration
+  app/result_store.py  benchmark result-file persistence
   app/services.py      shared prompt services used by FastAPI and MCP
   app/mcp_server.py    local stdio MCP server: tokenizer list, analysis, compression preview
   app/tokenizers.py    local registry: OpenAI, TinyLlama, Qwen 3, Mistral v3, BERT, GPT-2
@@ -275,7 +279,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 3. Run larger n and several seeds after same-sample comparisons complete.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
-6. Architecture target chosen by the owner: developer tool with a stable service boundary supporting the product UI and local MCP adapter. `app/main.py` still mixes routes, in-memory jobs, and result I/O; separate those concerns before expanding the MCP surface.
+6. (Done 2026-12-04, checklist B4) The stable service boundary now has separate application assembly, HTTP routes, request models, local benchmark jobs, and result-file access. The generated OpenAPI contract was unchanged by the split.
 
 ## Frontend capability and trust pass (2026-12-03)
 
