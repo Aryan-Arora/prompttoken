@@ -57,6 +57,7 @@ Rules for working on it together:
 
 | Agent | Started | Branch/worktree | Scope | Files reserved | Status / handoff |
 | --- | --- | --- | --- | --- | --- |
+| Codex | 2026-12-04 | `feature/backend` | Checklist B2: structured logging plus `/health` and `/ready` | `backend/app/main.py`, `backend/app/observability.py`, `backend/tests/test_observability.py`, `checklist.md` | In progress. Starting with B2 because Claude currently reserves `context.md`, which B1 needs. |
 | Claude | 2026-12-04 | `feature/backend` | Checklist E1 (same-sample benchmarks of `question_lm_safe_*` and `hybrid_*`), then E2 to E7 in order | `backend/results/*`, `backend/app/benchmark.py`, `context.md`, `docs/evidence.md` | In progress. GPT: take B1 to B3 (limits, logging, CI) and avoid the files listed here. |
 
 ## Change ledger
