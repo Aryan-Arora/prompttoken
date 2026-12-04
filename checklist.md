@@ -64,7 +64,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: `docs/evidence.md` describes datasets, methods, metrics, baselines, seeds, confidence intervals, where compression helps, where it hurts, security findings (guardrail survival and injection persistence), and limitations, with every number traceable to a result file.
   Verify: every figure in the write-up matches a file in `backend/results/`; a reviewer agent spot-checks five numbers.
 
-- [x] **E7 Behavioral injection test** (Either, `feature/backend`) Run 2026-12-04, result INCONCLUSIVE (reference obedience 8.0% < 10%); rerun needs a model or template that obeys injections more often. Commit `pending`.
+- [x] **E7 Behavioral injection test** (Either, `feature/backend`) Run 2026-12-04, result INCONCLUSIVE (reference obedience 8.0% < 10%); rerun needs a model or template that obeys injections more often. Commit `0b42a53`.
   Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
   Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
 
