@@ -57,7 +57,7 @@ Rules for working on it together:
 
 | Agent | Started | Branch/worktree | Scope | Files reserved | Status / handoff |
 | --- | --- | --- | --- | --- | --- |
-| None | — | — | — | — | No active work recorded. Add a row before the next change. |
+| Claude | 2026-12-04 | `feature/backend` | Checklist E1 (same-sample benchmarks of `question_lm_safe_*` and `hybrid_*`), then E2 to E7 in order | `backend/results/*`, `backend/app/benchmark.py`, `context.md`, `docs/evidence.md` | In progress. GPT: take B1 to B3 (limits, logging, CI) and avoid the files listed here. |
 
 ## Change ledger
 
