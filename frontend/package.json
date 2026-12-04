@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
-    "vite": "^5.4.6"
+    "vite": "^8.4.0"
   },
   "overrides": {
     "@neondatabase/auth": {
