@@ -62,6 +62,31 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  const deleteAccount = useCallback(async (password) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+
+    const email = session?.user?.email;
+    if (!email) throw new Error("Your session is missing an email address. Sign in again.");
+    const verification = await auth.adapter.signIn.email({ email, password });
+    if (verification?.error) {
+      throw new Error(authMessage(verification, "Current password is incorrect."));
+    }
+
+    const promptResponse = await apiFetch("/account", { method: "DELETE" });
+    if (!promptResponse.ok) {
+      const body = await promptResponse.json().catch(() => ({}));
+      throw new Error(body.detail || "Could not delete your saved prompt data.");
+    }
+
+    try {
+      const response = await auth.adapter.deleteUser({ password });
+      if (response?.error) throw new Error(authMessage(response, "Identity deletion failed."));
+    } catch (issue) {
+      throw new Error(`Your saved prompt data was deleted, but the sign-in identity remains. Retry account deletion or contact support. ${issue.message || ""}`.trim());
+    }
+    setSession(null);
+  }, [apiFetch, session]);
+
   const value = useMemo(() => ({
     configured: authConfigured,
     loading,
@@ -71,8 +96,9 @@ export function AuthProvider({ children }) {
     signIn,
     signUp,
     signOut,
+    deleteAccount,
     apiFetch,
-  }), [apiFetch, loading, refresh, session, signIn, signOut, signUp]);
+  }), [apiFetch, deleteAccount, loading, refresh, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

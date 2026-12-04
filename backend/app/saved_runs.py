@@ -89,3 +89,10 @@ def delete_run(user_id: str, run_id: str) -> bool:
     with connection() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM prompt_runs WHERE id = %s AND user_id = %s", (run_id, user_id))
         return cur.rowcount == 1
+
+
+def delete_all_runs(user_id: str) -> int:
+    """Delete every saved prompt owned by one account and return the row count."""
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM prompt_runs WHERE user_id = %s", (user_id,))
+        return cur.rowcount

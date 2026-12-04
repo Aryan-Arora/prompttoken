@@ -113,7 +113,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: public signup requires verification, or `docs/legal` states the chosen policy.
   Verify: a new signup cannot save runs until verified, if verification is required.
 
-- [ ] **A3 Account deletion** (Either, `feature/backend`)
+- [x] **A3 Account deletion** (Codex, `feature/backend`) Done 2026-12-04, pending commit.
   Needs: Owner decides immediate versus delayed deletion.
   Done when: a signed-in user can delete their account, which removes all saved prompt data and the sign-in identity, and the documented retention matches what the code does.
   Verify: a test creates runs, deletes the account and finds no rows; the privacy text matches.
@@ -122,7 +122,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the owner supplies a privacy and support email, retention and backup decisions are written into the privacy notice, and `docs/legal/launch-review.md` is complete.
   Verify: no placeholder text remains in `docs/legal`.
 
-- [ ] **A5 Origin and CSRF review** (Either, `feature/backend`)
+- [x] **A5 Origin and CSRF review** (Codex, `feature/backend`) Done 2026-12-04, pending commit.
   Done when: account endpoints are reviewed for CSRF and origin handling against the final domain, and findings are fixed or documented.
   Verify: a short review note in `docs/` lists what was checked and the result.
 

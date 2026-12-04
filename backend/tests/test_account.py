@@ -10,6 +10,7 @@ client = TestClient(app)
 
 def test_account_routes_require_sign_in():
     assert client.get("/account").status_code == 401
+    assert client.delete("/account").status_code == 401
     assert client.get("/account/runs").status_code == 401
     assert client.post("/account/runs", json={}).status_code == 401
 
@@ -51,6 +52,11 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         "delete_run",
         lambda user_id, run_id: seen.append(("delete", user_id, run_id)) or True,
     )
+    monkeypatch.setattr(
+        saved_runs,
+        "delete_all_runs",
+        lambda user_id: seen.append(("delete_all", user_id)) or 2,
+    )
 
     try:
         assert client.get("/account").json() == {
@@ -77,6 +83,8 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         assert saved.json()["title"] == "Token review"
         deleted = client.delete(f"/account/runs/{run_id}")
         assert deleted.status_code == 204
+        account_deleted = client.delete("/account")
+        assert account_deleted.status_code == 204
     finally:
         app.dependency_overrides.clear()
 
@@ -84,6 +92,7 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
     assert seen[1][0:2] == ("get", "user-123")
     assert seen[2][0:4] == ("create", "user-123", "analysis", "Token review")
     assert seen[3][0:2] == ("delete", "user-123")
+    assert seen[4] == ("delete_all", "user-123")
 
 
 def test_saved_run_rejects_blank_title():

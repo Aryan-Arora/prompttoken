@@ -43,10 +43,13 @@ Open [Toksnip](http://localhost:5173). The landing page links to three workspace
 - `/analyze` compares token counts across eight tokenizers and shows prompt lint findings.
 - `/compress` trims prompts, protects selected text, and shows the diff and token savings.
 - `/benchmarks` shows saved experiments and runs new comparisons by dataset, answer model, tokenizer, and seed.
+- `/account` optionally stores only results the user explicitly saves. Users can delete individual items or permanently delete every saved prompt and their Neon Auth identity.
 
 Use `npm run build` to generate the static frontend. For a hosted setup, build with `VITE_API_URL=/api`, proxy `/api/*` to FastAPI with the prefix stripped, and serve `index.html` for application routes.
 
 The footer links to documentation, support, privacy, and terms. Configure the public operator name and privacy contact using `frontend/.env.example` and an ignored `frontend/.env.local` for local builds. Vite includes these values in the built website and desktop app. Confirm the deployment's privacy practices before publishing.
+
+Account APIs require a Neon bearer JWT. Browser-originated account mutations must come from the exact trusted production or local Vite origins; command-line, MCP, and native bearer clients may omit the `Origin` header. See [the account security review](docs/account-security.md).
 
 ## Build the macOS app
 

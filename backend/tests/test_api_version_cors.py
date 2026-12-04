@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 
+from app import saved_runs
+from app.auth import get_current_user
 from app.main import app
 
 
@@ -33,3 +35,44 @@ def test_cors_allows_only_production_and_local_origins():
     )
     assert denied.status_code == 400
     assert "Access-Control-Allow-Origin" not in denied.headers
+
+
+def test_account_mutations_reject_untrusted_browser_origin(monkeypatch):
+    called = []
+    app.dependency_overrides[get_current_user] = lambda: {"sub": "user-123"}
+    monkeypatch.setattr(
+        saved_runs,
+        "delete_all_runs",
+        lambda user_id: called.append(user_id),
+    )
+    try:
+        response = client.delete(
+            "/account", headers={"Origin": "https://malicious.example"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Origin is not allowed."}
+    assert called == []
+
+
+def test_account_mutations_allow_trusted_and_non_browser_clients(monkeypatch):
+    called = []
+    app.dependency_overrides[get_current_user] = lambda: {"sub": "user-123"}
+    monkeypatch.setattr(
+        saved_runs,
+        "delete_all_runs",
+        lambda user_id: called.append(user_id),
+    )
+    try:
+        trusted = client.delete(
+            "/account", headers={"Origin": "https://toksnip.vercel.app"}
+        )
+        api_client = client.delete("/account")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert trusted.status_code == 204
+    assert api_client.status_code == 204
+    assert called == ["user-123", "user-123"]

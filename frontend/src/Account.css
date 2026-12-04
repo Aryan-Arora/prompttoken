@@ -58,10 +58,23 @@
 .account-empty-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin: 0 auto 1rem; border: 1px solid var(--line); border-radius: .7rem; color: var(--muted); font: 300 1.5rem/1 var(--sans); background: var(--surface-inset); }
 .account-empty > div { display: flex; justify-content: center; gap: .7rem; margin-top: 1.2rem; }
 .account-status { color: var(--muted); }
+.account-danger { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2rem; padding: 1.35rem; border-color: color-mix(in srgb, var(--danger) 36%, var(--line)); }
+.account-danger > div:first-child > span { color: var(--danger); font: 700 .7rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.account-danger h2 { margin: .45rem 0 .35rem; font-size: 1.2rem; }
+.account-danger p { max-width: 60ch; margin: 0; color: var(--muted); line-height: 1.5; }
+.account-danger-button { border-color: color-mix(in srgb, var(--danger) 60%, var(--line)); color: var(--danger); background: transparent; }
+.account-danger-button:hover:not(:disabled) { border-color: var(--danger); color: var(--surface); background: var(--danger); }
+.account-danger-form { display: grid; gap: .8rem; min-width: min(100%, 22rem); }
+.account-danger-form label { display: grid; gap: .4rem; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.account-danger-form label strong { color: var(--ink); }
+.account-danger-form input { min-height: 44px; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--ink); background: var(--surface-inset); }
+.account-danger-form input:focus { border-color: var(--danger); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent); }
+.account-danger-form > div { display: flex; flex-wrap: wrap; gap: .65rem; }
+.account-danger-form .account-error { color: var(--danger); }
 .account-loading { display: flex; align-items: center; justify-content: center; gap: .75rem; }
 .account-loading > span { width: 1rem; height: 1rem; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: account-spin .7s linear infinite; }
 .account-loading p { margin: 0; }
 @keyframes account-spin { to { transform: rotate(360deg); } }
-@media (max-width: 760px) { .account-auth-layout { grid-template-columns: 1fr; } .account-value { border-right: 0; border-bottom: 1px solid var(--line); } .account-value h2 { max-width: 14ch; } .account-value ul { margin-block: 1.5rem; } .account-run-grid { grid-template-columns: 1fr; } .account-profile { align-items: flex-start; } }
+@media (max-width: 760px) { .account-auth-layout { grid-template-columns: 1fr; } .account-value { border-right: 0; border-bottom: 1px solid var(--line); } .account-value h2 { max-width: 14ch; } .account-value ul { margin-block: 1.5rem; } .account-run-grid { grid-template-columns: 1fr; } .account-profile { align-items: flex-start; } .account-danger { grid-template-columns: 1fr; } .account-danger-form { min-width: 0; } }
 @media (max-width: 480px) { .account-value, .account-auth form { padding: 1.35rem; } .account-profile { flex-direction: column; } .account-profile .button { width: 100%; } .account-empty > div { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .account-loading > span { animation: none; } }

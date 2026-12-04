@@ -24,7 +24,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 - [ ] Complete one production signup → Analyze → Save → reopen → delete flow.
 - [x] Label LM/Qwen/hybrid methods local-only and disable them in the hosted selector unless durable inference is explicitly configured.
 - [ ] Add email verification to public signup or document the chosen account-verification policy.
-- [ ] Add a complete account deletion path, including saved prompt data and the Neon Auth identity.
+- [x] Add a complete account deletion path, including saved prompt data and the Neon Auth identity.
 - [ ] Configure a real privacy/support role email and complete `docs/legal/launch-review.md`.
 
 ## P1 — reliability and trust
@@ -34,7 +34,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 - [ ] Add production smoke tests for anonymous Analyze, rule/query Compress, protected spans, auth, save, reopen, and delete.
 - [ ] Confirm that `protected.intact === protected.total` in production smoke tests.
 - [ ] Add database retention and backup/restore decisions to the privacy notice.
-- [ ] Add CSRF/origin review for account operations and review CORS after the final domain is chosen.
+- [x] Add CSRF/origin review for account operations; repeat the exact-origin check after the final custom domain is chosen.
 - [ ] Pin and review the beta `@neondatabase/auth` dependency before the stable launch.
 - [ ] Run dependency and secret scans in CI; block deploys when tests or the production build fail.
 - [ ] Put preview deployments behind checks and require review before production promotion.

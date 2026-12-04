@@ -1,6 +1,6 @@
 # Privacy and terms launch review
 
-The in-product notice and preview terms cover the local Mac app and code used for self-hosting. They describe a preview without managed hosting, accounts, or billing. A hosted service needs its own deployment-specific disclosures and terms.
+The in-product notice and preview terms cover the local Mac app, self-hosting, and the current optional hosted account flow. They remain a launch draft, not legal advice. A public managed service still needs verified operator contact, provider-retention details, and review for the actual launch markets.
 
 ## Verified in this branch
 
@@ -11,14 +11,17 @@ The in-product notice and preview terms cover the local Mac app and code used fo
 | Mac | The app uses a nonpersistent WebKit store, a loopback service, and an HTTP-only session cookie. Its Uvicorn access log is disabled. | `desktop/Toksnip.swift`, `desktop/server.py` |
 | Downloads | Tokenizer, model, and dataset files can be fetched and cached by dependencies. Hugging Face libraries may send usage telemetry depending on configuration. | `backend/app/tokenizers.py`, `lm_pruner.py`, `benchmark.py` and [Hugging Face telemetry settings](https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables#hf_hub_disable_telemetry) |
 | Contact | The build reads the operator and privacy mailbox from environment variables. GitHub Issues is for public technical reports. | `frontend/src/brand.js`, `frontend/src/InfoPages.jsx` |
+| Account deletion | The Account page requires the exact confirmation text, then reauthenticates the current password before any deletion. Toksnip deletes saved prompt rows before asking Neon Auth to delete the identity. If the second step fails, the prompt rows stay deleted and the user can retry identity deletion. | `frontend/src/Account.jsx`, `AuthContext.jsx`, `backend/app/routes.py`, `saved_runs.py` |
+| Browser mutations | Account APIs use bearer JWTs rather than ambient cookies. Browser-originated mutations also require an exact trusted `Origin`; non-browser bearer clients may omit `Origin`. | `backend/app/origins.py`, `docs/account-security.md` |
 
 ## Decisions before a public managed launch
 
-1. Confirm the publishing operator and private contact channel. Establish who answers requests, how the relevant rights are handled, and which regulator contacts are appropriate for the launch markets.
+1. Confirm the publishing operator and a private role-based privacy/support address. Establish who answers requests, how the relevant rights are handled, and which regulator contacts are appropriate for the launch markets.
 2. Inventory actual hosting, proxies, monitoring, support mail, third-party downloads, analytics, and billing if introduced. For each, confirm data, purpose, legal basis where applicable, recipients, processing regions, access, deletion and retention. Confirm roles and transfer arrangements against contracts.
-3. Verify production prompt handling, error and access logs, backups, and every cookie and storage write. Assess legal requirements for any proposed nonessential tracking before enabling it.
-4. Review the terms against the launch model and markets. Confirm who can use the service, customer data rights, third-party licenses, and, if selling, the actual price, renewal, cancellation, and refund arrangements. Preserve mandatory customer protections.
-5. Approve effective dates and the publishing build configuration. Read the rendered footer links and notices on the actual deployment. Keep private requests out of the public issue tracker.
+3. Verify production prompt handling, error and access logs, the Neon backup-retention window, and every cookie and storage write. The current notice says deleted data may remain in infrastructure backups until their retention period expires; replace this general statement with the verified period before launch. Assess legal requirements for any proposed nonessential tracking before enabling it.
+4. Decide and verify the email-verification policy in Neon Managed Better Auth. The current code does not claim that unverified users are blocked from saving.
+5. Review the terms against the launch model and markets. Confirm who can use the service, customer data rights, third-party licenses, and, if selling, the actual price, renewal, cancellation, and refund arrangements. Preserve mandatory customer protections.
+6. Approve effective dates and the publishing build configuration. Read the rendered footer links and notices on the actual deployment. Keep private requests out of the public issue tracker.
 
 ## Primary references
 

@@ -72,7 +72,7 @@ Analyze groups the editor and tokenizer choices in one form and puts the token c
 
 The web product uses a shared graphite navigation bar, clearer landing actions, and matching Analyze and Compress forms with keyboard submission. Benchmarks groups saved runs by dataset, lets users toggle chart series and sort the results table, and links directly from affected-example counts to the examples. The archived HotpotQA warning, baselines, and confidence intervals are shown in the evidence UI.
 
-Optional accounts use Neon Managed Better Auth. Analysis and compression still work anonymously. Prompt text is never added to an account automatically: the user must choose **Save to account** on a completed result. FastAPI verifies Neon's short-lived EdDSA JWT against the managed JWKS and scopes every saved-run query to the token's `sub` claim. Saved results live in the Neon `prompt_runs` table and can be reopened or deleted from `/account`. Local development reads the Vercel integration environment from the ignored root `.env.local`; no credentials belong in the repository.
+Optional accounts use Neon Managed Better Auth. Analysis and compression still work anonymously. Prompt text is never added to an account automatically: the user must choose **Save to account** on a completed result. FastAPI verifies Neon's short-lived EdDSA JWT against the managed JWKS and scopes every saved-run query to the token's `sub` claim. Saved results live in the Neon `prompt_runs` table and can be reopened or deleted from `/account`. Account deletion first removes all of that user's saved prompt rows, then the frontend asks Neon Auth to delete the sign-in identity; this order prevents an invalidated session from orphaning prompt data. Local development reads the Vercel integration environment from the ignored root `.env.local`; no credentials belong in the repository.
 
 The Vercel deployment includes recorded benchmark JSON for evidence browsing but returns 503 when asked to start a new benchmark. Benchmark jobs remain local-only because they are model-heavy, write result files, and the in-memory job registry is not durable across serverless invocations.
 
@@ -118,7 +118,7 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
 
-Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
+Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `DELETE /account` deletes every saved prompt row and returns 204; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. Account mutations with an `Origin` header accept only the exact production and local Vite origins; clients without an `Origin` remain supported. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
 
 ### Public API hardening
 
@@ -278,7 +278,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 - Benchmark jobs are in memory and do not survive a backend restart.
 - Hosted benchmark execution is intentionally out of scope for the beta: Vercel returns 503 for `POST /benchmark` while still serving committed result evidence. Local and desktop runs remain available. If hosted execution becomes a product requirement, replace the in-memory store with a durable queue before enabling it.
 - Request-rate counters are in memory and do not coordinate across multiple backend instances.
-- Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
+- Hosted account signup currently follows the Neon project's Managed Better Auth settings. Account deletion and exact-origin checks are implemented, but the production email-verification setting and the provider backup-retention window remain unverified and must not be claimed before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
