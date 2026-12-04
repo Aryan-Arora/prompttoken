@@ -40,7 +40,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the hypothesis that question-copied words look predictable and get pruned is tested (for example, count how many question-overlap words each method removes, and rerun with those words locked), and the outcome is recorded in `context.md` as confirmed, rejected or inconclusive.
   Verify: a small script or test is committed, with its output recorded in the ledger.
 
-- [x] **E2 Usable HotpotQA baseline and rerun** (Either, `feature/backend`) Done 2026-12-04, commit `pending`.
+- [x] **E2 Usable HotpotQA baseline and rerun** (Either, `feature/backend`) Done 2026-12-04, commit `9bb290e`.
   Needs: E1 not required, but share the answer model decision with the owner.
   Done when: a generative answerer (Qwen2.5-1.5B-Instruct is already in the model allowlist) scores a usable uncompressed baseline on at least 100 HotpotQA examples, and only then is compression run on top; if the baseline stays unusable, the result is recorded as inconclusive and the old file is marked superseded in `context.md`.
   Verify: baseline score and exact match are stated in `context.md`; retained percentages come with confidence intervals; no retained value above 100% is presented as an improvement without a baseline that supports it.
