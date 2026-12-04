@@ -359,6 +359,7 @@
     left: -4.5rem;
     width: clamp(27rem, 90vw, 38rem);
   }
+
 }
 
 @media (max-width: 380px) {
@@ -379,20 +380,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home-hero-sculpture-wrap {
-    animation: home-sculpture-drift 14s var(--ease-in-out) infinite alternate;
-  }
-
-  .home-hero-orbit-one {
-    animation: home-orbit-one 18s linear infinite;
-  }
-
-  .home-hero-orbit-two {
-    animation: home-orbit-two 22s linear infinite reverse;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-hero-sculpture {
     opacity: .19;
@@ -401,19 +388,4 @@
   .home-hero-orbit {
     display: none;
   }
-}
-
-@keyframes home-sculpture-drift {
-  from { transform: perspective(1000px) translate3d(-1.5%, 1%, 0) rotateX(7deg) rotateY(12deg) rotateZ(-8deg) scale(.94); }
-  to { transform: perspective(1000px) translate3d(1.5%, -1%, 0) rotateX(10deg) rotateY(18deg) rotateZ(-4deg) scale(.97); }
-}
-
-@keyframes home-orbit-one {
-  from { transform: perspective(800px) rotateX(68deg) rotateZ(19deg); }
-  to { transform: perspective(800px) rotateX(68deg) rotateZ(379deg); }
-}
-
-@keyframes home-orbit-two {
-  from { transform: perspective(800px) rotateY(67deg) rotateZ(-17deg); }
-  to { transform: perspective(800px) rotateY(67deg) rotateZ(343deg); }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -143,54 +143,13 @@ const evidence = [
   { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "gray" },
 ];
 
-let heroSeen = false;
-
 export default function Home({ navigate }) {
-  const content = useRef(null);
-  const [animateHero] = useState(() => !heroSeen && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-
-  useEffect(() => {
-    heroSeen = true;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!window.IntersectionObserver || motion.matches) return;
-
-    const targets = [...content.current.querySelectorAll("[data-scroll-reveal]")]
-      .filter((element) => element.getBoundingClientRect().top >= window.innerHeight);
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        target.removeAttribute("data-reveal-pending");
-        observer.unobserve(target);
-      }
-    }, { rootMargin: "0px 0px -6% 0px" });
-
-    for (const target of targets) {
-      target.setAttribute("data-reveal-pending", "");
-      observer.observe(target);
-    }
-
-    function revealAll() {
-      observer.disconnect();
-      for (const target of targets) target.removeAttribute("data-reveal-pending");
-    }
-
-    function onMotionChange(event) {
-      if (event.matches) revealAll();
-    }
-
-    motion.addEventListener?.("change", onMotionChange);
-    return () => {
-      motion.removeEventListener?.("change", onMotionChange);
-      revealAll();
-    };
-  }, []);
-
   return (
-    <div ref={content}>
+    <div>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-atmosphere" aria-hidden="true">
           <div className="home-hero-sculpture-wrap">
-            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
+            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchpriority="high" />
           </div>
           <span className="home-hero-orbit home-hero-orbit-one" />
           <span className="home-hero-orbit home-hero-orbit-two" />
@@ -205,7 +164,7 @@ export default function Home({ navigate }) {
           </div>
           <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
         </div>
-        <div className="home-hero-visual" data-intro-motion={animateHero || undefined}>
+        <div className="home-hero-visual">
           <CompressionPreview />
         </div>
       </section>
@@ -243,7 +202,7 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
+      <section className="home-evidence site-width" aria-labelledby="evidence-heading">
         <div className="home-evidence-copy">
           <span className="home-kicker">Measured, not implied</span>
           <h2 id="evidence-heading">Savings mean nothing without the baseline.</h2>
@@ -303,7 +262,7 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
+      <section className="home-end site-width" aria-labelledby="home-end-heading">
         <div><span className="home-kicker">Start with the prompt in front of you</span><h2 id="home-end-heading">Know what every token is doing.</h2><p>Analyze anonymously in the browser. Save only when you choose to.</p></div>
         <div className="home-end-actions">
           <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>

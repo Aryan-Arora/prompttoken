@@ -1,0 +1,61 @@
+# Shared agent protocol and change ledger
+
+This file coordinates Codex, Claude, and any later engineering agent working on Toksnip. It is mandatory project state, not optional notes.
+
+## Required workflow for every agent
+
+Before changing anything:
+
+1. Read this file completely.
+2. Read `context.md`, `README.md`, and `handoff.md`.
+3. Confirm `context.md` contains `## BoolQ results`.
+4. Run `git status --short --branch` and inspect recent commits.
+5. Check the Active work table below. Do not edit a file another agent is actively changing without coordinating first.
+6. Work on a feature branch or an assigned worktree. Never push or merge to `main` without the owner's explicit approval.
+
+For every change, including a small fix, copy change, configuration adjustment, benchmark run, dependency update, or documentation edit:
+
+1. Add yourself to Active work before editing shared files.
+2. Make the smallest scoped change.
+3. Run checks proportional to the change.
+4. Update `context.md` if product behavior, architecture, API contracts, benchmark evidence, deployment state, or known gaps changed.
+5. Add a completed entry to the Change ledger below before committing. Include files, verification, branch, and commit once known. If the commit is not known yet, write `pending`, commit, then immediately replace it with the commit hash in a follow-up commit or the next shared ledger update.
+6. Remove your Active work row when the work is finished or clearly mark it blocked.
+7. Pull/rebase or otherwise reconcile the other agent's latest non-conflicting work before handing off. Never silently overwrite another agent's changes.
+
+`AGENTS.md` must be included in the same commit as the change it records whenever practical. Documentation-only corrections to a just-created ledger entry may be a follow-up commit.
+
+## Coordination rules
+
+- Treat uncommitted changes as belonging to the agent or owner who created them.
+- Do not use destructive Git commands to clear another agent's work.
+- Use separate branches/worktrees for parallel work. Prefer one owner per file at a time.
+- If both agents need the same file, split the work or serialize it and record the handoff in Active work.
+- Before starting new work, inspect this ledger and `git log` to learn what the other agent completed.
+- Record benchmark commands, dataset, `n`, seeds, answer model, baseline, metric, confidence intervals, result filenames, and whether the result is conclusive.
+- Record deployments as preview or production and include the deployment URL. Never imply a preview is production.
+- Never place secrets, tokens, email verification links, personal prompt data, `.env` values, or private database contents in this file.
+
+## Active work
+
+| Agent | Started | Branch/worktree | Scope | Files reserved | Status / handoff |
+| --- | --- | --- | --- | --- | --- |
+| None | — | — | — | — | No active work recorded. Add a row before the next change. |
+
+## Change ledger
+
+Newest entries go first.
+
+| Date | Agent | Change | Branch / commit | Files | Verification | Notes for the other agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | Claude | Squashed the static-homepage restoration and the shared-agent docs from `feature/premium-home-flythrough` into one commit on a new branch off `main`, so the rejected flythrough commits (`5ceed4b`, `62da26b`) stay out of `main` history. Updated the branch lines in `handoff.md`. Commits `6c01142` and `e76a72f` named in the entries below exist only on the old branch; their content is in this squash. | `feature/premium-home-static` / `pending` | `AGENTS.md`, `handoff.md`, `context.md`, `frontend/src/Home.jsx`, `frontend/src/HomeHero.css` | See commit message; backend tests and frontend build run before commit | Old branch left unchanged on the remote. Nothing pushed or merged to `main`; the owner decides. |
+| 2026-12-04 | Codex | Replaced the stale takeover prompt with a current Claude handoff and created the mandatory shared-agent protocol/change ledger. | `feature/premium-home-flythrough` / `e76a72f` | `handoff.md`, `AGENTS.md` | Reviewed against `context.md`, current routes, MCP docs, database migration, test suite, branch state, and READY preview | Claude must read both files before editing and record every change here. |
+| 2026-12-04 | Codex | Restored the homepage to a static layout; removed the rejected section-fold flythrough, scroll listener, and all decorative hero motion while retaining the static sculpture. | `feature/premium-home-flythrough` / `6c01142` | `frontend/src/Home.jsx`, `frontend/src/HomeHero.css`, `context.md` | Frontend build passed; backend 53/53 tests passed; local browser review passed; preview READY at `https://toksnip-6gfzjemk1-aryan-arora-5794s-projects.vercel.app` | Production `main` is unchanged. Do not restore commits `5ceed4b` or `62da26b` as the accepted direction. |
+
+## Change-entry template
+
+Copy this row and fill every column:
+
+```markdown
+| YYYY-MM-DD | Agent name | What changed and why | `branch` / `commit` | `path1`, `path2` | Exact checks/results | Conflicts, follow-up, preview/production state |
+```
