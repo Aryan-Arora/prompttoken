@@ -1,0 +1,213 @@
+# Toksnip completion checklist
+
+The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
+
+Updated: 2026-12-04
+
+## How to use this file
+
+1. Pick an unchecked item in the highest open priority. Do not start an item whose **Needs** are open.
+2. Claim it: add a row to Active work in `AGENTS.md` and push it before editing. One agent per item.
+3. Work on the **Branch** named for the item. Backend and research items go on `feature/backend`; frontend items go on a `feature/frontend-<topic>` branch; never mix them.
+4. An item is done only when its **Done when** line is true and you have run its **Verify** step. Tick the box in the same commit, add the commit hash after the item, and add a ledger entry in `AGENTS.md`.
+5. If an item needs a decision or an account only the owner has, mark it `BLOCKED: owner` with the question, and move on to the next item.
+6. If the work changes behavior, API contracts, evidence or deployment state, update `context.md` too.
+7. Never merge or push to `main` without the owner's explicit approval.
+
+Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
+
+## Invariants every item must respect
+
+- `protected.intact` equals `protected.total`; protected spans are copied byte for byte.
+- Never dedupe sentences that differ in negations, numbers or names.
+- Quality retained is benchmark-only; no screen, API field or doc claims it for a single prompt.
+- Every benchmark claim shows baseline score, sample size, seed, answer model, metric and confidence interval; negative and inconclusive results stay visible.
+- No dollar-savings claims without a published price and a recorded date.
+- No secrets, tokens, `.env` contents, personal data or prompt text in Git, logs or docs.
+- The MCP server stays preview-only: no paste, replace, forward or send tool.
+
+---
+
+## P0-A. Evidence: can we back up the core claim?
+
+- [ ] **E1 Same-sample benchmark of the new methods** (Either, `feature/backend`)
+  Done when: `question_lm_safe_*` and `hybrid_*` have results next to all existing methods on SQuAD (n=200, seed 0), BoolQ (n=200, seed 0) and GSM8K (n=100, seed 0), committed in `backend/results/` with ledger entries.
+  Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (and `--task boolq`, `--task gsm8k`); compare against the existing result files; the table in `context.md` is updated with the new rows and says plainly which methods win, lose or tie.
+
+- [ ] **E2 Usable HotpotQA baseline and rerun** (Either, `feature/backend`)
+  Needs: E1 not required, but share the answer model decision with the owner.
+  Done when: a generative answerer (Qwen2.5-1.5B-Instruct is already in the model allowlist) scores a usable uncompressed baseline on at least 100 HotpotQA examples, and only then is compression run on top; if the baseline stays unusable, the result is recorded as inconclusive and the old file is marked superseded in `context.md`.
+  Verify: baseline score and exact match are stated in `context.md`; retained percentages come with confidence intervals; no retained value above 100% is presented as an improvement without a baseline that supports it.
+
+- [ ] **E3 More samples and more seeds** (Either, `feature/backend`)
+  Needs: E1, E2.
+  Done when: the headline comparisons (SQuAD, BoolQ, GSM8K) are rerun at n of at least 500 or the full available validation set, with at least 3 seeds, and the report states the range across seeds.
+  Verify: result files named by task, n, seed and model exist for each seed; `context.md` states which earlier conclusions held, weakened or reversed.
+
+- [ ] **E4 Stronger solver on GSM8K** (Either, `feature/backend`)
+  Done when: the GSM8K comparison is repeated with Qwen2.5-1.5B-Instruct (or stronger), and the noise floor is measured by rerunning the rule-based method and a whitespace-only perturbation across seeds.
+  Verify: `context.md` states whether compression damage shrinks with a stronger model and what difference size counts as noise.
+
+- [ ] **E5 Task router** (Either, `feature/backend`)
+  Needs: E3 or E4 for the evidence behind its rules.
+  Done when: a documented rule decides when to avoid word-level pruning (math and number-heavy prompts fall back to rules-only or sentence-level selection), it is exposed through the service layer for the API and MCP, and tests cover both routes.
+  Verify: `cd backend && .venv/bin/python -m pytest` passes with new tests; a benchmark run shows the router does at least as well as the best single method on GSM8K and SQuAD.
+
+- [ ] **E6 Write-up** (Claude, `feature/backend`)
+  Needs: E1 to E4.
+  Done when: `docs/evidence.md` describes datasets, methods, metrics, baselines, seeds, confidence intervals, where compression helps, where it hurts, security findings (guardrail survival and injection persistence), and limitations, with every number traceable to a result file.
+  Verify: every figure in the write-up matches a file in `backend/results/`; a reviewer agent spot-checks five numbers.
+
+- [ ] **E7 Behavioral injection test** (Either, `feature/backend`)
+  Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
+  Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
+
+## P0-B. Backend hardening
+
+- [ ] **B1 Rate and size limits** (Either, `feature/backend`)
+  Done when: analyze, compress, lint, account and benchmark-result endpoints reject oversized bodies and excessive request rates with clear status codes, and limits are configurable by environment variable.
+  Verify: tests send an oversized body and a burst of requests and get 413 and 429; the limits are documented in `context.md`.
+
+- [ ] **B2 Logging and health endpoints** (Either, `feature/backend`)
+  Done when: structured error logs exist, `/health` and `/ready` endpoints exist, and neither logs prompt bodies, auth tokens or saved-run content.
+  Verify: a test posts a prompt containing a marker string and asserts the marker never appears in captured logs.
+
+- [ ] **B3 CI** (Either, `feature/backend`)
+  Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
+  Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
+
+- [ ] **B4 Split `main.py`** (Claude, `feature/backend`)
+  Needs: ask the owner before starting; this is a major refactor.
+  Done when: routes, benchmark job orchestration and result persistence live in separate modules, the public API responses are unchanged, and all tests pass.
+  Verify: tests pass unchanged; a before-and-after diff of the OpenAPI schema shows no breaking change.
+
+- [ ] **B5 Database integration tests** (Either, `feature/backend`)
+  Done when: the real `prompt_runs` migration and the saved-run create, list and delete paths run in tests against a disposable Postgres.
+  Verify: the tests run in CI against a service container and pass.
+
+- [ ] **B6 Pagination, CORS and API versioning** (Either, `feature/backend`)
+  Done when: saved-run listing is paginated and metadata-only, CORS lists exactly the production and local origins, and the public API carries a version that is documented as frozen.
+  Verify: tests cover paging; `context.md` records the allowed origins and the version policy.
+
+- [ ] **B7 Durable benchmark jobs** (Either, `feature/backend`)
+  Needs: Owner decides whether hosted benchmark runs are a product requirement; skip if not.
+  Done when: benchmark job state survives restarts and supports more than one run at a time, or the doc states that hosted runs are intentionally local-only.
+  Verify: a test restarts the job store and finds the run's state.
+
+## P0-C. Accounts and privacy
+
+- [ ] **A1 Full production account flow** (Either, `feature/backend`)
+  Needs: Owner provides access to the production environment.
+  Done when: one real signup, analyze, save, reopen and delete flow passes against production and the steps and date are recorded.
+  Verify: the recorded steps are in `docs/launch-checklist.md`; no account data or tokens are written into the repo.
+
+- [ ] **A2 Email verification** (Either, `feature/backend`)
+  Needs: Owner picks the verification policy.
+  Done when: public signup requires verification, or `docs/legal` states the chosen policy.
+  Verify: a new signup cannot save runs until verified, if verification is required.
+
+- [ ] **A3 Account deletion** (Either, `feature/backend`)
+  Needs: Owner decides immediate versus delayed deletion.
+  Done when: a signed-in user can delete their account, which removes all saved prompt data and the sign-in identity, and the documented retention matches what the code does.
+  Verify: a test creates runs, deletes the account and finds no rows; the privacy text matches.
+
+- [ ] **A4 Retention, backups and legal contacts** (Owner, then Claude for text)
+  Done when: the owner supplies a privacy and support email, retention and backup decisions are written into the privacy notice, and `docs/legal/launch-review.md` is complete.
+  Verify: no placeholder text remains in `docs/legal`.
+
+- [ ] **A5 Origin and CSRF review** (Either, `feature/backend`)
+  Done when: account endpoints are reviewed for CSRF and origin handling against the final domain, and findings are fixed or documented.
+  Verify: a short review note in `docs/` lists what was checked and the result.
+
+## P1-A. MCP and desktop
+
+- [ ] **M1 Standalone macOS runtime smoke test** (Owner for the machine, Either for fixes, branch `feature/mcp-runtime`)
+  Done when: the runtime built by `mcp-runtime/build-macos.sh` installs and runs from a host on a clean Apple Silicon Mac without Python or a repository checkout.
+  Verify: the steps and macOS version are recorded in `mcp-runtime/README.md`.
+
+- [ ] **M2 Signing and notarization** (Owner, branch `feature/mcp-runtime`)
+  Needs: Owner has an Apple Developer ID.
+  Done when: the Mac builds are signed and notarized and open without Gatekeeper warnings, with licence notices and checksums shipped.
+  Verify: `spctl --assess` accepts the build; checksums are published beside the download.
+
+- [ ] **M3 Benchmark tools in MCP** (Either, `feature/backend`)
+  Needs: B4 or an extracted benchmark service.
+  Done when: `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` exist per `docs/product-direction.md`, each declaring that results are benchmark evidence and never per-prompt quality.
+  Verify: MCP tests cover each tool, and protected-span and preview-only tests still pass.
+
+- [ ] **M4 Shared fixtures for API and MCP** (Either, `feature/backend`)
+  Done when: FastAPI and MCP responses are tested against the same fixtures so they cannot drift.
+  Verify: one fixture set drives both test suites and both pass.
+
+- [ ] **M5 Other platforms and host docs** (Owner decides, then Either)
+  Done when: the owner decides on Windows and Linux support, and `docs/mcp.md` has setup steps for each supported host.
+  Verify: a clean-machine walkthrough for each documented host succeeds.
+
+## P1-B. Frontend and product
+
+All frontend items use `feature/frontend-<topic>` branches, not `feature/backend`.
+
+- [ ] **F1 First-run guidance** (Either)
+  Done when: a first-time user sees a short explanation of protected spans and the risk check inside Analyze and Compress.
+  Verify: a browser walkthrough with a cleared cache shows it once and it can be dismissed.
+
+- [ ] **F2 No single-prompt quality claims** (Either)
+  Done when: every screen, tooltip and marketing page is checked and none implies measured quality for a single prompt; benchmark claims link to evidence.
+  Verify: a text search for "quality" and "retained" across `frontend/src` and `docs/marketing` finds only benchmark-scoped uses.
+
+- [ ] **F3 Benchmark tab verification** (Either)
+  Done when: all five tasks (SQuAD, GSM8K, HotpotQA, BoolQ, security) load in a real browser, the chart scales above 110%, and HotpotQA is labelled inconclusive until E2 is done.
+  Verify: screenshots at desktop and phone width are attached to the ledger entry.
+
+- [ ] **F4 Hosted method labelling** (Either)
+  Done when: the UI clearly shows which methods run in the hosted build and which are local-only, and the local-only ones are disabled with an explanation.
+  Verify: the hosted selector never offers a method the hosted backend cannot run.
+
+- [ ] **F5 Motion design decision** (Owner)
+  Done when: the owner decides whether to bring back scroll motion; if yes, a new branch builds it without the flashcard look and the owner approves a preview first.
+  Verify: preview link reviewed by the owner before any merge.
+
+## P1-C. Launch
+
+- [ ] **L1 Production smoke tests** (Either, `feature/backend`)
+  Done when: automated tests cover anonymous analyze, rule and query compress, protected spans (`protected.intact` equals `protected.total`), sign-in, save, reopen and delete against production or a staging copy.
+  Verify: the suite runs from CI and passes.
+
+- [ ] **L2 Monitoring and alerts** (Either)
+  Done when: uptime and error alerts cover the frontend, API and database, and alert text never contains prompt content.
+  Verify: a forced error triggers an alert to the owner.
+
+- [ ] **L3 Hosted model-method boundary** (Either, `feature/backend`)
+  Needs: Owner decides whether hosted model inference is offered.
+  Done when: the decision is implemented, with model methods either disabled or backed by durable inference, and documented.
+  Verify: the hosted API refuses disabled methods with a clear error.
+
+- [ ] **L4 Domain and trusted origins** (Owner, then Either)
+  Done when: the final domain is chosen and trusted origins, CORS, legal pages and smoke tests all use it.
+  Verify: L1 passes on the final domain.
+
+- [ ] **L5 Feedback and analytics** (Owner decides)
+  Done when: a feedback path exists and privacy-safe events are added, or the launch explicitly ships without analytics and the privacy notice says so.
+  Verify: the notice matches what the code sends.
+
+- [ ] **L6 Release candidate review** (Either, then Owner)
+  Needs: all P0 items done and P1 items done or consciously deferred.
+  Done when: every item above is ticked or marked deferred with a reason, claims are frozen to verified evidence, and the owner signs off.
+  Verify: this file has no unchecked P0 item.
+
+## After beta (do not start before L6)
+
+- [ ] Add organization workspaces, quotas and billing only after usage patterns are known.
+- [ ] Benchmark hosted latency, cold starts, database connections and concurrency under load.
+- [ ] Add LongBench after the evaluation pipeline is stable.
+- [ ] Add more tokenizers, including gated ones, once licence handling is settled.
+
+## Owner decisions still open
+
+1. Target answer model and sample sizes for E2 and E3.
+2. Whether hosted benchmark runs and hosted model inference are product requirements (B7, L3).
+3. Email verification policy, deletion timing and retention period (A2, A3, A4).
+4. Privacy and support email, final domain (A4, L4).
+5. Windows and Linux support (M5).
+6. Analytics or no analytics (L5).
+7. Whether scroll motion returns (F5).

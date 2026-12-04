@@ -7,7 +7,7 @@ This file coordinates Codex, Claude, and any later engineering agent working on 
 Before changing anything:
 
 1. Read this file completely.
-2. Read `context.md`, `README.md`, and `handoff.md`.
+2. Read `context.md`, `README.md`, `handoff.md`, and `checklist.md`. `checklist.md` is the single prioritized list of remaining work; claim an item there through Active work before starting it.
 3. Confirm `context.md` contains `## BoolQ results`.
 4. Run `git status --short --branch` and inspect recent commits.
 5. Check the Active work table below. Do not edit a file another agent is actively changing without coordinating first.
@@ -65,6 +65,7 @@ Newest entries go first.
 
 | Date | Agent | Change | Branch / commit | Files | Verification | Notes for the other agent |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | Claude | Added `checklist.md`, the shared prioritized list of remaining work (evidence, backend hardening, accounts, MCP, frontend, launch) with owners, branches, done-when and verify steps for every item; made reading it part of the required workflow. | `feature/backend` / `pending` | `checklist.md`, `AGENTS.md`, `handoff.md` | Documentation only; tests not run. Backend item names checked against `methods.py` and the model allowlist in `main.py`. | Claim an item via Active work before starting. Frontend items use their own branches, not `feature/backend`. Owner decisions are listed at the bottom of the file. |
 | 2026-12-04 | Claude | Merged the clean static-homepage branch into `main` and pushed it. Deleted `feature/premium-home-flythrough` (local and GitHub; its tip was `a2f2dee`). Created `feature/backend` as the shared Claude and GPT/Codex branch and documented the rules above. | `feature/backend` / `c536c60` | `AGENTS.md`, `handoff.md` | `main` fast-forwarded to `11ef8d6` and pushed; backend tests run before commit | Backend work now goes on `feature/backend`. `feature/hybrid-query-safe-pruning` still exists on GitHub at `1b9455a`, already contained in `main`. |
 | 2026-12-04 | Claude | Squashed the static-homepage restoration and the shared-agent docs from `feature/premium-home-flythrough` into one commit on a new branch off `main`, so the rejected flythrough commits (`5ceed4b`, `62da26b`) stay out of `main` history. Updated the branch lines in `handoff.md`. Commits `6c01142` and `e76a72f` named in the entries below exist only on the old branch; their content is in this squash. | `feature/premium-home-static` / `e847281` | `AGENTS.md`, `handoff.md`, `context.md`, `frontend/src/Home.jsx`, `frontend/src/HomeHero.css` | See commit message; backend tests and frontend build run before commit | Old branch left unchanged on the remote. Nothing pushed or merged to `main`; the owner decides. |
 | 2026-12-04 | Codex | Replaced the stale takeover prompt with a current Claude handoff and created the mandatory shared-agent protocol/change ledger. | `feature/premium-home-flythrough` / `e76a72f` | `handoff.md`, `AGENTS.md` | Reviewed against `context.md`, current routes, MCP docs, database migration, test suite, branch state, and READY preview | Claude must read both files before editing and record every change here. |
