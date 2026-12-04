@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from . import benchmark_jobs, result_store, saved_runs, services
 from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
@@ -85,8 +85,23 @@ def account(user: dict = Depends(get_current_user)):
 
 
 @router.get("/account/runs")
-def account_runs(user: dict = Depends(get_current_user)):
-    return {"runs": saved_runs.list_runs(user["sub"])}
+def account_runs(
+    limit: int = Query(20, ge=1, le=100),
+    cursor: uuid.UUID | None = None,
+    user: dict = Depends(get_current_user),
+):
+    runs, next_cursor = saved_runs.list_runs(
+        user["sub"], limit=limit, cursor=str(cursor) if cursor else None
+    )
+    return {"runs": runs, "next_cursor": next_cursor}
+
+
+@router.get("/account/runs/{run_id}")
+def get_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    run = saved_runs.get_run(user["sub"], str(run_id))
+    if run is None:
+        raise HTTPException(status_code=404, detail="Saved item not found.")
+    return run
 
 
 @router.post("/account/runs", status_code=201)

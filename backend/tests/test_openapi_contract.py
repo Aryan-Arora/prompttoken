@@ -11,7 +11,7 @@ def test_public_http_routes_are_frozen():
     assert methods_by_path == {
         "/account": ["get"],
         "/account/runs": ["get", "post"],
-        "/account/runs/{run_id}": ["delete"],
+        "/account/runs/{run_id}": ["delete", "get"],
         "/benchmark": ["post"],
         "/benchmark/results": ["get"],
         "/benchmark/results/{name}": ["get"],

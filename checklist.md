@@ -92,7 +92,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the real `prompt_runs` migration and the saved-run create, list and delete paths run in tests against a disposable Postgres.
   Verify: the tests run in CI against a service container and pass.
 
-- [ ] **B6 Pagination, CORS and API versioning** (Either, `feature/backend`)
+- [ ] **B6 Pagination, CORS and API versioning** (Either, `feature/backend`) Implementation complete; awaiting the disposable-Postgres CI run.
   Done when: saved-run listing is paginated and metadata-only, CORS lists exactly the production and local origins, and the public API carries a version that is documented as frozen.
   Verify: tests cover paging; `context.md` records the allowed origins and the version policy.
 

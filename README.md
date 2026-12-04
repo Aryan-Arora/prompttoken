@@ -2,6 +2,8 @@
 
 A developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip uses one shared service for the product UI, local API, and local MCP server. See [context.md](context.md) for API details and benchmark results.
 
+The public HTTP contract is frozen at API v1. OpenAPI reports version `1.0.0`, and responses include `X-Toksnip-API-Version: 1`.
+
 ## Product direction
 
 Toksnip is prompt-compression infrastructure for developers. It is not a RAG-specific product; retrieval context is one use case alongside system prompts, tool instructions, agent context, API payloads, and CI regression checks.

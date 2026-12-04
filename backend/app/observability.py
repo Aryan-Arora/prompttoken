@@ -9,6 +9,7 @@ from starlette.requests import Request
 
 
 logger = logging.getLogger("toksnip.api")
+API_VERSION = "1"
 
 
 def _write_event(level: int, event: str, **fields) -> None:
@@ -36,6 +37,7 @@ async def request_observability(request: Request, call_next):
         raise
 
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-Toksnip-API-Version"] = API_VERSION
     if response.status_code >= 400:
         _write_event(
             logging.ERROR if response.status_code >= 500 else logging.WARNING,

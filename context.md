@@ -54,7 +54,7 @@ frontend/              Vite + React, plain CSS
 desktop/               standalone Apple Silicon app, bundled runtime build, and local server
 ```
 
-Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origin `https://toksnip.vercel.app` and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## Product frontend
 
@@ -118,9 +118,11 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
 
-Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`, `GET /account/runs` -> `{runs}`, `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row, and `DELETE /account/runs/{uuid}` -> 204. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
+Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
 
 ### Public API hardening
+
+The frozen public contract is API v1. OpenAPI reports `1.0.0`, and every API response carries `X-Toksnip-API-Version: 1`. Additive fields and endpoints may be introduced within v1; removals, renamed fields, changed field meanings, or new required inputs require a new major API version and coordinated API, frontend, MCP, and documentation updates.
 
 The public prompt, account, and benchmark-result/run endpoints enforce a 256,000-byte request-body limit and a fixed-window limit of 60 requests per 60 seconds by default. Configure these beta limits with `TOKSNIP_MAX_REQUEST_BYTES`, `TOKSNIP_RATE_LIMIT_REQUESTS`, and `TOKSNIP_RATE_LIMIT_WINDOW_SECONDS`. Oversized requests return 413; bursts return 429 with `Retry-After`. Counters are in-process, which is suitable for the current single-instance/local beta but must move to a shared store before horizontally scaled enforcement.
 
