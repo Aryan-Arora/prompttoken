@@ -38,7 +38,10 @@ def test_error_logs_never_include_prompt_or_authorization(caplog):
         )
 
     assert invalid_prompt.status_code == 422
-    assert invalid_token.status_code == 401
+    # CI intentionally has no Neon credentials, so account auth may be
+    # unavailable (503) before it can reject the invalid token (401). This
+    # test is concerned with log privacy in both configurations.
+    assert invalid_token.status_code in {401, 503}
     logged = "\n".join(record.getMessage() for record in caplog.records)
     assert '"event":"http_error"' in logged
     assert '"route":"/compress"' in logged
