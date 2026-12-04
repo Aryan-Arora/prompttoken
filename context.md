@@ -16,7 +16,7 @@ Non-goals for the research v1: billing, training a compression model, real-time 
 | 2 | Rule-based compressor, protected spans, diff, savings report (`/compress`, Compress tab) | Done, 10 backend tests pass |
 | 2.5 | Early benchmark (SQuAD, rule-based + controls), meaning-risk check, prompt linter | Done |
 | 3 | DistilGPT-2 pruning, query-aware selection, Qwen2.5-0.5B question-conditioned pruning, hybrid query+safe pruning | Done; benchmarked on SQuAD and BoolQ (2026-12-04): they do not beat query-aware selection or lm_safe |
-| 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA needs a rerun (below); write-up outstanding |
+| 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA rerun complete (below); write-up outstanding |
 | MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
 | Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Live origin configured on 2026-12-03; full signup/save/delete production flow remains |
 
@@ -211,11 +211,28 @@ What this says:
 - Aggressive: question_lm_safe (78% at 46.71% saved) is no better than blind random dropping (78% at 55.04% saved) and below lm_safe (85%); hybrid (85%) is about equal to lm_safe; query-aware selection is clearly best (98%). This matches SQuAD.
 - Noise floor: the earlier run of the same command gave 68.5% for the unchanged original text, this one 68.0%. Eight methods moved by one example (0.5 point). Generation uses bf16 on the Apple GPU with batches whose makeup changes when the set of unique prompts changes, so expect about one example of run-to-run drift. Differences of 1 to 2 points are not evidence.
 
-## HotpotQA results (n=100, seed 0, distilbert-squad): NOT USABLE AS EVIDENCE
+## HotpotQA results (n=100, seed 0, Qwen2.5-1.5B-Instruct generative answerer)
 
-Setup: 10-paragraph distractor setting, yes/no questions dropped. The uncompressed baseline is F1 0.16 (exact match 0.08): the extractive model cannot do this multi-hop long-context task. Quality retained therefore swings from 86% to 178% with very wide intervals. Do not report that compression improves quality. query_sentence_aggressive reached 178% [121-284%] at 58% saved, plausibly because removing distractors helps a weak extractor; that is a hypothesis to test with a stronger answerer (try deepset/roberta-base-squad2, or better a generative model).
+Setup: 10-paragraph distractor setting, yes/no questions dropped, 100 examples, seed 0, o200k_base token counts, F1 metric, 95% bootstrap intervals on quality retained. Command: `python -m app.benchmark --task hotpotqa --n 100 --seed 0 --model Qwen/Qwen2.5-1.5B-Instruct`. Result file: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json` (runtime about 3.7 hours).
 
-An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct scored 0.398 F1 and 0.30 exact match. This is a small baseline pilot. The full n=100, seed-0 generative rerun is in progress locally, followed by SQuAD n=200 seed 0 and n=300 seeds 1 and 2.
+The uncompressed baseline is usable: F1 0.483, exact match 0.40 (the earlier extractive distilbert run scored F1 0.16, so it is superseded; its file `hotpotqa_n100_seed0_distilbert-base-cased-distilled-squad.json` is kept for history only and must not be cited).
+
+| Method | Saved % | F1 | Retained | 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.44 | 0.485 | 100% | 100-102% |
+| query_sentence_light | 19.5 | 0.488 | 101% | 87-118% |
+| query_sentence_medium | 38.8 | 0.477 | 99% | 84-117% |
+| query_sentence_aggressive | 58.2 | 0.489 | 101% | 86-118% |
+| hybrid_medium | 34.4 | 0.479 | 99% | 83-119% |
+| hybrid_aggressive | 51.9 | 0.412 | 85% | 69-105% |
+| lm_safe_medium | 29.6 | 0.470 | 97% | 85-112% |
+| lm_safe_aggressive | 44.3 | 0.395 | 82% | 68-99% |
+| lm_aggressive | 49.8 | 0.404 | 84% | 70-100% |
+| question_lm_safe_aggressive | 44.5 | 0.409 | 85% | 70-102% |
+| random_drop_medium | 39.1 | 0.403 | 83% | 68-102% |
+| random_drop_aggressive | 58.9 | 0.283 | 59% | 43-79% |
+
+Reading it: at 100 examples the intervals are wide (about 30 points), so differences between the query-aware, hybrid and lm_safe methods at light and medium are within noise. What is clear: query-aware sentence selection kept about 100% of baseline F1 at 58% tokens saved, while random dropping at the same saving fell to 59% [43-79%], and word-level pruning at aggressive lost 15 to 18 points. This agrees with SQuAD and BoolQ. Retained values slightly above 100% (for example question_lm_safe_light 106%) are inside their intervals and are not evidence that compression helps. Sample size is the limit; E3 covers larger n.
 
 ## Question-conditioned and hybrid implementation (benchmarked: no gain, see SQuAD and BoolQ sections)
 
@@ -245,7 +262,7 @@ An uncompressed pilot on the first 20 seed-0 examples with Qwen2.5-1.5B-Instruct
 ## Suggested next work (in order)
 
 1. (Done 2026-12-04, checklist E1) Same-sample benchmark of the question-conditioned and hybrid methods: no gain over existing methods. Next: test the explanation (checklist E1b) before dropping them.
-2. Validate the Qwen2.5-1.5B generative HotpotQA baseline, then run compression only if it is usable.
+2. (Done 2026-12-04, checklist E2) Qwen2.5-1.5B HotpotQA baseline validated (F1 0.483) and compression run on top.
 3. Run larger n and several seeds after same-sample comparisons complete.
 4. Task router: fall back to rules-only for math or numeric-heavy prompts.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
