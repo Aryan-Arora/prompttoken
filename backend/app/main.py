@@ -11,8 +11,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import benchmark, saved_runs, security, services, tokenizers
 from .auth import get_current_user
+from .observability import request_observability
 
 app = FastAPI(title="Toksnip API")
+
+app.middleware("http")(request_observability)
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +23,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/health")
+def health():
+    """Process liveness: the API process can receive and answer requests."""
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    """Core readiness: anonymous prompt analysis dependencies can initialize."""
+    try:
+        catalog = services.tokenizer_catalog()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Core prompt services are unavailable.") from exc
+    if not catalog["tokenizers"]:
+        raise HTTPException(status_code=503, detail="No tokenizers are configured.")
+    return {"status": "ready", "checks": {"api": "ok", "tokenizers": "ok"}}
 
 
 class TokenizeRequest(BaseModel):
