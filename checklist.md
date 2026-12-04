@@ -92,14 +92,14 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the real `prompt_runs` migration and the saved-run create, list and delete paths run in tests against a disposable Postgres.
   Verify: the tests run in CI against a service container and pass.
 
-- [ ] **B6 Pagination, CORS and API versioning** (Either, `feature/backend`) Implementation complete; awaiting the disposable-Postgres CI run.
+- [x] **B6 Pagination, CORS and API versioning** (Either, `feature/backend`) Done 2026-12-04, commits `f684bfe`, `7bacd5b`.
   Done when: saved-run listing is paginated and metadata-only, CORS lists exactly the production and local origins, and the public API carries a version that is documented as frozen.
   Verify: tests cover paging; `context.md` records the allowed origins and the version policy.
 
-- [ ] **B7 Durable benchmark jobs** (Either, `feature/backend`)
+- [x] **B7 Durable benchmark jobs** (Either, `feature/backend`) Deferred for beta 2026-12-04: hosted benchmark execution is intentionally local-only.
   Needs: Owner decides whether hosted benchmark runs are a product requirement; skip if not.
   Done when: benchmark job state survives restarts and supports more than one run at a time, or the doc states that hosted runs are intentionally local-only.
-  Verify: a test restarts the job store and finds the run's state.
+  Verify: `test_hosted_benchmark_runs_are_disabled` confirms hosted execution returns 503; recorded benchmark results remain readable.
 
 ## P0-C. Accounts and privacy
 

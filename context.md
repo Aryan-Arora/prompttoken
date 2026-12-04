@@ -268,6 +268,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
 - Benchmark jobs are in memory and do not survive a backend restart.
+- Hosted benchmark execution is intentionally out of scope for the beta: Vercel returns 503 for `POST /benchmark` while still serving committed result evidence. Local and desktop runs remain available. If hosted execution becomes a product requirement, replace the in-memory store with a durable queue before enabling it.
 - Request-rate counters are in memory and do not coordinate across multiple backend instances.
 - Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
