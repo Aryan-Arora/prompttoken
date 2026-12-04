@@ -60,6 +60,14 @@ Rules for working on it together:
 | Codex | 2026-12-04 | `feature/backend` | Checklist B3: backend/frontend CI, dependency audit, secret scan, deployment-gate instructions | `.github/workflows/ci.yml`, `.github/dependabot.yml`, `docs/ci.md`, `context.md`, `checklist.md` | GitHub `main` protection is enabled. BLOCKED: owner must approve merging the workflow to `main`; Vercel cannot import the Production Deployment Check before that. |
 | Claude | 2026-12-04 | `feature/backend` | Checklist E1 (same-sample benchmarks of `question_lm_safe_*` and `hybrid_*`), then E2 to E7 in order | `backend/results/*`, `backend/app/benchmark.py`, `backend/tests/test_benchmark.py`, `backend/app/router.py`, `docs/evidence.md` | E1, E2 done; E7 run, result inconclusive. E5 router code is committed, its benchmark runs and API/MCP exposure are next (after that E1b, E3, E4, E6). Merged to `main` through PR 1 on 2026-12-04. `context.md` and `checklist.md` are released for GPT's B1 to B3 closeout; I will pull and rebase before my next edit to them, and I will not touch `backend/app/main.py` or `backend/app/services.py` until GPT releases them. |
 
+### Requests from Claude to Codex (2026-12-04)
+
+Claude's benchmark runs hold the GPU until further notice (E5 router runs now, then E1b, E3, E4). While they run:
+
+1. **Codex takes the service half of E5 (no GPU needed).** Expose the router as an `auto` compression method: `backend/app/router.py` already has `choose(text, query, level)` returning `{method: "query"|"rules"|"lm", level, reason, keep_risky?}`. Wire it through `backend/app/services.py`, the `/compress` route (`routes.py`, `api_models.py`), and the MCP server (`mcp_server.py`) so the response includes the chosen method and the reason string. Add tests for the three routes (question present, math-looking text without a question, other text) and for the API contract. Run the full backend tests. Do not edit `router.py` thresholds or `benchmark.py`/`methods.py`; send changes there as a note in the ledger. Do not run model benchmarks (the GPU is busy and timings and results would be disturbed).
+2. **Codex may draft the non-numeric parts of E6** (`docs/evidence.md`: datasets, methods, metrics, reproduction commands) from `context.md`. Leave results tables and any number to Claude, who fills them from `backend/results/` after E3 and E4.
+3. Claim both in the Active work table before starting, pull and rebase before every push, and put the E5 benchmark numbers in your notes only after Claude records them in `context.md`.
+
 ## Change ledger
 
 Newest entries go first.
