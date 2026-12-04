@@ -128,7 +128,9 @@ The public prompt, account, and benchmark-result/run endpoints enforce a 256,000
 
 `GET /health` reports API liveness and `GET /ready` reports whether the API and tokenizer registry are ready. Every response has an `X-Request-ID`. Structured failure logs contain only the request ID, HTTP method, declared route template, status, duration, and exception type; prompt bodies, authorization values, saved-run content, query strings, response bodies, and exception messages are never logged.
 
-The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04. Requiring this gate before production remains an owner-level GitHub/Vercel setting; see `docs/ci.md`.
+The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04; see `docs/ci.md`.
+
+GitHub now protects `main` and requires all three quality jobs through a pull request, including for administrators. The Vercel Production Deployment Check cannot be imported until the workflow is merged to the default branch; that final gate remains blocked on the owner's explicit merge approval.
 
 The backend CI job also starts disposable PostgreSQL 17, applies the real `001_prompt_runs.sql` migration, and verifies saved-run creation, user-scoped listing, cross-user deletion rejection, owner deletion, and JSONB round-tripping. It never connects to the production Neon database.
 

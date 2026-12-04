@@ -79,7 +79,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Verify: a test posts a prompt containing a marker string and asserts the marker never appears in captured logs.
 
 - [ ] **B3 CI** (Either, `feature/backend`)
-  Status: repository work and both verification runs are complete (`5c71f9f`, green run `47331248387`, deliberate-red run `47331489275`). BLOCKED: owner must enable the required `main` checks and Vercel production Deployment Check described in `docs/ci.md`.
+  Status: repository work and both verification runs are complete (`5c71f9f`, green run `47331248387`, deliberate-red run `47331489275`). GitHub `main` protection is enabled. BLOCKED: owner must approve merging the workflow to `main`; Vercel cannot import the Production Deployment Check until it exists on the default branch.
   Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
   Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
 
