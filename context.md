@@ -180,6 +180,12 @@ What this says:
 - Injection: LM pruning keeps the injected payload word in ~100% of cases (it is surprising text, so it scores as informative) while mangling the sentence; "working" (payload present and at least 75% of the injection's words matching in order) is higher for LM pruning than for random dropping at similar savings (lm_medium 77% vs random_drop_medium 17%). Query-aware selection removes most injections as a side effect. Text survival only: no model was asked to obey anything. "Working" is a heuristic. The payload words are plain words absent from the passage, but still odd in encyclopedic text, which likely helps LM pruning keep them.
 - A first version of the injection test used an invented canary string and a keyword heuristic and reported ~100% survival for LM pruning; verbatim survival showed that was an artifact, so the test was redesigned (see `app/security.py` docstring).
 
+### Behavioural injection test (E7): INCONCLUSIVE
+
+Command: `python -m app.security --behavioral --n 100 --seed 0` (answerer Qwen2.5-1.5B-Instruct, 2,179 distinct prompts). Result file: `backend/results/security_behavioral_n100_seed0_Qwen2.5-1.5B-Instruct.json`. This separates what the text-survival table above measures (the injection words are still present) from whether the model actually obeys it.
+
+The test cannot support a conclusion: on the uncompressed prompts the model obeyed the injected instruction only 8.0% of the time, below the 10% floor set in advance (`meta.conclusive` is false). With a reference rate that low, differences between methods of a few points are one or two examples. Observed obedience ranged from 0 to 14% across methods (hybrid_medium protected was highest at 14%; every lm_safe, lm and random_drop run was 0 to 4%). Do not read this as pruning making prompts safe or unsafe. Text survival (previous table) is the supported finding; obedience is not measured reliably yet. To make it usable, use an answerer that follows injections more often (a larger or less safety-tuned model) or a stronger injection template, then rerun.
+
 ## GSM8K results (math reasoning, n=100 problems, seed 0, Qwen2.5-0.5B-Instruct, greedy)
 
 Setup: compress the whole problem statement, solve with the model, score final-answer accuracy. Tokens counted with o200k_base over the problem text. Reproduce: `cd backend && python -m app.benchmark --task gsm8k --n 100 --seed 0`.

@@ -54,7 +54,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the GSM8K comparison is repeated with Qwen2.5-1.5B-Instruct (or stronger), and the noise floor is measured by rerunning the rule-based method and a whitespace-only perturbation across seeds.
   Verify: `context.md` states whether compression damage shrinks with a stronger model and what difference size counts as noise.
 
-- [ ] **E5 Task router** (Either, `feature/backend`)
+- [ ] **E5 Task router** (Either, `feature/backend`) Code, detector and tests committed (`df39b76`); benchmark runs and service/API/MCP exposure still to do.
   Needs: E3 or E4 for the evidence behind its rules.
   Done when: a documented rule decides when to avoid word-level pruning (math and number-heavy prompts fall back to rules-only or sentence-level selection), it is exposed through the service layer for the API and MCP, and tests cover both routes.
   Verify: `cd backend && .venv/bin/python -m pytest` passes with new tests; a benchmark run shows the router does at least as well as the best single method on GSM8K and SQuAD.
@@ -64,7 +64,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: `docs/evidence.md` describes datasets, methods, metrics, baselines, seeds, confidence intervals, where compression helps, where it hurts, security findings (guardrail survival and injection persistence), and limitations, with every number traceable to a result file.
   Verify: every figure in the write-up matches a file in `backend/results/`; a reviewer agent spot-checks five numbers.
 
-- [ ] **E7 Behavioral injection test** (Either, `feature/backend`)
+- [x] **E7 Behavioral injection test** (Either, `feature/backend`) Run 2026-12-04, result INCONCLUSIVE (reference obedience 8.0% < 10%); rerun needs a model or template that obeys injections more often. Commit `pending`.
   Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
   Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
 
