@@ -70,15 +70,16 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 
 ## P0-B. Backend hardening
 
-- [ ] **B1 Rate and size limits** (Either, `feature/backend`)
+- [x] **B1 Rate and size limits** (Either, `feature/backend`) Done 2026-12-04, commit `95d9f99`.
   Done when: analyze, compress, lint, account and benchmark-result endpoints reject oversized bodies and excessive request rates with clear status codes, and limits are configurable by environment variable.
   Verify: tests send an oversized body and a burst of requests and get 413 and 429; the limits are documented in `context.md`.
 
-- [ ] **B2 Logging and health endpoints** (Either, `feature/backend`)
+- [x] **B2 Logging and health endpoints** (Either, `feature/backend`) Done 2026-12-04, commit `a55c76d`.
   Done when: structured error logs exist, `/health` and `/ready` endpoints exist, and neither logs prompt bodies, auth tokens or saved-run content.
   Verify: a test posts a prompt containing a marker string and asserts the marker never appears in captured logs.
 
 - [ ] **B3 CI** (Either, `feature/backend`)
+  Status: repository work and both verification runs are complete (`5c71f9f`, green run `47331248387`, deliberate-red run `47331489275`). BLOCKED: owner must enable the required `main` checks and Vercel production Deployment Check described in `docs/ci.md`.
   Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
   Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
 

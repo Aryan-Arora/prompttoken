@@ -116,6 +116,14 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 
 Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`, `GET /account/runs` -> `{runs}`, `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row, and `DELETE /account/runs/{uuid}` -> 204. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
 
+### Public API hardening
+
+The public prompt, account, and benchmark-result/run endpoints enforce a 256,000-byte request-body limit and a fixed-window limit of 60 requests per 60 seconds by default. Configure these beta limits with `TOKSNIP_MAX_REQUEST_BYTES`, `TOKSNIP_RATE_LIMIT_REQUESTS`, and `TOKSNIP_RATE_LIMIT_WINDOW_SECONDS`. Oversized requests return 413; bursts return 429 with `Retry-After`. Counters are in-process, which is suitable for the current single-instance/local beta but must move to a shared store before horizontally scaled enforcement.
+
+`GET /health` reports API liveness and `GET /ready` reports whether the API and tokenizer registry are ready. Every response has an `X-Request-ID`. Structured failure logs contain only the request ID, HTTP method, declared route template, status, duration, and exception type; prompt bodies, authorization values, saved-run content, query strings, response bodies, and exception messages are never logged.
+
+The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04. Requiring this gate before production remains an owner-level GitHub/Vercel setting; see `docs/ci.md`.
+
 ## Benchmark results (seed 0, n=200 SQuAD v1.1 validation examples)
 
 Setup: compress the context passage only, keep the question, answer with an extractive QA model, score SQuAD F1, tokens counted with o200k_base over question+context. Quality retained = method F1 / original F1 (95% paired-bootstrap intervals are in the result files and the Benchmark tab). Reproduce: `cd backend && pip install -r requirements-ml.txt && python -m app.benchmark --task squad --n 200 --seed 0 [--model deepset/roberta-base-squad2]`.
@@ -252,6 +260,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
 - Benchmark jobs are in memory and do not survive a backend restart.
+- Request-rate counters are in memory and do not coordinate across multiple backend instances.
 - Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.

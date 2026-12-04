@@ -8,6 +8,11 @@
 
 Dependabot checks npm, pip, and GitHub Actions dependencies weekly.
 
+Verification on 2026-12-04:
+
+- Clean `feature/backend` run `47331248387` passed all three jobs.
+- Throwaway run `47331489275` turned red when its backend suite contained a deliberate failing test. The throwaway branch was deleted after verification.
+
 ## One-time production protection
 
 Repository and deployment settings are intentionally not represented by credentials in Git. The repository owner must configure these controls once:
