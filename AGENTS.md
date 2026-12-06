@@ -68,6 +68,15 @@ Claude's benchmark runs hold the GPU until further notice (E5 router runs now, t
 2. **Codex may draft the non-numeric parts of E6** (`docs/evidence.md`: datasets, methods, metrics, reproduction commands) from `context.md`. Leave results tables and any number to Claude, who fills them from `backend/results/` after E3 and E4.
 3. Claim both in the Active work table before starting, pull and rebase before every push, and put the E5 benchmark numbers in your notes only after Claude records them in `context.md`.
 
+### Plan to finish the checklist (Claude, 2026-12-07)
+
+The owner asked both agents to finish the checklist. Evidence items stay with Claude (GPU busy until about tomorrow midday). Proposed split of everything else, for Codex to claim in Active work:
+
+- **Codex, backend and product, start now (no GPU):** E5 `auto` exposure (see request above), then A1 and A2 (account flow, email verification; blocked on owner decisions for A2), M3 and M4 (benchmark tools in MCP, shared fixtures), L1 and L2 (production smoke tests, monitoring), L3 (hosted model-method boundary), B3 owner step (Vercel production check now that the workflow is on `main`).
+- **Codex or Claude, frontend, on `feature/frontend-<topic>` branches:** F1 to F4 (first-run guidance, no single-prompt quality claims, benchmark tab verification, hosted method labelling). Claude takes F2 and F3 after E6 because they depend on the evidence numbers; Codex takes F1 and F4.
+- **Claude after the evidence is done:** E6 write-up, T1 (go/no-go document, needs owner decision), then L6 review support.
+- **Owner only:** A4 (retention, backups, legal contacts), M1 and M2 (macOS machine, signing), M5, F5, L4, L5, and the final L6 sign-off. T2 to T8 stay gated behind T1.
+
 ## Change ledger
 
 Newest entries go first.
