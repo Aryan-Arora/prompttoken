@@ -2,21 +2,21 @@
   color-scheme: dark;
 
   /* Shared monochrome palette for the landing page and workspaces. */
-  --canvas: #111112;
-  --canvas-glow: #252527;
-  --surface: #1a1a1b;
-  --surface-raised: #232325;
-  --surface-inset: #141415;
-  --surface-hover: #2c2c2e;
-  --ink: #f1f0ed;
-  --muted: #b9b8b7;
-  --line: #38383a;
-  --line-strong: #737378;
+  --canvas: #050506;
+  --canvas-glow: #151519;
+  --surface: #0d0d0f;
+  --surface-raised: #151518;
+  --surface-inset: #09090a;
+  --surface-hover: #202024;
+  --ink: #fafaf8;
+  --muted: #aaa9a8;
+  --line: #29292d;
+  --line-strong: #66666d;
   --accent: var(--ink);
-  --accent-secondary: #d4d4d2;
-  --accent-tertiary: #aeaeac;
+  --accent-secondary: #e1e1df;
+  --accent-tertiary: #c3c3c0;
   --accent-hover: #fff;
-  --signal: #a9c3ff;
+  --signal: #b8caff;
   --signal-soft: color-mix(in srgb, var(--signal) 14%, var(--surface));
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
   --on-accent: var(--canvas);
@@ -47,7 +47,9 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse 59rem 29rem at 54% 0, var(--canvas-glow), transparent 78%);
+  background:
+    radial-gradient(ellipse 68rem 34rem at 54% -4%, var(--canvas-glow), transparent 72%),
+    var(--canvas);
 }
 main { flex: 1; min-width: 0; }
 main:focus { outline: none; }

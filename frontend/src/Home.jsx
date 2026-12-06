@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -32,6 +32,33 @@ const trustSignals = [
   ["Byte-for-byte", "protected spans"],
   ["Consent-first", "local MCP"],
   ["Evidence", "not quality guesses"],
+];
+
+const traceSteps = [
+  {
+    label: "Token map",
+    title: "See the boundaries before changing the text.",
+    detail: "Compare the same prompt across tokenizer families and find the phrases consuming context.",
+    output: "8 tokenizer families",
+  },
+  {
+    label: "Protection",
+    title: "Lock the text that must survive exactly.",
+    detail: "System rules, names, numbers, code, and user-selected spans stay byte-for-byte intact.",
+    output: "Exact spans copied",
+  },
+  {
+    label: "Compression",
+    title: "Choose the method for the prompt shape.",
+    detail: "Use deterministic rules, query-aware selection, or the local model lab—never an unexplained hidden call.",
+    output: "Method stays visible",
+  },
+  {
+    label: "Review",
+    title: "Inspect the diff before anything leaves the tool.",
+    detail: "Removed text, risk flags, and token counts remain visible. Copying or sending is always your decision.",
+    output: "Preview only",
+  },
 ];
 
 const runtimes = [
@@ -121,8 +148,31 @@ const evidence = [
 ];
 
 export default function Home({ navigate }) {
+  const home = useRef(null);
+
+  useEffect(() => {
+    const root = home.current;
+    const targets = [...root.querySelectorAll("[data-scroll-reveal]")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducedMotion || !window.IntersectionObserver) return undefined;
+
+    targets.forEach((target) => target.setAttribute("data-reveal-pending", ""));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.removeAttribute("data-reveal-pending");
+        entry.target.setAttribute("data-reveal-visible", "");
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -10%", threshold: 0.12 });
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div>
+    <div className="home" ref={home}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
         <div className="home-hero-atmosphere" aria-hidden="true">
           <div className="home-hero-sculpture-wrap">
@@ -131,7 +181,7 @@ export default function Home({ navigate }) {
           <span className="home-hero-orbit home-hero-orbit-one" />
           <span className="home-hero-orbit home-hero-orbit-two" />
         </div>
-        <div className="home-hero-copy">
+        <div className="home-hero-copy" data-intro-motion>
           <div className="home-availability"><span aria-hidden="true" /> Prompt intelligence for developers</div>
           <h1 id="home-heading">Make every token <span>earn its place.</span></h1>
           <p>See exactly how a prompt tokenizes, remove what adds no value, and verify the tradeoff before the shorter prompt reaches a model.</p>
@@ -141,7 +191,7 @@ export default function Home({ navigate }) {
           </div>
           <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
         </div>
-        <div className="home-hero-visual">
+        <div className="home-hero-visual" data-intro-motion>
           <CompressionPreview />
         </div>
       </section>
@@ -167,7 +217,24 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-evidence site-width" aria-labelledby="evidence-heading">
+      <section className="home-trace site-width" aria-labelledby="trace-heading">
+        <div className="home-trace-heading" data-scroll-reveal>
+          <span className="home-kicker">Inside a compression pass</span>
+          <h2 id="trace-heading">Nothing disappears silently.</h2>
+          <p>Toksnip turns prompt compression into a reviewable engineering step. Every decision stays attached to the text that produced it.</p>
+          <span className="home-trace-note">The trace below explains the workflow; it is not a quality score for one prompt.</span>
+        </div>
+        <div className="home-trace-flow" role="list" aria-label="Compression review stages">
+          {traceSteps.map((step) => (
+            <article className="home-trace-step" role="listitem" key={step.label} data-scroll-reveal>
+              <div className="home-trace-step-label"><span>{step.label}</span><strong>{step.output}</strong></div>
+              <div><h3>{step.title}</h3><p>{step.detail}</p></div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
         <div className="home-evidence-copy">
           <span className="home-kicker">Measured, not implied</span>
           <h2 id="evidence-heading">Savings mean nothing without the baseline.</h2>
@@ -220,7 +287,7 @@ export default function Home({ navigate }) {
         </div>
       </section>
 
-      <section className="home-end site-width" aria-labelledby="home-end-heading">
+      <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
         <div><span className="home-kicker">Start with the prompt in front of you</span><h2 id="home-end-heading">Know what every token is doing.</h2><p>Analyze anonymously in the browser. Save only when you choose to.</p></div>
         <div className="home-end-actions">
           <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>

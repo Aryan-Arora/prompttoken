@@ -17,7 +17,7 @@
 .home-proof strong { font-size: clamp(1.05rem, 2vw, 1.45rem); letter-spacing: -.035em; }
 .home-proof span { color: var(--muted); font: 650 .72rem/1.4 var(--mono); letter-spacing: .045em; text-transform: uppercase; }
 
-.home-workflows { padding-block: clamp(3rem, 6vw, 5.5rem); }
+.home-workflows { padding-block: clamp(4.5rem, 9vw, 8rem); }
 .home-section-heading { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
 .home-section-heading-split { display: flex; align-items: end; justify-content: space-between; gap: 2rem; }
 .home-section-heading h2,
@@ -39,8 +39,48 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: clamp(1rem, 2vw, 1.4rem);
-  background: linear-gradient(160deg, var(--surface-raised), var(--surface-inset));
+  background: linear-gradient(160deg, #111114, #080809);
 }
+
+.home-trace {
+  display: grid;
+  grid-template-columns: minmax(18rem, .72fr) minmax(0, 1.28fr);
+  gap: clamp(2rem, 8vw, 8rem);
+  padding-block: clamp(5rem, 10vw, 9rem);
+  border-top: 1px solid var(--line);
+}
+.home-trace-heading {
+  position: sticky;
+  top: calc(var(--site-header-height) + 3rem);
+  align-self: start;
+}
+.home-trace-heading h2 {
+  max-width: 9ch;
+  margin: .9rem 0 0;
+  font-size: clamp(2.8rem, 5.4vw, 5.4rem);
+  font-weight: 740;
+  letter-spacing: -.065em;
+  line-height: .96;
+}
+.home-trace-heading > p { max-width: 37ch; margin: 1.25rem 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
+.home-trace-note { display: block; max-width: 39ch; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--accent-tertiary); font: 650 .76rem/1.55 var(--mono); }
+.home-trace-flow { border-top: 1px solid var(--line-strong); }
+.home-trace-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(9rem, .62fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  min-height: 13.5rem;
+  padding: clamp(1.65rem, 3.5vw, 2.8rem) 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.home-trace-step::before { position: absolute; top: -1px; right: 0; left: 0; height: 1px; background: linear-gradient(90deg, var(--ink), transparent 68%); content: ""; transform: scaleX(0); transform-origin: left; }
+.home-trace-step-label { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
+.home-trace-step-label span { color: var(--ink); font: 700 .76rem/1.35 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+.home-trace-step-label strong { color: var(--muted); font: 600 .72rem/1.4 var(--mono); }
+.home-trace-step h3 { max-width: 19ch; margin: 0; font-size: clamp(1.45rem, 2.4vw, 2.15rem); letter-spacing: -.045em; line-height: 1.05; }
+.home-trace-step p { max-width: 43ch; margin: .8rem 0 0; color: var(--muted); line-height: 1.62; }
 .home-tool-card {
   min-width: 0;
   min-height: clamp(18rem, 31vw, 25rem);
@@ -72,7 +112,7 @@
   padding: clamp(1.5rem, 4vw, 3.8rem);
   border: 1px solid var(--line);
   border-radius: clamp(1rem, 2vw, 1.4rem);
-  background: radial-gradient(circle at 4% 10%, #ffffff10, transparent 28%), linear-gradient(125deg, var(--surface-raised), var(--surface-inset) 76%);
+  background: radial-gradient(circle at 4% 10%, #ffffff10, transparent 28%), linear-gradient(125deg, #111114, #070708 76%);
 }
 .home-evidence-copy h2 { margin-top: .9rem; }
 .home-evidence-copy p { max-width: 40ch; margin: 1rem 0 0; color: var(--muted); font-size: 1.0625rem; line-height: 1.62; }
@@ -177,6 +217,11 @@
   .home-tool-grid { grid-template-columns: 1fr; }
   .home-tool-card { min-height: 15rem; }
   .home-tool-card + .home-tool-card { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .home-trace { grid-template-columns: 1fr; gap: 2.5rem; }
+  .home-trace-heading { position: static; }
+  .home-trace-heading h2 { max-width: 11ch; }
+  .home-trace-step { grid-template-columns: 1fr; gap: 1.25rem; min-height: 0; }
+  .home-trace-step-label { flex-direction: row; justify-content: space-between; }
   .home-evidence { grid-template-columns: 1fr; }
   .home-runtime { grid-template-columns: 1fr; }
   .home-runtime-heading h2 { max-width: 12ch; }
