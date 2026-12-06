@@ -258,6 +258,21 @@ The uncompressed baseline is usable: F1 0.483, exact match 0.40 (the earlier ext
 
 Reading it: at 100 examples the intervals are wide (about 30 points), so differences between the query-aware, hybrid and lm_safe methods at light and medium are within noise. What is clear: query-aware sentence selection kept about 100% of baseline F1 at 58% tokens saved, while random dropping at the same saving fell to 59% [43-79%], and word-level pruning at aggressive lost 15 to 18 points. This agrees with SQuAD and BoolQ. Retained values slightly above 100% (for example question_lm_safe_light 106%) are inside their intervals and are not evidence that compression helps. Sample size is the limit; E3 covers larger n.
 
+## Task router results (E5 benchmark; `router_*`, seed 0)
+
+Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.
+
+| Dataset | Level | Router saved | Router retained | Best single method at the same level |
+|---|---|---|---|---|
+| SQuAD (distilbert) | medium | 30.8% | 92.7% | query_sentence_medium: identical numbers |
+| SQuAD | aggressive | 47.8% | 85.0% | query_sentence_aggressive: identical |
+| BoolQ (Qwen 0.5B) | medium | 28.4% | 99.3% | query_sentence_medium: 100% (within one example of drift) |
+| BoolQ | aggressive | 44.9% | 97.1% | query_sentence_aggressive: 97.8% |
+| GSM8K (Qwen 0.5B, baseline 0.37) | medium | 5.3% | 94.6% [82-107%] | lm_safe_medium: 29% retained at 35.7% saved |
+| GSM8K | aggressive | 7.3% | 91.9% [79-106%] | lm_safe_aggressive: 20% retained at 54.1% saved |
+
+What this shows: on datasets with a question the router reproduces query-aware selection exactly (by construction, so this confirms wiring, not a new gain). On GSM8K it avoids the word-pruning collapse (29% and 20% retained) by using rules only, at the cost of saving only 3 to 7% of tokens. The 2 to 3 point GSM8K drop from baseline is 1 to 3 problems and sits inside the noise floor and the wide intervals (n=100). The detector missed about 8% of GSM8K problems (see `python -m app.router`); those received word pruning. The router does at least as well as the best single method on GSM8K and SQuAD, as required, but it only proves the safe fallback works, not that the savings on math are useful. The unmeasured case is no-question, non-math prose (the `lm` route); no benchmark exercises it.
+
 ## Question-conditioned and hybrid implementation (benchmarked: no gain, see SQuAD and BoolQ sections)
 
 `question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. They are not applicable to GSM8K, which has no question separate from the problem text. Quality results are in the SQuAD and BoolQ sections.
@@ -290,7 +305,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 1. (Done 2026-12-04, checklist E1) Same-sample benchmark of the question-conditioned and hybrid methods: no gain over existing methods. Next: test the explanation (checklist E1b) before dropping them.
 2. (Done 2026-12-04, checklist E2) Qwen2.5-1.5B HotpotQA baseline validated (F1 0.483) and compression run on top.
 3. Run larger n and several seeds after same-sample comparisons complete.
-4. Task router: fall back to rules-only for math or numeric-heavy prompts.
+4. (Benchmarked 2026-12-04, checklist E5) Task router: results above; `auto` exposure through services, API and MCP is requested from Codex in AGENTS.md.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
 6. (Done 2026-12-04, checklist B4) The stable service boundary now has separate application assembly, HTTP routes, request models, local benchmark jobs, and result-file access. The generated OpenAPI contract was unchanged by the split.
 
