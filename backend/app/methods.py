@@ -58,11 +58,25 @@ def build_methods(with_query=True):
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
                 t, lvl, sp, keep_risky=False, scorer=_random_scorer(s, i, lvl))["compressed"]
         )
+    # Noise-floor control (E4): changes no word, only spacing, so any score change is the answering
+    # model reacting to formatting or to run-to-run drift, not to lost content.
+    methods["whitespace_only"] = lambda t, q, i, s, sp: _whitespace_perturb(t, s, i, sp)
     for lvl in LEVELS:
         methods[f"router_{lvl}"] = (
             lambda t, q, i, s, sp, lvl=lvl: _routed(t, q, lvl, sp)
         )
     return methods
+
+
+def _whitespace_perturb(text, seed, idx, spans=()):
+    rng = random.Random(f"ws-{seed}-{idx}")
+    locked = [(s["start"], s["end"]) for s in spans]
+
+    def widen(m):
+        inside = any(a < m.end() and m.start() < b for a, b in locked)
+        return "  " if not inside and rng.random() < 0.25 else " "
+
+    return re.sub(r" ", widen, text)
 
 
 def _routed(text, query, level, spans):

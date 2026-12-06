@@ -258,6 +258,23 @@ The uncompressed baseline is usable: F1 0.483, exact match 0.40 (the earlier ext
 
 Reading it: at 100 examples the intervals are wide (about 30 points), so differences between the query-aware, hybrid and lm_safe methods at light and medium are within noise. What is clear: query-aware sentence selection kept about 100% of baseline F1 at 58% tokens saved, while random dropping at the same saving fell to 59% [43-79%], and word-level pruning at aggressive lost 15 to 18 points. This agrees with SQuAD and BoolQ. Retained values slightly above 100% (for example question_lm_safe_light 106%) are inside their intervals and are not evidence that compression helps. Sample size is the limit; E3 covers larger n.
 
+### E1b: why question-conditioned scoring hurts (SQuAD n=200, seed 0, distilbert answerer): INCONCLUSIVE by the pre-registered rule, partly supported
+
+Command: `python -m app.question_overlap --n 200 --seed 0`; result `backend/results/e1b_question_overlap_n200_seed0.json`; code `backend/app/question_overlap.py`. "Overlap words" are context words that repeat a content term of the question (6.7% of context words). Three scorers: plain (distilgpt2), blank (the Qwen scorer with an empty question) and question (the Qwen scorer with the real question).
+
+Mechanism: reading the question cuts the surprisal of overlap words from 3.96 (blank) to 2.20 (question), while other words barely move (3.74 to 3.65). At medium, the share of droppable overlap words that get pruned rises from 44.5% (blank) to 64.4% (question), while other words stay at about 49%. At aggressive it goes 71.6% to 86.0%. Ratio at medium 1.45 (bar was 1.5); at aggressive 1.20, which cannot reach 1.5 because both scorers already prune about 75% of words.
+
+Intervention (locking overlap words, same token savings within 1 point):
+
+| Scorer | Medium retained | Medium retained, overlap locked | Aggressive retained | Aggressive, overlap locked |
+|---|---|---|---|---|
+| plain (lm_safe) | 80.4% [75-86] | 83.8% [79-89] | 63.1% [57-69] | 67.4% [62-74] |
+| question | 71.9% [66-78] | 81.9% [77-87] | 55.0% [49-62] | 66.1% [60-73] |
+
+Locking recovers 10 to 11 points for the question scorer, but the intervals of locked and unlocked overlap (unpaired comparison, as pre-registered), and the verdict is therefore **inconclusive**, not confirmed. The rule was fixed before the full run (adjusted once, after a 5-example smoke run, to test the ratio only at medium).
+
+What this means in practice: the explanation is mostly right. The question-conditioned scorer deletes question-repeating words, and locking them brings it back to parity with plain lm_safe, but not above it. So conditioning on the question adds nothing the cheap method lacks, and both stay far below query-aware sentence selection (93% at medium). Decision: keep `question_lm_safe` and `hybrid` as research methods only; do not promote them.
+
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
 Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.

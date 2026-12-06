@@ -126,3 +126,12 @@ def test_run_can_be_limited_to_the_baseline(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(ValueError):
         benchmark.run("squad", 2, 0, out=out, answerer=lambda pairs, progress=None: [""] * len(pairs), only=["nope"])
+
+
+def test_whitespace_only_changes_spacing_not_words():
+    fn = methods.build_methods(with_query=False)["whitespace_only"]
+    text = "Anna has 12 apples and gives 5 to Ben. How many are left?"
+    out = fn(text, "", 3, 0, [])
+    assert out.split() == text.split()
+    assert fn(text, "", 3, 0, []) == out  # deterministic for a given seed and index
+    assert any(fn(text, "", i, 0, []) != text for i in range(20))

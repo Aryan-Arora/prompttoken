@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "experiment": "E1b question-overlap test",
+    "task": "squad",
+    "n": 200,
+    "seed": 0,
+    "answer_model": "distilbert-base-cased-distilled-squad",
+    "date": "2026-12-06",
+    "runtime_s": 93.9,
+    "scorers": "plain = distilgpt2; blank/question = Qwen2.5-0.5B-Instruct with empty/real question",
+    "tokenizer": "OpenAI GPT-5.x / GPT-4o (o200k_base)"
+  },
+  "mechanism": {
+    "overlap_share_of_words": 0.0666,
+    "plain": {
+      "mean_surprisal_overlap": 5.211,
+      "mean_surprisal_other": 4.646,
+      "pruned_medium_overlap": 0.3965,
+      "pruned_medium_other": 0.4966,
+      "pruned_aggressive_overlap": 0.6474,
+      "pruned_aggressive_other": 0.7413
+    },
+    "blank": {
+      "mean_surprisal_overlap": 3.955,
+      "mean_surprisal_other": 3.735,
+      "pruned_medium_overlap": 0.4451,
+      "pruned_medium_other": 0.4943,
+      "pruned_aggressive_overlap": 0.7156,
+      "pruned_aggressive_other": 0.7381
+    },
+    "question": {
+      "mean_surprisal_overlap": 2.2,
+      "mean_surprisal_other": 3.649,
+      "pruned_medium_overlap": 0.6439,
+      "pruned_medium_other": 0.4851,
+      "pruned_aggressive_overlap": 0.8601,
+      "pruned_aggressive_other": 0.7314
+    },
+    "overlap_prune_ratio_question_vs_blank_medium": 1.447,
+    "overlap_prune_ratio_question_vs_blank_aggressive": 1.202
+  },
+  "intervention": {
+    "original": {
+      "tokens_saved_pct": 0.0,
+      "f1": 0.8879,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null
+    },
+    "plain_medium": {
+      "tokens_saved_pct": 30.54,
+      "f1": 0.7135,
+      "quality_retained": 0.8036,
+      "quality_retained_ci95": [
+        0.7543,
+        0.8569
+      ]
+    },
+    "plain_medium_overlap_locked": {
+      "tokens_saved_pct": 30.42,
+      "f1": 0.7437,
+      "quality_retained": 0.8376,
+      "quality_retained_ci95": [
+        0.7893,
+        0.8884
+      ]
+    },
+    "question_medium": {
+      "tokens_saved_pct": 31.11,
+      "f1": 0.6387,
+      "quality_retained": 0.7193,
+      "quality_retained_ci95": [
+        0.6633,
+        0.7777
+      ]
+    },
+    "question_medium_overlap_locked": {
+      "tokens_saved_pct": 30.9,
+      "f1": 0.7274,
+      "quality_retained": 0.8191,
+      "quality_retained_ci95": [
+        0.7676,
+        0.8712
+      ]
+    },
+    "plain_aggressive": {
+      "tokens_saved_pct": 46.72,
+      "f1": 0.5602,
+      "quality_retained": 0.6309,
+      "quality_retained_ci95": [
+        0.5679,
+        0.6938
+      ]
+    },
+    "plain_aggressive_overlap_locked": {
+      "tokens_saved_pct": 46.45,
+      "f1": 0.5989,
+      "quality_retained": 0.6744,
+      "quality_retained_ci95": [
+        0.6158,
+        0.7404
+      ]
+    },
+    "question_aggressive": {
+      "tokens_saved_pct": 47.67,
+      "f1": 0.4882,
+      "quality_retained": 0.5499,
+      "quality_retained_ci95": [
+        0.4883,
+        0.6176
+      ]
+    },
+    "question_aggressive_overlap_locked": {
+      "tokens_saved_pct": 47.35,
+      "f1": 0.5867,
+      "quality_retained": 0.6608,
+      "quality_retained_ci95": [
+        0.5989,
+        0.7284
+      ]
+    }
+  },
+  "verdict": {
+    "label": "inconclusive",
+    "prune_ratios": [
+      1.447,
+      1.202
+    ],
+    "locking_gain_points": {
+      "medium": 9.98,
+      "aggressive": 11.09
+    },
+    "intervals_separated": {
+      "medium": false,
+      "aggressive": false
+    }
+  }
+}
