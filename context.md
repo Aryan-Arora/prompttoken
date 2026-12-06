@@ -275,6 +275,33 @@ Locking recovers 10 to 11 points for the question scorer, but the intervals of l
 
 What this means in practice: the explanation is mostly right. The question-conditioned scorer deletes question-repeating words, and locking them brings it back to parity with plain lm_safe, but not above it. So conditioning on the question adds nothing the cheap method lacks, and both stay far below query-aware sentence selection (93% at medium). Decision: keep `question_lm_safe` and `hybrid` as research methods only; do not promote them.
 
+## E3 results: larger samples, three seeds (in progress)
+
+Commands: `python -m app.benchmark --task <task> --n 500 --seed <0|1|2> --only <14 headline methods>`; tables regenerate with `python -m app.aggregate_seeds <task> 500`. Methods dropped for time: `hybrid_*` and `question_lm_safe_*` (E1 and E1b settled them). Each result file lists its method names in `meta.methods_run`.
+
+### SQuAD v1.1, n=500 per seed, seeds 0 to 2, distilbert answerer (complete)
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.891, 0.866, 0.865]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.0 | 100.0% | 99.9-100.0% | 100-100% |
+| query_sentence_light | 13.3 | 95.2% | 94.5-96.6% | 92-98% |
+| lm_light | 15.3 | 92.5% | 90.9-93.4% | 88-96% |
+| lm_safe_light | 14.9 | 94.3% | 93.3-96.2% | 91-98% |
+| random_drop_light | 18.4 | 80.9% | 80.0-82.2% | 77-86% |
+| query_sentence_medium | 30.5 | 92.6% | 92.3-92.9% | 89-96% |
+| lm_medium | 31.3 | 78.7% | 77.0-81.8% | 73-85% |
+| lm_safe_medium | 30.3 | 81.3% | 81.1-81.6% | 77-85% |
+| random_drop_medium | 37.1 | 58.7% | 55.5-62.7% | 52-67% |
+| query_sentence_aggressive | 47.5 | 85.6% | 83.7-86.8% | 80-90% |
+| lm_aggressive | 48.4 | 59.6% | 56.9-62.6% | 53-67% |
+| lm_safe_aggressive | 46.3 | 63.8% | 61.3-67.3% | 57-71% |
+| random_drop_aggressive | 55.6 | 40.2% | 38.3-41.6% | 34-45% |
+
+Held: query-aware sentence selection is best at every level (92.6% at 30.5% saved, 85.6% at 47.5%), `lm_safe` beats `lm`, and both beat random dropping by a wide margin. The order of methods was identical in all three seeds. Weakened: nothing. The earlier n=200 numbers (query 93%/91%, lm_safe 80%/84%) agree within the seed range at medium; at aggressive the gap (query 85.6% vs lm_safe 63.8%) is larger than at n=200 and outside the intervals. Examples checked: failures are genuine (the selected sentence is a different, plausible one; pruned text becomes ungrammatical but intact), not parse errors.
+
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
 Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.

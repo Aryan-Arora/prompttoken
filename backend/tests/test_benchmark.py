@@ -135,3 +135,13 @@ def test_whitespace_only_changes_spacing_not_words():
     assert out.split() == text.split()
     assert fn(text, "", 3, 0, []) == out  # deterministic for a given seed and index
     assert any(fn(text, "", i, 0, []) != text for i in range(20))
+
+
+def test_long_method_subsets_get_short_filenames():
+    from app import benchmark
+
+    assert benchmark._subset_suffix(None) == ""
+    assert benchmark._subset_suffix(["rule_based"]) == "_subset-rule_based"
+    long = [f"method_{i}_aggressive" for i in range(20)]
+    tag = benchmark._subset_suffix(long)
+    assert len(tag) < 40 and tag == benchmark._subset_suffix(list(reversed(long)))
