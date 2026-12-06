@@ -63,7 +63,7 @@
   .site-footer-nav { gap: 1rem .7rem; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 520px) {
   .site-footer:not(.site-footer--compact) .site-footer-nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -16,6 +16,8 @@
   --accent-secondary: #d4d4d2;
   --accent-tertiary: #aeaeac;
   --accent-hover: #fff;
+  --signal: #a9c3ff;
+  --signal-soft: color-mix(in srgb, var(--signal) 14%, var(--surface));
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
   --on-accent: var(--canvas);
   --info: var(--accent-secondary);
@@ -39,6 +41,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+html, body, #root { max-width: 100%; overflow-x: clip; }
 body { margin: 0; background: var(--canvas); color: var(--ink); }
 #root {
   min-height: 100vh;
@@ -52,7 +55,7 @@ a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
 ::selection { background: var(--accent-secondary); color: var(--on-accent); }
 
 .site-width, .workspace, .site-header-inner {
@@ -123,9 +126,11 @@ button:disabled, select:disabled { cursor: not-allowed; }
 .site-nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-raised);
-  border-color: var(--line);
-  box-shadow: inset 0 1px #ffffff08, 0 1px 2px #0006;
+  border-color: color-mix(in srgb, var(--signal) 42%, var(--line));
+  box-shadow: inset 0 -2px var(--signal), 0 1px 2px #0006;
 }
+.site-nav-account { display: none; }
+.site-menu-toggle { display: none; }
 
 .button {
   display: inline-flex;
@@ -233,26 +238,60 @@ button:disabled, select:disabled { cursor: not-allowed; }
 }
 
 @media (max-width: 760px) {
-  :root { --site-header-height: 0px; }
+  :root { --site-header-height: 4.125rem; }
   .site-width, .workspace, .site-header-inner { width: calc(100% - 36px); }
-  .site-header { position: static; }
-  .site-header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .65rem; padding-block: 12px 10px; }
-  .site-nav { order: 3; width: 100%; }
-  .header-account { margin-left: auto; }
-  .site-nav a {
-    flex: 1;
-    align-content: center;
-    min-height: 2.75rem;
-    padding-inline: .25rem;
-    text-align: center;
+  .site-header { position: sticky; }
+  .site-header-inner { position: relative; display: flex; justify-content: space-between; gap: .65rem; min-height: var(--site-header-height); }
+  .brand-mark { width: 31px; height: 31px; }
+  .header-account, .header-cta { display: none; }
+  .site-menu-toggle {
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    color: var(--ink);
+    background: var(--surface-inset);
   }
+  .site-menu-toggle span { display: block; width: 17px; height: 1.5px; background: currentColor; transition: transform .18s ease; }
+  .site-menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(3.75px) rotate(45deg); }
+  .site-menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+  .site-nav {
+    position: absolute;
+    top: calc(100% - 2px);
+    right: 0;
+    left: 0;
+    display: grid;
+    gap: .25rem;
+    width: 100%;
+    padding: .45rem;
+    border-color: var(--line-strong);
+    border-radius: .85rem;
+    background: color-mix(in srgb, var(--surface-inset) 96%, transparent);
+    box-shadow: 0 20px 55px #000a;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-.45rem);
+    visibility: hidden;
+    transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
+  }
+  .site-nav.is-open { opacity: 1; pointer-events: auto; transform: translateY(.35rem); visibility: visible; transition-delay: 0s; }
+  .site-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 2.9rem;
+    padding-inline: .85rem;
+    text-align: left;
+  }
+  .site-nav-account { display: flex !important; margin-top: .15rem; border-top-color: var(--line) !important; }
   .workspace { padding-block: 35px 50px; }
 }
 
 @media (max-width: 370px) {
-  .header-cta { font-size: .76rem; padding-inline: .55rem; }
-  .site-nav { gap: .13rem; }
-  .site-nav a { flex: 1 1 auto; min-width: 0; padding-inline: .16rem; font-size: .78rem; }
+  .site-nav a { font-size: .86rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

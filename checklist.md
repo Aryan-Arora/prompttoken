@@ -2,7 +2,7 @@
 
 The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
 
-Updated: 2026-12-04
+Updated: 2026-12-06
 
 ## How to use this file
 
@@ -170,8 +170,9 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Done when: the UI clearly shows which methods run in the hosted build and which are local-only, and the local-only ones are disabled with an explanation.
   Verify: the hosted selector never offers a method the hosted backend cannot run.
 
-- [ ] **F5 Motion design decision** (Owner)
+- [x] **F5 Motion design decision** (Owner) Done 2026-12-06 on `feature/frontend-professional-polish`.
   Done when: the owner decides whether to bring back scroll motion; if yes, a new branch builds it without the flashcard look and the owner approves a preview first.
+  Decision: keep beta motion restrained and user-triggered. The static hero artwork remains, the optional 3D workspace guide is collapsed by default, and the rejected long scroll-chapter flythrough does not return.
   Verify: preview link reviewed by the owner before any merge.
 
 ## P1-C. Launch
@@ -217,4 +218,3 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 4. Privacy and support email, final domain (A4, L4).
 5. Windows and Linux support (M5).
 6. Analytics or no analytics (L5).
-7. Whether scroll motion returns (F5).

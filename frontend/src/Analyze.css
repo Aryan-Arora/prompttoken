@@ -10,6 +10,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: stretch;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--signal) 12%, var(--line));
+  background: linear-gradient(135deg, var(--surface) 0 55%, var(--surface-inset));
+  box-shadow: 0 24px 70px #0003, inset 0 1px #ffffff08;
 }
 
 .an-workbench .an-settings {
@@ -74,8 +78,8 @@
 }
 
 .an-editor-field:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
 .an-editor-field textarea {
@@ -237,9 +241,9 @@
 }
 
 .an-option:has(:checked) {
-  border-color: var(--line-strong);
-  background: var(--accent-soft);
-  box-shadow: inset 2px 0 var(--accent);
+  border-color: color-mix(in srgb, var(--signal) 58%, var(--line));
+  background: var(--signal-soft);
+  box-shadow: inset 2px 0 var(--signal);
 }
 
 .an-option input {

@@ -34,29 +34,6 @@ const trustSignals = [
   ["Evidence", "not quality guesses"],
 ];
 
-const productSurfaces = [
-  {
-    eyebrow: "Available now",
-    title: "Developer workspace",
-    detail: "Inspect token boundaries, protect exact text, compress prompts, and review every change in the web or Mac app.",
-  },
-  {
-    eyebrow: "Available now",
-    title: "Local API",
-    detail: "Use the FastAPI service from scripts and internal tools. Prompt processing stays on the backend you control.",
-  },
-  {
-    eyebrow: "Available now",
-    title: "Consent-first MCP",
-    detail: "Analyze prompts and preview compression from compatible coding agents without automatically replacing or submitting text.",
-  },
-  {
-    eyebrow: "Evidence layer",
-    title: "Evaluation",
-    detail: "Measure savings against answer quality on benchmark runs before adopting a compression method.",
-  },
-];
-
 const runtimes = [
   {
     label: "Hosted web",
@@ -173,22 +150,10 @@ export default function Home({ navigate }) {
         {trustSignals.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
       </section>
 
-      <section className="home-manifesto site-width" aria-labelledby="manifesto-heading">
-        <div className="home-manifesto-statement" data-scroll-reveal>
-          <span className="home-kicker">The principle</span>
-          <h2 id="manifesto-heading">Compression without visibility is just deletion.</h2>
-        </div>
-        <div className="home-manifesto-notes">
-          <p data-scroll-reveal><strong>Inspect first.</strong><span>Token boundaries and lint findings show where the prompt spends context.</span></p>
-          <p data-scroll-reveal><strong>Protect what matters.</strong><span>Locked spans are copied exactly, not reconstructed by a model.</span></p>
-          <p data-scroll-reveal><strong>Measure the consequence.</strong><span>Quality retained belongs to benchmark runs—not to one prompt in a text box.</span></p>
-        </div>
-      </section>
-
       <section className="home-workflows site-width" aria-labelledby="workflow-heading">
         <div className="home-section-heading home-section-heading-split" data-scroll-reveal>
           <div><span className="home-kicker">The product loop</span><h2 id="workflow-heading">See it. Shrink it. Test it.</h2></div>
-          <p>One workflow from token-level inspection to evidence you can actually reason about.</p>
+          <p>Inspect first, protect what matters, and measure the consequence against a real baseline.</p>
         </div>
         <div className="home-tool-grid">
           {workflows.map((tool) => (
@@ -252,13 +217,6 @@ export default function Home({ navigate }) {
           <div><span /><span /><span /><strong>toksnip-mcp</strong></div>
           <pre><code><span>$</span> cd backend{"\n"}<span>$</span> .venv/bin/python -m app.mcp_server{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only</small></code></pre>
           <p><Icon name="lock" size={16} /> No paste, replace, forward, or submit tool.</p>
-        </div>
-        <div className="home-surface-grid">
-          {productSurfaces.map((surface) => (
-            <article className="home-surface-card" key={surface.title} data-scroll-reveal>
-              <span>{surface.eyebrow}</span><h3>{surface.title}</h3><p>{surface.detail}</p>
-            </article>
-          ))}
         </div>
       </section>
 

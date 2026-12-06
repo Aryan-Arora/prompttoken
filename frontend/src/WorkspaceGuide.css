@@ -1,30 +1,44 @@
 .workspace-guide {
-  margin-top: clamp(4.5rem, 10vw, 8rem);
-  padding-top: clamp(2rem, 5vw, 3.5rem);
-  border-top: 1px solid var(--line);
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  border-block: 1px solid var(--line);
+  overflow: clip;
   scroll-margin-top: calc(var(--site-header-height) + 1.25rem);
 }
 
-.workspace-guide h2 {
-  margin: 0 0 clamp(1.25rem, 3vw, 2rem);
-  font-size: clamp(2rem, 5vw, 3.8rem);
-  font-weight: 810;
-  line-height: 1.03;
-  letter-spacing: -.068em;
+.workspace-guide > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5rem;
+  padding: 1rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.workspace-guide > summary::-webkit-details-marker { display: none; }
+.workspace-guide > summary::after { width: .65rem; height: .65rem; margin-left: auto; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); content: ""; transform: rotate(45deg); }
+.workspace-guide[open] > summary::after { transform: rotate(225deg); }
+.workspace-guide > summary span { color: var(--signal); font: 700 .75rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.workspace-guide > summary strong {
+  margin-right: auto;
+  font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+  letter-spacing: -.035em;
 }
 
 .guide-layout {
-  --guide-height: clamp(20rem, 63vh, 34rem);
+  --guide-height: clamp(18rem, 42vw, 27rem);
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
-  gap: clamp(1.5rem, 6vw, 6rem);
+  align-items: stretch;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  padding: 1rem 0 2.5rem;
 }
 
 .guide-theater {
-  position: sticky;
-  top: max(calc(var(--site-header-height) + .75rem), calc((100vh - var(--guide-height)) / 2));
+  position: relative;
+  top: 0;
   isolation: isolate;
+  contain: layout paint;
   overflow: hidden;
   height: var(--guide-height);
   border: 1px solid var(--line);
@@ -245,25 +259,24 @@
 }
 
 .guide-steps { list-style: none; margin: 0; padding: 0; }
-.guide-steps li {
-  display: grid;
-  align-content: center;
-  min-height: clamp(14rem, 46vh, 26rem);
-  border-top: 1px solid var(--line);
-}
+.guide-steps { display: grid; align-content: center; }
+.guide-steps li { display: grid; align-content: center; min-height: 0; padding: 1rem 0; border-top: 1px solid var(--line); }
 .guide-steps li:last-child { border-bottom: 1px solid var(--line); }
-.guide-step { padding: 1rem 0 1rem 1.2rem; border-left: 2px solid var(--line); }
-.guide-steps [data-current] .guide-step { border-left-color: var(--ink); }
+.guide-step { display: grid; grid-template-columns: 2.2rem 1fr; padding: .35rem 0; }
+.guide-step > span { grid-row: 1 / 3; color: var(--signal); font: 700 .72rem/1.4 var(--mono); }
 .guide-step h3 {
-  margin: 0 0 .65rem;
-  font-size: clamp(1.35rem, 3vw, 2.1rem);
+  margin: 0 0 .35rem;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
   letter-spacing: -.045em;
   line-height: 1.12;
 }
-.guide-step p { margin: 0; max-width: 35ch; color: var(--muted); line-height: 1.6; }
+.guide-step p { grid-column: 2; margin: 0; max-width: 38ch; color: var(--muted); line-height: 1.55; }
 
 @media (max-width: 760px) {
-  .guide-layout { --guide-height: clamp(12rem, 34dvh, 18.5rem); display: block; }
+  .workspace-guide > summary { align-items: flex-start; flex-direction: column; gap: .3rem; }
+  .workspace-guide > summary::after { position: absolute; right: 0; margin-top: .55rem; }
+  .guide-floor { display: none; }
+  .guide-layout { --guide-height: clamp(12rem, 34dvh, 18.5rem); display: block; padding-bottom: 1.5rem; }
   .guide-theater { top: 0; z-index: 1; border-radius: var(--radius-panel); }
   .guide-object { width: min(67%, 20rem); height: clamp(6.75rem, 15dvh, 8.5rem); }
   .guide-stage-name { top: .8rem; left: .9rem; }
@@ -271,8 +284,7 @@
   .guide-progress { bottom: .9rem; left: .9rem; }
   .guide-plate { gap: .4rem; }
   .guide-steps { margin-top: 1rem; }
-  .guide-steps li { min-height: clamp(13rem, 37vh, 19rem); }
-  .guide-steps li:last-child { min-height: max(13rem, calc(var(--guide-height) + 2rem)); }
+  .guide-steps li, .guide-steps li:last-child { min-height: 0; padding-block: 1rem; }
 }
 
 @media (max-height: 460px) {
