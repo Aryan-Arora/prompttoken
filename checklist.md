@@ -35,7 +35,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Result: neither new method beats question-aware sentence selection or `lm_safe`; see `context.md`.
   Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (also `--model deepset/roberta-base-squad2`, and `--task boolq`); tables in `context.md` match the result files.
 
-- [x] **E1b Test why question-conditioned scoring hurts** (Either, `feature/backend`) Run 2026-12-06: INCONCLUSIVE by the pre-registered rule, mechanism mostly supported; commit `pending`.
+- [x] **E1b Test why question-conditioned scoring hurts** (Either, `feature/backend`) Run 2026-12-06: INCONCLUSIVE by the pre-registered rule, mechanism mostly supported; commit `a221209`.
   Needs: E1.
   Done when: the hypothesis that question-copied words look predictable and get pruned is tested (for example, count how many question-overlap words each method removes, and rerun with those words locked), and the outcome is recorded in `context.md` as confirmed, rejected or inconclusive.
   Verify: a small script or test is committed, with its output recorded in the ledger.
