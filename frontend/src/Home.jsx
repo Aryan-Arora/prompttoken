@@ -27,6 +27,94 @@ const workflows = [
   { name: "Prove the tradeoff", path: "/benchmarks", icon: "chart", label: "Benchmark", detail: "Measure savings against answer quality with baselines, sample sizes, seeds, and confidence intervals." },
 ];
 
+function AnalyzeStage() {
+  return (
+    <div className="stage-analyze">
+      <div className="stage-prompt-line" aria-label="Please, kindly summarize the report in order to save time.">
+        {preview.original.map((piece, index) => <span key={index}>{piece}</span>)}
+      </div>
+      <div className="stage-tokenizer-table">
+        <div><span>OpenAI GPT-5.x / GPT-4o</span><strong>12 tokens</strong><i style={{ "--fill": "74%" }} /></div>
+        <div><span>Qwen 3</span><strong>12 tokens</strong><i style={{ "--fill": "74%" }} /></div>
+        <div><span>BERT WordPiece</span><strong>14 tokens</strong><i style={{ "--fill": "88%" }} /></div>
+      </div>
+    </div>
+  );
+}
+
+function CompressStage() {
+  return (
+    <div className="stage-compress">
+      <div className="stage-copy-block">
+        <span>Original · 12 tokens</span>
+        <p>Please, <del>kindly</del> summarize the report <del>in order</del> to save time.</p>
+      </div>
+      <div className="stage-compress-rail" aria-hidden="true"><span /><strong>25% smaller</strong></div>
+      <div className="stage-copy-block is-output">
+        <span>Preview · 9 tokens</span>
+        <p>Summarize <mark>the report</mark> to save time.</p>
+      </div>
+      <div className="stage-protection"><Icon name="lock" size={15} /> Protected span copied exactly</div>
+    </div>
+  );
+}
+
+function BenchmarkStage() {
+  return (
+    <div className="stage-benchmark">
+      <div className="stage-benchmark-head"><span>SQuAD · F1 retained</span><strong>Baseline 0.888</strong></div>
+      <div className="stage-plot" aria-label="Recorded SQuAD benchmark comparison">
+        <i className="stage-grid-line is-100"><span>100%</span></i>
+        <i className="stage-grid-line is-75"><span>75%</span></i>
+        <i className="stage-grid-line is-50"><span>50%</span></i>
+        <svg viewBox="0 0 520 180" role="img" aria-label="Query-aware selection 92.7%, safe LM pruning 80.4%, random drop 55.5%">
+          <path d="M42 26 L252 47 L478 67" className="stage-series is-query" />
+          <path d="M42 26 L252 76 L478 103" className="stage-series is-safe" />
+          <path d="M42 26 L252 118 L478 147" className="stage-series is-random" />
+          <g className="stage-points"><circle cx="42" cy="26" r="5" /><circle cx="252" cy="47" r="5" /><circle cx="478" cy="67" r="5" /><circle cx="252" cy="76" r="5" /><circle cx="478" cy="103" r="5" /><circle cx="252" cy="118" r="5" /><circle cx="478" cy="147" r="5" /></g>
+        </svg>
+      </div>
+      <div className="stage-legend"><span>Query-aware 92.7%</span><span>Safe LM 80.4%</span><span>Random 55.5%</span></div>
+      <small>200 examples · DistilBERT · seed 0 · 95% CIs available</small>
+    </div>
+  );
+}
+
+const stageViews = { analyze: <AnalyzeStage />, compress: <CompressStage />, benchmarks: <BenchmarkStage /> };
+
+function ProductTheater({ navigate }) {
+  const [active, setActive] = useState("analyze");
+  const selected = workflows.find((workflow) => workflow.path.includes(active === "benchmarks" ? "benchmarks" : active));
+
+  return (
+    <div className="home-product-theater" data-scroll-reveal>
+      <div className="home-product-nav" role="group" aria-label="Product preview mode">
+        {workflows.map((tool) => {
+          const id = tool.path.slice(1);
+          return (
+            <button type="button" key={id} aria-pressed={active === id} onClick={() => setActive(id)}>
+              <span><Icon name={tool.icon} size={19} /> {tool.label}</span>
+              <small>{tool.name}</small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="home-product-screen" data-stage-mode={active}>
+        <div className="home-product-screenbar">
+          <span className="home-window-controls" aria-hidden="true"><i /><i /><i /></span>
+          <strong>toksnip / {active}</strong>
+          <span>Product preview</span>
+        </div>
+        <div className="home-product-screenbody" key={active}>{stageViews[active]}</div>
+        <div className="home-product-footer">
+          <p>{selected.detail}</p>
+          <a href={selected.path} onClick={navigate}>Open {selected.label}</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const trustSignals = [
   ["8", "tokenizer families"],
   ["Byte-for-byte", "protected spans"],
@@ -174,6 +262,7 @@ export default function Home({ navigate }) {
   return (
     <div className="home" ref={home}>
       <section className="home-hero site-width" aria-labelledby="home-heading">
+        <span className="home-hero-wordmark" aria-hidden="true">TOKSNIP</span>
         <div className="home-hero-atmosphere" aria-hidden="true">
           <div className="home-hero-sculpture-wrap">
             <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchpriority="high" />
@@ -205,16 +294,7 @@ export default function Home({ navigate }) {
           <div><span className="home-kicker">The product loop</span><h2 id="workflow-heading">See it. Shrink it. Test it.</h2></div>
           <p>Inspect first, protect what matters, and measure the consequence against a real baseline.</p>
         </div>
-        <div className="home-tool-grid">
-          {workflows.map((tool) => (
-            <a className="home-tool-card" href={tool.path} onClick={navigate} key={tool.path} data-scroll-reveal>
-              <div className="home-tool-card-top"><span className="home-tool-icon"><Icon name={tool.icon} size={24} /></span><span>{tool.label}</span></div>
-              <h3>{tool.name}</h3>
-              <p>{tool.detail}</p>
-              <span className="home-tool-action">Open {tool.label}</span>
-            </a>
-          ))}
-        </div>
+        <ProductTheater navigate={navigate} />
       </section>
 
       <section className="home-trace site-width" aria-labelledby="trace-heading">

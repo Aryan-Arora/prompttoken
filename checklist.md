@@ -172,7 +172,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 
 - [x] **F5 Motion design decision** (Owner) Done 2026-12-06 on `feature/frontend-professional-polish`.
   Done when: the owner decides whether to bring back scroll motion; if yes, a new branch builds it without the flashcard look and the owner approves a preview first.
-  Decision: use one-time explanatory motion on the marketing page and user-triggered motion in the product workspaces. The hero stages in once, sections reveal once on entry, evidence bars draw once, and the decorative sculpture drifts slowly. The optional 3D workspace guide remains collapsed by default, reduced-motion is respected, and the rejected long scroll-chapter flythrough does not return.
+  Decision: use one-time explanatory motion on the marketing page and user-triggered motion in the product workspaces. The hero stages in once, sections reveal once on entry, evidence bars draw once, and the decorative sculpture drifts slowly. The landing product theater changes mode only when the visitor selects Analyze, Compress, or Benchmark. The optional 3D workspace guide remains collapsed by default, reduced-motion is respected, and the rejected long scroll-chapter flythrough does not return.
   Verify: preview link reviewed by the owner before any merge.
 
 ## P1-C. Launch

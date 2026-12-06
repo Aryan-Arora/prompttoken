@@ -28,6 +28,22 @@
   pointer-events: none;
 }
 
+.home-hero-wordmark {
+  position: absolute;
+  z-index: -3;
+  right: -2vw;
+  bottom: -2vw;
+  color: transparent;
+  font-size: clamp(7rem, 19vw, 18rem);
+  font-weight: 800;
+  letter-spacing: -.085em;
+  line-height: .7;
+  -webkit-text-stroke: 1px #ffffff0b;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
 .home-hero-atmosphere {
   position: absolute;
   z-index: -1;
