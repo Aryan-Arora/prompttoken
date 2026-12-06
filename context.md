@@ -275,7 +275,7 @@ Locking recovers 10 to 11 points for the question scorer, but the intervals of l
 
 What this means in practice: the explanation is mostly right. The question-conditioned scorer deletes question-repeating words, and locking them brings it back to parity with plain lm_safe, but not above it. So conditioning on the question adds nothing the cheap method lacks, and both stay far below query-aware sentence selection (93% at medium). Decision: keep `question_lm_safe` and `hybrid` as research methods only; do not promote them.
 
-## E3 results: larger samples, three seeds (in progress)
+## E3 results: larger samples, three seeds (SQuAD and BoolQ complete; GSM8K running)
 
 Commands: `python -m app.benchmark --task <task> --n 500 --seed <0|1|2> --only <14 headline methods>`; tables regenerate with `python -m app.aggregate_seeds <task> 500`. Methods dropped for time: `hybrid_*` and `question_lm_safe_*` (E1 and E1b settled them). Each result file lists its method names in `meta.methods_run`.
 
@@ -301,6 +301,29 @@ Seeds [0, 1, 2]; uncompressed baseline score per seed [0.891, 0.866, 0.865]; n=5
 | random_drop_aggressive | 55.6 | 40.2% | 38.3-41.6% | 34-45% |
 
 Held: query-aware sentence selection is best at every level (92.6% at 30.5% saved, 85.6% at 47.5%), `lm_safe` beats `lm`, and both beat random dropping by a wide margin. The order of methods was identical in all three seeds. Weakened: nothing. The earlier n=200 numbers (query 93%/91%, lm_safe 80%/84%) agree within the seed range at medium; at aggressive the gap (query 85.6% vs lm_safe 63.8%) is larger than at n=200 and outside the intervals. Examples checked: failures are genuine (the selected sentence is a different, plausible one; pruned text becomes ungrammatical but intact), not parse errors.
+
+### BoolQ, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B-Instruct (complete)
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.654, 0.67, 0.696]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.1 | 99.9% | 99.7-100.0% | 99-100% |
+| query_sentence_light | 11.4 | 98.7% | 97.4-100.6% | 94-105% |
+| lm_light | 15.3 | 93.1% | 91.3-95.4% | 87-101% |
+| lm_safe_light | 14.8 | 96.4% | 95.2-97.9% | 91-103% |
+| random_drop_light | 18.5 | 91.8% | 90.5-94.2% | 86-100% |
+| query_sentence_medium | 28.1 | 95.4% | 92.8-97.9% | 88-102% |
+| lm_medium | 31.4 | 89.8% | 89.0-90.5% | 84-97% |
+| lm_safe_medium | 30.0 | 92.7% | 90.8-95.1% | 85-101% |
+| random_drop_medium | 36.8 | 83.8% | 81.2-85.9% | 75-93% |
+| query_sentence_aggressive | 45.2 | 93.1% | 89.8-99.1% | 85-105% |
+| lm_aggressive | 48.6 | 81.2% | 79.7-82.9% | 74-90% |
+| lm_safe_aggressive | 45.7 | 84.2% | 80.9-85.9% | 75-92% |
+| random_drop_aggressive | 55.1 | 74.1% | 73.0-74.9% | 67-83% |
+
+Held: query-aware selection is best at every level (95.4% at 28.1% saved, 93.1% at 45.2%) and beats random dropping clearly; `lm_safe` beats `lm`. Weakened: at light and medium the intervals of query-aware selection, `lm_safe` and even `random_drop_light` overlap, so BoolQ cannot rank them there (the earlier n=200 "no loss for query-aware at medium" was a single-seed result; across seeds it ranges 92.8 to 97.9%). At aggressive query-aware selection (93.1%, range 89.8-99.1%) is separated from `lm_safe` (84.2%) and `lm` (81.2%). The seed-to-seed spread (up to 9 points for query-aware aggressive) is wider than a single run's interval suggests, so BoolQ conclusions should use the range, not one seed. Examples checked: the damaged cases are mostly gold "yes" flipped to "no" once evidence sentences are dropped or garbled, which means compression biases the small model toward "no"; not a parsing problem.
 
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 

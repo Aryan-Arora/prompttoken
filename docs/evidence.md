@@ -47,7 +47,30 @@ Source: `backend/results/squad_n500_seed{0,1,2}_distilbert-base-cased-distilled-
 
 The same order held at all three seeds: query-aware selection, then `lm_safe`, then `lm`, then random.
 
-### BoolQ (PENDING: seed 2 and the table), HotpotQA (n=100, seed 0)
+### BoolQ, n=500 per seed, seeds 0 to 2 (complete)
+
+Source: `backend/results/boolq_n500_seed{0,1,2}_Qwen2.5-0.5B-Instruct_subset-13methods-c33eefec.json`.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.1 | 99.9% | 99.7-100.0% | 99-100% |
+| query_sentence_light | 11.4 | 98.7% | 97.4-100.6% | 94-105% |
+| lm_light | 15.3 | 93.1% | 91.3-95.4% | 87-101% |
+| lm_safe_light | 14.8 | 96.4% | 95.2-97.9% | 91-103% |
+| random_drop_light | 18.5 | 91.8% | 90.5-94.2% | 86-100% |
+| query_sentence_medium | 28.1 | 95.4% | 92.8-97.9% | 88-102% |
+| lm_medium | 31.4 | 89.8% | 89.0-90.5% | 84-97% |
+| lm_safe_medium | 30.0 | 92.7% | 90.8-95.1% | 85-101% |
+| random_drop_medium | 36.8 | 83.8% | 81.2-85.9% | 75-93% |
+| query_sentence_aggressive | 45.2 | 93.1% | 89.8-99.1% | 85-105% |
+| lm_aggressive | 48.6 | 81.2% | 79.7-82.9% | 74-90% |
+| lm_safe_aggressive | 45.7 | 84.2% | 80.9-85.9% | 75-92% |
+| random_drop_aggressive | 55.1 | 74.1% | 73.0-74.9% | 67-83% |
+
+Query-aware selection is best, but at light and medium the intervals overlap with `lm_safe`, so BoolQ cannot rank them there; at aggressive query-aware selection is clearly ahead. Damage is mostly "yes" answers flipped to "no".
+
+### HotpotQA (n=100, seed 0)
 
 HotpotQA source: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json`. Query-aware selection kept 101% [86-118%] of baseline F1 at 58.2% saved; random dropping kept 59% [43-79%] at 58.9% saved; word-level aggressive pruning lost 15 to 18 points. With n=100 the intervals are about 30 points wide, so only the large differences are claimed.
 
