@@ -22,3 +22,6 @@ mcp-runtime/dist/
 .DS_Store
 .vercel
 .env*
+
+# Downloaded dataset slices (regenerate from the seed; see checklist E8)
+backend/data/

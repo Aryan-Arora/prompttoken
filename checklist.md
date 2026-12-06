@@ -68,6 +68,11 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
   Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
 
+- [ ] **E8 Human-rating quality check (HelpSteer)** (Claude, `feature/backend`)
+  Needs: E3 and E4 finished (GPU), E6 not required.
+  Done when: (a) a 300-example seed-0 slice of `nvidia/HelpSteer` (CC-BY-4.0, 0 to 4 human ratings) is stored under `backend/data/` (git-ignored; regenerate from the seed); (b) an AI judge is calibrated against the human helpfulness ratings on uncompressed responses and its agreement (rank correlation) is reported; (c) for about 100 prompts, each of rules, `lm_safe`, `lm`, `random_drop` (medium and aggressive) and the router is compressed, the answerer regenerates a response, and the calibrated judge scores it; (d) the report gives judge score retained with 95% intervals next to tokens saved, and states that no human rated the compressed outputs.
+  Verify: result file and ledger entry exist; `context.md` says the judge agreement figure and that this is not real user review (that is T7); if judge agreement with humans is weak, the result is marked inconclusive.
+
 ## P0-B. Backend hardening
 
 - [x] **B1 Rate and size limits** (Either, `feature/backend`) Done 2026-12-04, commit `95d9f99`.
