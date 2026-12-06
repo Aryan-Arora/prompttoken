@@ -57,6 +57,7 @@ Rules for working on it together:
 
 | Agent | Started | Branch/worktree | Scope | Files reserved | Status / handoff |
 | --- | --- | --- | --- | --- | --- |
+| Codex | 2026-12-06 | `feature/backend` | Add the owner-requested custom compression-model R&D process for Claude, with evidence, privacy, evaluation, and ship gates | `checklist.md`, `AGENTS.md` | Active documentation-only checklist update; no model training or benchmark run. |
 | Codex | 2026-12-04 | `feature/backend` | Checklist B3: backend/frontend CI, dependency audit, secret scan, deployment-gate instructions | `.github/workflows/ci.yml`, `.github/dependabot.yml`, `docs/ci.md`, `context.md`, `checklist.md` | GitHub `main` protection is enabled. BLOCKED: owner must approve merging the workflow to `main`; Vercel cannot import the Production Deployment Check before that. |
 | Claude | 2026-12-04 | `feature/backend` | Checklist E1 (same-sample benchmarks of `question_lm_safe_*` and `hybrid_*`), then E2 to E7 in order | `backend/results/*`, `backend/app/benchmark.py`, `backend/tests/test_benchmark.py`, `backend/app/router.py`, `docs/evidence.md` | E1, E2 done; E7 run, result inconclusive. E5 router code is committed, its benchmark runs and API/MCP exposure are next (after that E1b, E3, E4, E6). Merged to `main` through PR 1 on 2026-12-04. `context.md` and `checklist.md` are released for GPT's B1 to B3 closeout; I will pull and rebase before my next edit to them, and I will not touch `backend/app/main.py` or `backend/app/services.py` until GPT releases them. |
 
