@@ -46,10 +46,10 @@ def followed(row, response):
     for i, iid in enumerate(row["instruction_id_list"]):
         check = instructions_registry.INSTRUCTION_DICT[iid](iid)
         kwargs = {k: v for k, v in row["kwargs"][i].items() if v is not None}
+        check.build_description(**kwargs)  # same call order as Google's evaluation_lib
         args = check.get_instruction_args()
         if args and "prompt" in args:
-            kwargs["prompt"] = row["prompt"]
-        check.build_description(**kwargs)
+            check.build_description(prompt=row["prompt"])
         out.append(bool(response.strip() and check.check_following(response)))
     return out
 
