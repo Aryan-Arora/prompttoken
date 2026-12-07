@@ -11,7 +11,7 @@ Every number here comes from a file in `backend/results/`, named next to it. Mul
 | a math or quantity problem | rule cleanup only (`auto` does this) | about 1% | unchanged within noise |
 | anything with rules or safety instructions | lock them | unchanged | all rules survive |
 | a log or error dump | repeated-line collapsing (`auto` does this, no model) | 1% to 91% at medium, depending on how repetitive it is | no distinct warning or error message lost (section 6c) |
-| prose with no question | not measured | not measured | not measured |
+| an ordinary typed prompt | LLMLingua-2 word pruning, light (`auto`, local ML install) | 16% | instructions followed about as often as before (section 6d) |
 
 - Word-level pruning is a bad idea for math: even with numbers locked it keeps only about 45% of accuracy at 35% saved.
 - Compression silently deletes safety rules unless they are protected.
@@ -166,6 +166,25 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 Tokens saved. No distinct warning or error message was lost at any level, and every line wording (digits masked) still appears. Logs that are mostly distinct warnings (OpenSSH, Zookeeper) barely shrink, by design.
 
 The pre-set mark (no message lost; at least 30% saved at medium on half the sets) is met with nothing to spare: 4 of 8. Two fixes were made after seeing these files (medium had saved less than light on Apache; four formats were not recognised as logs), so the numbers are not from untouched data. **Not tested:** whether an AI debugs as well from the compacted log. Routine values, such as individual response times, are removed.
+
+## 6d. Ordinary typed prompts
+
+`app/prose.py`, `app/prose_eval.py`; `prose_ifeval_test_n271.json`. 271 held-out prompts from Google's [IFEval](https://huggingface.co/datasets/google/IFEval) (median 34 words), whose instructions are checked by code. Answers from Qwen2.5-1.5B-Instruct. Methods and pass mark were committed before the data was downloaded: keep at least 95% of the instruction-following score, lower end of the 95% interval at least 90%, and save at least 5% of tokens.
+
+| Method | Saved | Instructions followed, relative [95% CI] | Answer similarity | Verdict |
+|---|---|---|---|---|
+| rule cleanup | 0.6% | 99% [97-101] | 0.97 | safe, saves too little |
+| filler removal | 1.2% | 99% [95-103] | 0.94 | safe, saves too little |
+| model rewrite, checked | 3.3% | 95% [91-99] | 0.96 | saves too little (31 of 271 rewrites accepted) |
+| **LLMLingua-2, light** | **16.4%** | **101% [93-112]** | 0.75 | **passes** |
+| LLMLingua-2, light, instructions locked | 13.5% | 97% [89-106] | 0.78 | fails (interval) |
+| LLMLingua-2, medium, instructions locked | 24.1% | 95% [86-105] | 0.63 | fails |
+| previous word pruning, light | 17.0% | 93% [85-102] | 0.73 | fails |
+| previous word pruning, medium | 34.6% | 82% [73-92] | 0.63 | fails: harmful |
+| random words, medium (floor) | 40.0% | 61% [53-70] | 0.49 | fails |
+| spacing change only (noise) | -19% | 97% [90-105] | 0.80 | |
+
+**Read with care.** The answering model is small and follows only 49% of instructions even on the original prompt. One method of nine passed, so some luck is possible. Answers drift: similarity to the uncompressed answer is 0.75, near the 0.80 that a spacing change alone produces, but not the same. `auto` also locks rule sentences, which the tested variant did not; that exact combination is checked separately.
 
 ## 7. Human-rating check (E8)
 

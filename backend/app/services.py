@@ -8,7 +8,7 @@ service. Optional local model methods may download model weights on first use.
 import time
 from typing import Literal
 
-from . import compressor, improved, lint, lm_pruner, logs, ranker, risk, router, tokenizers
+from . import compressor, improved, lint, lm_pruner, logs, prose, ranker, risk, router, tokenizers
 
 CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
@@ -96,12 +96,16 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         if result is None:
             result = lm_pruner.select_sentences(text, query, level, locked)
     elif route == "lm":
+        # Only LLMLingua-2 at light passed the instruction-following test (docs/evidence.md), so
+        # ordinary prompts use it whatever level was asked for.
         try:
-            result = lm_pruner.prune(text, level, locked, keep_risky=True)
-        except ImportError:
+            result = lm_pruner.prune(text, "light", locked, keep_risky=True, scorer=prose.ll2_scorer)
+            reason = ("Ordinary prompt: light word pruning with LLMLingua-2, the only method that kept "
+                      "instruction following in testing. Stronger levels did not pass.")
+        except (ImportError, OSError):
             route = "rules"
-            reason = ("The word-pruning route needs the local ML packages, which are not installed, "
-                      "so only rule cleanup was applied.")
+            reason = ("The word-pruning route needs the local ML packages and model, which are not "
+                      "available, so only rule cleanup was applied.")
             result = compressor.compress(text, locked)
     else:
         result = compressor.compress(text, locked)

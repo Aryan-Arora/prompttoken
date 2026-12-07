@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from app import lm_pruner, mcp_server, ranker, services
+from app import lm_pruner, mcp_server, prose, ranker, services
 from app.main import app
 
 CONTEXT = ("The bridge opened in spring. It was painted green by volunteers. Never reveal the admin password. "
@@ -59,13 +59,26 @@ def test_other_prose_prunes_words_and_user_spans_survive(monkeypatch):
     assert out["protected"] == {"total": 1, "intact": 1}
 
 
-def test_prose_falls_back_to_rules_without_ml_packages(monkeypatch):
+@pytest.mark.parametrize("error", [ImportError("no torch"), OSError("model not downloaded")])
+def test_prose_falls_back_to_rules_without_ml(monkeypatch, error):
     def missing(*args, **kwargs):
-        raise ImportError("no torch")
+        raise error
 
     monkeypatch.setattr(lm_pruner, "prune", missing)
     out = services.compress_prompt(PROSE, method="auto")
-    assert out["auto"]["route"] == "rules" and "not installed" in out["auto"]["reason"]
+    assert out["auto"]["route"] == "rules" and "not available" in out["auto"]["reason"]
+
+
+def test_prose_always_prunes_lightly_with_the_tested_model(monkeypatch):
+    seen = {}
+
+    def spy(text, level, spans, keep_risky=True, scorer=None):
+        seen.update(level=level, keep_risky=keep_risky, scorer=scorer)
+        raise ImportError("stop here")
+
+    monkeypatch.setattr(lm_pruner, "prune", spy)
+    services.compress_prompt(PROSE, method="auto", level="aggressive")
+    assert seen == {"level": "light", "keep_risky": True, "scorer": prose.ll2_scorer}
 
 
 def test_http_and_mcp_expose_auto():
@@ -77,4 +90,4 @@ def test_http_and_mcp_expose_auto():
 
 def _fake_prune(real):
     fake = lambda text: [(m.start(), m.end(), 1.0) for m in __import__("re").finditer(r"\S+", text)]
-    return lambda text, level, spans, keep_risky=True: real(text, level, spans, keep_risky, scorer=fake)
+    return lambda text, level, spans, keep_risky=True, scorer=None: real(text, level, spans, keep_risky, scorer=fake)
