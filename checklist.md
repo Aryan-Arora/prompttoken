@@ -45,7 +45,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a generative answerer (Qwen2.5-1.5B-Instruct is already in the model allowlist) scores a usable uncompressed baseline on at least 100 HotpotQA examples, and only then is compression run on top; if the baseline stays unusable, the result is recorded as inconclusive and the old file is marked superseded in `context.md`.
   Verify: baseline score and exact match are stated in `context.md`; retained percentages come with confidence intervals; no retained value above 100% is presented as an improvement without a baseline that supports it.
 
-- [x] **E3 More samples and more seeds** (Either, `feature/backend`) Done 2026-12-07 (SQuAD, BoolQ, GSM8K at n=500, seeds 0 to 2); commit `pending`.
+- [x] **E3 More samples and more seeds** (Either, `feature/backend`) Done 2026-12-07 (SQuAD, BoolQ, GSM8K at n=500, seeds 0 to 2); commit `b766ab0`.
   Needs: E1, E2.
   Done when: the headline comparisons (SQuAD, BoolQ, GSM8K) are rerun at n of at least 500 or the full available validation set, with at least 3 seeds, and the report states the range across seeds.
   Verify: result files named by task, n, seed and model exist for each seed; `context.md` states which earlier conclusions held, weakened or reversed.
