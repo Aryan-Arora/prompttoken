@@ -405,6 +405,23 @@ Caveat on auto-protect: the synthetic rules in the security test all start with 
 
 What a user actually saves with query-aware selection (SQuAD seeds 3 and 4, with or without the rule guard): about 13% of tokens at 94% quality (light), 30% at 91% (medium), 47% at 87-88% (aggressive). For math prompts the router saves only 4 to 6% at about 95%. None of the candidates increased savings; they made the same savings safer.
 
+## E8 results: human-rating check with an AI judge (HelpSteer)
+
+`python -m app.quality_judge --n 100 --seed 0` (`backend/results/helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
+
+**Calibration (this limits everything below):** on 300 human-rated replies the judge's rank agreement with human helpfulness is only 0.31 [95% CI 0.20-0.41]. That clears the pre-set floor of 0.3 by 0.009, and the interval reaches well under it. Mean scores match (2.84 judge, 2.86 human), which says little about ranking.
+
+| Method | Saved % | Judge score (0 to 4) | Retained [95% CI] |
+|---|---|---|---|
+| original | 0 | 2.92 | 100% |
+| rule_based | 1.2 | 2.94 | 100.7% [98-103] |
+| router_medium / aggressive | 25.4 / 38.4 | 2.90 / 2.62 | 99.3% [93-105] / 89.8% [83-96] |
+| lm_safe_medium / aggressive | 33.7 / 51.3 | 2.91 / 2.57 | 99.8% [94-106] / 87.9% [81-94] |
+| lm_medium / aggressive | 34.6 / 52.9 | 2.90 / 2.66 | 99.4% [94-105] / 91.2% [84-98] |
+| random_drop_medium / aggressive | 39.5 / 59.5 | 2.66 / 2.38 | 91.2% [85-97] / 81.4% [75-89] |
+
+Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and the router cannot be told apart from the original; at aggressive all lose about 10 to 12 points, and random dropping loses more (19). The judge is lenient: it still gives random dropping 81 to 91%, while on tasks with a right answer random dropping keeps 7 to 59%. So "no measurable drop at medium" here means this judge could not see one, not that there is none. It is not a user review; no person rated any compressed output (that is checklist T7).
+
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
 Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.

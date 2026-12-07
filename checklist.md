@@ -59,7 +59,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a documented rule decides when to avoid word-level pruning (math and number-heavy prompts fall back to rules-only or sentence-level selection), it is exposed through the service layer for the API and MCP, and tests cover both routes.
   Verify: `cd backend && .venv/bin/python -m pytest` passes with new tests; a benchmark run shows the router does at least as well as the best single method on GSM8K and SQuAD.
 
-- [ ] **E6 Write-up** (Claude, `feature/backend`)
+- [x] **E6 Write-up** (Claude, `feature/backend`) Done 2026-12-07 (`docs/evidence.md`); commit `pending`.
   Needs: E1 to E4.
   Done when: `docs/evidence.md` describes datasets, methods, metrics, baselines, seeds, confidence intervals, where compression helps, where it hurts, security findings (guardrail survival and injection persistence), and limitations, with every number traceable to a result file.
   Verify: every figure in the write-up matches a file in `backend/results/`; a reviewer agent spot-checks five numbers.
@@ -68,7 +68,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
   Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
 
-- [ ] **E8 Human-rating quality check (HelpSteer)** (Claude, `feature/backend`)
+- [x] **E8 Human-rating quality check (HelpSteer)** (Claude, `feature/backend`) Run 2026-12-07; judge agreement with humans only 0.31, so weak supporting evidence; commit `pending`.
   Needs: E3 and E4 finished (GPU), E6 not required.
   Done when: (a) a 300-example seed-0 slice of `nvidia/HelpSteer` (CC-BY-4.0, 0 to 4 human ratings) is stored under `backend/data/` (git-ignored; regenerate from the seed); (b) an AI judge is calibrated against the human helpfulness ratings on uncompressed responses and its agreement (rank correlation) is reported; (c) for about 100 prompts, each of rules, `lm_safe`, `lm`, `random_drop` (medium and aggressive) and the router is compressed, the answerer regenerates a response, and the calibrated judge scores it; (d) the report gives judge score retained with 95% intervals next to tokens saved, and states that no human rated the compressed outputs.
   Verify: result file and ledger entry exist; `context.md` says the judge agreement figure and that this is not real user review (that is T7); if judge agreement with humans is weak, the result is marked inconclusive.

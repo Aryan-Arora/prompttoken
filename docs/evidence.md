@@ -123,7 +123,20 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 
 ## 7. Human-rating check (E8)
 
-PENDING: the run is in progress.
+`python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
+
+**Calibration (this limits everything below):** on 300 human-rated replies the judge's rank agreement with human helpfulness is only 0.31 [95% CI 0.20-0.41]. That clears the pre-set floor of 0.3 by 0.009, and the interval reaches well under it. Mean scores match (2.84 judge, 2.86 human), which says little about ranking.
+
+| Method | Saved % | Judge score (0 to 4) | Retained [95% CI] |
+|---|---|---|---|
+| original | 0 | 2.92 | 100% |
+| rule_based | 1.2 | 2.94 | 100.7% [98-103] |
+| router_medium / aggressive | 25.4 / 38.4 | 2.90 / 2.62 | 99.3% [93-105] / 89.8% [83-96] |
+| lm_safe_medium / aggressive | 33.7 / 51.3 | 2.91 / 2.57 | 99.8% [94-106] / 87.9% [81-94] |
+| lm_medium / aggressive | 34.6 / 52.9 | 2.90 / 2.66 | 99.4% [94-105] / 91.2% [84-98] |
+| random_drop_medium / aggressive | 39.5 / 59.5 | 2.66 / 2.38 | 91.2% [85-97] / 81.4% [75-89] |
+
+Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and the router cannot be told apart from the original; at aggressive all lose about 10 to 12 points, and random dropping loses more (19). The judge is lenient: it still gives random dropping 81 to 91%, while on tasks with a right answer random dropping keeps 7 to 59%. So "no measurable drop at medium" here means this judge could not see one, not that there is none. It is not a user review; no person rated any compressed output (that is checklist T7).
 
 ## 8. Limitations
 
