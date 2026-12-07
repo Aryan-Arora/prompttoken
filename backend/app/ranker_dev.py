@@ -9,7 +9,7 @@ import argparse
 import json
 import time
 
-from . import benchmark, compressor, lm_pruner, ranker
+from . import benchmark, ranker
 
 DEV_SEED = 100
 RATIOS = (0.4, 0.6)
@@ -53,15 +53,18 @@ def proxy(examples, compress):
 
 
 def compressor_for(spec, ratio):
-    if spec == "lexical":
-        def run(text, query):
-            units = ranker.sentence_units(text, [])
-            if len(units) <= 1:
-                return text
-            return ranker.drop_lowest(text, [], units, ranker.lexical([u[2] for u in units], query),
-                                      ratio)["compressed"]
-        return run
-    return lambda text, query: ranker.select(text, query, ratio=ratio, **spec)["compressed"]
+    """Same selection as the product path, without building its diff (slow, not needed here)."""
+    def run(text, query):
+        units = ranker.sentence_units(text, [])
+        if len(units) <= 1:
+            return text
+        if spec == "lexical":
+            return ranker.kept_text([], units, ranker.lexical([u[2] for u in units], query), ratio)
+        how = dict(spec)
+        keep_above = how.pop("keep_above", None)
+        return ranker.kept_text([], units, ranker.scores_for(units, query, **how), ratio, keep_above)
+
+    return run
 
 
 def evaluate(specs, tasks, ratios=RATIOS):

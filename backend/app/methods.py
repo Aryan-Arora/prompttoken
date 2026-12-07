@@ -10,7 +10,7 @@ import random
 import re
 from functools import lru_cache
 
-from . import compressor, improved, lm_pruner, router
+from . import compressor, improved, lm_pruner, ranker, router
 
 LEVELS = list(lm_pruner.LEVELS)
 
@@ -65,6 +65,10 @@ def build_methods(with_query=True):
                 methods[f"{name}_{lvl}"] = (
                     lambda t, q, i, s, sp, lvl=lvl, nb=nb: improved.select_bm25(t, q, lvl, sp, neighbours=nb)["compressed"]
                 )
+            for name, how in ranker.PRESETS.items():
+                methods[f"{name}_{lvl}"] = (
+                    lambda t, q, i, s, sp, lvl=lvl, how=how: ranker.select(t, q, lvl, sp, **how)["compressed"]
+                )
             methods[f"lm_safe_qlock_{lvl}"] = (
                 lambda t, q, i, s, sp, lvl=lvl: improved.prune_qlock(t, q, lvl, sp, scorer=cached_surprisals)["compressed"]
             )
@@ -112,7 +116,8 @@ def _routed(text, query, level, spans, detector=None):
 
 def family(name):
     for prefix in ("random_drop", "question_lm_safe", "lm_safe_qlock", "lm_safe_guard", "lm_safe", "lm",
-                   "query_sentence_guard", "query_sentence", "hybrid", "router2", "router", "bm25_nb", "bm25"):
+                   "query_sentence_guard", "query_sentence", "hybrid", "router2", "router", "bm25_nb", "bm25",
+                   "rank_best", "rank_small"):
         if name.startswith(prefix + "_"):
             return prefix
     return name

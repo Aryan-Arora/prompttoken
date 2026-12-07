@@ -30,6 +30,11 @@ BI_MODELS = {
     "mini": "sentence-transformers/all-MiniLM-L6-v2",
     "bgesmall": "BAAI/bge-small-en-v1.5",
 }
+# Finalists, frozen after tuning on training data and before the test run.
+PRESETS = {
+    "rank_best": {"key": "bge", "lex": 0.25, "neighbour": 0.4},
+    "rank_small": {"key": "ce12", "hop": 1.0, "lex": 0.5, "neighbour": 0.25},
+}
 _BGE_PREFIX = "Represent this sentence for searching relevant passages: "
 
 
@@ -132,7 +137,9 @@ def lexical(sentences, query):
 def scores_for(units, query, key, context="none", lex=0.0, neighbour=0.0, hop=0.0, device=None):
     sentences = [u[2] for u in units]
     passages = tuple(contextualise(units, context))
-    scores = list(relevance(key, query, passages, device))
+    parts = [relevance(k, query, passages, device) for k in key.split("+")]  # "a+b" averages two models
+    scores = [sum(col) / len(parts) for col in zip(*parts)]
+    key = key.split("+")[0]
     if hop:
         # Second hop: a sentence may matter because of what the best sentence names, not the question.
         best = max(range(len(scores)), key=scores.__getitem__)
@@ -147,7 +154,7 @@ def scores_for(units, query, key, context="none", lex=0.0, neighbour=0.0, hop=0.
     return scores
 
 
-def drop_lowest(text, spans, units, scores, ratio, keep_above=None):
+def kept_text(spans, units, scores, ratio, keep_above=None):
     """Drop the lowest-scored sentences up to ratio of the words. With keep_above, a sentence scoring
     at least that is never dropped, so the cut shrinks when everything is relevant."""
     counts = [len(u[2].split()) for u in units]
@@ -167,7 +174,11 @@ def drop_lowest(text, spans, units, scores, ratio, keep_above=None):
     kept = "".join(u[2] for u in retained)
     if not lm_pruner._overlaps(retained[-1][0], retained[-1][1], spans):
         kept = re.sub(r"[ \t]+$", "", kept)
-    return lm_pruner._protected_result(text, spans, kept)
+    return kept
+
+
+def drop_lowest(text, spans, units, scores, ratio, keep_above=None):
+    return lm_pruner._protected_result(text, spans, kept_text(spans, units, scores, ratio, keep_above))
 
 
 def select(text, query, level="medium", protected_spans=(), key="ce6", ratio=None, keep_above=None, **how):
