@@ -275,7 +275,7 @@ Locking recovers 10 to 11 points for the question scorer, but the intervals of l
 
 What this means in practice: the explanation is mostly right. The question-conditioned scorer deletes question-repeating words, and locking them brings it back to parity with plain lm_safe, but not above it. So conditioning on the question adds nothing the cheap method lacks, and both stay far below query-aware sentence selection (93% at medium). Decision: keep `question_lm_safe` and `hybrid` as research methods only; do not promote them.
 
-## E3 results: larger samples, three seeds (SQuAD and BoolQ complete; GSM8K running)
+## E3 results: larger samples, three seeds (complete: SQuAD, BoolQ, GSM8K)
 
 Commands: `python -m app.benchmark --task <task> --n 500 --seed <0|1|2> --only <14 headline methods>`; tables regenerate with `python -m app.aggregate_seeds <task> 500`. Methods dropped for time: `hybrid_*` and `question_lm_safe_*` (E1 and E1b settled them). Each result file lists its method names in `meta.methods_run`.
 
@@ -325,7 +325,7 @@ Seeds [0, 1, 2]; uncompressed baseline score per seed [0.654, 0.67, 0.696]; n=50
 
 Held: query-aware selection is best at every level (95.4% at 28.1% saved, 93.1% at 45.2%) and beats random dropping clearly; `lm_safe` beats `lm`. Weakened: at light and medium the intervals of query-aware selection, `lm_safe` and even `random_drop_light` overlap, so BoolQ cannot rank them there (the earlier n=200 "no loss for query-aware at medium" was a single-seed result; across seeds it ranges 92.8 to 97.9%). At aggressive query-aware selection (93.1%, range 89.8-99.1%) is separated from `lm_safe` (84.2%) and `lm` (81.2%). The seed-to-seed spread (up to 9 points for query-aware aggressive) is wider than a single run's interval suggests, so BoolQ conclusions should use the range, not one seed. Examples checked: the damaged cases are mostly gold "yes" flipped to "no" once evidence sentences are dropped or garbled, which means compression biases the small model toward "no"; not a parsing problem.
 
-### GSM8K, n=500, Qwen2.5-0.5B-Instruct, seeds 0 and 1 done (seed 2 running; interim)
+### GSM8K, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B-Instruct (complete)
 
 Source: `backend/results/gsm8k_n500_seed0_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`. Baseline accuracy 0.402.
 
@@ -340,11 +340,35 @@ Source: `backend/results/gsm8k_n500_seed0_Qwen2.5-0.5B-Instruct_subset-14methods
 | lm_light / medium / aggressive | 17.6 / 35.7 / 55.0 | 0.272 / 0.160 / 0.058 | 68% / 40% / 14% |
 | random_drop_light / medium / aggressive | 20.2 / 40.2 / 59.9 | 0.108 / 0.046 / 0.028 | 27% / 11% / 7% |
 
+All three seeds, regenerated with `python -m app.aggregate_seeds gsm8k 500 Qwen2.5-0.5B`:
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.402, 0.422, 0.364]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 1.3 | 97.5% | 93.8-100.6% | 90-105% |
+| lm_light | 17.6 | 72.3% | 67.7-74.7% | 59-85% |
+| lm_safe_light | 17.5 | 73.5% | 69.2-77.5% | 60-87% |
+| random_drop_light | 20.1 | 28.0% | 26.4-30.8% | 20-38% |
+| lm_medium | 35.9 | 39.6% | 36.3-42.6% | 28-51% |
+| lm_safe_medium | 35.4 | 44.7% | 41.3-48.3% | 34-56% |
+| random_drop_medium | 40.2 | 9.4% | 7.7-11.4% | 4-16% |
+| lm_aggressive | 55.1 | 13.9% | 12.1-15.2% | 8-20% |
+| lm_safe_aggressive | 53.4 | 17.0% | 15.9-18.0% | 11-24% |
+| random_drop_aggressive | 59.9 | 6.7% | 5.0-8.1% | 2-13% |
+| whitespace_only | -18.9 | 98.6% | 91.5-102.2% | 83-112% |
+| router_light | 2.8 | 97.6% | 94.8-99.0% | 90-105% |
+| router_medium | 4.3 | 95.1% | 91.5-97.0% | 86-103% |
+| router_aggressive | 5.9 | 91.3% | 89.6-93.0% | 85-99% |
+
+Seed 2 (`backend/results/gsm8k_n500_seed2_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`, baseline accuracy 0.364) agrees: `lm_safe_medium` 44.5% [36-54], `rule_based` 100.6% [96-105], `whitespace_only` 102.2% [93-112], `router_medium` 96.7% [91-102]. Verdict for E3: across three seeds and 1,500 problems the order is unchanged (rules and router >> `lm_safe` > `lm` >> random), word-level pruning loses 26 to 28 points already at light and 55 to 60 at medium even with numbers locked, and the router stays at 91 to 98%. Noise floor from the two controls that change no word: `rule_based` ranges 93.8 to 100.6% and `whitespace_only` 91.5 to 102.2% across seeds, so differences up to about 8 points on this model are within formatting sensitivity (the router's 4 to 9 point loss is inside that band; the word-pruning losses are not). The router's per-seed range at aggressive (89.6 to 93.0%) is its largest cost, still small beside `lm_safe`.
+
 Seed 1 (`backend/results/gsm8k_n500_seed1_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`, baseline accuracy 0.422, run took 174 min because the Mac's GPU was shared with a video call): `lm_safe` retained 74% [65-84] at light, 48% [40-56] at medium, 18% [13-24] at aggressive; `lm` 74% / 43% / 15%; random drop 31% / 9% / 8%; router 95% [90-100] / 91% [86-96] / 90% [85-94] at 2.7 / 4.2 / 5.6% saved. The collapse of word-level pruning reproduces on the second seed (medium: 41% seed 0, 48% seed 1).
 
 Weakened: "rule cleanup stays within noise". On seed 1 `rule_based` retained 93.8% [90-98] and `whitespace_only` 91.5% [83-101], against 98% and 102% on seed 0, although both change no content word (16 and 61 of 500 answers flipped to wrong). So spacing-level changes alone can move this 0.5B model's accuracy by 2 to 8 points depending on the sample and seed. The noise floor for GSM8K with this model is therefore about 8 points, not 2: a gap smaller than that between a compression method and the uncompressed text cannot be told from formatting sensitivity. The router's 91 to 95% (seed 1) is inside that band; the word-pruning losses (30 to 80 points) are far outside it.
 
-Held and strengthened: word-level pruning wrecks GSM8K accuracy even with numbers locked, at every level (about 31 points lost already at light). The n=100 result (29% retained at medium) is reproduced at n=500 (41% [34-50]), now with narrower intervals. The router and rules stay within noise. Noise floor (first measurement): `whitespace_only`, which changes no word, moved 45 of 500 individual answers from right to wrong or wrong to right, yet net accuracy rose 0.402 to 0.410. So per-problem flips of about 9% are noise and a net change under about 2 points, or an interval spanning 93-112%, is not evidence of anything. Note `whitespace_only` costs tokens (-19%): double spaces tokenise as extra tokens, which is why its "saved" is negative. Examples checked: compressed prompts keep the numbers but lose the connecting words, so the model answers a different question; answers are real model outputs, not parse failures. The router's detector missed some problems (e.g. "Ben bought car for $20000 2007...", which went down the word-pruning route and failed).
+Held and strengthened (seed-0 reading): word-level pruning wrecks GSM8K accuracy even with numbers locked, at every level (about 31 points lost already at light). The n=100 result (29% retained at medium) is reproduced at n=500 (41% [34-50]), now with narrower intervals. The router and rules stay within noise. Noise floor (first measurement): `whitespace_only`, which changes no word, moved 45 of 500 individual answers from right to wrong or wrong to right, yet net accuracy rose 0.402 to 0.410. So per-problem flips of about 9% are noise and a net change under about 2 points, or an interval spanning 93-112%, is not evidence of anything. Note `whitespace_only` costs tokens (-19%): double spaces tokenise as extra tokens, which is why its "saved" is negative. Examples checked: compressed prompts keep the numbers but lose the connecting words, so the model answers a different question; answers are real model outputs, not parse failures. The router's detector missed some problems (e.g. "Ben bought car for $20000 2007...", which went down the word-pruning route and failed).
 
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 

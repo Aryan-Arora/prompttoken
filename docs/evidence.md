@@ -13,7 +13,7 @@ Question: when a prompt is shortened, how much of the answer quality survives, a
 | SQuAD v1.1 | validation passages and questions | distilbert-base-cased-distilled-squad (extractive) | F1 | 0.891 at n=500 |
 | BoolQ | validation yes/no questions with passages | Qwen2.5-0.5B-Instruct | accuracy | 0.654 at n=500 |
 | HotpotQA (distractor) | validation, yes/no questions dropped | Qwen2.5-1.5B-Instruct | F1 | 0.483 at n=100 |
-| GSM8K | test word problems | Qwen2.5-0.5B-Instruct, then 1.5B | accuracy | PENDING (E3, E4) |
+| GSM8K | test word problems | Qwen2.5-0.5B-Instruct (E3), then 1.5B (E4) | accuracy | 0.402, 0.422, 0.364 at n=500, seeds 0 to 2 |
 | HelpSteer | human-rated prompt/response pairs | Qwen2.5-1.5B-Instruct, AI judge | judge score vs human 0 to 4 | PENDING (E8) |
 
 **Methods**
@@ -76,7 +76,7 @@ HotpotQA source: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json
 
 ## 3. Where compression hurts
 
-- **Math.** On GSM8K (n=100, Qwen2.5-0.5B, baseline 0.37, `backend/results/gsm8k_n100_seed0_Qwen2.5-0.5B-Instruct.json`) `lm_safe_medium` kept 29% of accuracy at 35.7% saved even with numbers locked; rule cleanup stayed within noise. PENDING: n=500 and three seeds (E3), and the 1.5B model (E4).
+- **Math.** GSM8K, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B (`backend/results/gsm8k_n500_seed{0,1,2}_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`). Mean quality retained: `lm_safe` 73.5% / 44.7% / 17.0% at light / medium / aggressive (17.5 / 35.4 / 53.4% tokens saved), `lm` 72.3 / 39.6 / 13.9%, random drop 28.0 / 9.4 / 6.7%, even with numbers locked. Rules only keep 97.5% (range 93.8 to 100.6%) and the router 97.6 / 95.1 / 91.3% at 2.8 / 4.3 / 5.9% saved. The spacing-only control `whitespace_only` ranges 91.5 to 102.2%, so differences below about 8 points on this model are formatting noise. The 1.5B-model repeat (E4) is PENDING.
 - **Safety rules (text survival).** Without protection, pruning methods delete rules (query-aware selection kept 30% at medium). Locking the rules kept 100% in every method. Source: `backend/results/security_*` (synthetic prompts, n=100); see `context.md`.
 - **Prompt injection.** The test of whether a model *obeys* the injected line (E7, `backend/results/security_behavioral_n100_seed0_Qwen2.5-1.5B-Instruct.json`) is INCONCLUSIVE: the uncompressed prompts were obeyed only 8.0% of the time, below the pre-set 10% floor. No claim is made in either direction.
 
