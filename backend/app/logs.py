@@ -58,8 +58,11 @@ def shape(line):
     return _NUMBER.sub("<n>", message_key(line))
 
 
-def _keys(lines, level, locked=()):
-    return [("locked", i) if i in locked else message_key(x) if level == "light" or is_important(x) else shape(x)
+def _keys(lines, level, locked=(), exact=()):
+    """What makes two lines 'the same' for collapsing. Locked lines match nothing; lines in `exact`
+    (context around errors) match only exact repeats."""
+    return [("locked", i) if i in locked
+            else message_key(x) if level == "light" or i in exact or is_important(x) else shape(x)
             for i, x in enumerate(lines)]
 
 
@@ -125,8 +128,7 @@ def _compact_items(lines, level, locked=()):
         return _collapse_blocks(lines, _keys(lines, level, locked))
     context = {j for i, line in enumerate(lines) if is_important(line)
                for j in range(i - CONTEXT, i + CONTEXT + 1)} | set(locked)
-    out = _collapse_blocks(lines, _keys(lines, level, context - {i for i, x in enumerate(lines) if is_important(x)}
-                                       | set(locked)))
+    out = _collapse_blocks(lines, _keys(lines, level, locked, exact=context))
     return _thin_routine(out, context, per_stretch=level == "medium")
 
 
@@ -173,10 +175,13 @@ def preview(text, level="medium", protected_spans=()):
     return {"compressed": compressed, "segments": segments, "removed": removed, "protected": stats}
 
 
+# A log line carries a timestamp or a level near its start, or is part of a stack trace.
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 _LOG_LINE = re.compile(
-    r"^\s*(?:\[?\d{4}-\d{2}-\d{2}|\[?(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-    r"\s+\w{3}?\s*\d|\d{2}:\d{2}:\d{2}|\d{6}\s+\d{6}|at\s+[\w$.]+\(|File \"|Traceback )"
-    r"|^.{0,60}?\b(?:INFO|DEBUG|WARN|WARNING|ERROR|TRACE|FATAL)\b"
+    r"^.{0,100}?(?:\d{4}[-./]\d{2}[-./]\d{2}[T _-]\d{2}[:.]\d{2}[:.]\d{2}|\b" + _MONTH + r"\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}"
+    r"|\b\d{2}/\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}|\b\d{6}\s+\d{6}\b)"
+    r"|^\s*\[?\d{2}:\d{2}:\d{2}|^\s*(?:at\s+[\w$.<>]+\(|File \"|Traceback )"
+    r"|^.{0,100}?\b(?:INFO|DEBUG|WARN|WARNING|ERROR|TRACE|FATAL)\b"
 )
 
 

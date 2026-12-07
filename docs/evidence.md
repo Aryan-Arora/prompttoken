@@ -10,6 +10,7 @@ Every number here comes from a file in `backend/results/`, named next to it. Mul
 | a question over passages, cut hard | meaning-based ranking (`auto`, aggressive, local ML install) | 48% | 87% against 84% for word matching (2,000 SQuAD questions, section 6b) |
 | a math or quantity problem | rule cleanup only (`auto` does this) | about 1% | unchanged within noise |
 | anything with rules or safety instructions | lock them | unchanged | all rules survive |
+| a log or error dump | repeated-line collapsing (`auto` does this, no model) | 1% to 91% at medium, depending on how repetitive it is | no distinct warning or error message lost (section 6c) |
 | prose with no question | not measured | not measured | not measured |
 
 - Word-level pruning is a bad idea for math: even with numbers locked it keeps only about 45% of accuracy at 35% saved.
@@ -146,6 +147,25 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 **Verdict.** Passes at aggressive; does not pass at medium (the gain is real on SQuAD but under the bar, and the second answerer leans the other way). So `auto` uses it at aggressive only and falls back to word matching elsewhere, or when the ML packages or model are missing (including the hosted site). The reply says which was used in `auto.ranker`.
 
 **Cost and limits.** About 0.4 s per 1,200-word prompt on this Mac's CPU. The model is trained on English web search, so non-English text is untested. It downloads on first use.
+
+## 6c. Logs
+
+`app/logs.py`, measured by `python -m app.logs_eval` on eight public 2,000-line samples from [LogHub](https://github.com/logpai/loghub) (research/academic licence; the logs are not in this repository). `logs_loghub_2k.json`.
+
+| Log | Light | Medium | Aggressive |
+|---|---|---|---|
+| Spark | 0.7% | 90.5% | 90.5% |
+| HDFS | 0% | 56.7% | 70.9% |
+| Linux | 0.4% | 42.8% | 48.1% |
+| OpenStack | 0% | 39.9% | 79.8% |
+| Apache | 14.2% | 19.1% | 24.0% |
+| BGL | 0% | 17.2% | 24.2% |
+| Zookeeper | 6.1% | 6.1% | 6.1% |
+| OpenSSH | 1.1% | 1.1% | 1.1% |
+
+Tokens saved. No distinct warning or error message was lost at any level, and every line wording (digits masked) still appears. Logs that are mostly distinct warnings (OpenSSH, Zookeeper) barely shrink, by design.
+
+The pre-set mark (no message lost; at least 30% saved at medium on half the sets) is met with nothing to spare: 4 of 8. Two fixes were made after seeing these files (medium had saved less than light on Apache; four formats were not recognised as logs), so the numbers are not from untouched data. **Not tested:** whether an AI debugs as well from the compacted log. Routine values, such as individual response times, are removed.
 
 ## 7. Human-rating check (E8)
 

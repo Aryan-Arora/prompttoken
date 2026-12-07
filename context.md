@@ -499,3 +499,7 @@ The experimental scroll flythrough was removed after review because the chapter 
 
 `app/ranker.py`, `ranker_dev.py` (tuning on training data), `ranker_confirm.py`. First test (seeds 5, 6) failed the pre-set bar; a larger test on unused questions passed at aggressive only (SQuAD n=2000: 87.2% vs 84.3% retained at 48% saved, +2.9 [1.7, 4.1]). Shipped in `auto` at aggressive only, with fallback to word matching. Full table: `docs/evidence.md` section 6b. Open: measure it on non-English text and on real user prompts; frontend does not yet show `auto.ranker`.
 
+## Log compaction (2026-12-07)
+
+`app/logs.py` (`method: "logs"`, and `auto` when the text looks like a log), `app/logs_eval.py`. No model. On eight LogHub samples: 4 save 40 to 91% at medium, 4 save 1 to 19%; no warning or error message lost. Open: does an AI debug as well from the result; test on real user logs; JSON and tool output are not handled.
+

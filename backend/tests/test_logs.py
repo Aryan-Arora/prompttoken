@@ -97,3 +97,12 @@ def test_medium_handles_mixed_lines_and_keeps_context_before_an_error():
     assert len(out) < len(text) / 3
     for near in lines[57:64]:
         assert near in out
+
+
+def test_common_log_formats_are_recognised():
+    for line in ("Jun 14 15:16:01 host sshd(pam_unix)[19939]: authentication failure",
+                 "[Sun Dec 04 04:47:44 2005] [notice] workerEnv.init() ok",
+                 "svc.log.1.2017-05-16_13:53:08 2017-05-16 00:00:00.008 25746 INFO api request",
+                 "17/06/09 20:10:40 INFO executor.Executor: Finished task",
+                 "- 1117838570 2005.06.03 R02-M1 2005-06-03-15.42.50.363779 RAS KERNEL INFO parity error"):
+        assert logs.looks_like_log("\n".join([line] * 10)), line
