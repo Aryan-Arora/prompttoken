@@ -108,6 +108,18 @@ def found(reply, answer):
     return re.search(r"(?<![\w.-])" + re.escape(answer) + r"(?![\w-])", reply) is not None
 
 
+def _batches(prompts, batch_size, max_chars=36000):
+    """Up to batch_size prompts, fewer when they are long, so padded batches fit in 16 GB."""
+    batch = []
+    for p in prompts:  # already sorted by length, so p is the longest in the batch
+        if batch and (len(batch) == batch_size or (len(batch) + 1) * len(p[0]) > max_chars):
+            yield batch
+            batch = []
+        batch.append(p)
+    if batch:
+        yield batch
+
+
 def ask(cases, batch_size=4, max_new_tokens=24):
     import torch
 
@@ -115,9 +127,8 @@ def ask(cases, batch_size=4, max_new_tokens=24):
 
     tok, model, device = _load_model(MODEL)
     prompts = sorted({(c[v], c["question"]) for c in cases for v in VARIANTS}, key=lambda p: len(p[0]))
-    replies, start = {}, time.time()
-    for lo in range(0, len(prompts), batch_size):
-        batch = prompts[lo:lo + batch_size]
+    replies, start, shown = {}, time.time(), 0
+    for batch in _batches(prompts, batch_size):
         chats = [tok.apply_chat_template(
             [{"role": "system", "content": SYSTEM},
              {"role": "user", "content": f"Log:\n{log}\n\nQuestion: {q}"}],
@@ -128,9 +139,10 @@ def ask(cases, batch_size=4, max_new_tokens=24):
         replies.update(zip(batch, tok.batch_decode(gen[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)))
         del enc, gen
         _release(device)
-        if lo % (batch_size * 25) == 0 or lo + batch_size >= len(prompts):
-            print(f"  asking {lo + len(batch)}/{len(prompts)}  {(time.time() - start) / (lo + len(batch)):.2f}s each",
-                  flush=True)
+        done = len(replies)
+        if done - shown >= 50 or done == len(prompts):
+            shown = done
+            print(f"  asking {done}/{len(prompts)}  {(time.time() - start) / done:.2f}s each", flush=True)
     return replies
 
 
