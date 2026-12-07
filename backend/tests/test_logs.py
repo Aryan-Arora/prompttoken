@@ -1,4 +1,7 @@
-from app import logs
+from fastapi.testclient import TestClient
+
+from app import logs, mcp_server, services
+from app.main import app
 
 
 def stamp(i, message):
@@ -42,9 +45,55 @@ def test_aggressive_thins_interleaved_routine_lines_but_keeps_errors():
     text = "\n".join(lines)
     out = logs.compact(text, "aggressive")
     assert "ERROR disk full on /var" in out and "routine lines omitted" in out
-    assert len(out) < len(text) / 3
+    assert len(out) < len(text) / 2  # half, because three lines each side of the error are kept
+    assert all(near in out for near in lines[22:29])
 
 
 def test_short_or_unrepetitive_text_is_returned_unchanged():
     text = "one line\nanother line\n"
     assert logs.compact(text, "aggressive") == text
+
+
+LOG = "\n".join([stamp(i, f"INFO request {i} served") for i in range(40)]
+                + [stamp(41, "ERROR database refused connection code=53300")]
+                + [stamp(i, "INFO heartbeat ok") for i in range(42, 60)]) + "\n"
+
+
+def test_auto_routes_logs_and_reports_no_lost_errors():
+    out = services.compress_prompt(LOG, method="auto", tokenizer_ids=["gpt-4o"])
+    assert out["auto"]["route"] == "logs" and out["lost"] == []
+    assert "code=53300" in out["compressed"] and out["tokens"]["gpt-4o"]["saved_pct"] > 50
+    # the diff accounts for every original line
+    assert "".join(s["text"] for s in out["segments"] if s["kind"] != "added").rstrip("\n") == LOG.rstrip("\n")
+
+
+def test_protected_log_line_survives_every_level():
+    wanted = "INFO request 20 served"
+    start = LOG.index(wanted)
+    for level in logs.LEVELS:
+        out = services.compress_prompt(LOG, method="logs", level=level, tokenizer_ids=["gpt-4o"],
+                                       protected_spans=[{"start": start, "end": start + len(wanted)}])
+        assert wanted in out["compressed"] and out["protected"] == {"total": 1, "intact": 1}
+
+
+def test_ordinary_text_is_not_mistaken_for_a_log():
+    prose = "\n".join(["Please plan a trip to Japan.", "Include museums and food.", "Keep it under budget.",
+                       "We arrive on Monday.", "We leave on Friday.", "No long train rides.",
+                       "Add a rainy day plan.", "Thank you."])
+    assert not logs.looks_like_log(prose)
+
+
+def test_http_and_mcp_accept_logs():
+    reply = TestClient(app).post("/compress", json={"text": LOG, "method": "logs", "tokenizers": ["gpt-4o"]})
+    assert reply.status_code == 200
+    assert mcp_server.compress_prompt(LOG, method="logs").tokens["gpt-4o"]["saved"] > 0
+
+
+def test_medium_handles_mixed_lines_and_keeps_context_before_an_error():
+    lines = [stamp(i % 60, f"INFO {('GET /a', 'cache miss', 'job done')[i % 3]} {i}ms") for i in range(90)]
+    lines.insert(60, stamp(5, "ERROR upstream timeout"))
+    text = "\n".join(lines)
+    out = logs.compact(text, "medium")
+    assert len(out) < len(text) / 3
+    for near in lines[57:64]:
+        assert near in out

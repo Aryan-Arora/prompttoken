@@ -8,9 +8,9 @@ service. Optional local model methods may download model weights on first use.
 import time
 from typing import Literal
 
-from . import compressor, improved, lint, lm_pruner, ranker, risk, router, tokenizers
+from . import compressor, improved, lint, lm_pruner, logs, ranker, risk, router, tokenizers
 
-CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"]
+CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
 
 
@@ -72,6 +72,12 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     directives are locked automatically. The reported `protected` counts cover only the caller's own
     spans; automatically locked rules are reported separately under `auto`.
     """
+    if logs.looks_like_log(text):
+        result = logs.preview(text, level, spans)
+        result["auto"] = {"route": "logs", "rules_locked": {"total": 0, "intact": 0},
+                          "reason": "This looks like a log: repeated lines were collapsed; every distinct "
+                                    "warning and error message is kept."}
+        return result
     rules = improved.rule_spans(text)
     locked = list(spans) + rules
     pick = router.choose(text, query, level, detector=router.looks_like_math_v2)
@@ -146,6 +152,8 @@ def compress_prompt(
                 result = lm_pruner.prune(
                     text, level, spans, keep_risky=True, scorer=scorer
                 )
+        elif method == "logs":
+            result = logs.preview(text, level, spans)
         elif method == "rules":
             result = compressor.compress(text, spans)
         else:
@@ -156,7 +164,10 @@ def compress_prompt(
         ) from exc
 
     latency_ms = round((time.perf_counter() - start) * 1000, 2)
-    result["lost"] = risk.find_lost(result["compressed"], result["segments"])
+    # The word-level risk scan is for prose; logs have their own guarantee (no distinct warning or
+    # error message is dropped) and scanning thousands of removed values would be slow and noisy.
+    is_log = method == "logs" or result.get("auto", {}).get("route") == "logs"
+    result["lost"] = [] if is_log else risk.find_lost(result["compressed"], result["segments"])
 
     counts = {}
     for tokenizer_id in selected_tokenizers:

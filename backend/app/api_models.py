@@ -19,7 +19,7 @@ class CompressRequest(BaseModel):
     text: str
     protected_spans: list[Span] = []
     tokenizers: list[str] = ["gpt-4o", "llama"]
-    method: Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"] = "rules"
+    method: Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"] = "rules"
     level: Literal["light", "medium", "aggressive"] = "medium"
     keep_risky: bool = True
     query: str = ""

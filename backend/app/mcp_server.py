@@ -140,8 +140,9 @@ def compress_prompt(
         Field(description="Tokenizer IDs used to report before and after counts"),
     ] = None,
     method: Annotated[
-        Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"],
-        Field(description="'auto' picks a method from the prompt, locks rule sentences, and explains why"),
+        Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"],
+        Field(description="'auto' picks a method from the prompt, locks rule sentences, and explains why; "
+                          "'logs' collapses repeated log lines and keeps every distinct warning and error"),
     ] = "rules",
     level: Literal["light", "medium", "aggressive"] = "medium",
     keep_risky: bool = True,
