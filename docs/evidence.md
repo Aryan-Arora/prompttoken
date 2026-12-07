@@ -165,7 +165,19 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 
 Tokens saved. No distinct warning or error message was lost at any level, and every line wording (digits masked) still appears. Logs that are mostly distinct warnings (OpenSSH, Zookeeper) barely shrink, by design.
 
-The pre-set mark (no message lost; at least 30% saved at medium on half the sets) is met with nothing to spare: 4 of 8. Two fixes were made after seeing these files (medium had saved less than light on Apache; four formats were not recognised as logs), so the numbers are not from untouched data. **Not tested:** whether an AI debugs as well from the compacted log. Routine values, such as individual response times, are removed.
+The pre-set mark (no message lost; at least 30% saved at medium on half the sets) is met with nothing to spare: 4 of 8. Two fixes were made after seeing these files (medium had saved less than light on Apache; four formats were not recognised as logs), so the numbers are not from untouched data. Routine values, such as individual response times, are removed.
+
+**Debugging from the compacted log** (`app/logs_debug.py`, `logs_debug_n192_seed0.json`): 192 problems with random answers planted in 100-line windows of the same logs, asked of Qwen2.5-1.5B-Instruct. Pass mark committed first.
+
+| Log given to the model | Saved | Answers found | Relative to full log [95% CI] |
+|---|---|---|---|
+| full | 0% | 65% | |
+| compacted, medium | 27% | 70% | 108% [102-115], passes |
+| compacted, aggressive | 30% | 71% | 110% [103-117] |
+| last lines only, same size as medium | 25% | 59% | 91% [84-98] |
+| random lines, same size as medium | 25% | 57% | 89% [80-97] |
+
+Two flaws in this test make it kinder than real life. Planted clues had wording of their own, which compaction never removes. And the "one slow request" case was meant to be lost but used its own path name, so it survived. Checked without a model (200 windows): when the slow request differs from its neighbours **only in a number**, that number survives in 100% of cases at light, 58% at medium and 49% at aggressive. For slowness problems use light.
 
 ## 6d. Ordinary typed prompts
 

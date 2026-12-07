@@ -501,5 +501,5 @@ The experimental scroll flythrough was removed after review because the chapter 
 
 ## Log compaction (2026-12-07)
 
-`app/logs.py` (`method: "logs"`, and `auto` when the text looks like a log), `app/logs_eval.py`. No model. On eight LogHub samples: 4 save 40 to 91% at medium, 4 save 1 to 19%; no warning or error message lost. Open: does an AI debug as well from the result; test on real user logs; JSON and tool output are not handled.
+`app/logs.py` (`method: "logs"`, and `auto` when the text looks like a log), `app/logs_eval.py`. No model. On eight LogHub samples: 4 save 40 to 91% at medium, 4 save 1 to 19%; no warning or error message lost. Debugging test (planted problems, small model): medium passed (70% vs 65% answers found on the full log), but a slow value that differs only in a number survives only 58% at medium. Open: keep numeric outliers; real incidents with a stronger model; test on real user logs; JSON and tool output are not handled.
 
