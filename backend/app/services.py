@@ -8,7 +8,7 @@ service. Optional local model methods may download model weights on first use.
 import time
 from typing import Literal
 
-from . import compressor, improved, lint, lm_pruner, risk, router, tokenizers
+from . import compressor, improved, lint, lm_pruner, ranker, risk, router, tokenizers
 
 CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
@@ -76,8 +76,19 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     locked = list(spans) + rules
     pick = router.choose(text, query, level, detector=router.looks_like_math_v2)
     route, reason = pick["method"], pick["reason"]
+    sentence_ranker = None
     if route == "query":
-        result = lm_pruner.select_sentences(text, query, level, locked)
+        # The meaning-based ranker passed its test only at aggressive (docs/evidence.md), so the
+        # other levels, and installs without the ML packages or model, keep word matching.
+        result, sentence_ranker = None, "words"
+        if level == "aggressive":
+            try:
+                result = ranker.select(text, query, level, locked, **ranker.PRESETS["rank_small"])
+                sentence_ranker = "meaning"
+            except (ImportError, OSError):
+                pass
+        if result is None:
+            result = lm_pruner.select_sentences(text, query, level, locked)
     elif route == "lm":
         try:
             result = lm_pruner.prune(text, level, locked, keep_risky=True)
@@ -95,6 +106,8 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
 
     result["protected"] = count(spans)
     result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules)}
+    if sentence_ranker:
+        result["auto"]["ranker"] = sentence_ranker
     return result
 
 

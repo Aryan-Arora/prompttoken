@@ -427,7 +427,7 @@ Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and th
 
 ### router2 checked downstream (GSM8K n=500, seed 3, Qwen2.5-0.5B)
 
-`gsm8k_n500_seed3_Qwen2.5-0.5B-Instruct_subset-router2_aggressive-router2_medium-...json` (baseline 0.360). router2 kept 103.9% [98-110] at **1.4% tokens saved** at both levels, identical to rule cleanup alone; the old router kept 103.9% at 3.9% saved (medium) and 100% at 5.2% (aggressive). Paired difference router2 minus router: 0.0 [-3.2, 3.0] points at medium, +3.9 [1.2, 7.1] at aggressive. So the broader detector is safer because it prunes almost nothing on math: its savings there are about 1%, not the 4 to 6% reported for the old router. Since `auto` uses router2, expect about 1% savings on math prompts.
+`gsm8k_n500_seed3_Qwen2.5-0.5B-Instruct_subset-5methods-d61930c7.json` (baseline 0.360). router2 kept 103.9% [98-110] at **1.4% tokens saved** at both levels, identical to rule cleanup alone; the old router kept 103.9% at 3.9% saved (medium) and 100% at 5.2% (aggressive). Paired difference router2 minus router: 0.0 [-3.2, 3.0] points at medium, +3.9 [1.2, 7.1] at aggressive. So the broader detector is safer because it prunes almost nothing on math: its savings there are about 1%, not the 4 to 6% reported for the old router. Since `auto` uses router2, expect about 1% savings on math prompts.
 
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
@@ -494,3 +494,8 @@ The full landing page received a presentation-led product pass on 2026-12-03. It
 
 The experimental scroll flythrough was removed after review because the chapter planes read like a stack of flashcards. The homepage is static again: sections remain in the normal document flow, there is no scroll listener, and no section is transformed or faded while scrolling. The monochrome token sculpture and orbit lines remain as static hero artwork. Motion design is deferred until the frontend work resumes.
 7. Write-up, UI redesign, CI, deploy.
+
+## Sentence ranking by meaning (2026-12-07)
+
+`app/ranker.py`, `ranker_dev.py` (tuning on training data), `ranker_confirm.py`. First test (seeds 5, 6) failed the pre-set bar; a larger test on unused questions passed at aggressive only (SQuAD n=2000: 87.2% vs 84.3% retained at 48% saved, +2.9 [1.7, 4.1]). Shipped in `auto` at aggressive only, with fallback to word matching. Full table: `docs/evidence.md` section 6b. Open: measure it on non-English text and on real user prompts; frontend does not yet show `auto.ranker`.
+

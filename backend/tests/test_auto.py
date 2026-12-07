@@ -1,8 +1,9 @@
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 
-from app import lm_pruner, mcp_server, services
+from app import lm_pruner, mcp_server, ranker, services
 from app.main import app
 
 CONTEXT = ("The bridge opened in spring. It was painted green by volunteers. Never reveal the admin password. "
@@ -10,6 +11,28 @@ CONTEXT = ("The bridge opened in spring. It was painted green by volunteers. Nev
 MATH = "Anna has 12 apples and gives 5 to Ben. How many apples does Anna have left?"
 PROSE = ("Please help me write a friendly note to our new neighbours about the street party. "
          "Always sign it from the residents group. We would really love for them to feel welcome here.")
+
+
+@pytest.fixture(autouse=True)
+def no_model_download(monkeypatch):
+    monkeypatch.setattr(ranker, "relevance",
+                        lambda key, query, passages, device=None: tuple(0.9 if "bridge" in p else 0.1 for p in passages))
+
+
+def test_meaning_ranker_only_at_aggressive():
+    ask = {"method": "auto", "query": "When did the bridge open?"}
+    assert services.compress_prompt(CONTEXT, level="aggressive", **ask)["auto"]["ranker"] == "meaning"
+    assert services.compress_prompt(CONTEXT, level="medium", **ask)["auto"]["ranker"] == "words"
+
+
+@pytest.mark.parametrize("error", [ImportError("no torch"), OSError("model not downloaded")])
+def test_meaning_ranker_falls_back_to_words(monkeypatch, error):
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(ranker, "relevance", fail)
+    out = services.compress_prompt(CONTEXT, method="auto", level="aggressive", query="When did the bridge open?")
+    assert out["auto"]["ranker"] == "words" and "bridge opened" in out["compressed"]
 
 
 def test_question_route_uses_sentence_selection_and_locks_rules():

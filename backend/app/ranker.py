@@ -82,9 +82,8 @@ def _run_batches(key, device, first, second, batch_size=32):
     return out
 
 
-@lru_cache(maxsize=20000)
 def relevance(key, query, passages, device=None):
-    """One score in [0, 1] per passage (a tuple, so results can be cached)."""
+    """One score in [0, 1] per passage. Not cached here: the product must not retain prompt text."""
     device = _device(device)
     if key in CROSS_MODELS:
         return tuple(_run_batches(key, device, [query] * len(passages), list(passages)))

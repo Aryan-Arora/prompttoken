@@ -8,8 +8,12 @@ Run: python -m app.ranker_dev --stage 1
 import argparse
 import json
 import time
+from functools import lru_cache
 
 from . import benchmark, ranker
+
+# Tuning reruns the same passages with different weights, so cache model scores here only.
+ranker.relevance = lru_cache(maxsize=20000)(ranker.relevance)
 
 DEV_SEED = 100
 RATIOS = (0.4, 0.6)

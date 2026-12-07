@@ -7,6 +7,7 @@ Every number here comes from a file in `backend/results/`, named next to it. Mul
 | If your prompt is... | Use | Tokens saved | Answer quality kept |
 |---|---|---|---|
 | a question over passages | query-aware sentence selection | 13% / 30% / 47% (light / medium / aggressive) | about 95% / 93% / 86% on SQuAD |
+| a question over passages, cut hard | meaning-based ranking (`auto`, aggressive, local ML install) | 48% | 87% against 84% for word matching (2,000 SQuAD questions, section 6b) |
 | a math or quantity problem | rule cleanup only (`auto` does this) | about 1% | unchanged within noise |
 | anything with rules or safety instructions | lock them | unchanged | all rules survive |
 | prose with no question | not measured | not measured | not measured |
@@ -122,6 +123,29 @@ Thresholds were fixed before the runs, and evaluation used seeds 3 and 4, which 
 On math, router2 saves about 1% (GSM8K n=500, seed 3: 103.9% [98-110] retained at 1.4% saved, the same as rules alone); the older router saved 4 to 6% but lost up to 3.9 points more at aggressive (`gsm8k_n500_seed3_*`).
 
 The automatic lock was tested on rules that start with "Never", "Do not", "Always" or "Only", which is the phrasing it looks for. It is not shown to catch every way a person writes a rule.
+
+## 6b. Ranking sentences by meaning
+
+`app/ranker.py`. Word matching misses a sentence that answers "what is the price?" with "it costs forty dollars". A small reranking model (`cross-encoder/ms-marco-MiniLM-L-12-v2`, 130 MB, Apache-2.0) scores each sentence against the question; the shipped variant, `rank_small`, adds a second lookup using the best sentence, some word matching and a bonus for neighbouring sentences.
+
+**Protocol.** Variants were tuned on training splits only. The pass mark was committed before any run: at least 2 points more quality than word matching on SQuAD, interval above zero, same savings, not worse on the other tasks.
+
+**First test, failed.** Seeds 5 and 6, 500 questions each (`*_subset-12methods-b233c9ad.json`). `rank_small` gained 2.5 and 3.5 points (medium, aggressive) on seed 5 but only 1.6 and 1.4 on seed 6, with intervals touching zero. The larger model, `rank_best` (1.1 GB), did worse despite winning in tuning, and was dropped. On BoolQ neither differed from word matching.
+
+**Second, larger test.** One candidate, same bar, questions no run with seeds 0 to 6 had drawn; defined in `app/ranker_confirm.py` before it ran (`*_unused_subset-confirm*.json`).
+
+| Data | Level | Saved | Word matching | rank_small | Difference [95% CI] |
+|---|---|---|---|---|---|
+| SQuAD, n=2000 | medium | 30% | 90.9% | 92.3% | +1.4 [0.4, 2.4] |
+| SQuAD, n=2000 | aggressive | 48% | 84.3% | 87.2% | **+2.9 [1.7, 4.1]** |
+| HotpotQA, n=1000 | medium | 39% | 99.6% | 103.9% | +4.3 [-1.0, 9.4] |
+| HotpotQA, n=1000 | aggressive | 58% | 97.9% | 99.8% | +1.9 [-3.5, 7.2] |
+| HotpotQA, n=300, answered by Qwen2.5-1.5B | medium | 39% | 95.9% | 92.3% | -3.6 [-10.6, 3.4] |
+| HotpotQA, n=300, answered by Qwen2.5-1.5B | aggressive | 58% | 86.9% | 93.3% | +6.4 [-0.2, 13.6] |
+
+**Verdict.** Passes at aggressive; does not pass at medium (the gain is real on SQuAD but under the bar, and the second answerer leans the other way). So `auto` uses it at aggressive only and falls back to word matching elsewhere, or when the ML packages or model are missing (including the hosted site). The reply says which was used in `auto.ranker`.
+
+**Cost and limits.** About 0.4 s per 1,200-word prompt on this Mac's CPU. The model is trained on English web search, so non-English text is untested. It downloads on first use.
 
 ## 7. Human-rating check (E8)
 
