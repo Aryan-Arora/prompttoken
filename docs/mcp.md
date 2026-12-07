@@ -66,3 +66,7 @@ The generated archive is a development build. Before public release, complete De
 The local plugin manifest is in `plugin/toksnip/`. Its `mcp.json` targets this repository checkout and uses `uv` to resolve the base and MCP dependencies on first launch. The initial startup can therefore take longer. Model-based methods remain optional and require the ML dependencies separately.
 
 The repository-backed local plugin is suitable for development installs. A public release still needs a packaged runtime or installer so users do not need a source checkout or a preinstalled Python toolchain.
+
+## The `auto` method
+
+`compress_prompt` (and `POST /compress`) accept `method: "auto"`. It picks the method the benchmarks support for the prompt: sentence selection when a `query` is given; rule cleanup only for math-looking text; otherwise risky-word-safe pruning (rule cleanup if the local ML packages are missing). Sentences phrased as directives ("Never...", "Do not...", "Always...", "You must...") are locked automatically. The reply carries `auto.route`, `auto.reason` and `auto.rules_locked`. The detection is a heuristic, so protect anything that matters with `protected_spans` and show the preview before using it.

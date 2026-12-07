@@ -8,9 +8,9 @@ service. Optional local model methods may download model weights on first use.
 import time
 from typing import Literal
 
-from . import compressor, lint, lm_pruner, risk, tokenizers
+from . import compressor, improved, lint, lm_pruner, risk, router, tokenizers
 
-CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid"]
+CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
 
 
@@ -65,6 +65,39 @@ def lint_prompt(text: str) -> dict:
     return lint.lint(text)
 
 
+def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict:
+    """Route to the method the benchmarks support for this prompt, with rule sentences protected.
+
+    The route comes from router.choose with the broader math detector; sentences phrased as
+    directives are locked automatically. The reported `protected` counts cover only the caller's own
+    spans; automatically locked rules are reported separately under `auto`.
+    """
+    rules = improved.rule_spans(text)
+    locked = list(spans) + rules
+    pick = router.choose(text, query, level, detector=router.looks_like_math_v2)
+    route, reason = pick["method"], pick["reason"]
+    if route == "query":
+        result = lm_pruner.select_sentences(text, query, level, locked)
+    elif route == "lm":
+        try:
+            result = lm_pruner.prune(text, level, locked, keep_risky=True)
+        except ImportError:
+            route = "rules"
+            reason = ("The word-pruning route needs the local ML packages, which are not installed, "
+                      "so only rule cleanup was applied.")
+            result = compressor.compress(text, locked)
+    else:
+        result = compressor.compress(text, locked)
+
+    def count(items):
+        merged = compressor._merge_spans([(i["start"], i["end"]) for i in items], len(text))
+        return compressor.protected_stats(text, merged, result["compressed"])
+
+    result["protected"] = count(spans)
+    result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules)}
+    return result
+
+
 def compress_prompt(
     text: str,
     protected_spans: list[dict] | None = None,
@@ -82,7 +115,9 @@ def compress_prompt(
     selected_tokenizers = ["gpt-4o", "llama"] if tokenizer_ids is None else tokenizer_ids
     start = time.perf_counter()
     try:
-        if method == "lm":
+        if method == "auto":
+            result = _auto_compress(text, spans, level, query)
+        elif method == "lm":
             result = lm_pruner.prune(text, level, spans, keep_risky)
         elif method == "query":
             if not query.strip():

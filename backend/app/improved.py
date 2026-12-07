@@ -18,7 +18,7 @@ earlier result used. A method is "adopted" only if it passes; otherwise it stays
 import math
 import re
 
-from . import compressor, lm_pruner, question_overlap
+from . import compressor, lm_pruner
 
 K1, B = 1.2, 0.75
 NEIGHBOUR_WEIGHT = 0.5
@@ -98,9 +98,10 @@ def select_bm25(text, query, level="medium", protected_spans=(), neighbours=Fals
 
 
 def overlap_spans(text, query):
-    words = [{"start": m.start(), "end": m.end(), "text": m.group()} for m in re.finditer(r"\S+", text)]
-    flags = question_overlap.overlap_flags(text, query, words)
-    return [{"start": w["start"], "end": w["end"]} for w, f in zip(words, flags) if f]
+    """Spans of the words that repeat a content term of the question."""
+    terms = set(lm_pruner._terms(query))
+    return [{"start": m.start(), "end": m.end()} for m in re.finditer(r"\S+", text)
+            if terms.intersection(lm_pruner._terms(m.group()))]
 
 
 def prune_qlock(text, query, level="medium", protected_spans=(), scorer=lm_pruner.token_surprisals):

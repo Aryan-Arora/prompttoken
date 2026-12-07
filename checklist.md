@@ -54,7 +54,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the GSM8K comparison is repeated with Qwen2.5-1.5B-Instruct (or stronger), and the noise floor is measured by rerunning the rule-based method and a whitespace-only perturbation across seeds.
   Verify: `context.md` states whether compression damage shrinks with a stronger model and what difference size counts as noise.
 
-- [ ] **E5 Task router** (Either, `feature/backend`) Code and tests `df39b76`; benchmark run recorded in `context.md` (router matches query-aware selection with a question and avoids the GSM8K collapse). Still open: `auto` exposure through services, API and MCP (requested from Codex).
+- [x] **E5 Task router** (Either, `feature/backend`) Done 2026-12-07: `auto` method in the service layer, API and MCP (uses router2 and rule auto-protect); benchmarks in `context.md`; commit `pending`.
   Needs: E3 or E4 for the evidence behind its rules.
   Done when: a documented rule decides when to avoid word-level pruning (math and number-heavy prompts fall back to rules-only or sentence-level selection), it is exposed through the service layer for the API and MCP, and tests cover both routes.
   Verify: `cd backend && .venv/bin/python -m pytest` passes with new tests; a benchmark run shows the router does at least as well as the best single method on GSM8K and SQuAD.

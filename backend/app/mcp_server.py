@@ -55,6 +55,7 @@ class CompressionPreviewOutput(BaseModel):
     tokens: dict[str, dict]
     latency_ms: float
     approval: ApprovalState
+    auto: dict | None = None
 
 
 READ_ONLY_LOCAL = ToolAnnotations(
@@ -138,7 +139,10 @@ def compress_prompt(
         list[str] | None,
         Field(description="Tokenizer IDs used to report before and after counts"),
     ] = None,
-    method: Literal["rules", "lm", "query", "question_lm", "hybrid"] = "rules",
+    method: Annotated[
+        Literal["rules", "lm", "query", "question_lm", "hybrid", "auto"],
+        Field(description="'auto' picks a method from the prompt, locks rule sentences, and explains why"),
+    ] = "rules",
     level: Literal["light", "medium", "aggressive"] = "medium",
     keep_risky: bool = True,
     query: Annotated[
