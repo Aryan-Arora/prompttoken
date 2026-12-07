@@ -370,6 +370,41 @@ Weakened: "rule cleanup stays within noise". On seed 1 `rule_based` retained 93.
 
 Held and strengthened (seed-0 reading): word-level pruning wrecks GSM8K accuracy even with numbers locked, at every level (about 31 points lost already at light). The n=100 result (29% retained at medium) is reproduced at n=500 (41% [34-50]), now with narrower intervals. The router and rules stay within noise. Noise floor (first measurement): `whitespace_only`, which changes no word, moved 45 of 500 individual answers from right to wrong or wrong to right, yet net accuracy rose 0.402 to 0.410. So per-problem flips of about 9% are noise and a net change under about 2 points, or an interval spanning 93-112%, is not evidence of anything. Note `whitespace_only` costs tokens (-19%): double spaces tokenise as extra tokens, which is why its "saved" is negative. Examples checked: compressed prompts keep the numbers but lose the connecting words, so the model answers a different question; answers are real model outputs, not parse failures. The router's detector missed some problems (e.g. "Ben bought car for $20000 2007...", which went down the word-pruning route and failed).
 
+## E4 results: stronger GSM8K solver (Qwen2.5-1.5B-Instruct)
+
+Command: `python -m app.benchmark --task gsm8k --n 150 --seed <0|1> --model Qwen/Qwen2.5-1.5B-Instruct --only <8 methods>`. **Reduced from the planned n=200 and 3 seeds** to n=150, 2 seeds and 8 methods because the Mac's GPU was shared overnight and it slept for 4.5 hours.
+
+Seeds [0, 1]; uncompressed baseline score per seed [0.573, 0.653]; n=150.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 1.4 | 101.7% | 101.0-102.3% | 94-112% |
+| lm_safe_light | 17.5 | 69.7% | 67.3-72.1% | 56-85% |
+| lm_safe_medium | 35.2 | 49.6% | 46.9-52.3% | 36-66% |
+| random_drop_medium | 40.3 | 7.7% | 6.1-9.3% | 2-16% |
+| lm_safe_aggressive | 53.2 | 16.7% | 14.0-19.4% | 7-27% |
+| whitespace_only | -19.3 | 93.2% | 89.8-96.5% | 78-110% |
+| router_medium | 4.8 | 95.6% | 95.3-95.9% | 85-106% |
+
+Answer: compression damage does **not** shrink materially with the stronger model, although its baseline is far higher (0.57 and 0.65 against 0.36 to 0.42). `lm_safe` retains 69.7 / 49.6 / 16.7% at light / medium / aggressive against 73.5 / 44.7 / 17.0% for the 0.5B model; the differences are inside the intervals. Noise: the spacing-only control ranges 89.8 to 96.5% here (91.5 to 102.2% on 0.5B), so on GSM8K treat differences under about 10 points at n=150 as noise. Rules (101.7%) and the router (95.6%) stay inside it. Examples read: failures are the model answering a different question after connecting words are removed.
+
+## Improvement candidates (2026-12-07): thresholds fixed first, evaluated on fresh seeds 3 and 4
+
+Code `backend/app/improved.py` (thresholds in its docstring), router2 in `backend/app/router.py`, paired comparison `backend/app/compare.py`. SQuAD: `python -m app.benchmark --task squad --n 500 --seed <3|4> --only <22 methods>`; router and guard: `python -m app.improved_eval --n 100 --seed 3` (`backend/results/improved_router_guard_n100_seed3.json`). The existing methods are unchanged and none of the new ones is wired into the product yet.
+
+| Candidate | Result (quality retained on SQuAD, paired difference, seeds 3 / 4) | Verdict |
+|---|---|---|
+| BM25 sentence ranking | medium +1.3 / +0.3, aggressive +0.6 / -0.2 points | **Not adopted** (under 2 points) |
+| BM25 + neighbour bonus | aggressive +3.4 / -2.2, medium +1.1 / 0.0 | **Not adopted** (sign flips between seeds) |
+| lm_safe with question words locked | medium +3.8 / +4.0, aggressive +6.5 / +6.7, intervals above zero | **Adopted** over lm_safe; still far below query-aware selection (84 vs 91% at medium, 71 vs 87% at aggressive) |
+| Auto-protect rule sentences | rules kept 30% to 100% (query-aware medium), 7% to 100% (aggressive), 86 / 56% to 100% (lm_safe); tokens saved unchanged; SQuAD quality unchanged | **Adopted** |
+| router2 math detector | misses 0.7% of GSM8K test problems (router: 8.4%), flags 1.2% of SQuAD passages (0.5%) | **Adopted** |
+
+Caveat on auto-protect: the synthetic rules in the security test all start with "Never", "Do not", "Always" or "Only", which is the phrasing the detector looks for, so 100% there says it works for that phrasing, not for every way a person writes a rule. Real prompts need their own check.
+
+What a user actually saves with query-aware selection (SQuAD seeds 3 and 4, with or without the rule guard): about 13% of tokens at 94% quality (light), 30% at 91% (medium), 47% at 87-88% (aggressive). For math prompts the router saves only 4 to 6% at about 95%. None of the candidates increased savings; they made the same savings safer.
+
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
 Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.

@@ -10,7 +10,7 @@ import random
 import re
 from functools import lru_cache
 
-from . import compressor, lm_pruner, router
+from . import compressor, improved, lm_pruner, router
 
 LEVELS = list(lm_pruner.LEVELS)
 
@@ -58,6 +58,27 @@ def build_methods(with_query=True):
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
                 t, lvl, sp, keep_risky=False, scorer=_random_scorer(s, i, lvl))["compressed"]
         )
+    # Improvement candidates (app/improved.py); the methods above are unchanged.
+    for lvl in LEVELS:
+        if with_query:
+            for name, nb in (("bm25", False), ("bm25_nb", True)):
+                methods[f"{name}_{lvl}"] = (
+                    lambda t, q, i, s, sp, lvl=lvl, nb=nb: improved.select_bm25(t, q, lvl, sp, neighbours=nb)["compressed"]
+                )
+            methods[f"lm_safe_qlock_{lvl}"] = (
+                lambda t, q, i, s, sp, lvl=lvl: improved.prune_qlock(t, q, lvl, sp, scorer=cached_surprisals)["compressed"]
+            )
+            methods[f"query_sentence_guard_{lvl}"] = (
+                lambda t, q, i, s, sp, lvl=lvl: lm_pruner.select_sentences(
+                    t, q, lvl, list(sp) + improved.rule_spans(t))["compressed"]
+            )
+        methods[f"lm_safe_guard_{lvl}"] = (
+            lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
+                t, lvl, list(sp) + improved.rule_spans(t), keep_risky=True, scorer=cached_surprisals)["compressed"]
+        )
+        methods[f"router2_{lvl}"] = (
+            lambda t, q, i, s, sp, lvl=lvl: _routed(t, q, lvl, sp, detector=router.looks_like_math_v2)
+        )
     # Noise-floor control (E4): changes no word, only spacing, so any score change is the answering
     # model reacting to formatting or to run-to-run drift, not to lost content.
     methods["whitespace_only"] = lambda t, q, i, s, sp: _whitespace_perturb(t, s, i, sp)
@@ -79,9 +100,9 @@ def _whitespace_perturb(text, seed, idx, spans=()):
     return re.sub(r" ", widen, text)
 
 
-def _routed(text, query, level, spans):
+def _routed(text, query, level, spans, detector=None):
     """Dispatch to the method router.choose() picks; query-aware and rule routes ignore the scorer."""
-    pick = router.choose(text, query, level)
+    pick = router.choose(text, query, level, detector=detector)
     if pick["method"] == "query":
         return lm_pruner.select_sentences(text, query, level, spans)["compressed"]
     if pick["method"] == "rules":
@@ -90,7 +111,8 @@ def _routed(text, query, level, spans):
 
 
 def family(name):
-    for prefix in ("random_drop", "question_lm_safe", "lm_safe", "lm", "query_sentence", "hybrid", "router"):
+    for prefix in ("random_drop", "question_lm_safe", "lm_safe_qlock", "lm_safe_guard", "lm_safe", "lm",
+                   "query_sentence_guard", "query_sentence", "hybrid", "router2", "router", "bm25_nb", "bm25"):
         if name.startswith(prefix + "_"):
             return prefix
     return name

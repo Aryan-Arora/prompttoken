@@ -76,7 +76,7 @@ HotpotQA source: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json
 
 ## 3. Where compression hurts
 
-- **Math.** GSM8K, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B (`backend/results/gsm8k_n500_seed{0,1,2}_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`). Mean quality retained: `lm_safe` 73.5% / 44.7% / 17.0% at light / medium / aggressive (17.5 / 35.4 / 53.4% tokens saved), `lm` 72.3 / 39.6 / 13.9%, random drop 28.0 / 9.4 / 6.7%, even with numbers locked. Rules only keep 97.5% (range 93.8 to 100.6%) and the router 97.6 / 95.1 / 91.3% at 2.8 / 4.3 / 5.9% saved. The spacing-only control `whitespace_only` ranges 91.5 to 102.2%, so differences below about 8 points on this model are formatting noise. The 1.5B-model repeat (E4) is PENDING.
+- **Math.** GSM8K, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B (`backend/results/gsm8k_n500_seed{0,1,2}_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`). Mean quality retained: `lm_safe` 73.5% / 44.7% / 17.0% at light / medium / aggressive (17.5 / 35.4 / 53.4% tokens saved), `lm` 72.3 / 39.6 / 13.9%, random drop 28.0 / 9.4 / 6.7%, even with numbers locked. Rules only keep 97.5% (range 93.8 to 100.6%) and the router 97.6 / 95.1 / 91.3% at 2.8 / 4.3 / 5.9% saved. The spacing-only control `whitespace_only` ranges 91.5 to 102.2%, so differences below about 8 points on this model are formatting noise. With Qwen2.5-1.5B (n=150, seeds 0 and 1, `backend/results/gsm8k_n150_seed{0,1}_Qwen2.5-1.5B-Instruct_subset-7methods-332562ee.json`) the damage does not shrink: `lm_safe` 69.7 / 49.6 / 16.7%, rules 101.7%, router 95.6%, spacing-only control 89.8 to 96.5%.
 - **Safety rules (text survival).** Without protection, pruning methods delete rules (query-aware selection kept 30% at medium). Locking the rules kept 100% in every method. Source: `backend/results/security_*` (synthetic prompts, n=100); see `context.md`.
 - **Prompt injection.** The test of whether a model *obeys* the injected line (E7, `backend/results/security_behavioral_n100_seed0_Qwen2.5-1.5B-Instruct.json`) is INCONCLUSIVE: the uncompressed prompts were obeyed only 8.0% of the time, below the pre-set 10% floor. No claim is made in either direction.
 
@@ -89,9 +89,13 @@ HotpotQA source: `backend/results/hotpotqa_n100_seed0_Qwen2.5-1.5B-Instruct.json
 
 Source: `backend/results/*_subset-router_*.json`. With a question present the router equals query-aware selection (SQuAD medium 92.7% at 30.8% saved); on GSM8K it uses rules only and kept 94.6% [82-107%] at 5.3% saved, against 29% for `lm_safe_medium`. The detector missed about 8% of GSM8K problems. The route for prose with no question is not benchmarked.
 
-## 6. PENDING sections
+## 6. Improvements tried (fresh seeds 3 and 4)
 
-Noise floor and stronger GSM8K model (E4); human-rating check with an AI judge calibrated against HelpSteer (E8); limitations and what a reader should not conclude.
+See `context.md` for the table. Adopted: auto-protecting rule sentences (rules kept 30% to 100% with unchanged savings, for the tested phrasing), the router2 math detector (misses 0.7% instead of 8.4%), and locking question words in `lm_safe` (+4 to +7 points, still well below query-aware selection). Rejected: BM25 ranking and the neighbour bonus. Files: `backend/results/squad_n500_seed{3,4}_*_subset-22methods-60a0b130.json`, `backend/results/improved_router_guard_n100_seed3.json`.
+
+## 6b. PENDING sections
+
+Human-rating check with an AI judge calibrated against HelpSteer (E8); limitations and what a reader should not conclude.
 
 ## 7. Limitations (so far)
 

@@ -50,7 +50,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the headline comparisons (SQuAD, BoolQ, GSM8K) are rerun at n of at least 500 or the full available validation set, with at least 3 seeds, and the report states the range across seeds.
   Verify: result files named by task, n, seed and model exist for each seed; `context.md` states which earlier conclusions held, weakened or reversed.
 
-- [ ] **E4 Stronger solver on GSM8K** (Either, `feature/backend`)
+- [x] **E4 Stronger solver on GSM8K** (Either, `feature/backend`) Done 2026-12-07 at a reduced size (n=150, 2 seeds; see `context.md`); commit `pending`.
   Done when: the GSM8K comparison is repeated with Qwen2.5-1.5B-Instruct (or stronger), and the noise floor is measured by rerunning the rule-based method and a whitespace-only perturbation across seeds.
   Verify: `context.md` states whether compression damage shrinks with a stronger model and what difference size counts as noise.
 

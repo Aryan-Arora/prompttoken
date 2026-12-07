@@ -330,6 +330,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
             "quality_retained": round(mean / base_score, 4) if base_score else None,
             "quality_retained_ci95": bootstrap_ratio(r["score"], base["score"], seed) if name != "original" else None,
             "examples_hurt": len(drops),
+            "per_example_scores": [round(x, 4) for x in r["score"]],
             "worst_examples": [
                 {
                     "question": examples[i]["question"] or examples[i]["text"][:200],
