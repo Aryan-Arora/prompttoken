@@ -24,8 +24,13 @@ const notFound = { path: "/404", label: "Page not found" };
 const sample = "Please, kindly summarize the report in order to save time.";
 const fallbackLabels = {
   "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
+  "gpt-oss": "OpenAI gpt-oss (o200k_harmony)",
   "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4 (cl100k_base)",
-  llama: "TinyLlama 1.1B",
+  llama: "Llama-style comparison (TinyLlama 1.1B)",
+  qwen3: "Qwen 3 (Qwen3-0.6B tokenizer)",
+  mistral: "Mistral v3 (Mistral-7B-Instruct-v0.3)",
+  bert: "BERT base uncased (WordPiece)",
+  gpt2: "GPT-2 legacy tokenizer",
 };
 
 function currentPath() {
@@ -50,6 +55,7 @@ export default function App() {
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const infoPage = infoPages.find((entry) => entry.path === path);
   const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
   const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || notFound;
@@ -62,6 +68,8 @@ export default function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => setMenuOpen(false), [path]);
 
   useEffect(() => {
     document.title = page.path === "/" && !DESKTOP_BUILD
@@ -104,6 +112,7 @@ export default function App() {
     if (next === path && !event.currentTarget.hash) return;
     window.history.pushState(null, "", destination);
     setPath(next);
+    setMenuOpen(false);
     if (event.currentTarget.hash) {
       requestAnimationFrame(() => document.querySelector(event.currentTarget.hash)?.scrollIntoView());
     } else {
@@ -118,13 +127,26 @@ export default function App() {
       <header className={DESKTOP_BUILD ? "site-header desktop-site-header" : "site-header"}>
         <div className="site-header-inner">
           <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}><Brand /></a>
-          <nav className="site-nav" aria-label="Main navigation">
+          {!DESKTOP_BUILD && (
+            <button className="site-menu-toggle" type="button" aria-expanded={menuOpen}
+              aria-controls="main-navigation" aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+              onClick={() => setMenuOpen((open) => !open)}>
+              <span /><span />
+            </button>
+          )}
+          <nav id="main-navigation" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
             {pages.map((entry) => (
               <a key={entry.path} href={entry.path} onClick={navigate}
                 aria-current={page.path === entry.path ? "page" : undefined}>
                 {entry.label}
               </a>
             ))}
+            {!DESKTOP_BUILD && authConfigured && (
+              <a className="site-nav-account" href="/account" onClick={navigate}
+                aria-current={page.path === "/account" ? "page" : undefined}>
+                {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+              </a>
+            )}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
             <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>

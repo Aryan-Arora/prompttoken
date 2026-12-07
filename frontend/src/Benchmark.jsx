@@ -6,11 +6,11 @@ import "./Benchmark.css";
 const FAMILIES = {
   original: { label: "Uncompressed", color: "var(--ink)", shape: "circle", hollow: true },
   rule_based: { label: "Rules", color: "var(--accent-tertiary)", shape: "square", hollow: true },
-  lm: { label: "LM pruning", color: "var(--accent-secondary)", shape: "square", dash: "7 4" },
-  lm_safe: { label: "Safe LM pruning", color: "var(--accent-secondary)", shape: "diamond", dash: "3 3" },
+  lm: { label: "LM pruning", color: "#c8d5f0", shape: "square", dash: "7 4" },
+  lm_safe: { label: "Safe LM pruning", color: "#91a9d8", shape: "diamond", dash: "3 3" },
   question_lm_safe: { label: "Question-conditioned LM", color: "var(--ink)", shape: "triangle", dash: "8 3 2 3" },
-  query_sentence: { label: "Query-aware sentences", color: "var(--ink)", shape: "circle" },
-  hybrid: { label: "Hybrid", color: "var(--accent-secondary)", shape: "hexagon", dash: "12 4" },
+  query_sentence: { label: "Query-aware sentences", color: "var(--signal)", shape: "circle" },
+  hybrid: { label: "Hybrid", color: "#b9a7db", shape: "hexagon", dash: "12 4" },
   random_drop: { label: "Random drop", color: "var(--accent-tertiary)", shape: "invertedTriangle", dash: "1 4" },
 };
 
@@ -432,6 +432,7 @@ function SecurityResults({ data, selected, onSelect, runs, loading, error, onRet
 }
 
 export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
+  const [view, setView] = useState("evidence");
   const [list, setList] = useState(null);
   const [selected, setSelected] = useState("");
   const [securityName, setSecurityName] = useState("");
@@ -599,10 +600,19 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   return (
     <div className="bench-page">
       <ToolIntro title="Benchmarks"
-        description="Compare token savings and answer quality across datasets and compression methods."
-        link="Configure a run" href="#run-benchmark-title" />
+        description="Compare token savings and answer quality across datasets and compression methods." />
+
+      <div className="bench-view-switch" role="group" aria-label="Benchmark workspace">
+        <button type="button" aria-pressed={view === "evidence"} onClick={() => setView("evidence")}>
+          Explore evidence <span>Recorded runs</span>
+        </button>
+        <button type="button" aria-pressed={view === "run"} onClick={() => setView("run")}>
+          Run locally <span>New experiment</span>
+        </button>
+      </div>
 
       <div className="bench-overview">
+        {view === "evidence" && (
         <section id="benchmark-results" className="panel bench-panel bench-evidence" aria-labelledby="benchmark-evidence-title" aria-busy={!data && !historyError && !resultError && (!list || Boolean(selected))}>
           <div className="bench-panel-heading bench-panel-heading--field">
             <div>
@@ -643,7 +653,9 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
             <p className="bench-empty" role="status">{!list || selected ? "Loading saved results…" : "Results will appear here after the first benchmark completes."}</p>
           )}
         </section>
+        )}
 
+        {view === "run" && (
         <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
           <div className="bench-panel-heading"><h2 id="run-benchmark-title" tabIndex={-1}>Run a benchmark</h2></div>
           <form onSubmit={run}>
@@ -697,10 +709,11 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
           )}
           {runError && <p className="bench-error" role="alert">{runError}</p>}
         </section>
+        )}
       </div>
 
-      {data && <BenchResults data={data} key={selected} />}
-      {securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName}
+      {view === "evidence" && data && <BenchResults data={data} key={selected} />}
+      {view === "evidence" && securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName}
         runs={securityRuns} loading={!security && !securityError} error={securityError} onRetry={refreshResults} />}
     </div>
   );
