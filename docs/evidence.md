@@ -7,7 +7,7 @@ Every number here comes from a file in `backend/results/`, named next to it. Mul
 | If your prompt is... | Use | Tokens saved | Answer quality kept |
 |---|---|---|---|
 | a question over passages | query-aware sentence selection | 13% / 30% / 47% (light / medium / aggressive) | about 95% / 93% / 86% on SQuAD |
-| a math or quantity problem | rule cleanup only (the router does this) | 3 to 6% | about 91 to 98%, within noise at light and medium |
+| a math or quantity problem | rule cleanup only (`auto` does this) | about 1% | unchanged within noise |
 | anything with rules or safety instructions | lock them | unchanged | all rules survive |
 | prose with no question | not measured | not measured | not measured |
 
@@ -119,6 +119,8 @@ Thresholds were fixed before the runs, and evaluation used seeds 3 and 4, which 
 
 `method: "auto"` (API and MCP) uses router2 and the automatic rule lock. With a question it is query-aware selection; for math it is rule cleanup only; otherwise it is `lm_safe` where the ML packages are installed and rule cleanup where they are not.
 
+On math, router2 saves about 1% (GSM8K n=500, seed 3: 103.9% [98-110] retained at 1.4% saved, the same as rules alone); the older router saved 4 to 6% but lost up to 3.9 points more at aggressive (`gsm8k_n500_seed3_*`).
+
 The automatic lock was tested on rules that start with "Never", "Do not", "Always" or "Only", which is the phrasing it looks for. It is not shown to catch every way a person writes a rule.
 
 ## 7. Human-rating check (E8)
@@ -137,6 +139,9 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 | random_drop_medium / aggressive | 39.5 / 59.5 | 2.66 / 2.38 | 91.2% [85-97] / 81.4% [75-89] |
 
 Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and the router cannot be told apart from the original; at aggressive all lose about 10 to 12 points, and random dropping loses more (19). The judge is lenient: it still gives random dropping 81 to 91%, while on tasks with a right answer random dropping keeps 7 to 59%. So "no measurable drop at medium" here means this judge could not see one, not that there is none. It is not a user review; no person rated any compressed output (that is checklist T7).
+
+**Examples read (six prompts, regenerated):** the judge is noisy in a way the averages hide. It scored two comparable short stories 1.87 and 3.71, gave a reasonable 250-word script 0.36, and in one case scored a derailed reply (the setting changed to York Castle) above the original. Random dropping did cause real failures (that derailment, and one refusal). So treat E8 as close to uninformative for ranking methods; its only safe use is "no large collapse was visible at medium".
+
 
 ## 8. Limitations
 

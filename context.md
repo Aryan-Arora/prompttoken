@@ -422,6 +422,13 @@ What a user actually saves with query-aware selection (SQuAD seeds 3 and 4, with
 
 Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and the router cannot be told apart from the original; at aggressive all lose about 10 to 12 points, and random dropping loses more (19). The judge is lenient: it still gives random dropping 81 to 91%, while on tasks with a right answer random dropping keeps 7 to 59%. So "no measurable drop at medium" here means this judge could not see one, not that there is none. It is not a user review; no person rated any compressed output (that is checklist T7).
 
+**Examples read (six prompts, regenerated):** the judge is noisy in a way the averages hide. It scored two comparable short stories 1.87 and 3.71, gave a reasonable 250-word script 0.36, and in one case scored a derailed reply (the setting changed to York Castle) above the original. Random dropping did cause real failures (that derailment, and one refusal). So treat E8 as close to uninformative for ranking methods; its only safe use is "no large collapse was visible at medium".
+
+
+### router2 checked downstream (GSM8K n=500, seed 3, Qwen2.5-0.5B)
+
+`gsm8k_n500_seed3_Qwen2.5-0.5B-Instruct_subset-router2_aggressive-router2_medium-...json` (baseline 0.360). router2 kept 103.9% [98-110] at **1.4% tokens saved** at both levels, identical to rule cleanup alone; the old router kept 103.9% at 3.9% saved (medium) and 100% at 5.2% (aggressive). Paired difference router2 minus router: 0.0 [-3.2, 3.0] points at medium, +3.9 [1.2, 7.1] at aggressive. So the broader detector is safer because it prunes almost nothing on math: its savings there are about 1%, not the 4 to 6% reported for the old router. Since `auto` uses router2, expect about 1% savings on math prompts.
+
 ## Task router results (E5 benchmark; `router_*`, seed 0)
 
 Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.
