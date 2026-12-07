@@ -28,6 +28,7 @@ import os
 import random
 import time
 from datetime import date
+from functools import lru_cache
 
 from . import benchmark, methods as methods_mod, tokenizers
 
@@ -101,8 +102,9 @@ def judge_prompt(request, reply):
     ]
 
 
-def make_judge(model_name=JUDGE_MODEL, batch_size=8):
-    """Returns judge(pairs) -> expected score in [0, 4] for each (request, reply)."""
+@lru_cache(maxsize=1)
+def _load_model(model_name):
+    """One copy of the weights, shared by the judge and the answerer (two copies exhaust 16 GB)."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -110,36 +112,79 @@ def make_judge(model_name=JUDGE_MODEL, batch_size=8):
     dtype = torch.bfloat16 if device == "mps" else torch.float32
     tok = AutoTokenizer.from_pretrained(model_name, padding_side="left")
     model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dtype).to(device).eval()
+    return tok, model, device
+
+
+def _batches(texts, batch_size):
+    """Indices grouped by similar length, so padding stays small."""
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    for lo in range(0, len(order), batch_size):
+        yield min(lo + batch_size, len(order)), order[lo:lo + batch_size]
+
+
+def _release(device):
+    """Return cached GPU memory; without this MPS keeps growing with every new sequence length."""
+    if device == "mps":
+        import torch
+
+        torch.mps.empty_cache()
+
+
+def make_judge(model_name=JUDGE_MODEL, batch_size=4):
+    """Returns judge(pairs) -> expected score in [0, 4] for each (request, reply)."""
+    import torch
+
+    tok, model, device = _load_model(model_name)
     digit_ids = [tok.encode(str(d), add_special_tokens=False)[0] for d in range(5)]
 
     def judge(pairs, progress=None):
         texts = [tok.apply_chat_template(judge_prompt(q, r), tokenize=False, add_generation_prompt=True) for q, r in pairs]
-        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
         out = [0.0] * len(texts)
-        for lo in range(0, len(order), batch_size):
-            idx = order[lo:lo + batch_size]
+        for done, idx in _batches(texts, batch_size):
             enc = tok([texts[i] for i in idx], return_tensors="pt", padding=True, truncation=True, max_length=3000).to(device)
             with torch.no_grad():
-                logits = model(**enc).logits[:, -1, :].float()
+                # Only the last position is needed; asking for all logits wastes gigabytes.
+                logits = model(**enc, logits_to_keep=1).logits[:, -1, :].float()
             probs = torch.softmax(logits[:, digit_ids], dim=-1)
             expected = (probs * torch.arange(5, device=device)).sum(-1)
             for i, v in zip(idx, expected.tolist()):
                 out[i] = v
+            del enc, logits, probs, expected
+            _release(device)
             if progress:
-                progress(min(lo + batch_size, len(order)), len(order), "judging")
+                progress(done, len(texts), "judging")
         return out
 
     return judge
 
 
-def make_answerer(model_name=ANSWER_MODEL):
-    return benchmark.make_generator(
-        model_name, batch_size=8, max_new_tokens=220,
-        messages_fn=lambda _q, text: [{"role": "user", "content": text}])
+def make_answerer(model_name=ANSWER_MODEL, batch_size=4, max_new_tokens=220):
+    import torch
+
+    tok, model, device = _load_model(model_name)
+
+    def answer(pairs, progress=None):
+        texts = [tok.apply_chat_template([{"role": "user", "content": t}], tokenize=False, add_generation_prompt=True)
+                 for _, t in pairs]
+        out = [""] * len(texts)
+        for done, idx in _batches(texts, batch_size):
+            enc = tok([texts[i] for i in idx], return_tensors="pt", padding=True).to(device)
+            with torch.no_grad():
+                gen = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False)
+            for i, t in zip(idx, tok.batch_decode(gen[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)):
+                out[i] = t
+            del enc, gen
+            _release(device)
+            if progress:
+                progress(done, len(texts), "generating")
+        return out
+
+    return answer
 
 
-def calibrate(rows, judge, seed):
-    scores = judge([(r["prompt"], r["response"]) for r in rows])
+def calibrate(rows, judge, seed, progress=None):
+    pairs = [(r["prompt"], r["response"]) for r in rows]
+    scores = judge(pairs, progress) if progress else judge(pairs)
     humans = [r["helpfulness"] for r in rows]
     rho = spearman(scores, humans)
     return {
@@ -185,7 +230,8 @@ def run(n=100, seed=0, out=None, answerer=None, judge=None, progress=None):
     started = time.time()
     all_rows = load_slice()
     judge = judge or make_judge()
-    calibration = calibrate(all_rows, judge, seed)
+    calibration = calibrate(all_rows, judge, seed, progress)
+    print("calibration:", json.dumps(calibration), flush=True)
     rows = all_rows[:n]
     answerer = answerer or make_answerer()
     compressed, scores, tokens = evaluate(rows, seed, answerer, judge, progress=progress)
@@ -213,7 +259,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    res, path = run(args.n, args.seed, args.out, progress=lambda d, t, s: print(f"  {s}: {d}/{t}", flush=True) if d % 25 == 0 or d == t else None)
+    res, path = run(args.n, args.seed, args.out, progress=lambda d, t, s: print(f"  {s}: {d}/{t}", flush=True) if d % 40 == 0 or d == t else None)
     print(json.dumps(res["calibration"], indent=2))
     for k, v in res["methods"].items():
         print(f"{k:22}{v['tokens_saved_pct']:>7}%  judge {v['judge_mean']}  retained {v['judge_score_retained']}  {v['retained_ci95']}")
