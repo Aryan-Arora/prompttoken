@@ -196,7 +196,7 @@ Two flaws in this test make it kinder than real life. Planted clues had wording 
 | random words, medium (floor) | 40.0% | 61% [53-70] | 0.49 | fails |
 | spacing change only (noise) | -19% | 97% [90-105] | 0.80 | |
 
-**Read with care.** The answering model is small and follows only 49% of instructions even on the original prompt. One method of nine passed, so some luck is possible. Answers drift: similarity to the uncompressed answer is 0.75, near the 0.80 that a spacing change alone produces, but not the same. `auto` also locks rule sentences, which the tested variant did not; that exact combination is checked separately.
+**Read with care.** The answering model is small and follows only 49% of instructions even on the original prompt. One method of nine passed, so some luck is possible. Answers drift: similarity to the uncompressed answer is 0.75, near the 0.80 that a spacing change alone produces, but not the same. `auto` also locks rule sentences, which the tested variant did not. That exact combination was run afterwards on the same prompts and passes too: 16.5% saved, 100% [91-110] of instructions followed, similarity 0.74 (`prose_ifeval_auto_n271.json`).
 
 ## 7. Human-rating check (E8)
 

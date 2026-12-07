@@ -503,3 +503,7 @@ The experimental scroll flythrough was removed after review because the chapter 
 
 `app/logs.py` (`method: "logs"`, and `auto` when the text looks like a log), `app/logs_eval.py`. No model. On eight LogHub samples: 4 save 40 to 91% at medium, 4 save 1 to 19%; no warning or error message lost. Debugging test (planted problems, small model): medium passed (70% vs 65% answers found on the full log), but a slow value that differs only in a number survives only 58% at medium. Open: keep numeric outliers; real incidents with a stronger model; test on real user logs; JSON and tool output are not handled.
 
+## Ordinary typed prompts (2026-12-08)
+
+IFEval held-out half (n=271): LLMLingua-2 at light is the only method that passed (16% saved, instructions followed unchanged); the earlier word pruning at medium kept 82%. `auto` now uses LLMLingua-2 light for prose (local ML install; rules otherwise). The development half of IFEval is still unused. Table: `docs/evidence.md` section 6d.
+
