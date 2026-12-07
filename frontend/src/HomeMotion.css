@@ -15,6 +15,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .home-hero-copy[data-intro-motion] > * {
+    animation: home-copy-enter 520ms var(--ease-out) both;
+  }
+
+  .home-hero-copy[data-intro-motion] > :nth-child(2) { animation-delay: 55ms; }
+  .home-hero-copy[data-intro-motion] > :nth-child(3) { animation-delay: 110ms; }
+  .home-hero-copy[data-intro-motion] > :nth-child(4) { animation-delay: 165ms; }
+  .home-hero-copy[data-intro-motion] > :nth-child(5) { animation-delay: 220ms; }
+
   .home-hero-visual[data-intro-motion] {
     animation: home-frame-enter 520ms var(--ease-out) both;
   }
@@ -28,9 +37,33 @@
     animation: none;
   }
 
+  .home-hero-sculpture-wrap {
+    animation: home-sculpture-drift 12s var(--ease-in-out) infinite alternate;
+  }
+
+  .home-hero-orbit-one { animation: home-orbit 28s linear infinite; }
+  .home-hero-orbit-two { animation: home-orbit 36s linear infinite reverse; }
+
   .home-demo-comparison .home-demo-chips {
     transition: transform 210ms var(--ease-out), opacity 180ms var(--ease-out);
   }
+
+  .home-product-nav button {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
+  }
+
+  .home-product-nav button:active { transform: scale(.98); }
+
+  .home-product-screenbody {
+    animation: home-stage-enter 260ms var(--ease-out) both;
+  }
+
+  .stage-tokenizer-table i {
+    animation: home-meter-enter 520ms var(--ease-out) both;
+  }
+
+  .stage-tokenizer-table > div:nth-child(2) i { animation-delay: 55ms; }
+  .stage-tokenizer-table > div:nth-child(3) i { animation-delay: 110ms; }
 
   .home-demo-comparison [aria-hidden="true"].home-demo-chips {
     transform: translateY(4px);
@@ -58,13 +91,14 @@
     transition: none;
   }
 
-  .home .home-tool-card[data-scroll-reveal] { --reveal-duration: 360ms; }
-  .home .home-surface-card[data-scroll-reveal] { --reveal-duration: 380ms; }
+  .home .home-trace-step[data-scroll-reveal] { --reveal-duration: 420ms; }
 
-  @media (min-width: 761px) {
-    .home-tool-card:nth-child(2) { --reveal-delay: 55ms; }
-    .home-tool-card:nth-child(3) { --reveal-delay: 110ms; }
-    .home-surface-card:nth-child(even) { --reveal-delay: 65ms; }
+  .home-trace-step::before {
+    transition: transform 700ms var(--ease-in-out) 120ms;
+  }
+
+  .home-trace-step[data-reveal-visible]::before {
+    transform: scaleX(1);
   }
 
   .home-benchmark-track > span {
@@ -84,15 +118,21 @@
     transition: none;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .home-tool-icon {
-      transition: transform 160ms var(--ease-out);
-    }
+}
 
-    .home-tool-card:hover .home-tool-icon {
-      transform: translateY(-2px);
-    }
-  }
+@keyframes home-copy-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes home-stage-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes home-meter-enter {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 @keyframes home-frame-enter {
@@ -103,4 +143,19 @@
 @keyframes home-preview-enter {
   from { opacity: .92; transform: perspective(900px) translateY(11px) rotateX(4deg) scale(.982); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes home-sculpture-drift {
+  from { transform: perspective(1000px) rotateX(7deg) rotateY(12deg) rotateZ(-8deg) scale(.94) translate3d(-1%, 1%, 0); }
+  to { transform: perspective(1000px) rotateX(3deg) rotateY(18deg) rotateZ(-4deg) scale(.98) translate3d(2%, -1%, 0); }
+}
+
+@keyframes home-orbit {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home [data-scroll-reveal] { opacity: 1; transform: none; }
+  .home-trace-step::before { transform: scaleX(1); }
+  .home-product-screenbody { animation: none; }
 }
