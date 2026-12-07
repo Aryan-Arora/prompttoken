@@ -1,0 +1,90 @@
+{
+  "variants": {
+    "full": {
+      "tokens_saved_pct": 0.0,
+      "accuracy": 0.6458,
+      "retained": 1.0,
+      "retained_ci95": null,
+      "accuracy_by_kind": {
+        "detail": 0.4792,
+        "nearby": 1.0,
+        "distant": 1.0,
+        "outlier": 0.1042
+      },
+      "answer_still_present": 1.0
+    },
+    "medium": {
+      "tokens_saved_pct": 26.5,
+      "accuracy": 0.6979,
+      "retained": 1.0806,
+      "retained_ci95": [
+        1.0221,
+        1.1504
+      ],
+      "accuracy_by_kind": {
+        "detail": 0.5625,
+        "nearby": 1.0,
+        "distant": 1.0,
+        "outlier": 0.2292
+      },
+      "answer_still_present": 1.0
+    },
+    "aggressive": {
+      "tokens_saved_pct": 30.2,
+      "accuracy": 0.7083,
+      "retained": 1.0968,
+      "retained_ci95": [
+        1.031,
+        1.1681
+      ],
+      "accuracy_by_kind": {
+        "detail": 0.5833,
+        "nearby": 1.0,
+        "distant": 1.0,
+        "outlier": 0.25
+      },
+      "answer_still_present": 1.0
+    },
+    "tail": {
+      "tokens_saved_pct": 25.3,
+      "accuracy": 0.5885,
+      "retained": 0.9113,
+      "retained_ci95": [
+        0.8376,
+        0.9837
+      ],
+      "accuracy_by_kind": {
+        "detail": 0.5833,
+        "nearby": 1.0,
+        "distant": 0.6667,
+        "outlier": 0.1042
+      },
+      "answer_still_present": 0.9323
+    },
+    "random_lines": {
+      "tokens_saved_pct": 25.3,
+      "accuracy": 0.5729,
+      "retained": 0.8871,
+      "retained_ci95": [
+        0.8031,
+        0.9735
+      ],
+      "accuracy_by_kind": {
+        "detail": 0.5208,
+        "nearby": 0.8125,
+        "distant": 0.8125,
+        "outlier": 0.1458
+      },
+      "answer_still_present": 0.8802
+    }
+  },
+  "verdict": "pass",
+  "meta": {
+    "experiment": "debugging from compacted logs",
+    "cases": 192,
+    "answer_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "seed": 0,
+    "date": "2026-12-08",
+    "runtime_s": 12327.9
+  }
+}
