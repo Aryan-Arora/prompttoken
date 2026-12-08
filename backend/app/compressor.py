@@ -101,6 +101,37 @@ def _normalize_whitespace(run):
     return run
 
 
+# Word diffs grow quadratically, so long texts are first aligned sentence by sentence.
+_LONG_DIFF_TOKENS = 4000
+_WINDOW = 1200
+
+
+def _opcodes(a, b):
+    return SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+
+
+def _windowed(a, b, emit):
+    """Word diff of two long token lists, a window at a time."""
+    i = j = 0
+    while len(a) - i > _WINDOW or len(b) - j > _WINDOW:
+        x, y = a[i:i + _WINDOW], b[j:j + _WINDOW]
+        ops = _opcodes(x, y)
+        # commit up to the last real match in the first three quarters; the rest is re-diffed
+        cut = next((n for n in range(len(ops) - 1, -1, -1)
+                    if ops[n][0] == "equal" and ops[n][4] - ops[n][3] >= 3 and ops[n][2] <= 3 * _WINDOW // 4), None)
+        if cut is None:
+            half = len(x) // 2 or 1
+            emit("removed", a[i:i + half])
+            i += half
+            continue
+        for op, i1, i2, j1, j2 in ops[:cut + 1]:
+            emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
+        i, j = i + ops[cut][2], j + ops[cut][4]
+    x, y = a[i:], b[j:]
+    for op, i1, i2, j1, j2 in _opcodes(x, y):
+        emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
+
+
 def _diff_segments(original, compressed):
     a = _DIFF_TOKEN.findall(original)
     b = _DIFF_TOKEN.findall(compressed)
@@ -110,17 +141,26 @@ def _diff_segments(original, compressed):
         text = "".join(toks)
         if not text:
             return
+        kind = "kept" if kind == "equal" else kind
         if segments and segments[-1]["kind"] == kind:
             segments[-1]["text"] += text
         else:
             segments.append({"kind": kind, "text": text})
 
-    for op, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-        if op == "equal":
-            add("kept", a[i1:i2])
-        else:
-            add("removed", a[i1:i2])
-            add("added", b[j1:j2])
+    if len(a) <= _LONG_DIFF_TOKENS:
+        for op, i1, i2, j1, j2 in _opcodes(a, b):
+            if op == "equal":
+                add("kept", a[i1:i2])
+            else:
+                add("removed", a[i1:i2])
+                add("added", b[j1:j2])
+        return segments
+
+    old = [s for s in _SENTENCE.findall(original) if s]
+    new = [s for s in _SENTENCE.findall(compressed) if s]
+    # compare sentences without trailing space, so a removed neighbour does not make one look changed
+    for op, i1, i2, j1, j2 in _opcodes([s.rstrip() for s in old], [s.rstrip() for s in new]):
+        _windowed(_DIFF_TOKEN.findall("".join(old[i1:i2])), _DIFF_TOKEN.findall("".join(new[j1:j2])), add)
     return segments
 
 
