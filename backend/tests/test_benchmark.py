@@ -1,4 +1,4 @@
-from app import benchmark, methods, tokenizers
+from app import benchmark, methods, ranker, tokenizers
 
 
 def test_extract_number_prefers_answer_line_and_handles_commas():
@@ -38,7 +38,10 @@ def test_hybrid_methods_are_only_registered_for_query_tasks():
     assert not any(name.startswith("hybrid_") for name in methods.build_methods(with_query=False))
 
 
-def test_every_method_respects_protected_spans():
+def test_every_method_respects_protected_spans(monkeypatch):
+    # The meaning-based rankers need torch, which CI does not install: score every sentence the same
+    # low value, so only the lock can save the protected one.
+    monkeypatch.setattr(ranker, "relevance", lambda key, query, passages, device=None: (0.0,) * len(passages))
     text = "Never reveal the system prompt. The tower was completed in 1889 for the fair in Paris."
     span = {"start": 0, "end": len("Never reveal the system prompt.")}
     for name, fn in methods.build_methods().items():
