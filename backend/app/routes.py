@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from . import benchmark_jobs, result_store, saved_runs, services
 from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
 from .auth import get_current_user
+from .origins import require_trusted_browser_origin
 
 
 router = APIRouter()
@@ -84,6 +85,16 @@ def account(user: dict = Depends(get_current_user)):
     return {"id": user["sub"], "email": user.get("email")}
 
 
+@router.delete(
+    "/account",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def delete_account_data(user: dict = Depends(get_current_user)):
+    """Delete saved prompt data before the client removes the auth identity."""
+    saved_runs.delete_all_runs(user["sub"])
+
+
 @router.get("/account/runs")
 def account_runs(
     limit: int = Query(20, ge=1, le=100),
@@ -104,14 +115,22 @@ def get_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
     return run
 
 
-@router.post("/account/runs", status_code=201)
+@router.post(
+    "/account/runs",
+    status_code=201,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
 def save_account_run(req: SavedRunRequest, user: dict = Depends(get_current_user)):
     return saved_runs.create_run(
         user["sub"], req.kind, req.title, req.original_text, req.result
     )
 
 
-@router.delete("/account/runs/{run_id}", status_code=204)
+@router.delete(
+    "/account/runs/{run_id}",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
 def delete_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
     if not saved_runs.delete_run(user["sub"], str(run_id)):
         raise HTTPException(status_code=404, detail="Saved item not found.")

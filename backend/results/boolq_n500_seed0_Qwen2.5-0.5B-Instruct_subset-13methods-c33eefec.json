@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "task": "boolq",
+    "dataset": "google/boolq",
+    "n": 500,
+    "seed": 0,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 506.5,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.654,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.05,
+      "score": 0.654,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": [
+        1.0,
+        1.0
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 11.67,
+      "score": 0.658,
+      "exact_match": null,
+      "quality_retained": 1.0061,
+      "quality_retained_ci95": [
+        0.9708,
+        1.0453
+      ],
+      "examples_hurt": 18,
+      "worst_examples": [
+        {
+          "question": "did they change laurie in that 70s show",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "She abruptly left the show midway through the third season, and her character was written out of the show to ``attend beauty school''. She returned to the show in the fifth season for four episodes but was replaced with Christina Moore in the sixth season. In an interview with ABC News, she admitted that ``with That '70s Show I was guilty of a drinking problem, and I ran'', blaming her alcoholism on the loss of a baby.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a seat belt law in new hampshire",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "yes",
+          "compressed_text": "Most seat belt laws in the United States are left to the states. However, the first seat belt law was a federal law, Title 49 of the United States Code, Chapter 301, Motor Vehicle Safety Standard, which took effect on January 1, 1968, that required all vehicles (except buses) to be fitted with seat belts in all designated seating positions. This law has since been modified to require three-point seat belts in outboard-seating positions, and finally three-point seat belts in all seating positions. New York was the first state to pass a law which required vehicle occupants to wear seat belts, a ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is saigon cinnamon the same as ceylon cinnamon",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "yes",
+          "compressed_text": "Saigon cinnamon (Cinnamomum loureiroi, also known as Vietnamese cinnamon or Vietnamese cassia and qu\u1ebf tr\u00e0 my, qu\u1ebf thanh, or `` qu\u1ebf tr\u00e0 b\u1ed3ng'' in Vietnam) is an evergreen tree indigenous to mainland Southeast Asia. Despite its name, Saigon cinnamon is more closely related to cassia (C. verum, ``true cinnamon'', Ceylon cinnamon), though in the same genus as both. Saigon cinnamon has 1-5% essential oil in content and 25% cinnamaldehyde in essential oil, which is the highest of all the cinnamon species.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.33,
+      "score": 0.624,
+      "exact_match": null,
+      "quality_retained": 0.9541,
+      "quality_retained_ci95": [
+        0.9069,
+        1.0123
+      ],
+      "examples_hurt": 47,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed the program for a second after just two episodes having aired. On 11 October 2017, the series was at Nine's upfronts, and will premiere 6 August 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Xbox gaming has received updates from Microsoft since its in 2013 that enable it play select from its two predecessor consoles, Xbox and Xbox 360. On June 15, 2015, backward with supported Xbox games became to eligible Preview program users with a beta update to the system software. The dashboard update containing backward was released publicly November 12, 2015. On October 24, 2017, another such added games original library. The following is list all backward compatible on Xbox under this functionality.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are the make it or break it cast real gymnasts",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "Yes",
+          "compressed_text": "Make It or Break was created Holly Sorensen who, along Paul Stupin John Ziffren, served show's executive producers. The stunt doubles were former elite, Olympian or NCAA gymnasts.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.81,
+      "score": 0.64,
+      "exact_match": null,
+      "quality_retained": 0.9786,
+      "quality_retained_ci95": [
+        0.9369,
+        1.0292
+      ],
+      "examples_hurt": 35,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed the program for a second after just two episodes having aired. On 11 October 2017, the series was at Nine's upfronts, and will premiere 6 August 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is college of william and mary an ivy league school",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "While the term was in use as early 1933, it became official only after formation NCAA Division I athletic conference 1954. Seven of eight schools were founded during colonial period (Cornell was founded 1865). Ivy League institutions account seven of nine Colonial Colleges chartered before American Revolution; the other two Rutgers University and the College William Mary.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a half barrel the same as a keg",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "A keg, or half-barrel is 15.5 U.S. gallon vessel. A quarter-barrel has volume 7.75 U.S. gallons. Generally a is a vessel smaller barrel; thus, it 30 gallons or smaller.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.47,
+      "score": 0.616,
+      "exact_match": null,
+      "quality_retained": 0.9419,
+      "quality_retained_ci95": [
+        0.8825,
+        1.0031
+      ],
+      "examples_hurt": 61,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 2016, Nine the for a second season after just two episodes having been On 11 October 2017, the series was for a season at Nine's upfronts, and will premiere 6 August",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there peanut butter in reese's peanut butter cups",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Reese's Peanut Butter Cups the No. 1 selling brand in the United States and of a white, dark filled marketed by Hershey Company. They were created by H.B. Reese, a former dairy farmer and shipping for Milton S. Hershey. Reese left job as a shipping foreman for The Hershey Company to start his own business.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are the make it or break it cast real gymnasts",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "Yes",
+          "compressed_text": "Make or Break was created by Holly Sorensen who, with Paul Stupin John served as the show's executive The stunt doubles were former elite, Olympian or champion gymnasts.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 28.09,
+      "score": 0.64,
+      "exact_match": null,
+      "quality_retained": 0.9786,
+      "quality_retained_ci95": [
+        0.9377,
+        1.0231
+      ],
+      "examples_hurt": 29,
+      "worst_examples": [
+        {
+          "question": "is it legal to be a bounty hunter in the us",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Bounty hunters may run into serious legal problems if they try to apprehend fugitives outside the United States, where laws treat the re-arrest of any fugitive by private persons as kidnapping, or the bail agent may incur the punishments of some other serious crime if local and international laws are broken by them.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "did they change laurie in that 70s show",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "She abruptly left the show midway through the third season, and her character was written out of the show to ``attend beauty school''. In an interview with ABC News, she admitted that ``with That '70s Show I was guilty of a drinking problem, and I ran'', blaming her alcoholism on the loss of a baby.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a payday lender a type of bank",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "yes",
+          "compressed_text": "The likelihood that a family will use a payday loan increases if they are unbanked or underbanked, or lack access to a traditional deposit bank account. In an American context the families who will use a payday loan are disproportionately either of black or Hispanic descent, recent immigrants, and/or under-educated. Since payday lending operations charge higher interest-rates than traditional banks, they have the effect of depleting the assets of low-income communities.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.49,
+      "score": 0.592,
+      "exact_match": null,
+      "quality_retained": 0.9052,
+      "quality_retained_ci95": [
+        0.8503,
+        0.9674
+      ],
+      "examples_hurt": 67,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed program for a after just having aired. On 11 the series at Nine's upfronts, will premiere 6 August 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Xbox gaming received updates from since 2013 that enable it select two predecessor consoles, and Xbox On June 15, 2015, backward supported games became eligible Preview program with a beta update to system software. dashboard update containing backward was publicly November 12, On October 24, 2017, another such added games original library. following is all backward compatible on under this functionality.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there peanut butter in reese's peanut butter cups",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Reese's Peanut Cups the No. selling candy brand consist milk, white, or dark cup filled marketed The Hershey They were created H.B. Reese, former dairy shipping foreman for Milton S. Hershey. Reese left job shipping foreman The to start candy business.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 30.08,
+      "score": 0.622,
+      "exact_match": null,
+      "quality_retained": 0.9511,
+      "quality_retained_ci95": [
+        0.8994,
+        1.0095
+      ],
+      "examples_hurt": 52,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed program for a after just having On 11 October 2017, the at Nine's upfronts, will premiere 6 August 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Xbox One gaming received updates Microsoft since 2013 that enable select two predecessor Xbox and Xbox 360. On June 15, 2015, backward supported Xbox 360 became eligible Xbox Preview program with beta update Xbox One software. dashboard containing backward publicly November 12, 2015. On October 24, 2017, another such added games original Xbox library. following all Xbox One under this functionality.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is college of william and mary an ivy league school",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "While term was in as early 1933, became official only formation NCAA Division I athletic conference 1954. Seven founded during colonial (Cornell was 1865). Ivy League institutions account seven nine Colonial Colleges chartered before American Revolution; other two Rutgers University College William Mary.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 36.64,
+      "score": 0.562,
+      "exact_match": null,
+      "quality_retained": 0.8593,
+      "quality_retained_ci95": [
+        0.8,
+        0.9307
+      ],
+      "examples_hurt": 91,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 Nine renewed program a just two having been aired. October 2017, series was for a third season at upfronts, and will 6 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there peanut butter in reese's peanut butter cups",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Butter Cups the No. selling candy brand in the States and consist milk, white, or chocolate with butter, by Hershey They were by H.B. Reese, a dairy shipping foreman for S. Hershey. his job foreman for The Hershey Company to start",
+          "score_drop": 1.0
+        },
+        {
+          "question": "do you fight any gods in god of war",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "overall story focuses on the series' only single-player protagonist Kratos, a Spartan visions of himself accidentally killing his wife The his family killing former master and Ares, God War. Although becomes he still plagued by is by King the Gods--revealed by the Athena Kratos' father. constant machinations the gods and and their misuse of Kratos eventually drive to destroy Mount Olympus. following the Olympus, ends up in son Atreus. He trains and the while hiding past him. Their to keep the boy's mother ends with Kratos and becoming enemies the Norse",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 45.26,
+      "score": 0.648,
+      "exact_match": null,
+      "quality_retained": 0.9908,
+      "quality_retained_ci95": [
+        0.9396,
+        1.0495
+      ],
+      "examples_hurt": 45,
+      "worst_examples": [
+        {
+          "question": "is it legal to be a bounty hunter in the us",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Bounty hunters may run into serious legal problems if they try to apprehend fugitives outside the United States, where laws treat the re-arrest of any fugitive by private persons as kidnapping, or the bail agent may incur the punishments of some other serious crime if local and international laws are broken by them.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed the program for a second season after just two episodes having been aired.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there such a thing as garlic allergy",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It mostly affects people who cut and handle fresh garlic, such as chefs, and presents on the tips of the thumb, index and middle fingers of the non-dominant hand (which typically hold garlic bulbs during the cutting).",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.63,
+      "score": 0.542,
+      "exact_match": null,
+      "quality_retained": 0.8287,
+      "quality_retained_ci95": [
+        0.7636,
+        0.9016
+      ],
+      "examples_hurt": 104,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 Nine renewed program after just having On 11 at Nine's upfronts, will 6 August",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Xbox gaming received updates since 2013 that enable select two predecessor and On June 15, backward supported became eligible Preview program with beta update software. dashboard containing backward publicly On 2017, another such added games library. following under this functionality.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there peanut butter in reese's peanut butter cups",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Reese's Peanut Cups No. selling candy brand consist milk, white, or dark marketed The They were H.B. Reese, dairy shipping foreman Milton S. Reese left job shipping The",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 45.86,
+      "score": 0.56,
+      "exact_match": null,
+      "quality_retained": 0.8563,
+      "quality_retained_ci95": [
+        0.7994,
+        0.9228
+      ],
+      "examples_hurt": 89,
+      "worst_examples": [
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 September 2016, Nine renewed program having 11 October 2017, Nine's upfronts, 6 August 2018.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Xbox One Microsoft 2013 select predecessor Xbox and Xbox 360. June 15, 2015, backward supported Xbox 360 Xbox Preview program Xbox One software. dashboard containing backward publicly November 12, 2015. October 24, 2017, another such Xbox library. Xbox One under functionality.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is a half barrel the same as a keg",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "keg, half-barrel 15.5 U.S. vessel. quarter-barrel volume 7.75 U.S. Generally barrel; thus, 30 smaller.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.07,
+      "score": 0.49,
+      "exact_match": null,
+      "quality_retained": 0.7492,
+      "quality_retained_ci95": [
+        0.6826,
+        0.8259
+      ],
+      "examples_hurt": 129,
+      "worst_examples": [
+        {
+          "question": "is there such a thing as a floating island",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "A is of plants, mud, and peat in thickness from several centimetres are found parts of They as a Floating found on wetland many hectares size.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there a season three of doctor doctor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "On 28 2016, renewed season after just episodes aired. October renewed third Nine's premiere on August",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can xbox 360 games be played on xbox1",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The since launch in 2013 that play games two predecessor Xbox June compatibility with became to eligible Preview program a update to the The backward released publicly 2015. October such The is a list of backward compatible games Xbox under functionality.",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,196 @@
+"""Compact logs and error dumps by collapsing repetition. No model, no network.
+
+Pass mark, written before measuring on any real log set:
+  * 100% of distinct warning and error messages are still present (two messages are the same only if
+    they differ in timestamps, ids and addresses; a different status code or count is a different
+    message);
+  * at least 30% of tokens saved on at least half of the real log sets tried, at medium.
+Whether an AI debugs as well from the compacted log is a separate, later test.
+
+Levels
+  light       collapse lines that repeat exactly (ignoring timestamps), and repeated blocks
+  medium      also collapse routine lines that differ only in values, and between two warnings or
+              errors keep only the first two of each routine line shape
+  aggressive  keep only the first two of each routine line shape in the whole log
+Lines that look like warnings, errors or stack frames are never collapsed unless they repeat exactly,
+and at medium and aggressive the three lines before and after each one are kept as context.
+"""
+import re
+
+from . import compressor, lm_pruner
+
+LEVELS = ("light", "medium", "aggressive")
+CONTEXT = 3  # lines kept either side of a warning or error
+
+_IMPORTANT = re.compile(
+    r"error|exception|fail|fatal|panic|warn|critical|severe|denied|refused|timeout|timed out|"
+    r"traceback|caused by|segfault|abort|killed|unable|cannot|can't|invalid|unexpected|"
+    r"^\s*at\s+\S|^\s*File \"",
+    re.I,
+)
+_VOLATILE = [
+    # dates and times in the common shapes
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?",
+    r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+"
+    r"\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:\s+\d{4})?",
+    r"\b\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\b",
+    r"\b\d{6}\s+\d{6}\b",
+    # ids and addresses
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+    r"\b0x[0-9a-fA-F]+\b",
+    r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{12,}\b",
+]
+_VOLATILE_RE = re.compile("|".join(_VOLATILE))
+_NUMBER = re.compile(r"\d+(?:\.\d+)*")
+
+
+def is_important(line):
+    return bool(_IMPORTANT.search(line))
+
+
+def message_key(line):
+    """The line with only timestamps, ids and addresses masked: what makes two messages 'the same'."""
+    return _VOLATILE_RE.sub("<*>", line).strip()
+
+
+def shape(line):
+    """The message key with every number masked too, for routine lines."""
+    return _NUMBER.sub("<n>", message_key(line))
+
+
+def _keys(lines, level, locked=(), exact=()):
+    """What makes two lines 'the same' for collapsing. Locked lines match nothing; lines in `exact`
+    (context around errors) match only exact repeats."""
+    return [("locked", i) if i in locked
+            else message_key(x) if level == "light" or i in exact or is_important(x) else shape(x)
+            for i, x in enumerate(lines)]
+
+
+def _collapse_blocks(lines, keys, max_period=40):
+    """Replace back-to-back repeats of a block (one line or many) with the first copy and a count.
+    Returns (original line index, text) pairs; added markers have index None."""
+    out, i, n = [], 0, len(lines)
+    while i < n:
+        best_period, best_reps = 0, 1
+        for period in range(1, min(max_period, (n - i) // 2) + 1):
+            if keys[i + period] != keys[i]:
+                continue
+            reps = 1
+            while keys[i + reps * period:i + (reps + 1) * period] == keys[i:i + period]:
+                reps += 1
+            # worth it only if it removes more lines than the marker adds
+            if reps > 1 and (reps - 1) * period > best_period * (best_reps - 1) and (reps - 1) * period > 1:
+                best_period, best_reps = period, reps
+        if not best_period:
+            out.append((i, lines[i]))
+            i += 1
+            continue
+        end = i + best_period * best_reps
+        out.extend((j, lines[j]) for j in range(i, i + best_period))
+        what = "line" if best_period == 1 else f"{best_period}-line block"
+        exact = all(message_key(lines[j]) == message_key(lines[i + (j - i) % best_period]) for j in range(i, end))
+        kind = "repeated" if exact else "similar"
+        out.append((None, f"[... previous {what} {kind} {best_reps - 1} more times ...]"))
+        if not exact:
+            out.extend((j, lines[j]) for j in range(end - best_period, end))  # shows where values ended up
+        i = end
+    return out
+
+
+def _thin_routine(items, locked=(), keep=2, per_stretch=False):
+    seen, out, skipped = {}, [], 0
+
+    def flush():
+        nonlocal skipped
+        if skipped:
+            out.append((None, f"[... {skipped} routine lines omitted ...]"))
+            skipped = 0
+
+    for index, line in items:
+        if per_stretch and index is not None and is_important(line):
+            seen.clear()
+        if index is not None and index not in locked and not is_important(line):
+            key = shape(line)
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] > keep:
+                skipped += 1
+                continue
+        flush()
+        out.append((index, line))
+    flush()
+    return out
+
+
+def _compact_items(lines, level, locked=()):
+    if level not in LEVELS:
+        raise ValueError(f"level must be one of {LEVELS}")
+    if level == "light":
+        return _collapse_blocks(lines, _keys(lines, level, locked))
+    context = {j for i, line in enumerate(lines) if is_important(line)
+               for j in range(i - CONTEXT, i + CONTEXT + 1)} | set(locked)
+    out = _collapse_blocks(lines, _keys(lines, level, locked, exact=context))
+    return _thin_routine(out, context, per_stretch=level == "medium")
+
+
+def compact(text, level="medium"):
+    result = "\n".join(line for _, line in _compact_items(text.split("\n"), level))
+    return result if len(result) < len(text) else text
+
+
+def preview(text, level="medium", protected_spans=()):
+    """The same reply shape as the other compressors, with a line-by-line diff (a word diff is far too
+    slow for thousands of lines). Lines touching a protected span are never collapsed."""
+    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
+    lines = text.split("\n")
+    locked, pos = set(), 0
+    for i, line in enumerate(lines):
+        if lm_pruner._overlaps(pos, pos + len(line) + 1, spans):
+            locked.add(i)
+        pos += len(line) + 1
+    items = _compact_items(lines, level, locked)
+    compressed = "\n".join(line for _, line in items)
+    stats = compressor.protected_stats(text, spans, compressed)
+    if len(compressed) >= len(text) or stats["intact"] != stats["total"] or missing_messages(text, compressed):
+        compressed, items = text, list(enumerate(lines))
+        stats = compressor.protected_stats(text, spans, compressed)
+
+    segments, removed, cursor = [], [], 0
+
+    def add(kind, chunk):
+        if segments and segments[-1]["kind"] == kind:
+            segments[-1]["text"] += chunk
+        else:
+            segments.append({"kind": kind, "text": chunk})
+
+    for index, line in [*items, (len(lines), None)]:
+        if index is not None and index > cursor:
+            gone = "\n".join(lines[cursor:index])
+            add("removed", gone + "\n")
+            removed.append(gone.strip())
+        if line is None:
+            break
+        add("added" if index is None else "kept", line + "\n")
+        if index is not None:
+            cursor = index + 1
+    return {"compressed": compressed, "segments": segments, "removed": removed, "protected": stats}
+
+
+# A log line carries a timestamp or a level near its start, or is part of a stack trace.
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+_LOG_LINE = re.compile(
+    r"^.{0,100}?(?:\d{4}[-./]\d{2}[-./]\d{2}[T _-]\d{2}[:.]\d{2}[:.]\d{2}|\b" + _MONTH + r"\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}"
+    r"|\b\d{2}/\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}|\b\d{6}\s+\d{6}\b)"
+    r"|^\s*\[?\d{2}:\d{2}:\d{2}|^\s*(?:at\s+[\w$.<>]+\(|File \"|Traceback )"
+    r"|^.{0,100}?\b(?:INFO|DEBUG|WARN|WARNING|ERROR|TRACE|FATAL)\b"
+)
+
+
+def looks_like_log(text):
+    lines = [x for x in text.split("\n") if x.strip()]
+    return len(lines) >= 8 and sum(bool(_LOG_LINE.search(x)) for x in lines) >= 0.5 * len(lines)
+
+
+def missing_messages(original, compacted):
+    """Distinct warning or error messages present before and absent after (should be none)."""
+    kept = {message_key(x) for x in compacted.split("\n")}
+    return sorted({message_key(x) for x in original.split("\n") if is_important(x)} - kept)

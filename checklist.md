@@ -35,7 +35,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Result: neither new method beats question-aware sentence selection or `lm_safe`; see `context.md`.
   Verify: `cd backend && python -m app.benchmark --task squad --n 200 --seed 0` (also `--model deepset/roberta-base-squad2`, and `--task boolq`); tables in `context.md` match the result files.
 
-- [ ] **E1b Test why question-conditioned scoring hurts** (Either, `feature/backend`)
+- [x] **E1b Test why question-conditioned scoring hurts** (Either, `feature/backend`) Run 2026-12-06: INCONCLUSIVE by the pre-registered rule, mechanism mostly supported; commit `a221209`.
   Needs: E1.
   Done when: the hypothesis that question-copied words look predictable and get pruned is tested (for example, count how many question-overlap words each method removes, and rerun with those words locked), and the outcome is recorded in `context.md` as confirmed, rejected or inconclusive.
   Verify: a small script or test is committed, with its output recorded in the ledger.
@@ -45,28 +45,33 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: a generative answerer (Qwen2.5-1.5B-Instruct is already in the model allowlist) scores a usable uncompressed baseline on at least 100 HotpotQA examples, and only then is compression run on top; if the baseline stays unusable, the result is recorded as inconclusive and the old file is marked superseded in `context.md`.
   Verify: baseline score and exact match are stated in `context.md`; retained percentages come with confidence intervals; no retained value above 100% is presented as an improvement without a baseline that supports it.
 
-- [ ] **E3 More samples and more seeds** (Either, `feature/backend`)
+- [x] **E3 More samples and more seeds** (Either, `feature/backend`) Done 2026-12-07 (SQuAD, BoolQ, GSM8K at n=500, seeds 0 to 2); commit `b766ab0`.
   Needs: E1, E2.
   Done when: the headline comparisons (SQuAD, BoolQ, GSM8K) are rerun at n of at least 500 or the full available validation set, with at least 3 seeds, and the report states the range across seeds.
   Verify: result files named by task, n, seed and model exist for each seed; `context.md` states which earlier conclusions held, weakened or reversed.
 
-- [ ] **E4 Stronger solver on GSM8K** (Either, `feature/backend`)
+- [x] **E4 Stronger solver on GSM8K** (Either, `feature/backend`) Done 2026-12-07 at a reduced size (n=150, 2 seeds; see `context.md`); commit `32f0df9`.
   Done when: the GSM8K comparison is repeated with Qwen2.5-1.5B-Instruct (or stronger), and the noise floor is measured by rerunning the rule-based method and a whitespace-only perturbation across seeds.
   Verify: `context.md` states whether compression damage shrinks with a stronger model and what difference size counts as noise.
 
-- [ ] **E5 Task router** (Either, `feature/backend`)
+- [x] **E5 Task router** (Either, `feature/backend`) Done 2026-12-07: `auto` method in the service layer, API and MCP (uses router2 and rule auto-protect); benchmarks in `context.md`; commit `606012e`.
   Needs: E3 or E4 for the evidence behind its rules.
   Done when: a documented rule decides when to avoid word-level pruning (math and number-heavy prompts fall back to rules-only or sentence-level selection), it is exposed through the service layer for the API and MCP, and tests cover both routes.
   Verify: `cd backend && .venv/bin/python -m pytest` passes with new tests; a benchmark run shows the router does at least as well as the best single method on GSM8K and SQuAD.
 
-- [ ] **E6 Write-up** (Claude, `feature/backend`)
+- [x] **E6 Write-up** (Claude, `feature/backend`) Done 2026-12-07 (`docs/evidence.md`); commit `184fb95`.
   Needs: E1 to E4.
   Done when: `docs/evidence.md` describes datasets, methods, metrics, baselines, seeds, confidence intervals, where compression helps, where it hurts, security findings (guardrail survival and injection persistence), and limitations, with every number traceable to a result file.
   Verify: every figure in the write-up matches a file in `backend/results/`; a reviewer agent spot-checks five numbers.
 
-- [ ] **E7 Behavioral injection test** (Either, `feature/backend`)
+- [x] **E7 Behavioral injection test** (Either, `feature/backend`) Run 2026-12-04, result INCONCLUSIVE (reference obedience 8.0% < 10%); rerun needs a model or template that obeys injections more often. Commit `0b42a53`.
   Done when: a generative model is given compressed prompts containing an injected instruction and the rate at which it obeys is measured for each method, with protected and unprotected conditions.
   Verify: result file and ledger entry exist; `context.md` separates text-survival findings from obedience findings.
+
+- [x] **E8 Human-rating quality check (HelpSteer)** (Claude, `feature/backend`) Run 2026-12-07; judge agreement with humans only 0.31, so weak supporting evidence; commit `184fb95`.
+  Needs: E3 and E4 finished (GPU), E6 not required.
+  Done when: (a) a 300-example seed-0 slice of `nvidia/HelpSteer` (CC-BY-4.0, 0 to 4 human ratings) is stored under `backend/data/` (git-ignored; regenerate from the seed); (b) an AI judge is calibrated against the human helpfulness ratings on uncompressed responses and its agreement (rank correlation) is reported; (c) for about 100 prompts, each of rules, `lm_safe`, `lm`, `random_drop` (medium and aggressive) and the router is compressed, the answerer regenerates a response, and the calibrated judge scores it; (d) the report gives judge score retained with 95% intervals next to tokens saved, and states that no human rated the compressed outputs.
+  Verify: result file and ledger entry exist; `context.md` says the judge agreement figure and that this is not real user review (that is T7); if judge agreement with humans is weak, the result is marked inconclusive.
 
 ## P0-B. Backend hardening
 
@@ -113,7 +118,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: public signup requires verification, or `docs/legal` states the chosen policy.
   Verify: a new signup cannot save runs until verified, if verification is required.
 
-- [ ] **A3 Account deletion** (Either, `feature/backend`)
+- [x] **A3 Account deletion** (Codex, `feature/backend`) Done 2026-12-04, commit `26e3816`.
   Needs: Owner decides immediate versus delayed deletion.
   Done when: a signed-in user can delete their account, which removes all saved prompt data and the sign-in identity, and the documented retention matches what the code does.
   Verify: a test creates runs, deletes the account and finds no rows; the privacy text matches.
@@ -122,7 +127,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the owner supplies a privacy and support email, retention and backup decisions are written into the privacy notice, and `docs/legal/launch-review.md` is complete.
   Verify: no placeholder text remains in `docs/legal`.
 
-- [ ] **A5 Origin and CSRF review** (Either, `feature/backend`)
+- [x] **A5 Origin and CSRF review** (Codex, `feature/backend`) Done 2026-12-04, commit `26e3816`.
   Done when: account endpoints are reviewed for CSRF and origin handling against the final domain, and findings are fixed or documented.
   Verify: a short review note in `docs/` lists what was checked and the result.
 
@@ -203,6 +208,50 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Done when: every item above is ticked or marked deferred with a reason, claims are frozen to verified evidence, and the owner signs off.
   Verify: this file has no unchecked P0 item.
 
+## P2-A. Custom compression model R&D (Claude, `feature/backend`, gated)
+
+This is the process for deciding whether Toksnip should train or fine-tune its own model. It does not change the research-v1 non-goal: do not spend compute on training until the evidence and data gates below are satisfied. The first target should be a small compression scorer/ranker, not a model that rewrites or submits prompts autonomously.
+
+- [ ] **T1 Go/no-go target and success contract** (Claude, then Owner approval)
+  Needs: E1b, E3, E4 and E6.
+  Done when: `docs/model-training-plan.md` states the specific failure that simpler rules, query-aware selection and the task router do not solve; names the prompt families in scope; and pre-registers the minimum improvement required at matched token savings. It must include protected-span integrity, downstream quality, latency, memory and model-size limits—not token reduction alone.
+  Verify: every proposed target is linked to benchmark evidence, and the owner explicitly records “train”, “collect data first” or “stop”. A “stop” result is valid.
+
+- [ ] **T2 Training-data contract, consent and licensing** (Claude)
+  Needs: T1 approved.
+  Done when: the dataset schema records original prompt, optional question, protected spans, candidate deletion/keep decisions, accepted and rejected compression, prompt family, compression level, downstream task result and provenance. The plan defines explicit opt-in for any product telemetry, PII/secrets removal, retention, deletion and licences. Real user prompts are private by default and never committed to this public repository.
+  Verify: privacy/legal review matches the collection code before collection begins; a synthetic fixture proves export and deletion without containing personal prompt data.
+
+- [ ] **T3 Leakage-safe dataset builder** (Claude)
+  Needs: T2.
+  Done when: a reproducible builder creates versioned train, validation and test manifests; groups examples by source and near-duplicate family before splitting; prevents the same benchmark passage or prompt template crossing splits; preserves names, numbers, negations and protected bytes; and records dataset hashes and licences.
+  Verify: automated tests detect intentional duplicates and split leakage, and assert `protected.intact == protected.total` for every emitted example.
+
+- [ ] **T4 Frozen evaluation suite and simple baselines** (Claude)
+  Needs: T1; can run in parallel with T2–T3.
+  Done when: the held-out suite covers passage QA, yes/no QA, multi-hop QA, math/number-heavy prompts, safety rules, prompt injection and developer/code prompts. It compares rules, query-aware selection, safe LM pruning, hybrid, router and random dropping at matched savings. Metrics include downstream score with 95% confidence intervals, protected integrity, negation/number/name preservation, meaning-risk rate, latency, memory and artifact size.
+  Verify: the suite is frozen before training, baseline result files are committed, and the training process cannot read held-out labels or examples.
+
+- [ ] **T5 Architecture and training pilot** (Claude)
+  Needs: T3 and T4.
+  Done when: the cheapest plausible scorer/ranker is selected through a documented pilot. Compare at least the existing question-conditioned scorer with one parameter-efficient fine-tune; prefer token or span keep scores over free-form rewriting. Record base-model licence, tokenizer, input format, protected-mask handling, seed, hyperparameters, dataset hash, compute time and checkpoint hash.
+  Verify: the pilot is reproducible from a checked-in config and produces an ablation table; no checkpoint or dataset containing private prompts is committed to Git.
+
+- [ ] **T6 Held-out, adversarial and multi-seed evaluation** (Claude)
+  Needs: T5.
+  Done when: the candidate is evaluated without tuning on the frozen suite across at least three seeds. Results report the uncompressed baseline, matched token savings, downstream metric, confidence intervals and negative/inconclusive outcomes. Adversarial cases explicitly cover protected rules, prompt injection, negations, names, numbers and relational math language.
+  Verify: the model beats the best simple baseline by T1's pre-registered threshold without violating any invariant. Otherwise record “do not ship” and stop; do not move the goalposts after seeing results.
+
+- [ ] **T7 Consent-first shadow evaluation** (Claude, then Owner)
+  Needs: T6 passes and the production privacy flow is complete.
+  Done when: an opt-in preview can show the trained candidate beside the existing method without automatically replacing, forwarding or submitting a prompt. Only explicit accept/reject feedback is stored under the T2 policy, and per-prompt “quality retained” is never claimed.
+  Verify: production smoke tests prove preview-only behavior, opt-out and deletion; a report separates user preference from benchmark-measured quality.
+
+- [ ] **T8 Versioned release, rollback and monitoring gate** (Claude)
+  Needs: T7 and owner approval.
+  Done when: the model card, licence, dataset version, evaluation report, artifact checksum, resource requirements and known failure modes are published; API/MCP responses identify the model version without breaking v1; rollout starts local-only or behind a flag; and instant rollback to the existing router is tested.
+  Verify: CI reproduces a small deterministic evaluation, the full release report matches frozen result files, protected-span tests pass, and a rollback drill succeeds. Hosted inference remains disabled unless L3 is separately approved.
+
 ## After beta (do not start before L6)
 
 - [ ] Add organization workspaces, quotas and billing only after usage patterns are known.
@@ -218,3 +267,5 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 4. Privacy and support email, final domain (A4, L4).
 5. Windows and Linux support (M5).
 6. Analytics or no analytics (L5).
+7. Whether scroll motion returns (F5).
+8. Whether T1's evidence supports training at all, and which consented/licensed data sources T2 may use.

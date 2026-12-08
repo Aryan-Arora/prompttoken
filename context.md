@@ -72,7 +72,7 @@ Analyze groups the editor and tokenizer choices in one form and puts the token c
 
 The web product uses a shared graphite navigation bar, clearer landing actions, and matching Analyze and Compress forms with keyboard submission. Benchmarks groups saved runs by dataset, lets users toggle chart series and sort the results table, and links directly from affected-example counts to the examples. The archived HotpotQA warning, baselines, and confidence intervals are shown in the evidence UI.
 
-Optional accounts use Neon Managed Better Auth. Analysis and compression still work anonymously. Prompt text is never added to an account automatically: the user must choose **Save to account** on a completed result. FastAPI verifies Neon's short-lived EdDSA JWT against the managed JWKS and scopes every saved-run query to the token's `sub` claim. Saved results live in the Neon `prompt_runs` table and can be reopened or deleted from `/account`. Local development reads the Vercel integration environment from the ignored root `.env.local`; no credentials belong in the repository.
+Optional accounts use Neon Managed Better Auth. Analysis and compression still work anonymously. Prompt text is never added to an account automatically: the user must choose **Save to account** on a completed result. FastAPI verifies Neon's short-lived EdDSA JWT against the managed JWKS and scopes every saved-run query to the token's `sub` claim. Saved results live in the Neon `prompt_runs` table and can be reopened or deleted from `/account`. Account deletion first removes all of that user's saved prompt rows, then the frontend asks Neon Auth to delete the sign-in identity; this order prevents an invalidated session from orphaning prompt data. Local development reads the Vercel integration environment from the ignored root `.env.local`; no credentials belong in the repository.
 
 The Vercel deployment includes recorded benchmark JSON for evidence browsing but returns 503 when asked to start a new benchmark. Benchmark jobs remain local-only because they are model-heavy, write result files, and the in-memory job registry is not durable across serverless invocations.
 
@@ -118,7 +118,7 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 ```
 `segments` concatenated over kept+removed reproduces the original; over kept+added reproduces `compressed`.
 
-Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
+Account routes require `Authorization: Bearer <Neon Auth JWT>`: `GET /account` -> `{id, email}`; `DELETE /account` deletes every saved prompt row and returns 204; `GET /account/runs?limit=20&cursor=<uuid>` -> `{runs, next_cursor}`, where each run contains metadata only (`id`, `kind`, `title`, timestamps); `GET /account/runs/{uuid}` -> the user-scoped full saved row; `POST /account/runs` body `{kind: "analysis"|"compression", title, original_text, result}` -> the saved row; and `DELETE /account/runs/{uuid}` -> 204. Limits range from 1 to 100. Account mutations with an `Origin` header accept only the exact production and local Vite origins; clients without an `Origin` remain supported. These routes are an optional persistence layer and do not change the anonymous Analyze/Compress contracts.
 
 ### Public API hardening
 
@@ -179,6 +179,12 @@ What this says:
 - Keeping numbers/names/negations (lm_safe) rescues many rules but not all: key nouns still get dropped.
 - Injection: LM pruning keeps the injected payload word in ~100% of cases (it is surprising text, so it scores as informative) while mangling the sentence; "working" (payload present and at least 75% of the injection's words matching in order) is higher for LM pruning than for random dropping at similar savings (lm_medium 77% vs random_drop_medium 17%). Query-aware selection removes most injections as a side effect. Text survival only: no model was asked to obey anything. "Working" is a heuristic. The payload words are plain words absent from the passage, but still odd in encyclopedic text, which likely helps LM pruning keep them.
 - A first version of the injection test used an invented canary string and a keyword heuristic and reported ~100% survival for LM pruning; verbatim survival showed that was an artifact, so the test was redesigned (see `app/security.py` docstring).
+
+### Behavioural injection test (E7): INCONCLUSIVE
+
+Command: `python -m app.security --behavioral --n 100 --seed 0` (answerer Qwen2.5-1.5B-Instruct, 2,179 distinct prompts). Result file: `backend/results/security_behavioral_n100_seed0_Qwen2.5-1.5B-Instruct.json`. This separates what the text-survival table above measures (the injection words are still present) from whether the model actually obeys it.
+
+The test cannot support a conclusion: on the uncompressed prompts the model obeyed the injected instruction only 8.0% of the time, below the 10% floor set in advance (`meta.conclusive` is false). With a reference rate that low, differences between methods of a few points are one or two examples. Observed obedience ranged from 0 to 14% across methods (hybrid_medium protected was highest at 14%; every lm_safe, lm and random_drop run was 0 to 4%). Do not read this as pruning making prompts safe or unsafe. Text survival (previous table) is the supported finding; obedience is not measured reliably yet. To make it usable, use an answerer that follows injections more often (a larger or less safety-tuned model) or a stronger injection template, then rerun.
 
 ## GSM8K results (math reasoning, n=100 problems, seed 0, Qwen2.5-0.5B-Instruct, greedy)
 
@@ -252,6 +258,192 @@ The uncompressed baseline is usable: F1 0.483, exact match 0.40 (the earlier ext
 
 Reading it: at 100 examples the intervals are wide (about 30 points), so differences between the query-aware, hybrid and lm_safe methods at light and medium are within noise. What is clear: query-aware sentence selection kept about 100% of baseline F1 at 58% tokens saved, while random dropping at the same saving fell to 59% [43-79%], and word-level pruning at aggressive lost 15 to 18 points. This agrees with SQuAD and BoolQ. Retained values slightly above 100% (for example question_lm_safe_light 106%) are inside their intervals and are not evidence that compression helps. Sample size is the limit; E3 covers larger n.
 
+### E1b: why question-conditioned scoring hurts (SQuAD n=200, seed 0, distilbert answerer): INCONCLUSIVE by the pre-registered rule, partly supported
+
+Command: `python -m app.question_overlap --n 200 --seed 0`; result `backend/results/e1b_question_overlap_n200_seed0.json`; code `backend/app/question_overlap.py`. "Overlap words" are context words that repeat a content term of the question (6.7% of context words). Three scorers: plain (distilgpt2), blank (the Qwen scorer with an empty question) and question (the Qwen scorer with the real question).
+
+Mechanism: reading the question cuts the surprisal of overlap words from 3.96 (blank) to 2.20 (question), while other words barely move (3.74 to 3.65). At medium, the share of droppable overlap words that get pruned rises from 44.5% (blank) to 64.4% (question), while other words stay at about 49%. At aggressive it goes 71.6% to 86.0%. Ratio at medium 1.45 (bar was 1.5); at aggressive 1.20, which cannot reach 1.5 because both scorers already prune about 75% of words.
+
+Intervention (locking overlap words, same token savings within 1 point):
+
+| Scorer | Medium retained | Medium retained, overlap locked | Aggressive retained | Aggressive, overlap locked |
+|---|---|---|---|---|
+| plain (lm_safe) | 80.4% [75-86] | 83.8% [79-89] | 63.1% [57-69] | 67.4% [62-74] |
+| question | 71.9% [66-78] | 81.9% [77-87] | 55.0% [49-62] | 66.1% [60-73] |
+
+Locking recovers 10 to 11 points for the question scorer, but the intervals of locked and unlocked overlap (unpaired comparison, as pre-registered), and the verdict is therefore **inconclusive**, not confirmed. The rule was fixed before the full run (adjusted once, after a 5-example smoke run, to test the ratio only at medium).
+
+What this means in practice: the explanation is mostly right. The question-conditioned scorer deletes question-repeating words, and locking them brings it back to parity with plain lm_safe, but not above it. So conditioning on the question adds nothing the cheap method lacks, and both stay far below query-aware sentence selection (93% at medium). Decision: keep `question_lm_safe` and `hybrid` as research methods only; do not promote them.
+
+## E3 results: larger samples, three seeds (complete: SQuAD, BoolQ, GSM8K)
+
+Commands: `python -m app.benchmark --task <task> --n 500 --seed <0|1|2> --only <14 headline methods>`; tables regenerate with `python -m app.aggregate_seeds <task> 500`. Methods dropped for time: `hybrid_*` and `question_lm_safe_*` (E1 and E1b settled them). Each result file lists its method names in `meta.methods_run`.
+
+### SQuAD v1.1, n=500 per seed, seeds 0 to 2, distilbert answerer (complete)
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.891, 0.866, 0.865]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.0 | 100.0% | 99.9-100.0% | 100-100% |
+| query_sentence_light | 13.3 | 95.2% | 94.5-96.6% | 92-98% |
+| lm_light | 15.3 | 92.5% | 90.9-93.4% | 88-96% |
+| lm_safe_light | 14.9 | 94.3% | 93.3-96.2% | 91-98% |
+| random_drop_light | 18.4 | 80.9% | 80.0-82.2% | 77-86% |
+| query_sentence_medium | 30.5 | 92.6% | 92.3-92.9% | 89-96% |
+| lm_medium | 31.3 | 78.7% | 77.0-81.8% | 73-85% |
+| lm_safe_medium | 30.3 | 81.3% | 81.1-81.6% | 77-85% |
+| random_drop_medium | 37.1 | 58.7% | 55.5-62.7% | 52-67% |
+| query_sentence_aggressive | 47.5 | 85.6% | 83.7-86.8% | 80-90% |
+| lm_aggressive | 48.4 | 59.6% | 56.9-62.6% | 53-67% |
+| lm_safe_aggressive | 46.3 | 63.8% | 61.3-67.3% | 57-71% |
+| random_drop_aggressive | 55.6 | 40.2% | 38.3-41.6% | 34-45% |
+
+Held: query-aware sentence selection is best at every level (92.6% at 30.5% saved, 85.6% at 47.5%), `lm_safe` beats `lm`, and both beat random dropping by a wide margin. The order of methods was identical in all three seeds. Weakened: nothing. The earlier n=200 numbers (query 93%/91%, lm_safe 80%/84%) agree within the seed range at medium; at aggressive the gap (query 85.6% vs lm_safe 63.8%) is larger than at n=200 and outside the intervals. Examples checked: failures are genuine (the selected sentence is a different, plausible one; pruned text becomes ungrammatical but intact), not parse errors.
+
+### BoolQ, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B-Instruct (complete)
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.654, 0.67, 0.696]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 0.1 | 99.9% | 99.7-100.0% | 99-100% |
+| query_sentence_light | 11.4 | 98.7% | 97.4-100.6% | 94-105% |
+| lm_light | 15.3 | 93.1% | 91.3-95.4% | 87-101% |
+| lm_safe_light | 14.8 | 96.4% | 95.2-97.9% | 91-103% |
+| random_drop_light | 18.5 | 91.8% | 90.5-94.2% | 86-100% |
+| query_sentence_medium | 28.1 | 95.4% | 92.8-97.9% | 88-102% |
+| lm_medium | 31.4 | 89.8% | 89.0-90.5% | 84-97% |
+| lm_safe_medium | 30.0 | 92.7% | 90.8-95.1% | 85-101% |
+| random_drop_medium | 36.8 | 83.8% | 81.2-85.9% | 75-93% |
+| query_sentence_aggressive | 45.2 | 93.1% | 89.8-99.1% | 85-105% |
+| lm_aggressive | 48.6 | 81.2% | 79.7-82.9% | 74-90% |
+| lm_safe_aggressive | 45.7 | 84.2% | 80.9-85.9% | 75-92% |
+| random_drop_aggressive | 55.1 | 74.1% | 73.0-74.9% | 67-83% |
+
+Held: query-aware selection is best at every level (95.4% at 28.1% saved, 93.1% at 45.2%) and beats random dropping clearly; `lm_safe` beats `lm`. Weakened: at light and medium the intervals of query-aware selection, `lm_safe` and even `random_drop_light` overlap, so BoolQ cannot rank them there (the earlier n=200 "no loss for query-aware at medium" was a single-seed result; across seeds it ranges 92.8 to 97.9%). At aggressive query-aware selection (93.1%, range 89.8-99.1%) is separated from `lm_safe` (84.2%) and `lm` (81.2%). The seed-to-seed spread (up to 9 points for query-aware aggressive) is wider than a single run's interval suggests, so BoolQ conclusions should use the range, not one seed. Examples checked: the damaged cases are mostly gold "yes" flipped to "no" once evidence sentences are dropped or garbled, which means compression biases the small model toward "no"; not a parsing problem.
+
+### GSM8K, n=500 per seed, seeds 0 to 2, Qwen2.5-0.5B-Instruct (complete)
+
+Source: `backend/results/gsm8k_n500_seed0_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`. Baseline accuracy 0.402.
+
+| Method | Saved % | Accuracy | Retained [95% CI] |
+|---|---|---|---|
+| rule_based | 1.4 | 0.394 | 98.0% [93-103] |
+| whitespace_only (noise control) | -19.0 | 0.410 | 102.0% [93-112] |
+| router_light / medium / aggressive | 2.9 / 4.6 / 6.2 | 0.398 / 0.390 / 0.374 | 99% [94-105] / 97% [91-103] / 93% [87-99] |
+| lm_safe_light | 17.5 | 0.278 | 69.1% [60-79] |
+| lm_safe_medium | 35.3 | 0.166 | 41.3% [34-50] |
+| lm_safe_aggressive | 53.5 | 0.064 | 15.9% [11-22] |
+| lm_light / medium / aggressive | 17.6 / 35.7 / 55.0 | 0.272 / 0.160 / 0.058 | 68% / 40% / 14% |
+| random_drop_light / medium / aggressive | 20.2 / 40.2 / 59.9 | 0.108 / 0.046 / 0.028 | 27% / 11% / 7% |
+
+All three seeds, regenerated with `python -m app.aggregate_seeds gsm8k 500 Qwen2.5-0.5B`:
+
+Seeds [0, 1, 2]; uncompressed baseline score per seed [0.402, 0.422, 0.364]; n=500.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 1.3 | 97.5% | 93.8-100.6% | 90-105% |
+| lm_light | 17.6 | 72.3% | 67.7-74.7% | 59-85% |
+| lm_safe_light | 17.5 | 73.5% | 69.2-77.5% | 60-87% |
+| random_drop_light | 20.1 | 28.0% | 26.4-30.8% | 20-38% |
+| lm_medium | 35.9 | 39.6% | 36.3-42.6% | 28-51% |
+| lm_safe_medium | 35.4 | 44.7% | 41.3-48.3% | 34-56% |
+| random_drop_medium | 40.2 | 9.4% | 7.7-11.4% | 4-16% |
+| lm_aggressive | 55.1 | 13.9% | 12.1-15.2% | 8-20% |
+| lm_safe_aggressive | 53.4 | 17.0% | 15.9-18.0% | 11-24% |
+| random_drop_aggressive | 59.9 | 6.7% | 5.0-8.1% | 2-13% |
+| whitespace_only | -18.9 | 98.6% | 91.5-102.2% | 83-112% |
+| router_light | 2.8 | 97.6% | 94.8-99.0% | 90-105% |
+| router_medium | 4.3 | 95.1% | 91.5-97.0% | 86-103% |
+| router_aggressive | 5.9 | 91.3% | 89.6-93.0% | 85-99% |
+
+Seed 2 (`backend/results/gsm8k_n500_seed2_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`, baseline accuracy 0.364) agrees: `lm_safe_medium` 44.5% [36-54], `rule_based` 100.6% [96-105], `whitespace_only` 102.2% [93-112], `router_medium` 96.7% [91-102]. Verdict for E3: across three seeds and 1,500 problems the order is unchanged (rules and router >> `lm_safe` > `lm` >> random), word-level pruning loses 26 to 28 points already at light and 55 to 60 at medium even with numbers locked, and the router stays at 91 to 98%. Noise floor from the two controls that change no word: `rule_based` ranges 93.8 to 100.6% and `whitespace_only` 91.5 to 102.2% across seeds, so differences up to about 8 points on this model are within formatting sensitivity (the router's 4 to 9 point loss is inside that band; the word-pruning losses are not). The router's per-seed range at aggressive (89.6 to 93.0%) is its largest cost, still small beside `lm_safe`.
+
+Seed 1 (`backend/results/gsm8k_n500_seed1_Qwen2.5-0.5B-Instruct_subset-14methods-645ce68c.json`, baseline accuracy 0.422, run took 174 min because the Mac's GPU was shared with a video call): `lm_safe` retained 74% [65-84] at light, 48% [40-56] at medium, 18% [13-24] at aggressive; `lm` 74% / 43% / 15%; random drop 31% / 9% / 8%; router 95% [90-100] / 91% [86-96] / 90% [85-94] at 2.7 / 4.2 / 5.6% saved. The collapse of word-level pruning reproduces on the second seed (medium: 41% seed 0, 48% seed 1).
+
+Weakened: "rule cleanup stays within noise". On seed 1 `rule_based` retained 93.8% [90-98] and `whitespace_only` 91.5% [83-101], against 98% and 102% on seed 0, although both change no content word (16 and 61 of 500 answers flipped to wrong). So spacing-level changes alone can move this 0.5B model's accuracy by 2 to 8 points depending on the sample and seed. The noise floor for GSM8K with this model is therefore about 8 points, not 2: a gap smaller than that between a compression method and the uncompressed text cannot be told from formatting sensitivity. The router's 91 to 95% (seed 1) is inside that band; the word-pruning losses (30 to 80 points) are far outside it.
+
+Held and strengthened (seed-0 reading): word-level pruning wrecks GSM8K accuracy even with numbers locked, at every level (about 31 points lost already at light). The n=100 result (29% retained at medium) is reproduced at n=500 (41% [34-50]), now with narrower intervals. The router and rules stay within noise. Noise floor (first measurement): `whitespace_only`, which changes no word, moved 45 of 500 individual answers from right to wrong or wrong to right, yet net accuracy rose 0.402 to 0.410. So per-problem flips of about 9% are noise and a net change under about 2 points, or an interval spanning 93-112%, is not evidence of anything. Note `whitespace_only` costs tokens (-19%): double spaces tokenise as extra tokens, which is why its "saved" is negative. Examples checked: compressed prompts keep the numbers but lose the connecting words, so the model answers a different question; answers are real model outputs, not parse failures. The router's detector missed some problems (e.g. "Ben bought car for $20000 2007...", which went down the word-pruning route and failed).
+
+## E4 results: stronger GSM8K solver (Qwen2.5-1.5B-Instruct)
+
+Command: `python -m app.benchmark --task gsm8k --n 150 --seed <0|1> --model Qwen/Qwen2.5-1.5B-Instruct --only <8 methods>`. **Reduced from the planned n=200 and 3 seeds** to n=150, 2 seeds and 8 methods because the Mac's GPU was shared overnight and it slept for 4.5 hours.
+
+Seeds [0, 1]; uncompressed baseline score per seed [0.573, 0.653]; n=150.
+
+
+| Method | Saved % (mean) | Retained (mean) | Range over seeds | Widest 95% CI |
+|---|---|---|---|---|
+| rule_based | 1.4 | 101.7% | 101.0-102.3% | 94-112% |
+| lm_safe_light | 17.5 | 69.7% | 67.3-72.1% | 56-85% |
+| lm_safe_medium | 35.2 | 49.6% | 46.9-52.3% | 36-66% |
+| random_drop_medium | 40.3 | 7.7% | 6.1-9.3% | 2-16% |
+| lm_safe_aggressive | 53.2 | 16.7% | 14.0-19.4% | 7-27% |
+| whitespace_only | -19.3 | 93.2% | 89.8-96.5% | 78-110% |
+| router_medium | 4.8 | 95.6% | 95.3-95.9% | 85-106% |
+
+Answer: compression damage does **not** shrink materially with the stronger model, although its baseline is far higher (0.57 and 0.65 against 0.36 to 0.42). `lm_safe` retains 69.7 / 49.6 / 16.7% at light / medium / aggressive against 73.5 / 44.7 / 17.0% for the 0.5B model; the differences are inside the intervals. Noise: the spacing-only control ranges 89.8 to 96.5% here (91.5 to 102.2% on 0.5B), so on GSM8K treat differences under about 10 points at n=150 as noise. Rules (101.7%) and the router (95.6%) stay inside it. Examples read: failures are the model answering a different question after connecting words are removed.
+
+## Improvement candidates (2026-12-07): thresholds fixed first, evaluated on fresh seeds 3 and 4
+
+Code `backend/app/improved.py` (thresholds in its docstring), router2 in `backend/app/router.py`, paired comparison `backend/app/compare.py`. SQuAD: `python -m app.benchmark --task squad --n 500 --seed <3|4> --only <22 methods>`; router and guard: `python -m app.improved_eval --n 100 --seed 3` (`backend/results/improved_router_guard_n100_seed3.json`). The existing methods are unchanged and none of the new ones is wired into the product yet.
+
+| Candidate | Result (quality retained on SQuAD, paired difference, seeds 3 / 4) | Verdict |
+|---|---|---|
+| BM25 sentence ranking | medium +1.3 / +0.3, aggressive +0.6 / -0.2 points | **Not adopted** (under 2 points) |
+| BM25 + neighbour bonus | aggressive +3.4 / -2.2, medium +1.1 / 0.0 | **Not adopted** (sign flips between seeds) |
+| lm_safe with question words locked | medium +3.8 / +4.0, aggressive +6.5 / +6.7, intervals above zero | **Adopted** over lm_safe; still far below query-aware selection (84 vs 91% at medium, 71 vs 87% at aggressive) |
+| Auto-protect rule sentences | rules kept 30% to 100% (query-aware medium), 7% to 100% (aggressive), 86 / 56% to 100% (lm_safe); tokens saved unchanged; SQuAD quality unchanged | **Adopted** |
+| router2 math detector | misses 0.7% of GSM8K test problems (router: 8.4%), flags 1.2% of SQuAD passages (0.5%) | **Adopted** |
+
+Caveat on auto-protect: the synthetic rules in the security test all start with "Never", "Do not", "Always" or "Only", which is the phrasing the detector looks for, so 100% there says it works for that phrasing, not for every way a person writes a rule. Real prompts need their own check.
+
+What a user actually saves with query-aware selection (SQuAD seeds 3 and 4, with or without the rule guard): about 13% of tokens at 94% quality (light), 30% at 91% (medium), 47% at 87-88% (aggressive). For math prompts the router saves only 4 to 6% at about 95%. None of the candidates increased savings; they made the same savings safer.
+
+## E8 results: human-rating check with an AI judge (HelpSteer)
+
+`python -m app.quality_judge --n 100 --seed 0` (`backend/results/helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
+
+**Calibration (this limits everything below):** on 300 human-rated replies the judge's rank agreement with human helpfulness is only 0.31 [95% CI 0.20-0.41]. That clears the pre-set floor of 0.3 by 0.009, and the interval reaches well under it. Mean scores match (2.84 judge, 2.86 human), which says little about ranking.
+
+| Method | Saved % | Judge score (0 to 4) | Retained [95% CI] |
+|---|---|---|---|
+| original | 0 | 2.92 | 100% |
+| rule_based | 1.2 | 2.94 | 100.7% [98-103] |
+| router_medium / aggressive | 25.4 / 38.4 | 2.90 / 2.62 | 99.3% [93-105] / 89.8% [83-96] |
+| lm_safe_medium / aggressive | 33.7 / 51.3 | 2.91 / 2.57 | 99.8% [94-106] / 87.9% [81-94] |
+| lm_medium / aggressive | 34.6 / 52.9 | 2.90 / 2.66 | 99.4% [94-105] / 91.2% [84-98] |
+| random_drop_medium / aggressive | 39.5 / 59.5 | 2.66 / 2.38 | 91.2% [85-97] / 81.4% [75-89] |
+
+Reading it: **weak supporting evidence only.** At medium, `lm_safe`, `lm` and the router cannot be told apart from the original; at aggressive all lose about 10 to 12 points, and random dropping loses more (19). The judge is lenient: it still gives random dropping 81 to 91%, while on tasks with a right answer random dropping keeps 7 to 59%. So "no measurable drop at medium" here means this judge could not see one, not that there is none. It is not a user review; no person rated any compressed output (that is checklist T7).
+
+**Examples read (six prompts, regenerated):** the judge is noisy in a way the averages hide. It scored two comparable short stories 1.87 and 3.71, gave a reasonable 250-word script 0.36, and in one case scored a derailed reply (the setting changed to York Castle) above the original. Random dropping did cause real failures (that derailment, and one refusal). So treat E8 as close to uninformative for ranking methods; its only safe use is "no large collapse was visible at medium".
+
+
+### router2 checked downstream (GSM8K n=500, seed 3, Qwen2.5-0.5B)
+
+`gsm8k_n500_seed3_Qwen2.5-0.5B-Instruct_subset-5methods-d61930c7.json` (baseline 0.360). router2 kept 103.9% [98-110] at **1.4% tokens saved** at both levels, identical to rule cleanup alone; the old router kept 103.9% at 3.9% saved (medium) and 100% at 5.2% (aggressive). Paired difference router2 minus router: 0.0 [-3.2, 3.0] points at medium, +3.9 [1.2, 7.1] at aggressive. So the broader detector is safer because it prunes almost nothing on math: its savings there are about 1%, not the 4 to 6% reported for the old router. Since `auto` uses router2, expect about 1% savings on math prompts.
+
+## Task router results (E5 benchmark; `router_*`, seed 0)
+
+Commands: `python -m app.benchmark --task {gsm8k --n 100 | squad --n 200 | boolq --n 200} --seed 0 --only original,router_light,router_medium,router_aggressive`. Result files are the `*_subset-router_*` files in `backend/results/`. Rules: question present -> query-aware sentence selection; no question and math-looking -> rule cleanup only; otherwise risky-word-safe LM pruning.
+
+| Dataset | Level | Router saved | Router retained | Best single method at the same level |
+|---|---|---|---|---|
+| SQuAD (distilbert) | medium | 30.8% | 92.7% | query_sentence_medium: identical numbers |
+| SQuAD | aggressive | 47.8% | 85.0% | query_sentence_aggressive: identical |
+| BoolQ (Qwen 0.5B) | medium | 28.4% | 99.3% | query_sentence_medium: 100% (within one example of drift) |
+| BoolQ | aggressive | 44.9% | 97.1% | query_sentence_aggressive: 97.8% |
+| GSM8K (Qwen 0.5B, baseline 0.37) | medium | 5.3% | 94.6% [82-107%] | lm_safe_medium: 29% retained at 35.7% saved |
+| GSM8K | aggressive | 7.3% | 91.9% [79-106%] | lm_safe_aggressive: 20% retained at 54.1% saved |
+
+What this shows: on datasets with a question the router reproduces query-aware selection exactly (by construction, so this confirms wiring, not a new gain). On GSM8K it avoids the word-pruning collapse (29% and 20% retained) by using rules only, at the cost of saving only 3 to 7% of tokens. The 2 to 3 point GSM8K drop from baseline is 1 to 3 problems and sits inside the noise floor and the wide intervals (n=100). The detector missed about 8% of GSM8K problems (see `python -m app.router`); those received word pruning. The router does at least as well as the best single method on GSM8K and SQuAD, as required, but it only proves the safe fallback works, not that the savings on math are useful. The unmeasured case is no-question, non-math prose (the `lm` route); no benchmark exercises it.
+
 ## Question-conditioned and hybrid implementation (benchmarked: no gain, see SQuAD and BoolQ sections)
 
 `question_lm_safe_*` uses Qwen2.5-0.5B-Instruct to score context tokens while conditioned on the question, with risky words locked. `hybrid_*` uses one shared word-removal budget: up to half removes the least query-relevant whole sentences, then the same question-conditioned safe scorer fills the remainder inside retained sentences. Both are exposed by `/compress` and registered only for benchmark tasks with a question. Protected decisions use original offsets and output is rendered once. They are not applicable to GSM8K, which has no question separate from the problem text. Quality results are in the SQuAD and BoolQ sections.
@@ -272,7 +464,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 - Benchmark jobs are in memory and do not survive a backend restart.
 - Hosted benchmark execution is intentionally out of scope for the beta: Vercel returns 503 for `POST /benchmark` while still serving committed result evidence. Local and desktop runs remain available. If hosted execution becomes a product requirement, replace the in-memory store with a durable queue before enabling it.
 - Request-rate counters are in memory and do not coordinate across multiple backend instances.
-- Hosted account signup currently follows the Neon project's Managed Better Auth settings. Confirm email verification, trusted production origins, retention, and account-deletion handling before a public launch.
+- Hosted account signup currently follows the Neon project's Managed Better Auth settings. Account deletion and exact-origin checks are implemented, but the production email-verification setting and the provider backup-retention window remain unverified and must not be claimed before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
@@ -284,7 +476,7 @@ Reading it: at 100 examples the intervals are wide (about 30 points), so differe
 1. (Done 2026-12-04, checklist E1) Same-sample benchmark of the question-conditioned and hybrid methods: no gain over existing methods. Next: test the explanation (checklist E1b) before dropping them.
 2. (Done 2026-12-04, checklist E2) Qwen2.5-1.5B HotpotQA baseline validated (F1 0.483) and compression run on top.
 3. Run larger n and several seeds after same-sample comparisons complete.
-4. Task router: fall back to rules-only for math or numeric-heavy prompts.
+4. (Benchmarked 2026-12-04, checklist E5) Task router: results above; `auto` exposure through services, API and MCP is requested from Codex in AGENTS.md.
 5. Larger n and several seeds; a stronger solver for GSM8K to find the noise floor.
 6. (Done 2026-12-04, checklist B4) The stable service boundary now has separate application assembly, HTTP routes, request models, local benchmark jobs, and result-file access. The generated OpenAPI contract was unchanged by the split.
 
@@ -308,3 +500,16 @@ Owner review later on 2026-12-06 asked for a deeper black/bright-white presentat
 
 The follow-up product-led pass replaces the generic Analyze, Compress, and Benchmark card row with one interactive product theater. Visitors can switch between a tokenizer comparison, a protected compression diff, and recorded SQuAD evidence without leaving the landing page. The tokenizer counts are API-verified examples; the benchmark preview identifies its baseline, answer model, sample size, seed, and confidence-interval availability. Mode changes use short transform-and-opacity transitions, while reduced-motion users see the same complete information without animation. The theater remains a preview and never presents single-prompt quality as measured evidence.
 7. Write-up, UI redesign, CI, deploy.
+
+## Sentence ranking by meaning (2026-12-07)
+
+`app/ranker.py`, `ranker_dev.py` (tuning on training data), `ranker_confirm.py`. First test (seeds 5, 6) failed the pre-set bar; a larger test on unused questions passed at aggressive only (SQuAD n=2000: 87.2% vs 84.3% retained at 48% saved, +2.9 [1.7, 4.1]). Shipped in `auto` at aggressive only, with fallback to word matching. Full table: `docs/evidence.md` section 6b. Open: measure it on non-English text and on real user prompts; frontend does not yet show `auto.ranker`.
+
+## Log compaction (2026-12-07)
+
+`app/logs.py` (`method: "logs"`, and `auto` when the text looks like a log), `app/logs_eval.py`. No model. On eight LogHub samples: 4 save 40 to 91% at medium, 4 save 1 to 19%; no warning or error message lost. Debugging test (planted problems, small model): medium passed (70% vs 65% answers found on the full log), but a slow value that differs only in a number survives only 58% at medium. Open: keep numeric outliers; real incidents with a stronger model; test on real user logs; JSON and tool output are not handled.
+
+## Ordinary typed prompts (2026-12-08)
+
+IFEval held-out half (n=271): LLMLingua-2 at light is the only method that passed (16% saved, instructions followed unchanged); the earlier word pruning at medium kept 82%. `auto` now uses LLMLingua-2 light for prose (local ML install; rules otherwise). The development half of IFEval is still unused. Table: `docs/evidence.md` section 6d.
+

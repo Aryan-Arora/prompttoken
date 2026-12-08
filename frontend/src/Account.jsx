@@ -76,12 +76,17 @@ function AuthForm({ navigate }) {
 }
 
 function SavedWorkspace({ navigate, restoreText }) {
-  const { user, signOut, apiFetch } = useAuth();
+  const { user, signOut, deleteAccount, apiFetch } = useAuth();
   const [runs, setRuns] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
   const [opening, setOpening] = useState("");
+  const [showAccountDelete, setShowAccountDelete] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [accountDeleteError, setAccountDeleteError] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +140,23 @@ function SavedWorkspace({ navigate, restoreText }) {
     window.scrollTo(0, 0);
   }
 
+  async function removeAccount(event) {
+    event.preventDefault();
+    setDeletingAccount(true);
+    setAccountDeleteError("");
+    try {
+      await deleteAccount(deletePassword);
+      restoreText("");
+      window.history.pushState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      window.scrollTo(0, 0);
+    } catch (issue) {
+      setAccountDeleteError(issue.message);
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
+
   return (
     <div className="account-workspace">
       <section className="panel account-profile">
@@ -164,6 +186,26 @@ function SavedWorkspace({ navigate, restoreText }) {
           ))}
         </div>
         {nextCursor && !status && <button className="button button-secondary" type="button" onClick={loadMore}>Load more</button>}
+      </section>
+      <section className="panel account-danger" aria-labelledby="delete-account-title">
+        <div>
+          <span>Account controls</span>
+          <h2 id="delete-account-title">Delete account</h2>
+          <p>This permanently deletes every saved prompt and result, then removes your Neon sign-in identity. This cannot be undone.</p>
+        </div>
+        {!showAccountDelete ? (
+          <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
+        ) : (
+          <form className="account-danger-form" onSubmit={removeAccount}>
+            <label>Type <strong>DELETE</strong> to confirm<input value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} autoComplete="off" required /></label>
+            <label>Current password<input type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} autoComplete="current-password" required /></label>
+            {accountDeleteError && <p className="account-error" role="alert">{accountDeleteError}</p>}
+            <div>
+              <button className="button account-danger-button" type="submit" disabled={deletePhrase !== "DELETE" || !deletePassword || deletingAccount}>{deletingAccount ? "Deleting…" : "Permanently delete account"}</button>
+              <button className="button button-secondary" type="button" disabled={deletingAccount} onClick={() => { setShowAccountDelete(false); setDeletePhrase(""); setDeletePassword(""); setAccountDeleteError(""); }}>Cancel</button>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );

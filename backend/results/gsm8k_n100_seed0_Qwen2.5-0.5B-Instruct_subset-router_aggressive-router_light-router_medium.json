@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "task": "gsm8k",
+    "dataset": "openai/gsm8k",
+    "n": 100,
+    "seed": 0,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), problem text",
+    "date": "2026-12-04",
+    "runtime_s": 141.7,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.37,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "router_light": {
+      "family": "router",
+      "tokens_saved_pct": 3.45,
+      "score": 0.35,
+      "exact_match": null,
+      "quality_retained": 0.9459,
+      "quality_retained_ci95": [
+        0.8205,
+        1.0714
+      ],
+      "examples_hurt": 4,
+      "worst_examples": [
+        {
+          "question": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week.  His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time.  How many loa",
+          "gold": "156",
+          "original_answer": "number of loads needed for a year is:\n\\[52 \\text{ weeks/year} \\times 3 \\text{ loads/week} = 156 \\text{ loads/year}\\]\n\nThus, the total number of loads of laundry Greg does in a year is \\(\\boxed{156}\\).",
+          "method_answer": "shes 5 sheets per week, the total number of loads of laundry needed for a year is:\n\\[5 \\text{ sheets/week} \\times 52 \\text{ weeks/year} = 260 \\text{ loads}\\]\n\nTherefore, the answer is:\n\\[\\boxed{260}\\]",
+          "compressed_text": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week. His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time. How many loads of laundry does he do in a year?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "makes per day:**\n   - Add the diaper changes from both Jordan and his wife.\n\n   \\[\n   \\text{Total diaper changes per day} = 10 + 5 = 15\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{15}\\) diapers per day.",
+          "compressed_text": "Jordan has 2 children who wear diapers. Each child requires 5 diaper changes per day. Jordan's wife changes half of the diapers. How many diapers does Jordan change per day?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "A mechanic charges different rates to repair the tires of trucks and cars.  For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will",
+          "gold": "40",
+          "original_answer": "nue = Revenue from Friday - Revenue from Thursday\n\\( \\$480 - \\$520 = -\\$40 \\)\n\nSince the result is negative, it means the mechanic earned $40 less on Friday than on Thursday.\n\nThe answer is: \\(-\\$40\\)",
+          "method_answer": "xt{Difference} = \\text{Total revenue for Friday} - \\text{Total revenue for Thursday}\n\\]\n\\[\n\\text{Difference} = 480 - 360 = \\$120\n\\]\n\nThus, the mechanic earned **$120 more on Friday than on Thursday**.",
+          "compressed_text": "A mechanic charges different rates to repair the tires of trucks and cars. For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will charge $40. On Thursday, the mechanic repairs 6 truck tires and 4 car tires. On Friday, the mechanic repairs 12 car tries and doesn't repair any truck tires. How much more revenue did the mechanic earn on the day with higher revenue?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "router_medium": {
+      "family": "router",
+      "tokens_saved_pct": 5.33,
+      "score": 0.35,
+      "exact_match": null,
+      "quality_retained": 0.9459,
+      "quality_retained_ci95": [
+        0.8205,
+        1.0714
+      ],
+      "examples_hurt": 4,
+      "worst_examples": [
+        {
+          "question": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week.  His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time.  How many loa",
+          "gold": "156",
+          "original_answer": "number of loads needed for a year is:\n\\[52 \\text{ weeks/year} \\times 3 \\text{ loads/week} = 156 \\text{ loads/year}\\]\n\nThus, the total number of loads of laundry Greg does in a year is \\(\\boxed{156}\\).",
+          "method_answer": "shes 5 sheets per week, the total number of loads of laundry needed for a year is:\n\\[5 \\text{ sheets/week} \\times 52 \\text{ weeks/year} = 260 \\text{ loads}\\]\n\nTherefore, the answer is:\n\\[\\boxed{260}\\]",
+          "compressed_text": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week. His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time. How many loads of laundry does he do in a year?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "makes per day:**\n   - Add the diaper changes from both Jordan and his wife.\n\n   \\[\n   \\text{Total diaper changes per day} = 10 + 5 = 15\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{15}\\) diapers per day.",
+          "compressed_text": "Jordan has 2 children who wear diapers. Each child requires 5 diaper changes per day. Jordan's wife changes half of the diapers. How many diapers does Jordan change per day?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "A mechanic charges different rates to repair the tires of trucks and cars.  For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will",
+          "gold": "40",
+          "original_answer": "nue = Revenue from Friday - Revenue from Thursday\n\\( \\$480 - \\$520 = -\\$40 \\)\n\nSince the result is negative, it means the mechanic earned $40 less on Friday than on Thursday.\n\nThe answer is: \\(-\\$40\\)",
+          "method_answer": "xt{Difference} = \\text{Total revenue for Friday} - \\text{Total revenue for Thursday}\n\\]\n\\[\n\\text{Difference} = 480 - 360 = \\$120\n\\]\n\nThus, the mechanic earned **$120 more on Friday than on Thursday**.",
+          "compressed_text": "A mechanic charges different rates to repair the tires of trucks and cars. For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will charge $40. On Thursday, the mechanic repairs 6 truck tires and 4 car tires. On Friday, the mechanic repairs 12 car tries and doesn't repair any truck tires. How much more revenue did the mechanic earn on the day with higher revenue?",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "router_aggressive": {
+      "family": "router",
+      "tokens_saved_pct": 7.27,
+      "score": 0.34,
+      "exact_match": null,
+      "quality_retained": 0.9189,
+      "quality_retained_ci95": [
+        0.7931,
+        1.0571
+      ],
+      "examples_hurt": 5,
+      "worst_examples": [
+        {
+          "question": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week.  His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time.  How many loa",
+          "gold": "156",
+          "original_answer": "number of loads needed for a year is:\n\\[52 \\text{ weeks/year} \\times 3 \\text{ loads/week} = 156 \\text{ loads/year}\\]\n\nThus, the total number of loads of laundry Greg does in a year is \\(\\boxed{156}\\).",
+          "method_answer": "shes 5 sheets per week, the total number of loads of laundry needed for a year is:\n\\[5 \\text{ sheets/week} \\times 52 \\text{ weeks/year} = 260 \\text{ loads}\\]\n\nTherefore, the answer is:\n\\[\\boxed{260}\\]",
+          "compressed_text": "Greg puts clean sheets on 4 twin beds and 1 king size bed every week. His laundry machine will only allow him to wash 2 twin sets of sheets at a time and 1 king set of sheets at a time. How many loads of laundry does he do in a year?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Jordan has 2 children who wear diapers.  Each child requires 5 diaper changes per day.  Jordan's wife changes half of the diapers.  How many diapers does Jordan change per day?",
+          "gold": "5",
+          "original_answer": "er changes changed by Jordan's wife from the total number of diaper changes.\n\n   \\[\n   \\text{Diaper changes made by Jordan} = 10 - 5 = 5\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{5}\\) diapers per day.",
+          "method_answer": "makes per day:**\n   - Add the diaper changes from both Jordan and his wife.\n\n   \\[\n   \\text{Total diaper changes per day} = 10 + 5 = 15\n   \\]\n\nTherefore, Jordan changes \\(\\boxed{15}\\) diapers per day.",
+          "compressed_text": "Jordan has 2 children who wear diapers. Each child requires 5 diaper changes per day. Jordan's wife changes half of the diapers. How many diapers does Jordan change per day?",
+          "score_drop": 1.0
+        },
+        {
+          "question": "A mechanic charges different rates to repair the tires of trucks and cars.  For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will",
+          "gold": "40",
+          "original_answer": "nue = Revenue from Friday - Revenue from Thursday\n\\( \\$480 - \\$520 = -\\$40 \\)\n\nSince the result is negative, it means the mechanic earned $40 less on Friday than on Thursday.\n\nThe answer is: \\(-\\$40\\)",
+          "method_answer": "xt{Difference} = \\text{Total revenue for Friday} - \\text{Total revenue for Thursday}\n\\]\n\\[\n\\text{Difference} = 480 - 360 = \\$120\n\\]\n\nThus, the mechanic earned **$120 more on Friday than on Thursday**.",
+          "compressed_text": "A mechanic charges different rates to repair the tires of trucks and cars. For each truck tire that is repaired, the mechanic will charge $60 and for each car tire that is repaired, the mechanic will charge $40. On Thursday, the mechanic repairs 6 truck tires and 4 car tires. On Friday, the mechanic repairs 12 car tries and doesn't repair any truck tires. How much more revenue did the mechanic earn on the day with higher revenue?",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

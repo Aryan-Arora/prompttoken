@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .limits import RequestLimitsMiddleware
 from .observability import request_observability
+from .origins import TRUSTED_BROWSER_ORIGINS
 from .routes import router
 
 
@@ -15,11 +16,7 @@ app.middleware("http")(request_observability)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://toksnip.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=list(TRUSTED_BROWSER_ORIGINS),
     allow_methods=["*"],
     allow_headers=["*"],
 )

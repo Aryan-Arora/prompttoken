@@ -1,0 +1,203 @@
+{
+  "meta": {
+    "experiment": "log compaction on LogHub 2k samples",
+    "date": "2026-12-07",
+    "sets": 8,
+    "sets_saving_30pct_at_medium": 4,
+    "messages_lost_total": 0
+  },
+  "sets": {
+    "Apache": {
+      "lines": 2000,
+      "tokens": 64500,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 14.2,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.17
+        },
+        "medium": {
+          "tokens_saved_pct": 19.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.22
+        },
+        "aggressive": {
+          "tokens_saved_pct": 24.0,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.24
+        }
+      }
+    },
+    "BGL": {
+      "lines": 2000,
+      "tokens": 141636,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 0.0,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.34
+        },
+        "medium": {
+          "tokens_saved_pct": 17.2,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.58
+        },
+        "aggressive": {
+          "tokens_saved_pct": 24.2,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.51
+        }
+      }
+    },
+    "HDFS": {
+      "lines": 2000,
+      "tokens": 96898,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 0.0,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.27
+        },
+        "medium": {
+          "tokens_saved_pct": 56.7,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.54
+        },
+        "aggressive": {
+          "tokens_saved_pct": 70.9,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.42
+        }
+      }
+    },
+    "Linux": {
+      "lines": 2000,
+      "tokens": 86361,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 0.4,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.25
+        },
+        "medium": {
+          "tokens_saved_pct": 42.8,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.29
+        },
+        "aggressive": {
+          "tokens_saved_pct": 48.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.29
+        }
+      }
+    },
+    "OpenSSH": {
+      "lines": 2000,
+      "tokens": 84716,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 1.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.27
+        },
+        "medium": {
+          "tokens_saved_pct": 1.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.3
+        },
+        "aggressive": {
+          "tokens_saved_pct": 1.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.28
+        }
+      }
+    },
+    "OpenStack": {
+      "lines": 2000,
+      "tokens": 298335,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 0.0,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.47
+        },
+        "medium": {
+          "tokens_saved_pct": 39.9,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 1.28
+        },
+        "aggressive": {
+          "tokens_saved_pct": 79.8,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 1.01
+        }
+      }
+    },
+    "Spark": {
+      "lines": 2000,
+      "tokens": 70536,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 0.7,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.31
+        },
+        "medium": {
+          "tokens_saved_pct": 90.5,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.38
+        },
+        "aggressive": {
+          "tokens_saved_pct": 90.5,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.31
+        }
+      }
+    },
+    "Zookeeper": {
+      "lines": 2000,
+      "tokens": 108318,
+      "levels": {
+        "light": {
+          "tokens_saved_pct": 6.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.34
+        },
+        "medium": {
+          "tokens_saved_pct": 6.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.36
+        },
+        "aggressive": {
+          "tokens_saved_pct": 6.1,
+          "warning_error_messages_lost": 0,
+          "line_kinds_kept_pct": 100.0,
+          "seconds": 0.34
+        }
+      }
+    }
+  }
+}
