@@ -5,14 +5,14 @@ import SaveRunButton from "./SaveRunButton.jsx";
 import "./Compress.css";
 
 const METHODS = {
-  rules: {
-    label: "Rule-based cleanup",
-    description: "Remove filler, duplicate sentences, and excess whitespace.",
-  },
   auto: {
     label: "Auto",
     description: "Picks a method from what you paste, locks rule sentences, and says why.",
     optionalQuery: true,
+  },
+  rules: {
+    label: "Rule-based cleanup",
+    description: "Remove filler, duplicate sentences, and excess whitespace.",
   },
   logs: {
     label: "Log compaction",
@@ -213,7 +213,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [method, setMethod] = useState("rules");
+  const [method, setMethod] = useState("auto");
   const [level, setLevel] = useState("medium");
   const [keepRisky, setKeepRisky] = useState(true);
   const [query, setQuery] = useState("");
@@ -343,6 +343,20 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               spellCheck={false}
               aria-describedby="cp-editor-meta compress-lock-guide"
             />
+            <div className="cp-method-bar">
+              <label htmlFor="compress-method">Method</label>
+              <select id="compress-method" value={method} onChange={(event) => {
+                setMethod(event.target.value);
+                clearResult();
+              }} aria-describedby="compress-method-help">
+                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
+                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
+                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
+                  </option>
+                ))}
+              </select>
+              <p id="compress-method-help">{config.description}</p>
+            </div>
             <div className="cp-editor-meta" id="cp-editor-meta">
               <span>{characterCount.toLocaleString()} {characterCount === 1 ? "character" : "characters"} · {lineCount.toLocaleString()} {lineCount === 1 ? "line" : "lines"}</span>
               <button className="cp-clear" type="button" disabled={!text || loading} onClick={() => {
@@ -391,20 +405,6 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
         <fieldset className="cp-form-section cp-settings" disabled={loading} aria-labelledby="compress-settings">
           <div className="cp-panel-heading"><h2 id="compress-settings">Settings</h2></div>
           <div className="cp-controls">
-            <div className="cp-field">
-              <label htmlFor="compress-method">Method</label>
-              <select id="compress-method" value={method} onChange={(event) => {
-                setMethod(event.target.value);
-                clearResult();
-              }} aria-describedby="compress-method-help">
-                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
-                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
-                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
-                  </option>
-                ))}
-              </select>
-              <p id="compress-method-help">{config.description}</p>
-            </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
                 <strong>Hosted beta</strong>
