@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
+import { ACCEPTED_FILES, readDocument } from "./readFile.js";
 import "./Compress.css";
 
 const METHODS = {
@@ -218,6 +219,10 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   const [keepRisky, setKeepRisky] = useState(true);
   const [query, setQuery] = useState("");
   const [counters, setCounters] = useState(DEFAULT_TOKENIZERS);
+  const [upload, setUpload] = useState({ reading: false, note: "", error: "" });
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef(null);
+  const uploadRef = useRef(0);
   const config = METHODS[method];
   const hasSelection = selection.end > selection.start;
   const hasSelectionLocked = spans.some(
@@ -232,10 +237,30 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   };
 
   const changeText = (value) => {
+    uploadRef.current += 1; // a file still being read must not overwrite newer text
+    setUpload({ reading: false, note: "", error: "" });
     setText(value);
     setSelection({ start: 0, end: 0 });
     setSpans([]);
     clearResult();
+  };
+
+  const loadFile = async (file) => {
+    if (!file || loading) return;
+    uploadRef.current += 1;
+    const ticket = uploadRef.current;
+    setUpload({ reading: true, note: "", error: "" });
+    try {
+      const { text: content, kind } = await readDocument(file);
+      if (ticket !== uploadRef.current) return;
+      changeText(content);
+      const advice = kind === "pdf" ? " Check the text: tables and columns can come out jumbled."
+        : "";
+      const ask = kind === "log" ? "" : " Add a question to keep only the relevant parts.";
+      setUpload({ reading: false, note: `Loaded ${file.name}.${ask}${advice}`, error: "" });
+    } catch (failure) {
+      if (ticket === uploadRef.current) setUpload({ reading: false, note: "", error: failure.message });
+    }
   };
 
   const lockSelection = () => {
@@ -313,19 +338,55 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
         <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
             <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Prompt</label></h2>
-            <button
-              className="button button-secondary cp-small-button"
-              type="button"
-              disabled={loading}
-              onClick={() => {
-                changeText(sampleText);
-                editorRef.current?.focus();
-              }}
-            >
-              Use sample
-            </button>
+            <div className="cp-source-actions">
+              <button
+                className="button button-secondary cp-small-button"
+                type="button"
+                disabled={loading || upload.reading}
+                onClick={() => fileRef.current?.click()}
+              >
+                {upload.reading ? "Reading…" : "Upload file"}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept={ACCEPTED_FILES}
+                hidden
+                onChange={(event) => {
+                  loadFile(event.target.files[0]);
+                  event.target.value = "";
+                }}
+              />
+              <button
+                className="button button-secondary cp-small-button"
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  changeText(sampleText);
+                  editorRef.current?.focus();
+                }}
+              >
+                Use sample
+              </button>
+            </div>
           </div>
-          <div className="cp-editor-field">
+          <div
+            className={`cp-editor-field${dragging ? " cp-dragging" : ""}`}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes("Files")) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+            }}
+            onDrop={(event) => {
+              if (!event.dataTransfer.files.length) return;
+              event.preventDefault();
+              setDragging(false);
+              loadFile(event.dataTransfer.files[0]);
+            }}
+          >
             <textarea
               id="compress-prompt"
               ref={editorRef}
@@ -338,7 +399,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               onSelect={syncSelection}
               onKeyUp={syncSelection}
               onPointerUp={syncSelection}
-              placeholder="Paste the prompt you want to compress…"
+              placeholder="Paste the prompt you want to compress, or drop a file here…"
               rows={8}
               spellCheck={false}
               aria-describedby="cp-editor-meta compress-lock-guide"
@@ -367,6 +428,10 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               </button>
             </div>
           </div>
+          <p className="cp-upload-status" role="status">
+            {upload.error ? <span className="cp-upload-error">{upload.error}</span>
+              : upload.note || "Text, log, PDF, or Word files are read in your browser. Only the text is sent when you compress."}
+          </p>
           <div className="cp-locks">
             <div className="cp-locks-header">
               <p id="compress-lock-guide">Select text to keep it verbatim. Editing clears protections.</p>
