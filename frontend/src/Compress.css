@@ -619,9 +619,9 @@
 @media (max-width: 620px) { .cp-result-actions { align-items: flex-end; flex-direction: column; } }
 .cp-hosted-note {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: .45rem .7rem;
-  align-items: center;
+  grid-template-columns: 1fr;
+  gap: .45rem;
+  justify-items: start;
   padding: .75rem .8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -632,6 +632,3 @@
 }
 .cp-hosted-note strong { color: var(--ink); }
 .cp-hosted-note a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
-@media (max-width: 620px) {
-  .cp-hosted-note { grid-template-columns: 1fr; }
-}

@@ -9,6 +9,15 @@ const METHODS = {
     label: "Rule-based cleanup",
     description: "Remove filler, duplicate sentences, and excess whitespace.",
   },
+  auto: {
+    label: "Auto",
+    description: "Picks a method from what you paste, locks rule sentences, and says why.",
+    optionalQuery: true,
+  },
+  logs: {
+    label: "Log compaction",
+    description: "Collapse repeated log lines. Every distinct warning and error is kept.",
+  },
   lm: {
     label: "DistilGPT-2 word pruning",
     description: "Remove words the model scores as less informative.",
@@ -38,6 +47,12 @@ const DEFAULT_COUNTERS = {
   "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4",
   llama: "TinyLlama",
 };
+const ROUTES = {
+  query: "relevant sentences",
+  lm: "light word pruning",
+  rules: "rule-based cleanup",
+  logs: "log compaction",
+};
 const STRENGTHS = { light: "Light", medium: "Medium", aggressive: "Aggressive" };
 const SAMPLE = "Please, kindly summarize the following passage in a concise way. " +
   "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
@@ -53,10 +68,12 @@ function codePointOffset(text, offset) {
   return Array.from(text.slice(0, offset)).length;
 }
 
-function Results({ result, labels, originalText }) {
+function Results({ result, labels, originalText, method }) {
   const [copyStatus, setCopyStatus] = useState("");
   const dropped = result.lost.length;
   const hasLocks = result.protected.total > 0;
+  const auto = result.auto;
+  const isLog = method === "logs" || auto?.route === "logs";
 
   const copy = async () => {
     try {
@@ -107,6 +124,26 @@ function Results({ result, labels, originalText }) {
           </div>
         )}
       </div>
+      {auto && (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Auto used {ROUTES[auto.route] || auto.route}</strong>
+            <p>{auto.reason}</p>
+            {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
+            {auto.rules_locked.total > 0 && (
+              <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
+            )}
+          </div>
+        </div>
+      )}
+      {isLog ? (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Every distinct warning and error is kept</strong>
+            <p>Values in routine lines, such as response times, can be removed. If you are chasing a slowdown, use Light.</p>
+          </div>
+        </div>
+      ) : (
       <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
         <div>
           <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
@@ -120,6 +157,7 @@ function Results({ result, labels, originalText }) {
           )}
         </div>
       </div>
+      )}
       <div className="cp-output-grid">
         <section className="panel cp-panel">
           <div className="cp-panel-heading">
@@ -249,7 +287,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
           method,
           level,
           keep_risky: keepRisky,
-          query,
+          query: config.needsQuery || config.optionalQuery ? query : "",
         }),
       });
       if (!response.ok) {
@@ -370,7 +408,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
                 <strong>Hosted beta</strong>
-                <span>Rule cleanup and query-aware selection run here. LM, Qwen, and hybrid methods require the local ML setup.</span>
+                <span>Rule cleanup, query-aware selection, and log compaction run here. LM, Qwen, and hybrid methods require the local ML setup, so Auto uses rule cleanup for ordinary prompts here.</span>
                 <a href="/docs#local-setup">View local setup</a>
               </div>
             )}
@@ -396,9 +434,9 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 Keep detected numbers, names, negations, and constraints
               </label>
             )}
-            {config.needsQuery && (
+            {(config.needsQuery || config.optionalQuery) && (
               <div className="cp-field">
-                <label htmlFor="compress-question">Question</label>
+                <label htmlFor="compress-question">{config.optionalQuery ? "Question (optional)" : "Question"}</label>
                 <input
                   id="compress-question"
                   type="text"
@@ -408,7 +446,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                     clearResult();
                   }}
                   placeholder="What should the prompt answer?"
-                  required
+                  required={config.needsQuery}
                 />
               </div>
             )}
@@ -446,7 +484,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
         </div>
         {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
-      {result && <Results result={result} labels={labels} originalText={text} />}
+      {result && <Results result={result} labels={labels} originalText={text} method={method} />}
     </div>
   );
 }
