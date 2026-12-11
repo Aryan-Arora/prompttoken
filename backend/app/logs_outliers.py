@@ -44,7 +44,7 @@ def run(module, trials=25, seed=0):
     out = {}
     files = sorted((ROOT / "data" / "loghub").glob("*_2k.log"))
     for kind in ("spike", "rare"):
-        for level in ("medium", "aggressive"):
+        for level in ("light", "medium", "aggressive"):
             kept = total = 0
             for f in files:
                 lines = [x for x in f.read_text(errors="replace").replace("\r\n", "\n").split("\n") if x.strip()]

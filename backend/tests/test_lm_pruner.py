@@ -147,3 +147,20 @@ def test_compress_api_exposes_hybrid_and_question_conditioned_methods(monkeypatc
             "/compress", json={**payload, "query": "", "method": method}
         )
         assert missing_query.status_code == 400
+
+
+def test_selection_never_splits_a_title_from_a_name():
+    text = ("Cats are pets. Our clinic is run by Dr. Smith who treats cats. Weather was fine.\n\n"
+            "The price is 42 dollars. Unrelated filler sentence here.")
+    for level in ("light", "medium", "aggressive"):
+        out = lm_pruner.select_sentences(text, "who treats cats and what is the price", level)["compressed"]
+        assert "Dr. Smith" in out
+        if "The price" in out:
+            assert "cats.\n\nThe price" in out or "fine.\n\nThe price" in out
+
+
+def test_word_pruning_keeps_a_full_stop_when_the_last_word_goes():
+    text = "It was fine. Next day came."
+    words = [{"start": m.start(), "end": m.end(), "text": m.group()} for m in re.finditer(r"\S+", text)]
+    assert lm_pruner._render_words(text, words, {2}, []) == "It was. Next day came."
+    assert lm_pruner._render_words(text, words, {5}, []) == "It was fine. Next day."

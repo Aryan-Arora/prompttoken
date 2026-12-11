@@ -1,3 +1,4 @@
+from app import compressor
 from app.compressor import compress
 
 SAMPLE = (
@@ -77,3 +78,16 @@ def test_names_difference_is_not_deduplicated():
     text = "Ask Alvarez about the report details today. Ask Bernard about the report details today."
     out = compress(text)["compressed"]
     assert "Alvarez" in out and "Bernard" in out
+
+
+def test_sentence_units_keep_abbreviations_and_list_numbers_together():
+    text = "Ask Dr. Smith, e.g. by phone. Then wait.\n1. First step here.\n"
+    units = [u[2] for u in compressor.sentence_units(text)]
+    assert units[0] == "Ask Dr. Smith, e.g. by phone. "
+    assert "1. First step here.\n" in units
+    assert "".join(units) == text
+
+
+def test_dropping_a_sentence_keeps_the_paragraph_break():
+    units = compressor.sentence_units("One. Two.\n\nThree.")
+    assert compressor.join_kept(units, [True, False, True]) == "One.\n\nThree."

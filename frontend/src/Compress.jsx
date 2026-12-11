@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
@@ -97,6 +97,12 @@ function Results({ result, labels, originalText, method }) {
           <SaveRunButton kind="compression" originalText={originalText} result={result} title="Compression result" />
         </div>
       </div>
+      {result.unavailable_tokenizers && (
+        <p className="cp-offline-note" role="note">
+          Not counted with {Object.keys(result.unavailable_tokenizers).map((id) => labels[id] || id).join(", ")}: the
+          word list isn't on this computer and couldn't be downloaded. Connect to the internet once to add it.
+        </p>
+      )}
       <div className="cp-stats">
         {Object.entries(result.tokens).map(([id, count]) => (
           <div key={id} className="panel cp-stat">
@@ -146,7 +152,16 @@ function Results({ result, labels, originalText, method }) {
         <div className="cp-risk cp-risk-warning" role="note">
           <div>
             <strong>Check before you use this</strong>
-            {result.warnings.filter((w) => w.code !== "risky_items_removed").map((w) => <p key={w.code}>{w.message}</p>)}
+            {result.warnings.filter((w) => w.code !== "risky_items_removed").map((w) => (
+              <div key={w.code}>
+                <p>{w.message}</p>
+                {w.examples?.length > 0 && (
+                  <ul className="cp-risk-examples">
+                    {w.examples.map((example) => <li key={example}><code>{example}</code></li>)}
+                  </ul>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -350,7 +365,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
       if (timedOut) {
         setError("This took longer than a minute, so it was stopped. Try a shorter text, or the Rule-based method.");
       } else if (!request.signal.aborted) {
-        setError(failure instanceof TypeError ? "Could not reach the API. Check that the backend is running." : failure.message);
+        setError(failure instanceof TypeError || navigator.onLine === false ? friendlyError(failure) : failure.message);
       }
     } finally {
       clearTimeout(timer);
