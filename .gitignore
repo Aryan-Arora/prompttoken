@@ -30,4 +30,3 @@ backend/data/
 # Python package builds
 backend/build/
 backend/*.egg-info/
-
