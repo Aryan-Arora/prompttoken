@@ -14,7 +14,8 @@ def test_mcp_discovers_read_only_prompt_tools():
         async with Client(mcp) as client:
             result = await client.list_tools()
             tools = {tool.name: tool for tool in result.tools}
-            assert set(tools) == {"list_tokenizers", "analyze_prompt", "compress_prompt"}
+            assert set(tools) == {"list_tokenizers", "analyze_prompt", "compress_prompt",
+                                  "read_file_compressed", "read_files_compressed"}
             for tool in tools.values():
                 assert tool.annotations.read_only_hint is True
             assert tools["list_tokenizers"].annotations.open_world_hint is False

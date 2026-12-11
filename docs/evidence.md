@@ -233,6 +233,27 @@ heuristic with unit tests, not a measured method.
 **Maths left alone.** `auto` now returns maths prompts unchanged (rule cleanup saved about 1% on GSM8K),
 and also catches bare equations ("Solve 3x + 7 = 31") in texts under 1,500 characters.
 
+## 6f. Filler removal before word pruning (failed, not shipped)
+
+`prose_ifeval_auto_clean_first_n271.json`, `python -m app.prose_auto_check --variant clean_first`.
+Word pruning alone can cut the middle of a request ("I want you to focus" became "I want to focus").
+Candidate: remove filler first, then the same LLMLingua-2 light pruning. The bar, written in
+`app/prose.py` before the run: pass the prose pass mark, save at least 15%, and follow instructions
+no worse than the shipped route by more than 1 point. Same 271 held-out IFEval prompts; 77 of them
+changed.
+
+| Route | Saved | Instructions followed | Retained | 95% interval |
+|---|---|---|---|---|
+| uncompressed | 0% | 49.06% | 100% | |
+| shipped (pruning only) | 16.5% | 48.83% | 99.5% | 90.8% to 109.8% |
+| filler first, then pruning | 17.4% | 47.42% | 96.7% | 87.7% to 106.3% |
+
+It fails twice: the interval's lower end is under 90%, and it follows 1.4 points fewer instructions
+than the shipped route. The shipped route stays. (The shipped route scored 48.83% here against 49.06%
+in its first run on the same cached answers; IFEval's language check uses langdetect, which is not
+deterministic, so differences of a few tenths are noise.) The meaning slip it targeted is real but
+rare; the average result does not show a benefit from this fix.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

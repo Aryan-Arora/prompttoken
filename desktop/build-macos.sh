@@ -18,7 +18,7 @@ fail() {
 for tool in uv npm xcrun codesign; do
     command -v "$tool" >/dev/null || fail "Install $tool to build Toksnip."
 done
-for source in Info.plist Toksnip.swift server.py generate-icon.swift; do
+for source in Info.plist Toksnip.swift Shortcut.swift server.py generate-icon.swift; do
     [[ -f "$desktop_dir/$source" ]] || fail "Missing desktop/$source."
 done
 [[ -d "$repo_dir/frontend/node_modules" ]] || fail "Run npm ci --prefix frontend before building."
@@ -101,7 +101,7 @@ printf '\nBuilding and signing the native app\n'
 xcrun --sdk macosx swift "$desktop_dir/generate-icon.swift" \
     "$repo_dir/frontend/public/mark.svg" "$resources/Toksnip.icns"
 xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.0 \
-    "$desktop_dir/Toksnip.swift" -o "$contents/MacOS/Toksnip"
+    "$desktop_dir/Toksnip.swift" "$desktop_dir/Shortcut.swift" -o "$contents/MacOS/Toksnip"
 /usr/bin/codesign --force --sign - --timestamp=none "$stage_app"
 /usr/bin/codesign --verify --deep --strict "$stage_app"
 

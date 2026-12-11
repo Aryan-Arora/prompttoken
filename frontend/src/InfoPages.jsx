@@ -58,6 +58,11 @@ function Documentation({ navigate }) {
   -d '{"text": "Your long prompt", "method": "auto"}'`}</code></pre>
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
       </section>
+      <section id="mac-shortcut">
+        <h2>Shorten text anywhere on your Mac (⌘⇧K)</h2>
+        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press <strong>⌘⇧K</strong>. Toksnip shortens it on your Mac and pastes the shorter version over your selection. ⌘Z undoes it in most apps. A small notice shows how many tokens it saved.</p>
+        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press ⌘⇧K, and paste. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
+      </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
         <p>From the project root, start the backend in one terminal.</p>
@@ -105,8 +110,11 @@ npm run dev`}</code></pre>
 }`}</code></pre>
         <p>If your tool cannot find <code>toksnip-mcp</code>, use its full path, usually <code>~/.local/bin/toksnip-mcp</code> written out in full (for example <code>/Users/you/.local/bin/toksnip-mcp</code>).</p>
         <h3>What it can do</h3>
+        <p>The big saving comes from letting Toksnip read long text itself: ask your assistant to “read app.log with Toksnip” and only the short version enters the chat. Compressing text that is already in the chat cannot save tokens.</p>
         <ul>
-          <li><code>compress_prompt</code>: a short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
+          <li><code>read_file_compressed</code> and <code>read_files_compressed</code>: logs, documents (PDF, Word, Markdown) and data files, optionally with a question. Only files in the folder your tool started Toksnip in, or in <code>TOKSNIP_ALLOWED_DIRS</code>, are read, and secret files such as <code>.env</code> never are.</li>
+          <li><code>run_command_compressed</code>: runs a test, build or log command and returns its output compacted. Off unless you add <code>-e TOKSNIP_ENABLE_COMMANDS=1</code> when installing.</li>
+          <li><code>compress_prompt</code>: for text that is not in the chat yet. A short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
           <li><code>analyze_prompt</code> and <code>list_tokenizers</code>: token counts and findings.</li>
           <li>The OpenAI and Llama-style counters are bundled and work offline. Other counters download their vocabulary once; offline, you get a clear message saying so.</li>
         </ul>
@@ -226,7 +234,7 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut ⌘⇧K"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",

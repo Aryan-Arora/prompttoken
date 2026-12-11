@@ -64,8 +64,16 @@ def message_key(line):
     return _VOLATILE_RE.sub("<*>", line).strip()
 
 
+# Passing-test lines (pytest -v, Jest, Go, cargo) are each unique by test name, so they never repeat;
+# they all mean the same thing, so they share one shape and collapse like routine lines. Failures
+# match _IMPORTANT and are always kept.
+_PASSING = re.compile(r"\bPASS(?:ED)?\b|[✓✔]|^\s*ok\s+\S|\.\.\. ok$|\btest \S+ \.\.\. ok\b")
+
+
 def shape(line):
     """The message key with every number masked too, for routine lines."""
+    if _PASSING.search(line) and not is_important(line):
+        return "<passing test>"
     return _NUMBER.sub("<n>", message_key(line))
 
 

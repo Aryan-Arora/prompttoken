@@ -33,6 +33,8 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
     private var launchTimer: Timer?
     private var stopTimer: Timer?
     private var localURL: URL?
+    private let shortcut = CompressShortcut()
+    private var statusItem: NSStatusItem?
     private var stopping = false
     private var quitting = false
 
@@ -40,12 +42,62 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         NSApp.appearance = NSAppearance(named: .darkAqua)
         buildMenus()
         buildWindow()
+        shortcut.endpoint = { [weak self] in
+            guard let self, let url = self.localURL else { return nil }
+            return (url, self.launchKey)
+        }
+        shortcut.register()
+        buildStatusItem()
         NSApp.activate()
         startBackend()
     }
 
+    // The ⌘⇧K shortcut keeps working after the window is closed; quit from the menu bar icon.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showWindow() }
+        return true
+    }
+
+    @objc private func showWindow() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    @objc private func compressSelection() { shortcut.run() }
+
+    @objc private func explainShortcut() {
+        let alert = NSAlert()
+        alert.messageText = "Shorten text anywhere with ⌘⇧K"
+        let access = CompressShortcut.hasAccessibility
+            ? "Toksnip has the Accessibility permission: select text in any app and press ⌘⇧K to replace it with a shorter version. ⌘Z undoes it in most apps."
+            : "Without the Accessibility permission, copy text, press ⌘⇧K, then paste the shorter version. To replace selected text directly, allow Toksnip in System Settings → Privacy & Security → Accessibility."
+        let registered = shortcut.registered ? "" : "\n\n⌘⇧K is already used by another app, so the shortcut is off. Use the menu bar icon instead."
+        alert.informativeText = access + "\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere." + registered
+        alert.runModal()
+    }
+
+    private func buildStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Toksnip")
+        let menu = NSMenu()
+        let compress = NSMenuItem(title: "Shorten Selection", action: #selector(compressSelection), keyEquivalent: "k")
+        compress.keyEquivalentModifierMask = [.command, .shift]
+        compress.target = self
+        menu.addItem(compress)
+        let open = NSMenuItem(title: "Open Toksnip", action: #selector(showWindow), keyEquivalent: "")
+        open.target = self
+        menu.addItem(open)
+        let help = NSMenuItem(title: "How the Shortcut Works…", action: #selector(explainShortcut), keyEquivalent: "")
+        help.target = self
+        menu.addItem(help)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Toksnip", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        item.menu = menu
+        statusItem = item
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -420,6 +472,8 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         add(edit, "Copy", #selector(NSText.copy(_:)), "c")
         add(edit, "Paste", #selector(NSText.paste(_:)), "v")
         add(edit, "Select All", #selector(NSText.selectAll(_:)), "a")
+        edit.addItem(.separator())
+        add(edit, "Shorten Selection or Clipboard (⌘⇧K anywhere)", #selector(compressSelection), target: self)
 
         let view = submenu("View")
         add(view, "Home", #selector(goHome), "h", target: self, modifiers: [.command, .shift])
