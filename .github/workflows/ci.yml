@@ -86,6 +86,55 @@ jobs:
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
 
+  package:
+    name: MCP install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the package
+        run: python -m pip install ./backend
+
+      - name: Start toksnip-mcp and call its tools
+        run: python backend/scripts/smoke_mcp.py
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build -t toksnip:ci .
+
+      - name: API answers health and compress
+        run: |
+          docker run -d --name toksnip -p 8000:8000 toksnip:ci
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fs -X POST http://127.0.0.1:8000/compress -H 'Content-Type: application/json' \
+            -d '{"text":"Please kindly summarize the report in order to save time.","method":"auto","tokenizers":["gpt-4o","llama"]}'
+          docker rm -f toksnip
+
+      - name: MCP over stdio, with no network
+        run: |
+          python -m pip install "mcp>=2.0.0,<3.0.0"
+          python backend/scripts/smoke_mcp.py docker run -i --rm --network none toksnip:ci toksnip-mcp
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

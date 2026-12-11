@@ -85,6 +85,8 @@ def tokenize(req: TokenizeRequest):
         return services.tokenize_prompt(req.text, req.tokenizers)
     except services.ServiceInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except services.ServiceDependencyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/benchmark/results")

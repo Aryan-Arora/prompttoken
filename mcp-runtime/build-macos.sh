@@ -51,7 +51,8 @@ mkdir -p -- \
     "$stage_package/backend/app" \
     "$stage_package/runtime" \
     "$stage_package/share" \
-    "$stage_package/tiktoken-cache"
+    "$stage_package/tiktoken-cache" \
+    "$stage_package/hf-cache"
 
 printf '\nBundling CPython %s\n' "$python_version"
 export UV_PYTHON_INSTALL_DIR="$build_dir/python-runtime"
@@ -92,6 +93,7 @@ printf '%s\n' \
     'done' \
     'bundle_dir="$(cd -- "$(dirname -- "$script_path")/.." && pwd -P)"' \
     'export TIKTOKEN_CACHE_DIR="$bundle_dir/tiktoken-cache"' \
+    'export HF_HOME="$bundle_dir/hf-cache"' \
     'export PYTHONNOUSERSITE=1' \
     'cd -- "$bundle_dir/backend"' \
     'exec "$bundle_dir/runtime/python/bin/python3.13" -BEs -m app.mcp_server "$@"' \
@@ -122,6 +124,14 @@ import tiktoken
 
 for name in ("o200k_base", "o200k_harmony", "cl100k_base"):
     assert tiktoken.get_encoding(name).encode("Toksnip")
+PY
+# The Llama-style comparison tokenizer (TinyLlama, about 2 MB of vocabulary files, no weights), so
+# every default counter works offline. Other Hugging Face tokenizers still download on first use.
+HF_HOME="$stage_package/hf-cache" "$bundled_python" -BEs - <<'PY'
+from transformers import AutoTokenizer
+
+for model in ("TinyLlama/TinyLlama-1.1B-Chat-v1.0",):
+    assert AutoTokenizer.from_pretrained(model).encode("Toksnip")
 PY
 
 printf '\nChecking the bundled MCP process\n'

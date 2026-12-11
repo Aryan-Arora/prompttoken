@@ -47,6 +47,8 @@ def tokenize_prompt(text: str, tokenizer_ids: list[str]) -> dict:
     for tokenizer_id in tokenizer_ids:
         try:
             results[tokenizer_id] = tokenizers.tokenize(text, tokenizer_id)
+        except tokenizers.TokenizerUnavailable as exc:
+            raise ServiceDependencyError(str(exc)) from exc
         except ValueError as exc:
             raise ServiceInputError(str(exc)) from exc
     return {"results": results}
@@ -238,6 +240,8 @@ def compress_prompt(
         try:
             before = tokenizers.tokenize(text, tokenizer_id)["count"]
             after = tokenizers.tokenize(result["compressed"], tokenizer_id)["count"]
+        except tokenizers.TokenizerUnavailable as exc:
+            raise ServiceDependencyError(str(exc)) from exc
         except ValueError as exc:
             raise ServiceInputError(str(exc)) from exc
         saved = before - after

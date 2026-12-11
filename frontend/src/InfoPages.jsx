@@ -64,10 +64,43 @@ npm run dev`}</code></pre>
         <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
       </section>
       <section id="mcp-direction">
-        <h2>MCP setup</h2>
-        <p>Toksnip includes a local stdio MCP server backed by the same Analyze and Compress services as FastAPI. Compatible hosts can request tokenizer analysis or a compression preview without duplicating the core behavior.</p>
-        <p>The MCP surface is consent-first: it has no tool for pasting, replacing, forwarding, or submitting the compressed prompt. The compact standalone runtime supports rules and query-first compression; model-backed methods require the full local ML installation.</p>
-        <p>See <a href={REPOSITORY_URL}>the repository</a> for the current host configuration and standalone macOS runtime instructions.</p>
+        <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
+        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
+        <ol>
+          <li>Install the server. On an Apple Silicon Mac, get the standalone runtime (build it from the <a href={REPOSITORY_URL}>repository</a> with <code>./mcp-runtime/build-macos.sh</code> until a download is published), then run <code>./install.sh</code>. It adds a <code>toksnip-mcp</code> command and needs no Python. On Linux or Windows, use the Docker image or a Python install described in the repository.</li>
+          <li>Add it to your tool with one of the snippets below.</li>
+          <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
+        </ol>
+        <h3>Claude Code</h3>
+        <pre><code>{`claude mcp add toksnip -- toksnip-mcp`}</code></pre>
+        <h3>Claude Desktop</h3>
+        <p>Settings → Developer → Edit config, then add:</p>
+        <pre><code>{`{
+  "mcpServers": {
+    "toksnip": { "command": "toksnip-mcp" }
+  }
+}`}</code></pre>
+        <h3>Cursor</h3>
+        <p>Add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
+        <pre><code>{`{
+  "mcpServers": {
+    "toksnip": { "command": "toksnip-mcp" }
+  }
+}`}</code></pre>
+        <h3>VS Code</h3>
+        <p>Add to <code>.vscode/mcp.json</code> in your project:</p>
+        <pre><code>{`{
+  "servers": {
+    "toksnip": { "type": "stdio", "command": "toksnip-mcp" }
+  }
+}`}</code></pre>
+        <p>If your tool cannot find <code>toksnip-mcp</code>, use its full path, usually <code>~/.local/bin/toksnip-mcp</code> written out in full (for example <code>/Users/you/.local/bin/toksnip-mcp</code>).</p>
+        <h3>What it can do</h3>
+        <ul>
+          <li><code>compress_prompt</code>: a short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
+          <li><code>analyze_prompt</code> and <code>list_tokenizers</code>: token counts and findings.</li>
+          <li>The OpenAI and Llama-style counters are bundled and work offline. Other counters download their vocabulary once; offline, you get a clear message saying so.</li>
+        </ul>
       </section>
     </>
   );
@@ -137,7 +170,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Toksnip does not currently include billing, advertising trackers, or product analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Toksnip does not currently include billing or advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>
@@ -182,7 +215,7 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "MCP setup"]],
+    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",
