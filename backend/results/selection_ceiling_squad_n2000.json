@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "experiment": "query-aware sentence selection: never drop a sentence that outscored one kept for lack of budget",
+    "dataset": "rajpurkar/squad validation, shuffled with seed 0, first 2000",
+    "metric": "share of examples whose gold answer string is still in the compressed context (proxy, no answer model); words saved",
+    "method": "lm_pruner.select_sentences (word matching), before and after the fix",
+    "date": "2026-12-11",
+    "conclusive": "for the proxy metric; answer-model quality not re-run"
+  },
+  "levels": {
+    "light":      {"before": {"answer_present_pct": 94.9, "words_saved_pct": 12.7}, "after": {"answer_present_pct": 98.3, "words_saved_pct": 10.7}},
+    "medium":     {"before": {"answer_present_pct": 90.8, "words_saved_pct": 31.1}, "after": {"answer_present_pct": 96.0, "words_saved_pct": 28.4}},
+    "aggressive": {"before": {"answer_present_pct": 82.0, "words_saved_pct": 49.7}, "after": {"answer_present_pct": 92.8, "words_saved_pct": 46.2}}
+  }
+}

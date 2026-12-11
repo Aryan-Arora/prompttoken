@@ -5,10 +5,15 @@ transports. These functions do not send prompt text to a model API or another
 service. Optional local model methods may download model weights on first use.
 """
 
+import os
+import re
 import time
 from typing import Literal
 
-from . import compressor, improved, lint, lm_pruner, logs, prose, ranker, risk, router, tokenizers
+from . import (compressor, improved, lint, lm_pruner, logs, prose, question_detect, ranker, risk,
+               router, tokenizers)
+
+MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
 
 CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
@@ -65,6 +70,27 @@ def lint_prompt(text: str) -> dict:
     return lint.lint(text)
 
 
+_EQUATION = re.compile(r"\d\s*[-+*/^=×÷]\s*[\w(]|[\w)]\s*=\s*[\w(-]|\\(?:frac|sqrt|sum|int)\b")
+_SOLVE = re.compile(r"\b(?:solve|simplify|evaluate|compute|calculate|factori[sz]e|differentiate|integrate|"
+                    r"derivative|integral|equation|expand|prove)\b", re.I)
+
+
+def looks_like_math_expression(text: str) -> bool:
+    """A short text with equations and a request to work them out ("Solve 3x + 7 = 31").
+
+    router.looks_like_math_v2 targets word problems; this covers bare equations. It only applies to
+    short texts, because a long document can contain a formula without being a maths problem.
+    """
+    if len(text) > 1500:
+        return False
+    return len(_EQUATION.findall(text)) >= 2 and bool(_SOLVE.search(text))
+
+
+def _unchanged(text: str, spans: list[dict]) -> dict:
+    """A preview that leaves the whole text as it is."""
+    return compressor.compress(text, [{"start": 0, "end": len(text)}])
+
+
 def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict:
     """Route to the method the benchmarks support for this prompt, with rule sentences protected.
 
@@ -74,12 +100,29 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     """
     if logs.looks_like_log(text):
         result = logs.preview(text, level, spans)
-        result["auto"] = {"route": "logs", "rules_locked": {"total": 0, "intact": 0},
+        result["auto"] = {"route": "logs", "rules_locked": {"total": 0, "intact": 0}, "strength_applied": True,
                           "reason": "This looks like a log: repeated lines were collapsed; every distinct "
                                     "warning and error message is kept."}
         return result
     rules = improved.rule_spans(text)
     locked = list(spans) + rules
+    found = None
+    math = router.looks_like_math_v2(text) or looks_like_math_expression(text)
+    if not query.strip() and (len(text) >= 1500 or not math):
+        found = question_detect.find_question(text)
+        if found:
+            query = found["text"]
+            locked.append({"start": found["start"], "end": found["end"]})
+    if not query.strip() and math:
+        # Maths: rule cleanup saved about 1% and word pruning broke answers (GSM8K), so leave it alone.
+        result = _unchanged(text, spans)
+        result["protected"] = compressor.protected_stats(text, [], result["compressed"])
+        result["auto"] = {
+            "route": "skip", "strength_applied": False, "rules_locked": {"total": 0, "intact": 0},
+            "reason": "This looks like a maths problem. Compression saved almost nothing on maths in "
+                      "testing and word pruning broke answers, so it was left unchanged.",
+        }
+        return result
     pick = router.choose(text, query, level, detector=router.looks_like_math_v2)
     route, reason = pick["method"], pick["reason"]
     sentence_ranker = None
@@ -115,7 +158,11 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         return compressor.protected_stats(text, merged, result["compressed"])
 
     result["protected"] = count(spans)
-    result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules)}
+    result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules),
+                      # strength only changes documents with a question; ordinary prompts always use light
+                      "strength_applied": route == "query"}
+    if found:
+        result["auto"]["question"] = {"detected": True, "text": found["text"]}
     if sentence_ranker:
         result["auto"]["ranker"] = sentence_ranker
     return result
@@ -129,12 +176,25 @@ def compress_prompt(
     level: CompressionLevel = "medium",
     keep_risky: bool = True,
     query: str = "",
+    stable_prefix_chars: int = 0,
 ) -> dict:
-    """Create a compression preview; never forwards or applies the result."""
+    """Create a compression preview; never forwards or applies the result.
+
+    `stable_prefix_chars` keeps that many leading characters byte-for-byte (a system prompt, say), so
+    a provider's prompt cache, which matches on an exact prefix, still hits on the compressed text.
+    """
     if not text:
         raise ServiceInputError("text must not be empty")
+    if len(text) > MAX_TEXT_CHARACTERS:
+        raise ServiceInputError(
+            f"The text has {len(text):,} characters; the limit is {MAX_TEXT_CHARACTERS:,}. "
+            "Compress a shorter part of it.")
+    if not 0 <= stable_prefix_chars <= len(text):
+        raise ServiceInputError("stable_prefix_chars must be between 0 and the length of the text")
 
-    spans = protected_spans or []
+    spans = list(protected_spans or [])
+    if stable_prefix_chars:
+        spans.append({"start": 0, "end": stable_prefix_chars})
     selected_tokenizers = ["gpt-4o", "llama"] if tokenizer_ids is None else tokenizer_ids
     start = time.perf_counter()
     try:
@@ -191,8 +251,19 @@ def compress_prompt(
     if result["protected"]["intact"] != result["protected"]["total"]:
         raise RuntimeError("protected-span invariant failed")
 
-    return {
-        **result,
-        "tokens": counts,
-        "latency_ms": latency_ms,
-    }
+    warnings = []
+    word_level = method in ("lm", "question_lm", "hybrid")
+    if level == "aggressive" and word_level:
+        warnings.append({"code": "aggressive_word_pruning",
+                         "message": "Aggressive word pruning can join sentences or drop facts without a "
+                                    "trace. Read the removed text before using the result."})
+    if result["lost"]:
+        warnings.append({"code": "risky_items_removed",
+                         "message": f"{len(result['lost'])} risky item(s) were removed (numbers, names, "
+                                    "negations or constraints). Review them before using the result."})
+
+    out = {**result, "tokens": counts, "latency_ms": latency_ms, "warnings": warnings}
+    if stable_prefix_chars:
+        out["cache"] = {"stable_prefix_chars": stable_prefix_chars,
+                        "prefix_intact": result["compressed"].startswith(text[:stable_prefix_chars])}
+    return out

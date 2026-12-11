@@ -23,6 +23,7 @@ class CompressRequest(BaseModel):
     level: Literal["light", "medium", "aggressive"] = "medium"
     keep_risky: bool = True
     query: str = ""
+    stable_prefix_chars: int = Field(0, ge=0)
 
 
 class LintRequest(BaseModel):

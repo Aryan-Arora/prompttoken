@@ -159,13 +159,17 @@ def kept_text(spans, units, scores, ratio, keep_above=None):
     counts = [len(u[2].split()) for u in units]
     total, sentence_count = sum(counts), sum(c > 0 for c in counts)
     locked = [lm_pruner._overlaps(u[0], u[1], spans) for u in units]
-    dropped, dropped_words = set(), 0
+    dropped, dropped_words, ceiling = set(), 0, None
     for i in sorted(range(len(units)), key=lambda i: (scores[i], -i)):
         if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
             continue
         if keep_above is not None and scores[i] >= keep_above:
             continue
+        # never drop a sentence that outscored one kept only for lack of budget
+        if ceiling is not None and scores[i] > ceiling:
+            break
         if dropped_words + counts[i] > ratio * total:
+            ceiling = scores[i]
             continue
         dropped.add(i)
         dropped_words += counts[i]

@@ -14,6 +14,17 @@ Levels
   aggressive  keep only the first two of each routine line shape in the whole log
 Lines that look like warnings, errors or stack frames are never collapsed unless they repeat exactly,
 and at medium and aggressive the three lines before and after each one are kept as context.
+
+Unusual values (added 2026-12-11). Medium and aggressive used to drop a routine line whose value
+was the clue: one request taking 40 s among requests taking 50 ms, or one status=503 among
+status=200. Such lines are now kept as written:
+  * spike: a value at least 10 times the median of the same slot in lines of the same shape;
+  * rare: a value seen in at most 2% of those lines, in a slot with at most 5 distinct values.
+A slot where more than 2% of lines would qualify is treated as naturally spread out (ids, counters,
+byte offsets) and keeps nothing. Groups need at least 10 lines.
+Pass mark, written before measuring: on the planted "outlier" cases of app/logs_debug.py, the answer
+is still in the medium output in at least 90% of cases; the LogHub medium saving drops by at most 5
+points on average; still no distinct warning or error message lost.
 """
 import re
 
@@ -121,13 +132,58 @@ def _thin_routine(items, locked=(), keep=2, per_stretch=False):
     return out
 
 
+SPIKE_FACTOR = 10
+RARE_SHARE = 0.02
+RARE_MAX_DISTINCT = 5
+MIN_GROUP = 10
+
+
+def _value(token):
+    try:
+        return float(token)
+    except ValueError:
+        return None  # versions and dotted addresses are not quantities
+
+
+def unusual_lines(lines):
+    """Indexes of routine lines carrying a spike or a rare value for their shape (see module doc)."""
+    groups = {}
+    for i, line in enumerate(lines):
+        if line.strip() and not is_important(line):
+            groups.setdefault(shape(line), []).append(i)
+    keep = set()
+    for members in groups.values():
+        if len(members) < MIN_GROUP:
+            continue
+        rows = [_NUMBER.findall(message_key(lines[i])) for i in members]
+        allowed = max(1, int(RARE_SHARE * len(members)))
+        for slot in range(min(len(r) for r in rows)):
+            values = [_value(r[slot]) for r in rows]
+            if any(v is None for v in values):
+                continue
+            ordered = sorted(values)
+            median = ordered[len(ordered) // 2]
+            spikes = [i for i, v in zip(members, values) if v >= SPIKE_FACTOR * max(median, 1)]
+            if 0 < len(spikes) <= allowed:
+                keep.update(spikes)
+            counts = {}
+            for v in values:
+                counts[v] = counts.get(v, 0) + 1
+            if len(counts) <= RARE_MAX_DISTINCT:
+                rare = [i for i, v in zip(members, values) if counts[v] <= allowed]
+                if 0 < len(rare) <= allowed:
+                    keep.update(rare)
+    return keep
+
+
 def _compact_items(lines, level, locked=()):
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}")
     if level == "light":
         return _collapse_blocks(lines, _keys(lines, level, locked))
+    locked = set(locked) | unusual_lines(lines)
     context = {j for i, line in enumerate(lines) if is_important(line)
-               for j in range(i - CONTEXT, i + CONTEXT + 1)} | set(locked)
+               for j in range(i - CONTEXT, i + CONTEXT + 1)} | locked
     out = _collapse_blocks(lines, _keys(lines, level, locked, exact=context))
     return _thin_routine(out, context, per_stretch=level == "medium")
 

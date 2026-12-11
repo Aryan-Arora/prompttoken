@@ -695,3 +695,10 @@
 }
 .cp-hosted-note strong { color: var(--ink); }
 .cp-hosted-note a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+
+.cp-field-help {
+  margin: .4rem 0 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.4;
+}

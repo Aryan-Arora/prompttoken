@@ -1,8 +1,11 @@
 """Public FastAPI route definitions."""
 
+import asyncio
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
 
 from . import benchmark_jobs, result_store, saved_runs, services
 from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
@@ -31,18 +34,35 @@ def ready():
     return {"status": "ready", "checks": {"api": "ok", "tokenizers": "ok"}}
 
 
-@router.post("/compress")
-def compress(req: CompressRequest):
+def _compress_timeout() -> float:
     try:
-        return services.compress_prompt(
-            text=req.text,
-            protected_spans=[span.model_dump() for span in req.protected_spans],
-            tokenizer_ids=req.tokenizers,
-            method=req.method,
-            level=req.level,
-            keep_risky=req.keep_risky,
-            query=req.query,
+        return max(1.0, float(os.getenv("TOKSNIP_COMPRESS_TIMEOUT_SECONDS", "25")))
+    except ValueError:
+        return 25.0
+
+
+@router.post("/compress")
+async def compress(req: CompressRequest):
+    try:
+        return await asyncio.wait_for(
+            run_in_threadpool(
+                services.compress_prompt,
+                text=req.text,
+                protected_spans=[span.model_dump() for span in req.protected_spans],
+                tokenizer_ids=req.tokenizers,
+                method=req.method,
+                level=req.level,
+                keep_risky=req.keep_risky,
+                query=req.query,
+                stable_prefix_chars=req.stable_prefix_chars,
+            ),
+            timeout=_compress_timeout(),
         )
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="This took too long. Try a shorter text, or the Rule-based method.",
+        ) from exc
     except services.ServiceInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except services.ServiceDependencyError as exc:

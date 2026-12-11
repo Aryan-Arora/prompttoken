@@ -206,11 +206,16 @@ def select_sentences(text, query, level="medium", protected_spans=()):
     sentence_count = sum(count > 0 for count in counts)
     locked = [_overlaps(u[0], u[1], spans) for u in units]
 
-    dropped, dropped_words = set(), 0
+    dropped, dropped_words, ceiling = set(), 0, None
     for i in sorted(range(n), key=lambda i: (scores[i], -i)):
         if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
             continue
+        # Once a sentence is kept only because it did not fit the budget, never drop a sentence that
+        # scored higher: that is how a short answer sentence used to be cut while filler stayed.
+        if ceiling is not None and scores[i] > ceiling:
+            break
         if dropped_words + counts[i] > ratio * total:
+            ceiling = scores[i]
             continue
         dropped.add(i)
         dropped_words += counts[i]
@@ -261,12 +266,15 @@ def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surpris
     sentence_budget = target // 2
     locked_sentences = [_overlaps(unit[0], unit[1], spans) for unit in units]
     dropped_sentences = set()
-    sentence_drop_count = 0
+    sentence_drop_count, ceiling = 0, None
     for i in sorted(range(len(units)), key=lambda i: (sentence_scores[i], -i)):
         count = len(sentence_words[i])
         if locked_sentences[i] or len(dropped_sentences) >= len(units) - 1:
             continue
+        if ceiling is not None and sentence_scores[i] > ceiling:
+            break
         if sentence_drop_count + count > sentence_budget:
+            ceiling = sentence_scores[i]
             continue
         dropped_sentences.add(i)
         sentence_drop_count += count

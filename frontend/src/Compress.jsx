@@ -53,7 +53,9 @@ const ROUTES = {
   lm: "light word pruning",
   rules: "rule-based cleanup",
   logs: "log compaction",
+  skip: "no compression",
 };
+const TIMEOUT_MS = 60_000;
 const STRENGTHS = { light: "Light", medium: "Medium", aggressive: "Aggressive" };
 const SAMPLE = "Please, kindly summarize the following passage in a concise way. " +
   "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
@@ -130,10 +132,20 @@ function Results({ result, labels, originalText, method }) {
           <div>
             <strong>Auto used {ROUTES[auto.route] || auto.route}</strong>
             <p>{auto.reason}</p>
+            {auto.question?.detected && <p>Question found in your text: <q>{auto.question.text}</q> It was kept as written.</p>}
             {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
+            {auto.strength_applied === false && auto.route !== "skip" && <p>Strength does not change this kind of prompt: only light pruning passed our tests.</p>}
             {auto.rules_locked.total > 0 && (
               <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
             )}
+          </div>
+        </div>
+      )}
+      {result.warnings?.some((w) => w.code !== "risky_items_removed") && (
+        <div className="cp-risk cp-risk-warning" role="note">
+          <div>
+            <strong>Check before you use this</strong>
+            {result.warnings.filter((w) => w.code !== "risky_items_removed").map((w) => <p key={w.code}>{w.message}</p>)}
           </div>
         </div>
       )}
@@ -141,7 +153,7 @@ function Results({ result, labels, originalText, method }) {
         <div className="cp-risk" role="note">
           <div>
             <strong>Every distinct warning and error is kept</strong>
-            <p>Values in routine lines, such as response times, can be removed. If you are chasing a slowdown, use Light.</p>
+            <p>Unusual values, such as one very slow request or a rare status code, are kept. Ordinary values in routine lines can be removed; use Light to keep every value.</p>
           </div>
         </div>
       ) : (
@@ -256,7 +268,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
       changeText(content);
       const advice = kind === "pdf" ? " Check the text: tables and columns can come out jumbled."
         : "";
-      const ask = kind === "log" ? "" : " Add a question to keep only the relevant parts.";
+      const ask = kind === "log" ? "" : " Add a question, or end the text with one, to keep only the relevant parts.";
       setUpload({ reading: false, note: `Loaded ${file.name}.${ask}${advice}`, error: "" });
     } catch (failure) {
       if (ticket === uploadRef.current) setUpload({ reading: false, note: "", error: failure.message });
@@ -295,6 +307,11 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     if (!canSubmit) return;
     const request = new AbortController();
     requestRef.current = request;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      request.abort();
+    }, TIMEOUT_MS);
     setLoading(true);
     clearResult();
     try {
@@ -317,15 +334,23 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`);
+        const fallback = {
+          413: "This text is too large to send. Compress a shorter part of it.",
+          429: "Too many requests in a short time. Wait a minute and try again.",
+          504: "This took too long. Try a shorter text, or the Rule-based method.",
+        }[response.status] || `Request failed (${response.status}).`;
+        throw new Error(typeof body.detail === "string" ? body.detail : fallback);
       }
       setResult(await response.json());
     } catch (failure) {
-      if (!request.signal.aborted) {
+      if (timedOut) {
+        setError("This took longer than a minute, so it was stopped. Try a shorter text, or the Rule-based method.");
+      } else if (!request.signal.aborted) {
         setError(failure instanceof TypeError ? "Could not reach the API. Check that the backend is running." : failure.message);
       }
     } finally {
-      if (!request.signal.aborted) setLoading(false);
+      clearTimeout(timer);
+      if (!request.signal.aborted || timedOut) setLoading(false);
     }
   };
 
@@ -488,6 +513,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                     <option value={id} key={id}>{label}</option>
                   ))}
                 </select>
+                {method === "auto" && <p className="cp-field-help">Changes documents with a question, and logs. Ordinary prompts always get light pruning.</p>}
               </div>
             )}
             {method === "lm" && (
@@ -513,6 +539,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                   placeholder="What should the prompt answer?"
                   required={config.needsQuery}
                 />
+                {config.optionalQuery && <p className="cp-field-help">Or end your text with the question. Auto finds it.</p>}
               </div>
             )}
             <details className="cp-counters">

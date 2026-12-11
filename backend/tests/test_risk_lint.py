@@ -37,3 +37,9 @@ def test_whitespace_is_only_flagged_when_it_costs_tokens():
 
 def test_lint_clean_text_has_no_flags():
     assert lint.lint("Summarize the report in three bullets.")["flag_count"] == 0
+
+
+def test_hindi_words_are_not_cut_at_vowel_signs():
+    text = "नमस्ते दुनिया, यह एक परीक्षण है। Hello world."
+    flags = [f for f in lint.lint(text)["flags"] if f["kind"] == "non_latin"]
+    assert [f["text"] for f in flags] == ["नमस्ते दुनिया", "यह एक परीक्षण है"]

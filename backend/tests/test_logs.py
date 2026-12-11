@@ -106,3 +106,34 @@ def test_common_log_formats_are_recognised():
                  "17/06/09 20:10:40 INFO executor.Executor: Finished task",
                  "- 1117838570 2005.06.03 R02-M1 2005-06-03-15.42.50.363779 RAS KERNEL INFO parity error"):
         assert logs.looks_like_log("\n".join([line] * 10)), line
+
+
+def _routine(n, slow_at=None, status_at=None):
+    rows = []
+    for i in range(n):
+        took = 40000 if i == slow_at else 30 + i % 50
+        status = 503 if i == status_at else 200
+        rows.append(f"2026-12-08 10:00:{i % 60:02d} INFO served path=/api/items status={status} duration_ms={took}")
+    return rows
+
+
+def test_a_slow_request_among_fast_ones_is_kept():
+    from app import logs
+
+    lines = _routine(60, slow_at=33)
+    for level in ("medium", "aggressive"):
+        assert lines[33] in logs.compact("\n".join(lines), level).split("\n")
+
+
+def test_a_rare_status_is_kept():
+    from app import logs
+
+    lines = _routine(60, status_at=21)
+    assert lines[21] in logs.compact("\n".join(lines), "medium").split("\n")
+
+
+def test_ids_and_counters_are_not_treated_as_unusual():
+    from app import logs
+
+    lines = [f"2026-12-08 10:00:00 INFO stored block id={i * 37} bytes={1000 + i}" for i in range(200)]
+    assert logs.unusual_lines(lines) == set()

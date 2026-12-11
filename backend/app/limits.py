@@ -1,6 +1,5 @@
 """Configurable beta request limits for prompt-processing endpoints."""
 
-import hashlib
 import os
 import threading
 import time
@@ -10,7 +9,11 @@ from math import ceil
 from starlette.responses import JSONResponse
 
 
-DEFAULT_MAX_REQUEST_BYTES = 256_000
+# A 200,000-character prompt in a non-Latin script is about 600 KB in UTF-8, so analysis and
+# compression requests may be about 1 MB. A saved item carries the original, the result and the
+# comparison, so it may be larger; both stay under the 4.5 MB request cap of Vercel functions.
+DEFAULT_MAX_REQUEST_BYTES = 1_000_000
+DEFAULT_MAX_SAVE_BYTES = 3_500_000
 DEFAULT_RATE_REQUESTS = 60
 DEFAULT_RATE_WINDOW_SECONDS = 60
 
@@ -32,6 +35,9 @@ def _positive_int(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
+_MAX_TRACKED_CLIENTS = 10_000
+
+
 class _RateWindows:
     def __init__(self):
         self._events: dict[str, deque[float]] = defaultdict(deque)
@@ -41,6 +47,9 @@ class _RateWindows:
         now = time.monotonic()
         cutoff = now - window_seconds
         with self._lock:
+            if len(self._events) > _MAX_TRACKED_CLIENTS:
+                for stale in [k for k, v in self._events.items() if not v or v[-1] <= cutoff]:
+                    del self._events[stale]
             events = self._events[key]
             while events and events[0] <= cutoff:
                 events.popleft()
@@ -55,6 +64,16 @@ class _RateWindows:
 
 
 _rate_windows = _RateWindows()
+
+
+def _max_bytes(scope) -> int:
+    """The body limit for this request. TOKSNIP_MAX_REQUEST_BYTES, when set, applies to every route."""
+    if os.getenv("TOKSNIP_MAX_REQUEST_BYTES"):
+        return _positive_int("TOKSNIP_MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES)
+    path = scope.get("path", "")
+    if scope.get("method") == "POST" and (path == "/account/runs" or path.startswith("/account/runs/")):
+        return DEFAULT_MAX_SAVE_BYTES
+    return DEFAULT_MAX_REQUEST_BYTES
 
 
 def reset_rate_limits() -> None:
@@ -73,7 +92,7 @@ class RequestLimitsMiddleware:
             await self.app(scope, receive, send)
             return
 
-        max_bytes = _positive_int("TOKSNIP_MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES)
+        max_bytes = _max_bytes(scope)
         rate_requests = _positive_int("TOKSNIP_RATE_LIMIT_REQUESTS", DEFAULT_RATE_REQUESTS)
         rate_window = _positive_int(
             "TOKSNIP_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_RATE_WINDOW_SECONDS
@@ -136,13 +155,20 @@ def _content_length(scope) -> int | None:
 
 
 def _client_key(scope) -> str:
-    headers = {name.lower(): value for name, value in scope.get("headers", [])}
-    authorization = headers.get(b"authorization")
-    if authorization:
-        return "auth:" + hashlib.sha256(authorization).hexdigest()
+    """Identify the caller by network address only.
 
-    forwarded = headers.get(b"x-forwarded-for", b"").decode("ascii", "ignore")
-    address = forwarded.split(",", 1)[0].strip() if forwarded else ""
+    The Authorization header is never part of the key: it is unverified here, so a made-up token
+    per request would otherwise give every request its own fresh allowance. Behind Vercel the
+    platform sets x-vercel-forwarded-for / x-forwarded-for itself; elsewhere, put a proxy in front
+    that sets x-real-ip, or the address of the direct connection is used.
+    """
+    headers = {name.lower(): value for name, value in scope.get("headers", [])}
+    address = ""
+    for name in (b"x-vercel-forwarded-for", b"x-real-ip", b"x-forwarded-for"):
+        value = headers.get(name, b"").decode("ascii", "ignore")
+        address = value.split(",", 1)[0].strip()
+        if address:
+            break
     if not address:
         client = scope.get("client")
         address = client[0] if client else "unknown"
