@@ -106,7 +106,8 @@ def lint_prompt(req: LintRequest):
     return services.lint_prompt(req.text)
 
 
-@router.post("/events", status_code=204, dependencies=[Depends(require_trusted_browser_origin)])
+@router.post("/events", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
 def record_event(req: EventRequest):
     """Count one use of a feature (see app/events.py). Always 204: analytics never breaks the page."""
     cleaned = events.clean(req.name, req.props)
@@ -117,7 +118,7 @@ def record_event(req: EventRequest):
             pass
 
 
-@router.get("/events/summary")
+@router.get("/events/summary", include_in_schema=False)
 def event_summary(days: int = Query(30, ge=1, le=365), authorization: str | None = Header(None)):
     events.check_admin(authorization)
     if not events.enabled():
