@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@neondatabase/auth": "^0.7.0-beta",
-    "@vercel/analytics": "^1.6.1",
+    "@vercel/analytics": "^2.0.1",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
