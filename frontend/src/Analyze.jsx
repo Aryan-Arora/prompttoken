@@ -4,6 +4,7 @@ import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
+import { track } from "./analytics.js";
 
 export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
 
@@ -151,6 +152,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   function useSample() {
     updateText(ANALYZE_SAMPLE);
+    track("sample_used", { page: "analyze" });
     editor.current?.focus();
   }
 
@@ -169,6 +171,10 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
       ]);
       if (controller.signal.aborted) return;
       if (tokenResponse.status === "rejected") throw tokenResponse.reason;
+      track("analyze", {
+        tokenizers: selectedOptions.length >= 4 ? "4+" : String(selectedOptions.length),
+        offline_missing: Object.keys(tokenResponse.value.unavailable || {}).length ? "yes" : "no",
+      });
 
       setAnalysis({
         source: text,

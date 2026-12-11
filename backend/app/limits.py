@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 # comparison, so it may be larger; both stay under the 4.5 MB request cap of Vercel functions.
 DEFAULT_MAX_REQUEST_BYTES = 1_000_000
 DEFAULT_MAX_SAVE_BYTES = 3_500_000
+DEFAULT_MAX_EVENT_BYTES = 2_000  # an analytics event is a name and a few short properties
 DEFAULT_RATE_REQUESTS = 60
 DEFAULT_RATE_WINDOW_SECONDS = 60
 
@@ -23,6 +24,7 @@ _LIMITED_PREFIXES = (
     "/billing",
     "/benchmark/runs",
     "/compress",
+    "/events",
     "/lint",
     "/tokenize",
     "/v1",
@@ -75,6 +77,8 @@ def _max_bytes(scope) -> int:
     path = scope.get("path", "")
     if scope.get("method") == "POST" and (path == "/account/runs" or path.startswith("/account/runs/")):
         return DEFAULT_MAX_SAVE_BYTES
+    if path == "/events":
+        return DEFAULT_MAX_EVENT_BYTES
     return DEFAULT_MAX_REQUEST_BYTES
 
 

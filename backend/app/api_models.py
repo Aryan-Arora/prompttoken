@@ -67,3 +67,8 @@ class ApiKeyRequest(BaseModel):
 
 class CheckoutRequest(BaseModel):
     plan: Literal["pro"] = "pro"
+
+
+class EventRequest(BaseModel):
+    name: str = Field(max_length=40)
+    props: dict = Field(default_factory=dict)

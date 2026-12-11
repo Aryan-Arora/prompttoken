@@ -1,3 +1,4 @@
+import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL } from "./api.js";
@@ -113,6 +114,7 @@ export function ApiKeysPanel() {
       });
       if (!response.ok) throw new Error(await readError(response, "Could not create a key."));
       setFresh(await response.json());
+      track("api_key_created");
       setName("");
       await load();
     } catch (issue) {
