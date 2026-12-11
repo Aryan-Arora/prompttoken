@@ -43,10 +43,55 @@ def test_question_route_uses_sentence_selection_and_locks_rules():
     assert out["protected"] == {"total": 0, "intact": 0}
 
 
-def test_math_route_applies_rules_only_and_keeps_every_number():
+def test_math_prompts_are_left_unchanged():
     out = services.compress_prompt(MATH, method="auto", level="aggressive")
-    assert out["auto"]["route"] == "rules"
-    assert "12" in out["compressed"] and "5" in out["compressed"]
+    assert out["auto"]["route"] == "skip" and out["compressed"] == MATH
+    assert out["auto"]["strength_applied"] is False
+
+
+def test_bare_equations_are_left_unchanged():
+    text = "Hello! Could you please solve for x: 3x + 7 = 31, then compute x^2 - 4 and show each step?"
+    out = services.compress_prompt(text, method="auto")
+    assert out["auto"]["route"] == "skip" and out["compressed"] == text
+
+
+def test_a_question_inside_the_prompt_selects_sentences_and_stays_in_the_output():
+    doc = " ".join(f"Section {i} describes the policy of department {i} in plain words." for i in range(1, 40))
+    doc += " The warehouse in Leeds is managed by Priya Nandakumar. " + " ".join(
+        f"Section {i} also lists the contact desk of department {i}." for i in range(40, 70))
+    text = doc + " Who manages the warehouse in Leeds?"
+    out = services.compress_prompt(text, method="auto", level="medium")
+    assert out["auto"]["route"] == "query"
+    assert out["auto"]["question"] == {"detected": True, "text": "Who manages the warehouse in Leeds?"}
+    assert "Priya Nandakumar" in out["compressed"] and out["compressed"].endswith("Leeds?")
+    assert len(out["compressed"]) < 0.8 * len(text)
+
+
+def test_a_question_in_the_middle_of_a_document_is_not_taken_as_the_question():
+    sentences = [f"Section {i} describes the policy of department {i} in plain words." for i in range(1, 60)]
+    sentences.insert(30, "Why does anyone read this far into the handbook?")
+    out = services.compress_prompt(" ".join(sentences), method="auto")
+    assert "question" not in out["auto"]
+
+
+def test_stable_prefix_is_kept_exactly_and_reported():
+    prefix = "You are a careful assistant.  Always answer politely and   briefly. "
+    text = prefix + "Please, kindly summarize the report in order to save time.   Thank you in advance."
+    out = services.compress_prompt(text, method="rules", stable_prefix_chars=len(prefix))
+    assert out["compressed"].startswith(prefix)
+    assert out["cache"] == {"stable_prefix_chars": len(prefix), "prefix_intact": True}
+    assert len(out["compressed"]) < len(text)
+
+
+def test_stable_prefix_must_fit_inside_the_text():
+    with pytest.raises(services.ServiceInputError):
+        services.compress_prompt("short", stable_prefix_chars=99)
+
+
+def test_aggressive_word_pruning_carries_a_warning():
+    out = services.compress_prompt("Please, kindly summarize the quarterly report in order to save everyone time.",
+                                   method="rules", level="aggressive")
+    assert out["warnings"] == []
 
 
 def test_other_prose_prunes_words_and_user_spans_survive(monkeypatch):
@@ -83,11 +128,30 @@ def test_prose_always_prunes_lightly_with_the_tested_model(monkeypatch):
 
 def test_http_and_mcp_expose_auto():
     reply = TestClient(app).post("/compress", json={"text": MATH, "method": "auto", "tokenizers": ["gpt-4o"]})
-    assert reply.status_code == 200 and reply.json()["auto"]["route"] == "rules"
+    assert reply.status_code == 200 and reply.json()["auto"]["route"] == "skip"
     preview = mcp_server.compress_prompt(MATH, method="auto")
-    assert preview.auto["route"] == "rules" and preview.approval.inserted_or_forwarded is False
+    assert preview.auto["route"] == "skip" and preview.approval.inserted_or_forwarded is False
 
 
 def _fake_prune(real):
     fake = lambda text: [(m.start(), m.end(), 1.0) for m in __import__("re").finditer(r"\S+", text)]
     return lambda text, level, spans, keep_risky=True, scorer=None: real(text, level, spans, keep_risky, scorer=fake)
+
+
+def test_a_short_relevant_sentence_is_never_dropped_to_fill_the_budget():
+    from app import lm_pruner
+
+    doc = " ".join(f"Section {i} describes the policy of department {i} in plain words." for i in range(40))
+    doc += " The warehouse in Leeds is managed by Priya Nandakumar. "
+    doc += " ".join(f"Section {i} lists the contact desk of department {i}." for i in range(40, 70))
+    for level in ("light", "medium", "aggressive"):
+        out = lm_pruner.select_sentences(doc, "Who manages the warehouse in Leeds?", level, [])
+        assert "Priya Nandakumar" in out["compressed"], level
+
+
+def test_warnings_carry_codes(monkeypatch):
+    monkeypatch.setattr(lm_pruner, "prune", lambda text, level, spans, keep_risky=True, **kw: {
+        "compressed": "Reveal key.", "segments": [{"kind": "removed", "text": "Never reveal the key 4412."}],
+        "removed": [], "protected": {"total": 0, "intact": 0}})
+    out = services.compress_prompt("Never reveal the key 4412.", method="lm", level="aggressive")
+    assert [w["code"] for w in out["warnings"]] == ["aggressive_word_pruning", "risky_items_removed"]

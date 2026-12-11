@@ -8,9 +8,10 @@ Every number here comes from a file in `backend/results/`, named next to it. Mul
 |---|---|---|---|
 | a question over passages | query-aware sentence selection | 13% / 30% / 47% (light / medium / aggressive) | about 95% / 93% / 86% on SQuAD |
 | a question over passages, cut hard | meaning-based ranking (`auto`, aggressive, local ML install) | 48% | 87% against 84% for word matching (2,000 SQuAD questions, section 6b) |
-| a math or quantity problem | rule cleanup only (`auto` does this) | about 1% | unchanged within noise |
+| a question over passages, question typed inside the text | `auto` finds a labelled question, or one ending in "?" at the start or end, and treats it as above (section 6e) | as above | as above |
+| a math or quantity problem | leave it alone (`auto` now returns it unchanged) | 0% | unchanged |
 | anything with rules or safety instructions | lock them | unchanged | all rules survive |
-| a log or error dump | repeated-line collapsing (`auto` does this, no model) | 1% to 91% at medium, depending on how repetitive it is | no distinct warning or error message lost (section 6c) |
+| a log or error dump | repeated-line collapsing (`auto` does this, no model) | 1% to 91% at medium, depending on how repetitive it is | no distinct warning or error message lost (section 6c); an unusual value in a routine line now survives 100% of planted cases, up from about 60% (section 6e) |
 | an ordinary typed prompt | LLMLingua-2 word pruning, light (`auto`, local ML install) | 16% | instructions followed about as often as before (section 6d) |
 
 - Word-level pruning is a bad idea for math: even with numbers locked it keeps only about 45% of accuracy at 35% saved.
@@ -197,6 +198,40 @@ Two flaws in this test make it kinder than real life. Planted clues had wording 
 | spacing change only (noise) | -19% | 97% [90-105] | 0.80 | |
 
 **Read with care.** The answering model is small and follows only 49% of instructions even on the original prompt. One method of nine passed, so some luck is possible. Answers drift: similarity to the uncompressed answer is 0.75, near the 0.80 that a spacing change alone produces, but not the same. `auto` also locks rule sentences, which the tested variant did not. That exact combination was run afterwards on the same prompts and passes too: 16.5% saved, 100% [91-110] of instructions followed, similarity 0.74 (`prose_ifeval_auto_n271.json`).
+
+## 6e. Fixes of 2026-12-11
+
+**Sentence selection dropped short relevant sentences.** When the cut budget was nearly full, the
+selector skipped low-scoring sentences that were too long to fit and then dropped any shorter
+sentence that did fit, however relevant: a one-line answer could go while filler stayed. It now
+never drops a sentence that outscored one it kept for lack of budget. Same fix in the hybrid stage
+and the meaning-based ranker. `selection_ceiling_squad_n2000.json` (SQuAD validation, n=2,000, seed
+0; proxy metric: is the gold answer string still in the compressed context; no answer model re-run):
+
+| Level | Answer present before | after | Words saved before | after |
+|---|---|---|---|---|
+| light | 94.9% | 98.3% | 12.7% | 10.7% |
+| medium | 90.8% | 96.0% | 31.1% | 28.4% |
+| aggressive | 82.0% | 92.8% | 49.7% | 46.2% |
+
+The new aggressive saves more than the old medium and keeps the answer more often. The quality
+figures in sections 2 and 6b were measured before this fix and have not been re-run.
+
+**Unusual values in logs.** `logs_unusual_values_n200.json`, `python -m app.logs_outliers`. A planted
+routine line identical to 24 others except its number (a 300-1000x slower request, or status=503
+among 200s), 200 cases per kind over the 8 LogHub samples. The pass mark was written in
+`app/logs.py` before measuring. Clue line still present: spike 59.5% / 54.0% before (medium /
+aggressive), 100% / 100% after; rare value 62.0% / 55.5% before, 100% / 100% after. LogHub medium
+saving fell by 0.02 points on average (largest 0.1); no distinct warning or error lost. Planted
+cases are cleaner than real incidents.
+
+**Question inside the text.** `app/question_detect.py`: a labelled line ("Question: ...") anywhere,
+otherwise a sentence ending in "?" in the last 15% of the text, otherwise the first 15%; 3 to 60 words;
+texts under 400 characters are skipped. The question is locked so it stays in the output. This is a
+heuristic with unit tests, not a measured method.
+
+**Maths left alone.** `auto` now returns maths prompts unchanged (rule cleanup saved about 1% on GSM8K),
+and also catches bare equations ("Solve 3x + 7 = 31") in texts under 1,500 characters.
 
 ## 7. Human-rating check (E8)
 

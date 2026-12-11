@@ -31,7 +31,10 @@ DUP_CONTAINMENT = 0.8
 DUP_MIN_WORDS = 4
 
 _SENTENCE = re.compile(r".*?(?:[.!?]+(?:\s+|$)|\n+|$)", re.S)
-_DIFF_TOKEN = re.compile(r"\s+|\w+|[^\w\s]")
+# Word characters, plus the combining marks and joiners that \w misses (Hindi vowel signs and the like),
+# so a word in an Indic script is not cut into pieces in the comparison view.
+_WORDCHAR = r"[\w\u0300-\u036f\u0483-\u0489\u0591-\u05c7\u064b-\u065f\u0670\u0900-\u0dff\u0e00-\u0e7f\u200c\u200d]"
+_DIFF_TOKEN = re.compile(rf"\s+|{_WORDCHAR}+|[^\w\s]")
 
 
 def _merge_spans(spans, n):

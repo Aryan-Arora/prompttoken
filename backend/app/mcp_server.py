@@ -48,14 +48,16 @@ class ApprovalState(BaseModel):
 
 class CompressionPreviewOutput(BaseModel):
     compressed: str
-    segments: list[dict]
-    removed: list[str]
+    segments: list[dict] | None = None
+    removed: list[str] | None = None
     protected: dict[str, int]
     lost: list[dict]
     tokens: dict[str, dict]
     latency_ms: float
     approval: ApprovalState
     auto: dict | None = None
+    warnings: list[dict] = []
+    cache: dict | None = None
 
 
 READ_ONLY_LOCAL = ToolAnnotations(
@@ -150,6 +152,15 @@ def compress_prompt(
         str,
         Field(description="Question required by query-conditioned methods"),
     ] = "",
+    stable_prefix_chars: Annotated[
+        int,
+        Field(ge=0, description="Keep this many leading characters exactly, so a provider prompt cache still hits"),
+    ] = 0,
+    detail: Annotated[
+        Literal["summary", "full"],
+        Field(description="'summary' (default) returns the compressed text, counts and risks only, which keeps "
+                          "the reply short; 'full' also returns the word-by-word comparison"),
+    ] = "summary",
 ) -> CompressionPreviewOutput:
     """Return a compression preview; never inserts, forwards, or applies it."""
     spans = [span.model_dump() for span in (protected_spans or [])]
@@ -167,7 +178,14 @@ def compress_prompt(
         level=level,
         keep_risky=keep_risky,
         query=query,
+        stable_prefix_chars=stable_prefix_chars,
     )
+    if detail == "summary":
+        # The comparison repeats the whole prompt twice over; in a chat that costs more tokens than
+        # compression saves, so it is only sent on request.
+        result = {k: v for k, v in result.items() if k not in ("segments", "removed")}
+        for item in result["lost"]:
+            item.pop("segment", None)
     return CompressionPreviewOutput.model_validate({
         **result,
         "approval": {
