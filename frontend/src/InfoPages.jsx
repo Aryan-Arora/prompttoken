@@ -51,9 +51,9 @@ function Documentation({ navigate }) {
       </section>
       <section id="api">
         <h2>Use the API</h2>
-        <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, then send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
+        <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, keep it in an environment variable such as <code>TOKSNIP_API_KEY</code>, and send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
         <pre><code>{`curl https://toksnip.vercel.app/api/v1/compress \\
-  -H "Authorization: Bearer tks_your_key" \\
+  -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"text": "Your long prompt", "method": "auto"}'`}</code></pre>
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
