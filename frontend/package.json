@@ -13,7 +13,7 @@
     "@vercel/analytics": "^1.6.1",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
-    "react": "^18.3.1",
+    "react": "^19.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
