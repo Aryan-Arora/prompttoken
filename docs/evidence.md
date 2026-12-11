@@ -254,6 +254,48 @@ in its first run on the same cached answers; IFEval's language check uses langde
 deterministic, so differences of a few tenths are noise.) The meaning slip it targeted is real but
 rare; the average result does not show a benefit from this fix.
 
+## 6g. Fixes of 2026-12-12
+
+**Sentences no longer run together.** Three faults, each now covered by a test:
+- Dropping the last sentence of a paragraph fused the next paragraph onto the previous line. The break
+  now moves to the kept sentence before it (`compressor.join_kept`).
+- The splitter ended a sentence after "Dr.", "e.g.", initials and list numbers, so "Dr." could be
+  dropped and "Smith who treats cats" kept. These now stay with their sentence (`compressor.sentence_units`).
+- Word pruning that removed a sentence's last word took its full stop with it ("It was fine. Next" →
+  "It was Next"). The full stop now moves to the last kept word.
+
+**Possible-meaning-change warning** (`risk.meaning_changes`, warning code `possible_meaning_change`,
+with examples). Two checks: the person asked to act was removed ("want you to" → "want to", "ask them
+to go" → "ask"); a kept sentence opens with "It", "This", "However"… while every sentence before it in
+its paragraph was dropped. Heuristics, not understanding. On 100 IFEval prompts (development half) the
+first version flagged 54–56% of compressions, mostly harmless ("your response" → "response"); the
+narrowed version flags 1–2%, and the cases read were real changes. It is a prompt to check, not a
+guarantee: it will miss many changes.
+
+**Logs.** Markers are shorter ("[12 lines omitted]" is 5 tokens against 9). Light now collapses
+back-to-back look-alike lines, keeping the first and last of each run, unusual values and the lines
+around warnings and errors. Pass mark (in `app/logs.py`, set after one look at a prototype, so not a
+clean held-out test): ≥5% saved on at least half the LogHub samples, no warning or error message lost,
+≥95% of planted clue lines kept, light never above medium.
+
+| LogHub sample | light before | light now | medium now |
+|---|---|---|---|
+| Apache | 14.2% | 19.9% | 20.0% |
+| BGL | 0.0% | 5.3% | 17.9% |
+| HDFS | 0.0% | 4.5% | 57.9% |
+| Linux | 0.4% | 41.8% | 43.2% |
+| OpenSSH | 1.1% | 1.2% | 1.2% |
+| OpenStack | 0.0% | 19.2% | 40.4% |
+| Spark | 0.7% | 18.9% | 94.2% |
+| Zookeeper | 6.1% | 6.3% | 6.3% |
+
+Passed: 6 of 8 samples at ≥5%, 0 messages lost, planted spikes and rare values 100% kept at every
+level (`python -m app.logs_outliers`), light ≤ medium everywhere. Result: `backend/results/logs_loghub_2k.json`.
+
+**Offline.** `/tokenize` and `/compress` count with the tokenizers that are available and name the
+missing ones (`unavailable`, `unavailable_tokenizers`) instead of failing; they still answer 503 when
+none is available. Analyze and Compress say so in plain words.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

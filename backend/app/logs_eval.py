@@ -42,9 +42,11 @@ def main():
     files = sorted((ROOT / "data" / "loghub").glob("*_2k.log"))
     sets = {f.name.split("_")[0]: measure(f.read_text(errors="replace").replace("\r\n", "\n")) for f in files}
     passed = sum(s["levels"]["medium"]["tokens_saved_pct"] >= 30 for s in sets.values())
+    light_passed = sum(s["levels"]["light"]["tokens_saved_pct"] >= 5 for s in sets.values())
     result = {
         "meta": {"experiment": "log compaction on LogHub 2k samples", "date": date.today().isoformat(),
                  "sets": len(sets), "sets_saving_30pct_at_medium": passed,
+                 "sets_saving_5pct_at_light": light_passed,
                  "messages_lost_total": sum(v["warning_error_messages_lost"]
                                             for s in sets.values() for v in s["levels"].values())},
         "sets": sets,

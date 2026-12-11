@@ -46,3 +46,17 @@ def test_mcp_passes_the_clear_message_to_the_model(offline):
 
     result = asyncio.run(call())
     assert result.is_error and "not on this computer" in result.content[0].text
+
+
+def test_analyze_offline_counts_with_what_it_has_and_names_the_rest(offline):
+    client = TestClient(app)
+    reply = client.post("/tokenize", json={"text": "hello", "tokenizers": ["gpt-4o", "llama"]})
+    assert reply.status_code == 200
+    body = reply.json()
+    assert list(body["results"]) == ["gpt-4o"]
+    assert "not on this computer" in body["unavailable"]["llama"]
+
+
+def test_compress_offline_counts_with_what_it_has(offline):
+    out = services.compress_prompt("Please kindly do it.", tokenizer_ids=["gpt-4o", "llama"])
+    assert list(out["tokens"]) == ["gpt-4o"] and "llama" in out["unavailable_tokenizers"]

@@ -8,9 +8,11 @@ Pass mark, written before measuring on any real log set:
 Whether an AI debugs as well from the compacted log is a separate, later test.
 
 Levels
-  light       collapse lines that repeat exactly (ignoring timestamps), and repeated blocks
-  medium      also collapse routine lines that differ only in values, and between two warnings or
-              errors keep only the first two of each routine line shape
+  light       collapse back-to-back runs of lines (or blocks) that repeat, or differ only in values;
+              the first and last line of each run, unusual values and the lines around warnings and
+              errors are kept as written
+  medium      also, between two warnings or errors, keep only the first two of each routine line
+              shape, wherever they are
   aggressive  keep only the first two of each routine line shape in the whole log
 Lines that look like warnings, errors or stack frames are never collapsed unless they repeat exactly,
 and at medium and aggressive the three lines before and after each one are kept as context.
@@ -25,6 +27,17 @@ byte offsets) and keeps nothing. Groups need at least 10 lines.
 Pass mark, written before measuring: on the planted "outlier" cases of app/logs_debug.py, the answer
 is still in the medium output in at least 90% of cases; the LogHub medium saving drops by at most 5
 points on average; still no distinct warning or error message lost.
+
+Light that saves something (added 2026-12-12). Light used to collapse only exact repeats and saved
+0-1% on 5 of the 8 LogHub samples. It now also collapses back-to-back look-alike lines, keeping the
+first and the last of each run. Pass mark, set after one look at a prototype on the same samples (so
+it is not a clean held-out test): at light, at least 5% saved on at least half of the 8 samples; no
+distinct warning or error message lost; on the planted cases of app/logs_outliers.py at least 95% of
+clue lines kept; light never saves more than medium on any sample.
+
+Markers are short because they are paid for in tokens: "[N lines omitted]", "[repeated N more
+times]", "[last K lines repeated N more times]", and for runs whose values differ (the last copy is
+shown after the note) "[N similar lines omitted]" or "[N similar K-line blocks omitted]".
 """
 import re
 
@@ -81,7 +94,7 @@ def _keys(lines, level, locked=(), exact=()):
     """What makes two lines 'the same' for collapsing. Locked lines match nothing; lines in `exact`
     (context around errors) match only exact repeats."""
     return [("locked", i) if i in locked
-            else message_key(x) if level == "light" or i in exact or is_important(x) else shape(x)
+            else message_key(x) if i in exact or is_important(x) else shape(x)
             for i, x in enumerate(lines)]
 
 
@@ -105,15 +118,26 @@ def _collapse_blocks(lines, keys, max_period=40):
             i += 1
             continue
         end = i + best_period * best_reps
-        out.extend((j, lines[j]) for j in range(i, i + best_period))
-        what = "line" if best_period == 1 else f"{best_period}-line block"
         exact = all(message_key(lines[j]) == message_key(lines[i + (j - i) % best_period]) for j in range(i, end))
-        kind = "repeated" if exact else "similar"
-        out.append((None, f"[... previous {what} {kind} {best_reps - 1} more times ...]"))
+        if not exact and best_reps < 3:  # first and last copy are both shown, so nothing would be saved
+            out.extend((j, lines[j]) for j in range(i, end))
+            i = end
+            continue
+        out.extend((j, lines[j]) for j in range(i, i + best_period))
+        out.append((None, marker(best_period, best_reps - 1, exact)))
         if not exact:
             out.extend((j, lines[j]) for j in range(end - best_period, end))  # shows where values ended up
         i = end
     return out
+
+
+def marker(period, more, exact):
+    """The note left where `more` further copies were collapsed. After a run whose values differ, the
+    last copy is shown again below the note, so the note counts only the copies hidden."""
+    if exact:
+        return f"[repeated {more} more times]" if period == 1 else f"[last {period} lines repeated {more} more times]"
+    hidden = more - 1
+    return f"[{hidden} similar lines omitted]" if period == 1 else f"[{hidden} similar {period}-line blocks omitted]"
 
 
 def _thin_routine(items, locked=(), keep=2, per_stretch=False):
@@ -122,7 +146,7 @@ def _thin_routine(items, locked=(), keep=2, per_stretch=False):
     def flush():
         nonlocal skipped
         if skipped:
-            out.append((None, f"[... {skipped} routine lines omitted ...]"))
+            out.append((None, f"[{skipped} lines omitted]"))
             skipped = 0
 
     for index, line in items:
@@ -187,12 +211,12 @@ def unusual_lines(lines):
 def _compact_items(lines, level, locked=()):
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}")
-    if level == "light":
-        return _collapse_blocks(lines, _keys(lines, level, locked))
     locked = set(locked) | unusual_lines(lines)
     context = {j for i, line in enumerate(lines) if is_important(line)
                for j in range(i - CONTEXT, i + CONTEXT + 1)} | locked
     out = _collapse_blocks(lines, _keys(lines, level, locked, exact=context))
+    if level == "light":
+        return out
     return _thin_routine(out, context, per_stretch=level == "medium")
 
 

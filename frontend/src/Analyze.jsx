@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
-import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
-import { PRODUCT_NAME } from "./brand.js";
+import { API_URL, DEFAULT_TOKENIZERS, friendlyError } from "./api.js";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
 
@@ -109,9 +108,11 @@ async function post(path, data, signal) {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(
+    const failure = new Error(
       typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`,
     );
+    failure.status = response.status;
+    throw failure;
   }
   return response.json();
 }
@@ -174,17 +175,17 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         source: text,
         tokenizers: selectedOptions,
         results: tokenResponse.value.results,
+        unavailable: Object.keys(tokenResponse.value.unavailable || {}),
         lint: lintResponse.status === "fulfilled" ? lintResponse.value : null,
         lintError: lintResponse.status === "rejected",
       });
+      const counted = Object.keys(tokenResponse.value.results);
       setActiveTokenizer((previous) => (
-        selectedOptions.includes(previous) ? previous : selectedOptions[0]
+        counted.includes(previous) ? previous : counted[0]
       ));
     } catch (issue) {
       if (!controller.signal.aborted) {
-        setError(issue instanceof TypeError
-          ? `Could not reach the ${PRODUCT_NAME} API. Check that the local backend is running.`
-          : issue.message);
+        setError(friendlyError(issue, issue?.status));
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -301,9 +302,16 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
                 />
               )}
             </div>
+            {analysis.unavailable?.length > 0 && (
+              <p className="an-offline-note" role="note">
+                {analysis.unavailable.map((id) => tokenizerName(tokenizerLabels[id] || id)[0]).join(", ")}
+                {analysis.unavailable.length === 1 ? " isn't" : " aren't"} shown: {analysis.unavailable.length === 1 ? "its" : "their"} word
+                list isn't on this computer and couldn't be downloaded. Connect to the internet once to add {analysis.unavailable.length === 1 ? "it" : "them"}.
+              </p>
+            )}
             <div className="an-breakdown">
               <div className="an-comparisons" role="group" aria-label="Token counts by tokenizer">
-                {analysis.tokenizers.map((id) => (
+                {analysis.tokenizers.filter((id) => analysis.results[id]).map((id) => (
                   <button
                     className="an-comparison"
                     type="button"

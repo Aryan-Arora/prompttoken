@@ -43,15 +43,19 @@ def tokenize_prompt(text: str, tokenizer_ids: list[str]) -> dict:
     if not tokenizer_ids:
         raise ServiceInputError("tokenizers must not be empty")
 
-    results = {}
+    results, unavailable = {}, {}
     for tokenizer_id in tokenizer_ids:
         try:
             results[tokenizer_id] = tokenizers.tokenize(text, tokenizer_id)
         except tokenizers.TokenizerUnavailable as exc:
-            raise ServiceDependencyError(str(exc)) from exc
+            unavailable[tokenizer_id] = str(exc)
         except ValueError as exc:
             raise ServiceInputError(str(exc)) from exc
-    return {"results": results}
+    if not results:
+        raise ServiceDependencyError(next(iter(unavailable.values())))
+    # Offline, a tokenizer whose vocabulary was never downloaded cannot count; the others still can,
+    # so answer with what works and say which were left out.
+    return {"results": results, "unavailable": unavailable} if unavailable else {"results": results}
 
 
 def analyze_prompt(text: str, tokenizer_ids: list[str]) -> dict:
@@ -236,13 +240,14 @@ def compress_prompt(
     is_log = method == "logs" or result.get("auto", {}).get("route") == "logs"
     result["lost"] = [] if is_log else risk.find_lost(result["compressed"], result["segments"])
 
-    counts = {}
+    counts, unavailable = {}, {}
     for tokenizer_id in selected_tokenizers:
         try:
             before = tokenizers.tokenize(text, tokenizer_id)["count"]
             after = tokenizers.tokenize(result["compressed"], tokenizer_id)["count"]
         except tokenizers.TokenizerUnavailable as exc:
-            raise ServiceDependencyError(str(exc)) from exc
+            unavailable[tokenizer_id] = str(exc)
+            continue
         except ValueError as exc:
             raise ServiceInputError(str(exc)) from exc
         saved = before - after
@@ -253,6 +258,10 @@ def compress_prompt(
             "saved_pct": round(100 * saved / before, 1) if before else 0.0,
         }
 
+    if unavailable and not counts:
+        raise ServiceDependencyError(next(iter(unavailable.values())))
+    if unavailable:
+        result["unavailable_tokenizers"] = unavailable
     if result["protected"]["intact"] != result["protected"]["total"]:
         raise RuntimeError("protected-span invariant failed")
 
@@ -260,8 +269,22 @@ def compress_prompt(
     word_level = method in ("lm", "question_lm", "hybrid")
     if level == "aggressive" and word_level:
         warnings.append({"code": "aggressive_word_pruning",
-                         "message": "Aggressive word pruning can join sentences or drop facts without a "
-                                    "trace. Read the removed text before using the result."})
+                         "message": "Aggressive word pruning can drop facts without a trace. Read the "
+                                    "removed text before using the result."})
+    changes = [] if is_log or result["compressed"] == text else risk.meaning_changes(
+        text, result["compressed"], result["segments"])
+    result["meaning_changes"] = changes
+    if changes:
+        reasons = []
+        if any(c["kind"] == "who_or_what_removed" for c in changes):
+            reasons.append("the person asked to do something was removed")
+        if any(c["kind"] == "reference_without_context" for c in changes):
+            reasons.append("a kept sentence points back to one that was dropped")
+        warnings.append({"code": "possible_meaning_change",
+                         "message": f"The meaning may have changed in {len(changes)} "
+                                    f"place{'s' if len(changes) != 1 else ''}: {' and '.join(reasons)}. "
+                                    "Check below, or use a lighter level.",
+                         "examples": [c["text"] for c in changes]})
     if result["lost"]:
         warnings.append({"code": "risky_items_removed",
                          "message": f"{len(result['lost'])} risky item(s) were removed (numbers, names, "
