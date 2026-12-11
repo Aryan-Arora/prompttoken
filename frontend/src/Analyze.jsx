@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
-import { track } from "./analytics.js";
 import { PRODUCT_NAME } from "./brand.js";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
+import { track } from "./analytics.js";
 
 export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
 
