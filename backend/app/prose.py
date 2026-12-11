@@ -11,6 +11,15 @@ Pass mark, also written before any run (app/prose_eval.py applies it):
   or harmful.
   Also reported, not part of the pass: how similar each answer stays to the uncompressed answer,
   since following the format while losing the topic would otherwise look fine.
+
+Follow-up, written 2026-12-11 BEFORE running it (app/prose_auto_check.py --variant clean_first):
+  Word pruning alone can drop the middle of a request phrase ("I want you to focus" became "I want
+  to focus"), changing who does what. Candidate: strip filler first (strip_filler, rule sentences
+  protected), then the same LLMLingua-2 light pruning with rule sentences locked. The thank-you
+  pattern also accepts "so much in advance" (it accepted only one of the two words before).
+  It replaces the shipped `auto` prose route only if, on the same held-out half (n=271), it passes
+  the pass mark above, saves at least 15% of tokens, and follows instructions no worse than the
+  shipped route by more than 1 point (49.06% today). Otherwise the shipped route stays.
 """
 import re
 
@@ -39,7 +48,7 @@ _FILLER = [
     r"\bI (?:want|need) you to ",
     r"\b(?:please |kindly )",
     r"\bif (?:you don'?t mind|possible),? ",
-    r"\bthank(?:s| you)(?: so much| very much| in advance)?[.!]?(?=\s*$)",
+    r"\bthank(?:s| you)(?: so much| very much)?(?: in advance)?[.!]?(?=\s*$)",
     r"\b(?:basically|actually|really|very|just|simply|kind of|sort of|in order)\s+(?=to\b|\w)",
     r"\b(?:hi|hello|hey)(?: there)?[,!.]\s+",
     r"\bI hope (?:you(?:'re| are) (?:doing )?well|this (?:message )?finds you well)[.!]?\s*",
@@ -108,6 +117,12 @@ def _load_ll2(device):
         model = AutoModelForTokenClassification.from_pretrained(LL2_MODEL, use_safetensors=True)
         _LL2_CACHE[device] = (AutoTokenizer.from_pretrained(LL2_MODEL), model.to(device).eval())
     return _LL2_CACHE[device]
+
+
+def clean_then_prune(text, scorer):
+    """Filler removed first, then light pruning with rule sentences locked (see the follow-up above)."""
+    cleaned = strip_filler(text, protected_spans=improved.rule_spans(text))
+    return lm_pruner.prune(cleaned, "light", improved.rule_spans(cleaned), keep_risky=True, scorer=scorer)["compressed"]
 
 
 def prune_locked(text, level, scorer, protected_spans=()):
