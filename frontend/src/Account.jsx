@@ -1,4 +1,4 @@
-import { ApiKeysPanel, SavingsPanel } from "./AccountUsage.jsx";
+import { ApiKeysPanel, PlanPanel, SavingsPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -164,6 +164,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
+      <PlanPanel />
       <SavingsPanel />
       <ApiKeysPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">

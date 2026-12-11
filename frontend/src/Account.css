@@ -79,7 +79,7 @@
 @media (max-width: 480px) { .account-value, .account-auth form { padding: 1.35rem; } .account-profile { flex-direction: column; } .account-profile .button { width: 100%; } .account-empty > div { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .account-loading > span { animation: none; } }
 
-.account-savings, .account-keys { padding: 1.15rem; display: grid; gap: 1rem; }
+.account-savings, .account-keys, .account-plan { padding: 1.15rem; display: grid; gap: 1rem; }
 .account-section-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
 .account-section-heading h2, .account-section-heading p { margin: 0; }
 .account-section-heading p { margin-top: .3rem; color: var(--muted); max-width: 60ch; }
@@ -104,3 +104,7 @@
 .account-key-list small { color: var(--muted); }
 .account-key-example pre { overflow-x: auto; font-size: .8rem; }
 @media (max-width: 760px) { .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .account-section-heading { flex-direction: column; } }
+
+.account-plan .account-error { color: var(--danger); margin: 0 0 8px; }
+.account-notice { margin: 0 0 8px; font-size: .9rem; }
+.account-plan-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 8px; }

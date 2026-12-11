@@ -189,7 +189,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Toksnip does not currently include billing or advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Stripe or Lemon Squeezy): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card details. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>

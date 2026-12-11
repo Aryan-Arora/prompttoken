@@ -63,3 +63,7 @@ class ApiKeyRequest(BaseModel):
         if not value:
             raise ValueError("name must not be blank")
         return value
+
+
+class CheckoutRequest(BaseModel):
+    plan: Literal["pro"] = "pro"
