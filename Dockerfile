@@ -15,7 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /opt/toksnip/backend
 COPY backend/pyproject.toml backend/README-package.md ./
 COPY backend/app ./app
-RUN pip install ".[api]" \
+RUN pip install . \
  && python -m app.prefetch gpt-4o gpt-3.5-4 openai-harmony llama \
  && useradd --system --uid 10001 toksnip \
  && chown -R toksnip /opt/toksnip

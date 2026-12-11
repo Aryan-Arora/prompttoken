@@ -13,22 +13,23 @@ description = "Local prompt token counting and compression previews (MCP server 
 readme = "README-package.md"
 requires-python = ">=3.11"
 license = { text = "See repository" }
+# Vercel installs the backend from this file when it exists (not from requirements.txt), so the
+# web API's packages must be here too; tests/test_packaging.py keeps the two lists in step.
 dependencies = [
     "mcp>=2.0.0,<3.0.0",
     "tiktoken>=0.14.0",
     "transformers>=5.24.1",
     "pydantic>=2.9.2",
     "pypdf>=6.0.0",
-]
-
-[project.optional-dependencies]
-api = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.55.0",
     "psycopg[binary]>=3.2.3",
     "PyJWT[crypto]>=2.15.1",
     "python-dotenv>=1.2.4",
 ]
+
+[project.optional-dependencies]
+api = []  # kept so `pip install ".[api]"` still works; everything is in the main list now
 
 [project.scripts]
 toksnip-mcp = "app.mcp_server:main"
