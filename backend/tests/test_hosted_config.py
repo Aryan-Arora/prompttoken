@@ -9,6 +9,7 @@ def test_vercel_uses_writable_tokenizer_caches(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.delenv("HF_HOME", raising=False)
     monkeypatch.delenv("TIKTOKEN_CACHE_DIR", raising=False)
+    monkeypatch.setenv("TOKSNIP_VOCAB_DIR", "/nonexistent")  # no bundled vocabulary, as on Vercel today
     sys.modules.pop("app.tokenizers", None)
 
     module = importlib.import_module("app.tokenizers")
