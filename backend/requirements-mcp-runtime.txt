@@ -1,7 +1,7 @@
 # Standalone MCP runtime: prompt analysis, rule/query compression, and tokenizer support.
 # Torch and datasets are intentionally omitted; LM-backed methods remain optional.
 mcp>=2.0.0,<3.0.0
-tiktoken>=0.8.0
-transformers>=4.46.0
+tiktoken>=0.14.0
+transformers>=5.24.1
 pydantic>=2.9.2
 pypdf>=6.0.0
