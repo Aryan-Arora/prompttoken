@@ -38,3 +38,4 @@ packaging/pypi/build/
 packaging/pypi/dist/
 sdk/python/dist/
 sdk/python/build/
+*.egg-info/
