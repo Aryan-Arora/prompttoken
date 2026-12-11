@@ -254,6 +254,14 @@ in its first run on the same cached answers; IFEval's language check uses langde
 deterministic, so differences of a few tenths are noise.) The meaning slip it targeted is real but
 rare; the average result does not show a benefit from this fix.
 
+## 6h. A 1 MB imitation of LLMLingua-2 (failed, not shipped)
+
+Trained to predict LLMLingua-2's per-word keep scores (HelpSteer prompts and the IFEval development
+half); pass mark in `app/tiny_prose.py`, written before the held-out run. IFEval held-out half (n=271):
+16.5% saved, 92.8% retained [85.2, 101.4]: fails (needs ≥95% and a lower end ≥90%). LLMLingua-2 on the
+same prompts: 100% [91.3, 110.3]. Details and the hosting measurement: `docs/small-model.md`.
+Result: `backend/results/prose_ifeval_tiny_n271.json`.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
