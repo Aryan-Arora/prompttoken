@@ -1,5 +1,6 @@
 # Python
 backend/.venv/
+backend/app/models/
 __pycache__/
 *.pyc
 
@@ -30,5 +31,3 @@ backend/data/
 backend/build/
 backend/*.egg-info/
 
-# Model weights rebuilt by training scripts
-backend/app/models/
