@@ -26,7 +26,7 @@ DIST = HERE / "dist"
 RESEARCH = {
     "aggregate_seeds", "improved_eval", "logs_debug", "logs_eval", "logs_outliers",
     "mcp_savings", "prose_auto_check", "prose_eval", "quality_judge", "question_overlap", "ranker_confirm",
-    "ranker_dev",
+    "ranker_dev", "tiny_prose_train",
 }
 
 
@@ -53,7 +53,7 @@ def stage(bundle_vocab):
         (package / "vocab" / "NOTICE.txt").write_text(VOCAB_NOTICE)
     shutil.copy(BACKEND / "README-package.md", STAGE / "README.md")
     (STAGE / "pyproject.toml").write_text(PYPROJECT.format(version=version()))
-    (STAGE / "MANIFEST.in").write_text("recursive-include toksnip/vocab *\n")
+    (STAGE / "MANIFEST.in").write_text("recursive-include toksnip/vocab *\nrecursive-include toksnip/models *.npz\n")
 
 
 def build():
@@ -117,7 +117,7 @@ toksnip-prefetch = "toksnip.prefetch:cli"
 include = ["toksnip*"]
 
 [tool.setuptools.package-data]
-toksnip = ["vocab/**/*", "vocab/*"]
+toksnip = ["vocab/**/*", "vocab/*", "models/*.npz"]
 """
 
 
