@@ -25,3 +25,7 @@ mcp-runtime/dist/
 
 # Downloaded dataset slices (regenerate from the seed; see checklist E8)
 backend/data/
+
+# Python package builds
+backend/build/
+backend/*.egg-info/

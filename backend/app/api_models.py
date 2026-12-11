@@ -51,3 +51,15 @@ class SavedRunRequest(BaseModel):
         if not value:
             raise ValueError("title must not be blank")
         return value
+
+
+class ApiKeyRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("name must not be blank")
+        return value

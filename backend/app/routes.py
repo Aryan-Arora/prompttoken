@@ -4,12 +4,13 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_jobs, result_store, saved_runs, services
-from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
-from .auth import get_current_user
+from . import api_keys, benchmark_jobs, result_store, saved_runs, services, usage
+from .api_models import (ApiKeyRequest, CompressRequest, LintRequest, RunRequest, SavedRunRequest,
+                         TokenizeRequest)
+from .auth import get_current_user, verify_access_token
 from .origins import require_trusted_browser_origin
 
 
@@ -41,8 +42,7 @@ def _compress_timeout() -> float:
         return 25.0
 
 
-@router.post("/compress")
-async def compress(req: CompressRequest):
+async def _run_compress(req: CompressRequest) -> dict:
     try:
         return await asyncio.wait_for(
             run_in_threadpool(
@@ -69,6 +69,38 @@ async def compress(req: CompressRequest):
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+def _signed_in_user(authorization: str | None) -> str | None:
+    """The account behind an optional website session, or None. Never fails the request."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    try:
+        return verify_access_token(authorization[7:].strip())["sub"]
+    except Exception:
+        return None
+
+
+@router.post("/compress")
+async def compress(req: CompressRequest, authorization: str | None = Header(default=None)):
+    result = await _run_compress(req)
+    user_id = _signed_in_user(authorization)
+    if user_id:
+        # Counts only, for the account's savings dashboard; losing one is better than failing.
+        try:
+            await run_in_threadpool(usage.record, user_id, "web", result, req.method)
+        except Exception:
+            pass
+    return result
+
+
+@router.post("/v1/compress")
+async def compress_with_key(req: CompressRequest, key: dict = Depends(api_keys.require_api_key)):
+    """The same as /compress, for programs: needs an API key, counts towards the monthly allowance."""
+    await run_in_threadpool(usage.check_allowance, key["user_id"])
+    result = await _run_compress(req)
+    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"])
+    return result
+
+
 @router.post("/lint")
 def lint_prompt(req: LintRequest):
     return services.lint_prompt(req.text)
@@ -85,6 +117,8 @@ def tokenize(req: TokenizeRequest):
         return services.tokenize_prompt(req.text, req.tokenizers)
     except services.ServiceInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except services.ServiceDependencyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/benchmark/results")
@@ -111,8 +145,39 @@ def account(user: dict = Depends(get_current_user)):
     dependencies=[Depends(require_trusted_browser_origin)],
 )
 def delete_account_data(user: dict = Depends(get_current_user)):
-    """Delete saved prompt data before the client removes the auth identity."""
+    """Delete saved prompts, usage counts and API keys before the client removes the auth identity."""
     saved_runs.delete_all_runs(user["sub"])
+    usage.delete_all(user["sub"])
+    api_keys.delete_all(user["sub"])
+
+
+@router.get("/account/usage")
+def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_current_user)):
+    return usage.summary(user["sub"], days)
+
+
+@router.get("/account/api-keys")
+def list_api_keys(user: dict = Depends(get_current_user)):
+    return {"keys": api_keys.list_keys(user["sub"])}
+
+
+@router.post(
+    "/account/api-keys",
+    status_code=201,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def create_api_key(req: ApiKeyRequest, user: dict = Depends(get_current_user)):
+    return api_keys.create_key(user["sub"], req.name)
+
+
+@router.delete(
+    "/account/api-keys/{key_id}",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def revoke_api_key(key_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    if not api_keys.revoke_key(user["sub"], str(key_id)):
+        raise HTTPException(status_code=404, detail="API key not found.")
 
 
 @router.get("/account/runs")

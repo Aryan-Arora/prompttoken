@@ -19,6 +19,7 @@ Non-goals for the research v1: billing, training a compression model, real-time 
 | 4 | Benchmark runner (SQuAD on 2 models, GSM8K, HotpotQA, BoolQ), Benchmark tab, security experiment | Done; HotpotQA rerun complete (below); write-up outstanding |
 | MCP | Shared Analyze/Compress services plus local stdio MCP server | Initial server and Apple Silicon standalone builder done; benchmark tools and other platforms remain |
 | Accounts | Neon Managed Better Auth plus explicitly saved prompt results | Live origin configured on 2026-12-03; full signup/save/delete production flow remains |
+| API and SaaS (2026-12-11) | API keys, `/v1/compress` with a free monthly allowance, usage counts, savings dashboard, Python SDK, pip/uvx/Docker MCP | Built on `feature/startup-product`; production needs migration `002_api_keys_usage.sql`; billing not built (see `docs/business.md`) |
 
 Git: work through the HotpotQA/BoolQ runs was pushed to `origin/main` on 2026-11-29. Check `git status` and the remote before relying on this line.
 
@@ -463,7 +464,8 @@ What this shows: on datasets with a question the router reproduces query-aware s
 - The meaning-risk check and linter are heuristics (word-shape rules), not understanding. Lint token counts use o200k_base only.
 - Benchmark jobs are in memory and do not survive a backend restart.
 - Hosted benchmark execution is intentionally out of scope for the beta: Vercel returns 503 for `POST /benchmark` while still serving committed result evidence. Local and desktop runs remain available. If hosted execution becomes a product requirement, replace the in-memory store with a durable queue before enabling it.
-- Request-rate counters are in memory and do not coordinate across multiple backend instances.
+- Request-rate counters are in memory and do not coordinate across multiple backend instances. Since 2026-12-11 they key on the client address only (the unverified Authorization header used to give each made-up token its own allowance).
+- Usage counts (`usage_events`) and API keys (`api_keys`) need migration 002 on every database; the free API allowance is one environment variable for everyone until plans exist.
 - Hosted account signup currently follows the Neon project's Managed Better Auth settings. Account deletion and exact-origin checks are implemented, but the production email-verification setting and the provider backup-retention window remain unverified and must not be claimed before a public launch.
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.

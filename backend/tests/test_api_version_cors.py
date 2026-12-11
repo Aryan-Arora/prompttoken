@@ -45,6 +45,8 @@ def test_account_mutations_reject_untrusted_browser_origin(monkeypatch):
         "delete_all_runs",
         lambda user_id: called.append(user_id),
     )
+    monkeypatch.setattr("app.usage.delete_all", lambda user_id: None)
+    monkeypatch.setattr("app.api_keys.delete_all", lambda user_id: None)
     try:
         response = client.delete(
             "/account", headers={"Origin": "https://malicious.example"}
@@ -65,6 +67,8 @@ def test_account_mutations_allow_trusted_and_non_browser_clients(monkeypatch):
         "delete_all_runs",
         lambda user_id: called.append(user_id),
     )
+    monkeypatch.setattr("app.usage.delete_all", lambda user_id: None)
+    monkeypatch.setattr("app.api_keys.delete_all", lambda user_id: None)
     try:
         trusted = client.delete(
             "/account", headers={"Origin": "https://toksnip.vercel.app"}

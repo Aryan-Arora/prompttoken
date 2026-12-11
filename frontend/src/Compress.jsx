@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
+import { useAuth } from "./AuthContext.jsx";
 import { ACCEPTED_FILES, readDocument } from "./readFile.js";
 import "./Compress.css";
 
@@ -226,6 +227,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { optionalToken } = useAuth();
   const [method, setMethod] = useState("auto");
   const [level, setLevel] = useState("medium");
   const [keepRisky, setKeepRisky] = useState(true);
@@ -315,10 +317,12 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     setLoading(true);
     clearResult();
     try {
+      // Signed in: the token lets the backend add this compression's token counts to your Savings.
+      const token = await optionalToken();
       const response = await fetch(`${API_URL}/compress`, {
         signal: request.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           text,
           protected_spans: spans.map(({ start, end }) => ({

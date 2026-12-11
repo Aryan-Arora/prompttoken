@@ -1,0 +1,37 @@
+# Lets the MCP server install with one command on macOS, Linux and Windows:
+#   uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp
+# The Python package is still called `app` (the repository layout); it lives in its own environment
+# when installed with uvx or pipx.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toksnip"
+version = "0.2.0"
+description = "Local prompt token counting and compression previews (MCP server and API)"
+readme = "README-package.md"
+requires-python = ">=3.11"
+license = { text = "See repository" }
+dependencies = [
+    "mcp>=2.0.0,<3.0.0",
+    "tiktoken>=0.8.0",
+    "transformers>=4.46.0",
+    "pydantic>=2.9.2",
+]
+
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.6",
+    "psycopg[binary]>=3.2.3",
+    "PyJWT[crypto]>=2.10.1",
+    "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+toksnip-mcp = "app.mcp_server:main"
+toksnip-prefetch = "app.prefetch:cli"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

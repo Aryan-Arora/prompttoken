@@ -24,6 +24,7 @@ _LIMITED_PREFIXES = (
     "/compress",
     "/lint",
     "/tokenize",
+    "/v1",
 )
 
 

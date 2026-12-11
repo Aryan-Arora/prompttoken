@@ -1,8 +1,10 @@
 """Local MCP transport for Toksnip's shared prompt services."""
 
+import functools
 from typing import Annotated, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
@@ -60,6 +62,18 @@ class CompressionPreviewOutput(BaseModel):
     cache: dict | None = None
 
 
+def _expected_errors(fn):
+    """Bad input and missing local files are expected: pass their message to the model instead of
+    the SDK's generic "Error executing tool"."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except (services.ServiceInputError, services.ServiceDependencyError) as exc:
+            raise ToolError(str(exc)) from exc
+    return wrapper
+
+
 READ_ONLY_LOCAL = ToolAnnotations(
     read_only_hint=True,
     open_world_hint=False,
@@ -86,6 +100,7 @@ mcp = MCPServer(
     title="List Toksnip tokenizers",
     annotations=READ_ONLY_LOCAL,
 )
+@_expected_errors
 def list_tokenizers() -> TokenizerCatalogOutput:
     """List tokenizer IDs available to local Toksnip analysis."""
     return TokenizerCatalogOutput.model_validate(services.tokenizer_catalog())
@@ -95,6 +110,7 @@ def list_tokenizers() -> TokenizerCatalogOutput:
     title="Analyze a prompt locally",
     annotations=READ_ONLY_PROMPT,
 )
+@_expected_errors
 def analyze_prompt(
     text: Annotated[
         str,
@@ -125,6 +141,7 @@ def analyze_prompt(
     title="Preview prompt compression",
     annotations=READ_ONLY_PROMPT,
 )
+@_expected_errors
 def compress_prompt(
     text: Annotated[
         str,

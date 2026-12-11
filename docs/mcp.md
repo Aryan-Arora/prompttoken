@@ -4,6 +4,44 @@ Toksnip exposes local prompt analysis and compression previews over MCP. The ser
 
 Some tokenizer or model choices download vocabulary or model files from their provider on first use. Those downloads do not include the prompt text. The MCP tools declare this possible external access so clients do not confuse local prompt processing with guaranteed offline operation.
 
+## Install and connect (copy and paste)
+
+Install, any platform with [uv](https://docs.astral.sh/uv/) (no checkout needed):
+
+```bash
+uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp
+```
+
+or `pip install ./backend` from a checkout, or the Docker image (`docker build -t toksnip .`, then the
+command `docker run -i --rm toksnip toksnip-mcp`), or the standalone Apple Silicon runtime below.
+CI installs the package and calls every tool on Linux, Windows and macOS, and runs the Docker image
+with networking switched off.
+
+Then add it to your tool. With the standalone runtime or a `pip`/`pipx` install, the command is
+`toksnip-mcp`:
+
+| Tool | Where | Snippet |
+|---|---|---|
+| Claude Code | terminal | `claude mcp add toksnip -- toksnip-mcp` |
+| Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "toksnip-mcp"}}}` |
+| Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "toksnip-mcp"}}}` |
+| VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "toksnip-mcp"}}}` |
+
+With uvx, use `"command": "uvx"` and `"args": ["--from", "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend", "toksnip-mcp"]`.
+
+**Offline.** The OpenAI counters (o200k, cl100k, harmony) and the Llama-style counter are bundled in
+the standalone runtime and the Docker image. Anything else downloads its vocabulary once; run
+`toksnip-prefetch` (or `python -m app.prefetch`) while online to fetch them all. Offline, a missing
+counter returns a clear message naming the fix instead of a generic tool error.
+
+**Short replies.** `compress_prompt` returns the compressed text, counts, risks and warnings by default,
+about the size of the prompt itself. The word-by-word comparison made replies about three times
+longer than the prompt, so it is only sent with `detail: "full"`.
+
+**Prompt caching.** `stable_prefix_chars: N` keeps the first N characters (a system prompt, say)
+byte-for-byte, so a provider's prompt cache, which matches an exact prefix, still hits; the reply's
+`cache.prefix_intact` confirms it.
+
 ## Consent boundary
 
 MCP does not provide a server with every keystroke typed into a chatbot. A host must choose to call a tool and supply the prompt. Toksnip supports automatic invocation for relevant prompt-analysis workflows, but it does not silently intercept composers.

@@ -122,6 +122,30 @@ const trustSignals = [
   ["Evidence", "not quality guesses"],
 ];
 
+const useCases = [
+  {
+    label: "Logs and stack traces",
+    title: "Paste the whole log, not the last 50 lines.",
+    detail: "Repeated lines collapse into one with a count. Every distinct warning and error stays, with the lines around it, and so does the one request that took 40 seconds among thousands that took 40 milliseconds.",
+    href: "/compress",
+    action: "Compress a log",
+  },
+  {
+    label: "Documents with a question",
+    title: "Send the part of the document that answers it.",
+    detail: "Upload a PDF, Word file or notes and end with your question. Toksnip keeps the sentences that matter for it; in a 2,000-question SQuAD test the answer was still in the shortened text 96% of the time, with 28% fewer words.",
+    href: "/compress",
+    action: "Upload a document",
+  },
+  {
+    label: "Agents and pipelines",
+    title: "Trim every call your code makes.",
+    detail: "Call the API with a key, or wrap your OpenAI or Anthropic client in two lines. System prompts stay byte-for-byte so provider prompt caching keeps working, and your account shows what you saved.",
+    href: "/docs#api",
+    action: "Read the API guide",
+  },
+];
+
 const traceSteps = [
   {
     label: "Token map",
@@ -271,12 +295,12 @@ export default function Home({ navigate }) {
           <span className="home-hero-orbit home-hero-orbit-two" />
         </div>
         <div className="home-hero-copy" data-intro-motion>
-          <div className="home-availability"><span aria-hidden="true" /> Prompt intelligence for developers</div>
+          <div className="home-availability"><span aria-hidden="true" /> For logs, documents and agent pipelines</div>
           <h1 id="home-heading">Make every token <span>earn its place.</span></h1>
-          <p>See exactly how a prompt tokenizes, remove what adds no value, and verify the tradeoff before the shorter prompt reaches a model.</p>
+          <p>Toksnip shrinks the long text you send to AI models: logs, documents with a question, tool output. It shows exactly what it removed, keeps what you protect, and never sends anything on for you.</p>
           <div className="home-hero-actions">
-            <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
-            <a href="/compress" onClick={navigate} className="button button-secondary">Open Compress</a>
+            <a href="/compress" onClick={navigate} className="button button-primary">Compress something</a>
+            <a href="/docs#api" onClick={navigate} className="button button-secondary">Use the API</a>
           </div>
           <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
         </div>
@@ -287,6 +311,23 @@ export default function Home({ navigate }) {
 
       <section className="home-proof site-width" aria-label="Product trust signals" data-scroll-reveal>
         {trustSignals.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+      </section>
+
+      <section className="home-usecases site-width" aria-labelledby="usecases-heading">
+        <div className="home-section-heading" data-scroll-reveal>
+          <span className="home-kicker">Where it pays off</span>
+          <h2 id="usecases-heading">Long inputs are where the tokens go.</h2>
+        </div>
+        <div className="home-usecase-grid" role="list">
+          {useCases.map((item) => (
+            <article className="home-usecase" role="listitem" key={item.label} data-scroll-reveal>
+              <span className="home-kicker">{item.label}</span>
+              <h3>{item.title}</h3>
+              <p>{item.detail}</p>
+              <a href={item.href} onClick={navigate}>{item.action} →</a>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="home-workflows site-width" aria-labelledby="workflow-heading">
@@ -358,11 +399,11 @@ export default function Home({ navigate }) {
         <div className="home-developer-head" data-scroll-reveal>
           <span className="home-kicker">Built for the developer loop</span>
           <h2 id="developer-heading">A product when you want one.<br />Infrastructure when you need it.</h2>
-          <p>Use Toksnip in the browser, call the local FastAPI service, or expose analysis and compression previews through MCP.</p>
+          <p>Use Toksnip in the browser, call the API with a key, wrap your model client with the Python SDK, or add the MCP server to Claude, Cursor or VS Code.</p>
         </div>
         <div className="home-terminal" data-scroll-reveal aria-label="Local MCP server example">
           <div><span /><span /><span /><strong>toksnip-mcp</strong></div>
-          <pre><code><span>$</span> cd backend{"\n"}<span>$</span> .venv/bin/python -m app.mcp_server{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only</small></code></pre>
+          <pre><code><span>$</span> claude mcp add toksnip -- toksnip-mcp{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only, works offline</small></code></pre>
           <p><Icon name="lock" size={16} /> No paste, replace, forward, or submit tool.</p>
         </div>
       </section>

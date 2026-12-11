@@ -52,6 +52,22 @@ SUPPORTED = {
 }
 
 
+OFFLINE_DEFAULT = "gpt-4o"
+
+
+class TokenizerUnavailable(RuntimeError):
+    """A tokenizer's vocabulary file is not on this computer and could not be downloaded."""
+
+
+def _unavailable(tokenizer_id: str) -> TokenizerUnavailable:
+    label = SUPPORTED[tokenizer_id]["label"]
+    return TokenizerUnavailable(
+        f"The {label} tokenizer is not on this computer yet and could not be downloaded "
+        "(no internet connection?). Connect once, or run `python -m app.prefetch` while online, "
+        f"or count with '{OFFLINE_DEFAULT}'."
+    )
+
+
 @lru_cache(maxsize=8)
 def _tiktoken_encoding(name: str):
     return tiktoken.get_encoding(name)
@@ -62,6 +78,19 @@ def _hf_tokenizer(model: str):
     return AutoTokenizer.from_pretrained(model)
 
 
+def load(tokenizer_id: str):
+    """Load (and cache) a tokenizer, turning a failed download into TokenizerUnavailable."""
+    spec = SUPPORTED[tokenizer_id]
+    try:
+        if spec["family"] == "tiktoken":
+            return _tiktoken_encoding(spec["encoding"])
+        return _hf_tokenizer(spec["model"])
+    except (OSError, ValueError) as exc:  # requests' connection errors are OSErrors
+        if isinstance(exc, ValueError) and "unknown encoding" in str(exc).lower():
+            raise
+        raise _unavailable(tokenizer_id) from exc
+
+
 def tokenize(text: str, tokenizer_id: str) -> dict:
     """Return {tokens: [{id, text}], count} for one tokenizer."""
     if tokenizer_id not in SUPPORTED:
@@ -70,13 +99,13 @@ def tokenize(text: str, tokenizer_id: str) -> dict:
     spec = SUPPORTED[tokenizer_id]
 
     if spec["family"] == "tiktoken":
-        enc = _tiktoken_encoding(spec["encoding"])
+        enc = load(tokenizer_id)
         ids = enc.encode(text)
         tokens = [{"id": tid, "text": enc.decode([tid])} for tid in ids]
         return {"tokens": tokens, "count": len(tokens)}
 
     if spec["family"] == "hf":
-        tok = _hf_tokenizer(spec["model"])
+        tok = load(tokenizer_id)
         ids = tok.encode(text, add_special_tokens=False)
         pieces = tok.convert_ids_to_tokens(ids)
         # Common BPE tokenizers expose visible whitespace markers. Swap them

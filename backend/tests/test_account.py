@@ -57,6 +57,8 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         "delete_all_runs",
         lambda user_id: seen.append(("delete_all", user_id)) or 2,
     )
+    monkeypatch.setattr("app.usage.delete_all", lambda user_id: None)
+    monkeypatch.setattr("app.api_keys.delete_all", lambda user_id: None)
 
     try:
         assert client.get("/account").json() == {
