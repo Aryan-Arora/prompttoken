@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
 import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
+import { track } from "./analytics.js";
 import { PRODUCT_NAME } from "./brand.js";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
@@ -151,6 +152,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   function useSample() {
     updateText(ANALYZE_SAMPLE);
+    track("sample_used", { page: "analyze" });
     editor.current?.focus();
   }
 
@@ -169,6 +171,10 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
       ]);
       if (controller.signal.aborted) return;
       if (tokenResponse.status === "rejected") throw tokenResponse.reason;
+      track("analyze", {
+        tokenizers: selectedOptions.length >= 4 ? "4+" : String(selectedOptions.length),
+        offline_missing: Object.keys(tokenResponse.value.unavailable || {}).length ? "yes" : "no",
+      });
 
       setAnalysis({
         source: text,
