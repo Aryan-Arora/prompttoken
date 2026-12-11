@@ -179,6 +179,7 @@ def compress_prompt(
     keep_risky: bool = True,
     query: str = "",
     stable_prefix_chars: int = 0,
+    max_characters: int = MAX_TEXT_CHARACTERS,
 ) -> dict:
     """Create a compression preview; never forwards or applies the result.
 
@@ -187,9 +188,9 @@ def compress_prompt(
     """
     if not text:
         raise ServiceInputError("text must not be empty")
-    if len(text) > MAX_TEXT_CHARACTERS:
+    if len(text) > max_characters:
         raise ServiceInputError(
-            f"The text has {len(text):,} characters; the limit is {MAX_TEXT_CHARACTERS:,}. "
+            f"The text has {len(text):,} characters; the limit is {max_characters:,}. "
             "Compress a shorter part of it.")
     if not 0 <= stable_prefix_chars <= len(text):
         raise ServiceInputError("stable_prefix_chars must be between 0 and the length of the text")

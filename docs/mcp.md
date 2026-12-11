@@ -34,6 +34,29 @@ the standalone runtime and the Docker image. Anything else downloads its vocabul
 `toksnip-prefetch` (or `python -m app.prefetch`) while online to fetch them all. Offline, a missing
 counter returns a clear message naming the fix instead of a generic tool error.
 
+**Tools that actually save tokens.** Compressing text the model already holds cannot save
+anything: the model paid for it once and pays again, as output, to send it to the tool. So the
+server also reads the long text itself, and only the shortened version enters the conversation:
+
+- `read_file_compressed(path, query?, level?, tail_lines?)`: text, logs, Markdown, CSV, JSON, PDF and
+  .docx. Logs keep every distinct warning and error and unusual values; with `query`, only the
+  sentences that answer it stay. Reply: one summary line, then the text (plain text, because JSON
+  escaping of line breaks costs tokens).
+- `read_files_compressed(paths, query?)`: up to 20 files at once.
+- `run_command_compressed(command, cwd?, timeout_seconds?)`: runs a command (no shell) and returns its
+  output compacted, keeping every error. **Off by default**; enable it with
+  `TOKSNIP_ENABLE_COMMANDS=1`, for example `claude mcp add toksnip -e TOKSNIP_ENABLE_COMMANDS=1 -- toksnip-mcp`.
+
+Files are read only inside `TOKSNIP_ALLOWED_DIRS` (separated by `:` on macOS and Linux, `;` on
+Windows), or the folder the host started the server in (the home folder if that is `/`). Secret-looking
+files (`.env`, keys, `.ssh`, `.aws` and similar) are never read, and symlinks cannot point outside.
+
+Measured (`python -m app.mcp_savings`, `results/mcp_file_tool_savings.json`): what the conversation
+pays with the tool (the tool call plus its reply) against the model reading the file itself. 8 LogHub
+logs, one real `pytest -v` run and a document with a question: 33.6% fewer tokens in total; Spark log
+90%, HDFS 57%, pytest output 48%, document 37%, OpenSSH 1%. Against the old way (paste, then call
+`compress_prompt`), which cost more than not using Toksnip at all, the saving is much larger.
+
 **Short replies.** `compress_prompt` returns the compressed text, counts, risks and warnings by default,
 about the size of the prompt itself. The word-by-word comparison made replies about three times
 longer than the prompt, so it is only sent with `detail: "full"`.

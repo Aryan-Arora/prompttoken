@@ -8,7 +8,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import services
+import os
+import shlex
+import subprocess
+import time
+
+from . import file_reader, logs, services, tokenizers
 
 
 class ProtectedSpan(BaseModel):
@@ -91,7 +96,11 @@ mcp = MCPServer(
         "Toksnip analyzes and compresses prompts locally. Analysis and compression "
         "results are previews only. Never replace, paste, forward, submit, or send a "
         "compressed prompt without the user's explicit approval after they see the preview. "
-        "Do not describe answer quality as measured for a single prompt."
+        "Do not describe answer quality as measured for a single prompt. "
+        "To save tokens, use read_file_compressed / read_files_compressed instead of reading long "
+        "files, logs or documents yourself, and run_command_compressed (when available) for test, "
+        "build or log commands with long output: the full text then never enters the conversation. "
+        "compress_prompt only helps with text that is not already in the conversation."
     ),
 )
 
@@ -179,7 +188,8 @@ def compress_prompt(
                           "the reply short; 'full' also returns the word-by-word comparison"),
     ] = "summary",
 ) -> CompressionPreviewOutput:
-    """Return a compression preview; never inserts, forwards, or applies it."""
+    """Return a compression preview; never inserts, forwards, or applies it. If the text is in a file,
+    use read_file_compressed instead: sending text you already hold costs more tokens than it saves."""
     spans = [span.model_dump() for span in (protected_spans or [])]
     for span in spans:
         if span["end"] <= span["start"] or span["end"] > len(text):
@@ -216,6 +226,162 @@ def compress_prompt(
             ),
         },
     })
+
+
+# ---- Tools that read long text themselves -------------------------------------------------------
+# Compressing text the model already holds cannot save tokens: the model has paid for it once and
+# pays again (as output) to send it here. These tools take a file name or a command instead, so the
+# full text goes from disk to Toksnip and only the shortened version enters the conversation.
+
+LOG_MAX_CHARACTERS = 2_000_000  # line-based log compaction stays fast at this size
+
+
+class FileResult(BaseModel):
+    path: str
+    text: str
+    tokens_before: int
+    tokens_after: int
+    saved_pct: float
+    route: str | None = None
+    question: str | None = None
+    risky_items_removed: int = 0
+    warnings: list[str] = []
+
+
+def _compress_read(text: str, is_log: bool, query: str, level: str) -> dict:
+    as_log = is_log or logs.looks_like_log(text)
+    return services.compress_prompt(
+        text, tokenizer_ids=["gpt-4o"], method="logs" if as_log and not query.strip() else "auto",
+        level=level, query=query,
+        max_characters=LOG_MAX_CHARACTERS if as_log else services.MAX_TEXT_CHARACTERS)
+
+
+def _summary(label: str, before: int, after: int, extra: str = "") -> str:
+    saved = round(100 * (1 - after / before)) if before else 0
+    return f"[toksnip] {label}: {before:,} -> {after:,} tokens ({saved}% saved{extra})"
+
+
+def _plain(f: "FileResult") -> str:
+    """One summary line, then the text. Plain text: JSON would escape every line break, which costs
+    tokens on exactly the long, many-line text these tools exist for."""
+    notes = []
+    if f.route:
+        notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
+                      "skip": "left unchanged", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+    if f.question:
+        notes.append(f"question: {f.question}")
+    if f.risky_items_removed:
+        notes.append(f"{f.risky_items_removed} risky items removed")
+    notes += f.warnings
+    return _summary(f.path, f.tokens_before, f.tokens_after, "; " + "; ".join(notes) if notes else "") + "\n" + f.text
+
+
+def _lean(path: str, result: dict) -> FileResult:
+    counts = result["tokens"]["gpt-4o"]
+    auto = result.get("auto") or {}
+    return FileResult(
+        path=path, text=result["compressed"], tokens_before=counts["before"], tokens_after=counts["after"],
+        saved_pct=counts["saved_pct"], route=auto.get("route") or ("logs" if "auto" not in result else None),
+        question=(auto.get("question") or {}).get("text"),
+        risky_items_removed=len(result["lost"]),
+        warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
+    )
+
+
+def _read_one(path: str, query: str, level: str, tail_lines: int) -> FileResult:
+    try:
+        target, text, is_log = file_reader.read_text(path, tail_lines)
+    except file_reader.FileRefused as exc:
+        raise services.ServiceInputError(str(exc)) from exc
+    return _lean(str(target), _compress_read(text, is_log, query, level))
+
+
+@mcp.tool(
+    title="Read a file, compressed",
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+)
+@_expected_errors
+def read_file_compressed(
+    path: Annotated[str, Field(description="File to read: text, log, Markdown, CSV, JSON, PDF or .docx. "
+                                           "Relative paths start in the allowed folder.")],
+    query: Annotated[str, Field(description="Optional question: keep only the parts that answer it")] = "",
+    level: Literal["light", "medium", "aggressive"] = "medium",
+    tail_lines: Annotated[int, Field(ge=0, description="Read only the last N lines (0 = whole file)")] = 0,
+) -> str:
+    """Read a file and return a shortened version. Use this instead of reading a long file, log or
+    document directly: the full text never enters the conversation, which saves the tokens. Logs keep
+    every distinct warning and error and any unusual values; with a query, only relevant sentences stay.
+    The reply is one summary line followed by the shortened text."""
+    return _plain(_read_one(path, query, level, tail_lines))
+
+
+@mcp.tool(
+    title="Read several files, compressed",
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+)
+@_expected_errors
+def read_files_compressed(
+    paths: Annotated[list[str], Field(min_length=1, max_length=20, description="Up to 20 files")],
+    query: Annotated[str, Field(description="Optional question applied to every file")] = "",
+    level: Literal["light", "medium", "aggressive"] = "medium",
+) -> str:
+    """Read several files at once and return each shortened. Prefer this over reading them directly."""
+    files = [_read_one(p, query, level, 0) for p in paths]
+    total = _summary(f"{len(files)} files", sum(f.tokens_before for f in files), sum(f.tokens_after for f in files))
+    return total + "\n\n" + "\n\n".join(_plain(f) for f in files)
+
+
+def _commands_enabled() -> bool:
+    return os.getenv("TOKSNIP_ENABLE_COMMANDS", "").strip().lower() in ("1", "true", "yes")
+
+
+def run_command_compressed(
+    command: Annotated[str, Field(description="Command to run, for example 'npm test' or 'pytest -q'. "
+                                              "No shell: pipes and redirects are not interpreted.")],
+    cwd: Annotated[str, Field(description="Folder to run in, inside the allowed folders (default: the first)")] = "",
+    timeout_seconds: Annotated[int, Field(ge=1, le=900)] = 120,
+    level: Literal["light", "medium", "aggressive"] = "medium",
+) -> str:
+    """Run a command and return its output (stdout and stderr together) compacted: repeated lines are
+    collapsed and every distinct error and warning is kept. Use this for test runs, builds and log
+    commands whose output would otherwise fill the conversation."""
+    roots = file_reader.allowed_roots()
+    folder = (roots[0] / cwd).resolve() if cwd else roots[0]
+    if not any(folder == r or r in folder.parents for r in roots) or not folder.is_dir():
+        raise services.ServiceInputError(f"{cwd} is not a folder inside the allowed folders.")
+    try:
+        argv = shlex.split(command)
+    except ValueError as exc:
+        raise services.ServiceInputError(f"Could not parse the command: {exc}") from exc
+    if not argv:
+        raise services.ServiceInputError("The command is empty.")
+    started = time.monotonic()
+    timed_out = False
+    try:
+        done = subprocess.run(argv, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              stdin=subprocess.DEVNULL, timeout=timeout_seconds)
+        raw, code = done.stdout, done.returncode
+    except subprocess.TimeoutExpired as exc:
+        raw, code, timed_out = exc.stdout or b"", None, True
+    except FileNotFoundError as exc:
+        raise services.ServiceInputError(f"Command not found: {argv[0]}") from exc
+    output = raw.decode("utf-8", "replace").replace("\r\n", "\n")[-LOG_MAX_CHARACTERS:]
+    if not output.strip():
+        output = "(no output)"
+    result = services.compress_prompt(output, tokenizer_ids=["gpt-4o"], method="logs", level=level,
+                                      max_characters=LOG_MAX_CHARACTERS)
+    counts = result["tokens"]["gpt-4o"]
+    status = "timed out" if timed_out else f"exit code {code}"
+    seconds = round(time.monotonic() - started, 1)
+    return _summary(command, counts["before"], counts["after"], f"; {status}; {seconds}s") + "\n" + result["compressed"]
+
+
+if _commands_enabled():
+    # Off unless the user opts in: running commands is a bigger permission than reading files.
+    mcp.tool(
+        title="Run a command, output compressed",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=True),
+    )(_expected_errors(run_command_compressed))
 
 
 def main() -> None:
