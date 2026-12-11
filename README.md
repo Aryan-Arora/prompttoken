@@ -1,22 +1,48 @@
 # Toksnip
 
-A developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip uses one shared service for the product UI, local API, and local MCP server. See [context.md](context.md) for API details and benchmark results.
+**Shorten the text you send to AI models without losing what matters.** Live at
+**[toksnip.vercel.app](https://toksnip.vercel.app)**.
 
-The public HTTP contract is frozen at API v1. OpenAPI reports version `1.0.0`, and responses include `X-Toksnip-API-Version: 1`.
+AI models charge per token, and a lot of what people send is waste: repeated log lines, whole
+documents when one part answers the question, filler. Toksnip cuts it, shows exactly what it removed,
+keeps anything you protect byte-for-byte, and flags any number, name or negation it dropped.
 
-## Product direction
+## What it does
 
-Toksnip is prompt-compression infrastructure for developers. It is not a RAG-specific product; retrieval context is one use case alongside system prompts, tool instructions, agent context, API payloads, and CI regression checks.
+`auto` picks a method for each input:
 
-- **Available:** React workspace, Apple Silicon app, FastAPI endpoints, protected-span compression, and benchmark evidence.
-- **MCP:** local, consent-first Analyze and Compress previews are available now; benchmark tools and signed cross-platform packages remain future work.
-- **Principle:** every interface must use the same compression rules, protected-span guarantees, and benchmark semantics.
+| Input | Method | Measured result |
+|---|---|---|
+| Logs and stack traces | Collapse repeated lines; keep every distinct warning/error and unusual values | Up to 90% shorter; no distinct error lost; a planted slow request kept 100% of the time |
+| Document + question (RAG) | Keep the sentences that answer it; the question can be typed inside the text | SQuAD, n=2,000: 46% fewer words with the answer still present 93% of the time (aggressive) |
+| Ordinary prompts | Light LLMLingua-2 pruning with rule sentences locked (local install) | 16% shorter; instruction following unchanged on IFEval (n=271) |
+| Maths problems | Left unchanged | Word pruning broke GSM8K answers, so it is not used |
 
-The implementation sequence and proposed MCP tool boundary are documented in [docs/product-direction.md](docs/product-direction.md).
+Every change is tested against a pass mark written down before the run; failures are recorded and
+not shipped. Full numbers, methods and negative results: [docs/evidence.md](docs/evidence.md).
 
-The first local MCP server is available in `backend/app/mcp_server.py`. It exposes read-only analysis and compression previews and has no tool that can paste, forward, or submit a prompt. See [docs/mcp.md](docs/mcp.md) for setup and the consent boundary.
+## Ways to use it
 
-On Apple Silicon, `./mcp-runtime/build-macos.sh` produces a standalone MCP archive with bundled CPython, tokenizer data, an atomic installer, and a SHA-256 checksum. Users do not need a repository checkout or system Python after receiving the archive.
+- **Website:** paste text or upload PDF, Word, text and log files (read in the browser).
+- **API:** `POST /v1/compress` with an API key, a free monthly allowance, and a savings dashboard
+  (tokens and money saved). [Docs](https://toksnip.vercel.app/docs#api)
+- **Python SDK:** wrap an OpenAI or Anthropic client so long prompts are shortened before they
+  are sent; system prompts are left alone so prompt caching keeps working. [sdk/python](sdk/python)
+- **MCP server for Claude, Cursor and VS Code:** reads files and command output itself, so only the
+  short version enters the chat: 34% fewer conversation tokens across real logs, test output and a
+  document. Works offline; installs on macOS, Linux and Windows (`uvx`, `pip`, Docker). [docs/mcp.md](docs/mcp.md)
+- **Mac app:** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
+
+## Architecture
+
+React + Vite frontend, Python FastAPI backend, Postgres (Neon) for accounts, API keys and usage
+counts (never prompt text), deployed on Vercel. Every interface (website, API, MCP, SDK, Mac app)
+calls the same service layer, so compression rules and protected-text guarantees cannot drift.
+CI runs backend and SDK tests with Postgres, builds the frontend, audits dependencies, scans for
+secrets, builds the Docker image and installs the MCP server on Linux, Windows and macOS.
+
+Project notes for contributors and coding agents: [context.md](context.md) (architecture and API
+contract), [AGENTS.md](AGENTS.md) (change log), [checklist.md](checklist.md).
 
 ## Run the backend
 
