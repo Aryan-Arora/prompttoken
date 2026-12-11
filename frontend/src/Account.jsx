@@ -1,3 +1,4 @@
+import { ApiKeysPanel, SavingsPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -163,6 +164,8 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
+      <SavingsPanel />
+      <ApiKeysPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">
         <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
         {status && <p className="account-status" role="status">{status}</p>}
@@ -191,7 +194,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div>
           <span>Account controls</span>
           <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, then removes your Neon sign-in identity. This cannot be undone.</p>
+          <p>This permanently deletes every saved prompt and result, your usage counts and API keys, then removes your Neon sign-in identity. This cannot be undone.</p>
         </div>
         {!showAccountDelete ? (
           <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>

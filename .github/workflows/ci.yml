@@ -53,6 +53,9 @@ jobs:
         working-directory: backend
         run: python -m pytest
 
+      - name: Run SDK tests
+        run: PYTHONPATH=sdk/python:backend python -m pytest sdk/python/tests
+
       - name: Audit Python dependencies
         run: |
           python -m pip_audit -r backend/requirements.txt

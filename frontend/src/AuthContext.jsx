@@ -62,6 +62,16 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  // The session token if signed in, else null; never throws. Lets anonymous features attach it.
+  const optionalToken = useCallback(async () => {
+    if (!auth || !session) return null;
+    try {
+      return (await auth.getJWTToken()) || null;
+    } catch {
+      return null;
+    }
+  }, [session]);
+
   const deleteAccount = useCallback(async (password) => {
     if (!auth) throw new Error("Accounts are not configured for this installation.");
 
@@ -98,7 +108,8 @@ export function AuthProvider({ children }) {
     signOut,
     deleteAccount,
     apiFetch,
-  }), [apiFetch, deleteAccount, loading, refresh, session, signIn, signOut, signUp]);
+    optionalToken,
+  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

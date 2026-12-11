@@ -10,6 +10,9 @@ def test_public_http_routes_are_frozen():
 
     assert methods_by_path == {
         "/account": ["delete", "get"],
+        "/account/api-keys": ["get", "post"],
+        "/account/api-keys/{key_id}": ["delete"],
+        "/account/usage": ["get"],
         "/account/runs": ["get", "post"],
         "/account/runs/{run_id}": ["delete", "get"],
         "/benchmark": ["post"],
@@ -22,6 +25,7 @@ def test_public_http_routes_are_frozen():
         "/ready": ["get"],
         "/tokenize": ["post"],
         "/tokenizers": ["get"],
+        "/v1/compress": ["post"],
     }
 
 

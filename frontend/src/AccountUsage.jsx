@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "./AuthContext.jsx";
+import { API_URL } from "./api.js";
+
+const PRICE_KEY = "toksnip-price-per-million";
+
+function number(value) {
+  return Number(value || 0).toLocaleString();
+}
+
+async function readError(response, fallback) {
+  const body = await response.json().catch(() => ({}));
+  return typeof body.detail === "string" ? body.detail : fallback;
+}
+
+export function SavingsPanel() {
+  const { apiFetch } = useAuth();
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [price, setPrice] = useState(() => localStorage.getItem(PRICE_KEY) || "2.50");
+
+  useEffect(() => {
+    let live = true;
+    setError("");
+    apiFetch(`/account/usage?days=${days}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await readError(response, "Could not load your savings."));
+        return response.json();
+      })
+      .then((body) => live && setData(body))
+      .catch((issue) => live && setError(issue.message));
+    return () => { live = false; };
+  }, [apiFetch, days]);
+
+  const perMillion = Math.max(0, Number(price) || 0);
+  const money = data ? (data.tokens_saved / 1_000_000) * perMillion : 0;
+  const peak = data ? Math.max(1, ...data.by_day.map((d) => d.tokens_before - d.tokens_after)) : 1;
+  const allowance = data?.api_allowance;
+
+  return (
+    <section className="panel account-savings" aria-labelledby="savings-title">
+      <div className="account-section-heading">
+        <div>
+          <h2 id="savings-title">Savings</h2>
+          <p>Counted from compressions you ran while signed in, on this website or with an API key. Only token counts are kept, never the text.</p>
+        </div>
+        <select aria-label="Period" value={days} onChange={(event) => setDays(Number(event.target.value))}>
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+          <option value={90}>Last 90 days</option>
+        </select>
+      </div>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      {data && (
+        <>
+          <dl className="account-stats">
+            <div><dt>Tokens saved</dt><dd>{number(data.tokens_saved)}</dd></div>
+            <div><dt>Shorter by</dt><dd>{data.tokens_before ? `${Math.round(100 * data.tokens_saved / data.tokens_before)}%` : "–"}</dd></div>
+            <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
+            <div><dt>Money saved</dt><dd>${money < 10 ? money.toFixed(2) : Math.round(money).toLocaleString()}</dd></div>
+          </dl>
+          <label className="account-price">
+            Your model’s input price, $ per million tokens
+            <input type="number" min="0" step="0.01" value={price} onChange={(event) => { setPrice(event.target.value); localStorage.setItem(PRICE_KEY, event.target.value); }} />
+          </label>
+          {data.by_day.length > 0 ? (
+            <ol className="account-days" aria-label="Tokens saved per day">
+              {data.by_day.map((day) => {
+                const saved = day.tokens_before - day.tokens_after;
+                return (
+                  <li key={day.day} title={`${day.day}: ${number(saved)} tokens saved in ${day.requests} compressions`}>
+                    <span style={{ height: `${Math.max(4, (100 * saved) / peak)}%` }} />
+                  </li>
+                );
+              })}
+            </ol>
+          ) : <p className="account-muted">No compressions in this period yet. Compress something while signed in and it shows up here.</p>}
+          {allowance?.monthly_tokens > 0 && (
+            <p className="account-muted">API allowance this month: {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function ApiKeysPanel() {
+  const { apiFetch } = useAuth();
+  const [keys, setKeys] = useState([]);
+  const [name, setName] = useState("");
+  const [fresh, setFresh] = useState(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    const response = await apiFetch("/account/api-keys");
+    if (!response.ok) throw new Error(await readError(response, "Could not load your API keys."));
+    setKeys((await response.json()).keys);
+  }
+
+  useEffect(() => { load().catch((issue) => setStatus(issue.message)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function create(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus("");
+    try {
+      const response = await apiFetch("/account/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      if (!response.ok) throw new Error(await readError(response, "Could not create a key."));
+      setFresh(await response.json());
+      setName("");
+      await load();
+    } catch (issue) {
+      setStatus(issue.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(id) {
+    const response = await apiFetch(`/account/api-keys/${id}`, { method: "DELETE" });
+    if (!response.ok) return setStatus(await readError(response, "Could not revoke the key."));
+    if (fresh?.id === id) setFresh(null);
+    await load();
+  }
+
+  const active = keys.filter((key) => !key.revoked_at);
+  const example = `curl ${API_URL.startsWith("http") ? API_URL : `${window.location.origin}${API_URL}`}/v1/compress \\
+  -H "Authorization: Bearer ${fresh?.key || "tks_your_key"}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"text": "Your long prompt here", "method": "auto"}'`;
+
+  return (
+    <section className="panel account-keys" aria-labelledby="keys-title">
+      <div className="account-section-heading">
+        <div>
+          <h2 id="keys-title">API keys</h2>
+          <p>Call Toksnip from your own code. Each key counts towards your free monthly allowance and your savings above.</p>
+        </div>
+      </div>
+      <form className="account-key-form" onSubmit={create}>
+        <label htmlFor="key-name">Key name</label>
+        <input id="key-name" value={name} maxLength={60} placeholder="For example: laptop, CI" onChange={(event) => setName(event.target.value)} required />
+        <button className="button button-primary" type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create key"}</button>
+      </form>
+      {fresh && (
+        <div className="account-fresh-key" role="status">
+          <strong>Copy this key now. It is shown only once.</strong>
+          <code>{fresh.key}</code>
+          <button className="button button-secondary" type="button" onClick={() => navigator.clipboard.writeText(fresh.key).then(() => setStatus("Key copied."), () => setStatus("Copy failed. Select the key and copy it."))}>Copy key</button>
+        </div>
+      )}
+      {status && <p className="account-status" role="status">{status}</p>}
+      {active.length > 0 && (
+        <ul className="account-key-list">
+          {active.map((key) => (
+            <li key={key.id}>
+              <div><strong>{key.name}</strong><code>{key.prefix}…</code></div>
+              <small>Created {new Date(key.created_at).toLocaleDateString()} · {key.last_used_at ? `last used ${new Date(key.last_used_at).toLocaleDateString()}` : "never used"}</small>
+              <button type="button" onClick={() => revoke(key.id)}>Revoke</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="account-key-example">
+        <summary>Example request</summary>
+        <pre><code>{example}</code></pre>
+      </details>
+    </section>
+  );
+}
