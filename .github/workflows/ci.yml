@@ -146,6 +146,13 @@ jobs:
             HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
             /tmp/pkg/bin/python backend/scripts/smoke_mcp.py --all-default-counters /tmp/pkg/bin/toksnip-mcp
 
+      - name: The proxy and SDK compress offline with the installed engine
+        run: |
+          env -i PATH="/tmp/pkg/bin:/usr/bin:/bin" HOME=/tmp/emptyhome HF_HOME=/tmp/emptyhome/hf \
+            HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 sh -c '
+            toksnip-proxy --help >/dev/null &&
+            python -c "from toksnip_sdk import LocalToksnip; r = LocalToksnip().compress(\"Please kindly basically summarize this. \" * 40, method=\"rules\"); t = r[\"tokens\"][\"gpt-4o\"]; assert t[\"after\"] < t[\"before\"], t; print(t)"'
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest

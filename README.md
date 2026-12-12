@@ -26,8 +26,11 @@ not shipped. Full numbers, methods and negative results: [docs/evidence.md](docs
 - **Website:** paste text or upload PDF, Word, text and log files (read in the browser).
 - **API:** `POST /v1/compress` with an API key, a free monthly allowance, and a savings dashboard
   (tokens and money saved). [Docs](https://toksnip.vercel.app/docs#api)
-- **Python SDK:** wrap an OpenAI or Anthropic client so long prompts are shortened before they
-  are sent; system prompts are left alone so prompt caching keeps working. [sdk/python](sdk/python)
+- **Drop-in proxy:** run `toksnip-proxy` and point `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` at it;
+  every call is compressed with no code changes, on your machine. [sdk/python](sdk/python)
+- **Python SDK:** wrap an OpenAI or Anthropic client (sync or async) so long prompts are shortened
+  before they are sent. Cache-aware: the cached part of a request is left alone, and the savings
+  from compression and from the provider's cache are reported together. [sdk/python](sdk/python)
 - **MCP server for Claude, Cursor and VS Code:** reads files and command output itself, so only the
   short version enters the chat: 34% fewer conversation tokens across real logs, test output and a
   document. Works offline; installs on macOS, Linux and Windows (`uvx`, `pip`, Docker). [docs/mcp.md](docs/mcp.md)
