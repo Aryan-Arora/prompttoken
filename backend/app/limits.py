@@ -21,6 +21,7 @@ DEFAULT_RATE_WINDOW_SECONDS = 60
 _LIMITED_PREFIXES = (
     "/account",
     "/benchmark/results",
+    "/billing",
     "/benchmark/runs",
     "/compress",
     "/events",

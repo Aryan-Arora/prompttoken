@@ -19,25 +19,12 @@ nothing here has been bought, signed up for, or switched on.
 database. Until then, the Savings and API keys panels show an error and `/v1/compress` returns 503;
 everything else keeps working.
 
-## Billing (roadmap item 16): proposal, not built
+## Billing (roadmap item 16): built, not switched on
 
-Billing needs a payment provider account in the owner's name (Stripe, or Lemon Squeezy/Paddle, which
-also handle sales tax as merchant of record). That is the owner's to open.
-
-Proposed tiers, using the usage counts that are already recorded:
-
-| Tier | Price | API allowance | For |
-|---|---|---|---|
-| Free | $0 | 2M input tokens a month | Trying it, friends, students |
-| Pro | about $9–15 a month | 50M input tokens | Individual developers |
-| Team | per seat, plus usage | pooled | Small teams with pipelines |
-
-"A share of savings" pricing is attractive to pitch but hard to bill honestly: savings depend on
-the user's model price, which Toksnip does not see. Flat tiers with an allowance are simpler. Revisit
-after friends have used it and we know typical monthly volumes.
-
-To build when the owner decides: a `plans` column on the account, the allowance read from the plan
-instead of one environment variable, a checkout link, and a webhook that updates the plan.
+See `docs/billing.md`: Free and Pro plans, checkout, a manage-billing page and webhooks for Stripe or
+Lemon Squeezy, with the API allowance taken from the plan. It goes live when the owner opens a
+provider account and sets its keys in Vercel. Pro's default label is "$9 a month" for 50M input
+tokens: placeholders to revisit once friends have used it and typical volumes are known.
 
 ## Hosted ML compression (item 19): measured costs first
 

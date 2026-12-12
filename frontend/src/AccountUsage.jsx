@@ -176,3 +176,86 @@ export function ApiKeysPanel() {
     </section>
   );
 }
+
+export function PlanPanel() {
+  const { apiFetch } = useAuth();
+  const [state, setState] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const returned = new URLSearchParams(window.location.search).get("billing");
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      apiFetch("/account/billing").then(async (r) => {
+        if (!r.ok) throw new Error(await readError(r, "Could not load your plan."));
+        return r.json();
+      }),
+      fetch(`${API_URL}/billing/plans`).then((r) => (r.ok ? r.json() : { plans: [] })),
+    ])
+      .then(([billing, catalog]) => { if (live) { setState(billing); setPlans(catalog.plans || []); } })
+      .catch((issue) => live && setError(issue.message));
+    return () => { live = false; };
+  }, [apiFetch]);
+
+  async function go(path, body) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await apiFetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      if (!response.ok) throw new Error(await readError(response, "Could not open the payment page."));
+      window.location.assign((await response.json()).url);
+    } catch (issue) {
+      setError(issue.message);
+      setBusy(false);
+    }
+  }
+
+  const pro = plans.find((p) => p.id === "pro");
+  const ends = state?.current_period_end ? new Date(state.current_period_end).toLocaleDateString() : null;
+
+  return (
+    <section className="panel account-plan" aria-labelledby="plan-title">
+      <div className="account-section-heading">
+        <div>
+          <h2 id="plan-title">Plan</h2>
+          <p>Your plan sets how many input tokens a month your API keys can compress. The website stays free.</p>
+        </div>
+      </div>
+      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates here within a minute.</p>}
+      {returned === "cancelled" && <p className="account-muted" role="status">Checkout was cancelled. Nothing was charged.</p>}
+      {error && <p className="account-error" role="alert">{error}</p>}
+      {state && (
+        <>
+          <dl className="account-stats">
+            <div><dt>Current plan</dt><dd>{state.plan === "pro" ? "Pro" : "Free"}</dd></div>
+            <div><dt>API tokens a month</dt><dd>{number(state.monthly_tokens)}</dd></div>
+            {ends && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
+          </dl>
+          {state.status === "past_due" && <p className="account-error">The last payment failed. Update your card under Manage billing to keep Pro.</p>}
+          <div className="account-plan-actions">
+            {state.plan === "free" && state.billing_enabled && pro && (
+              <button className="button" type="button" disabled={busy} onClick={() => go("/account/billing/checkout", { plan: "pro" })}>
+                Upgrade to Pro · {pro.price_label} · {number(pro.monthly_tokens)} tokens a month
+              </button>
+            )}
+            {state.plan === "free" && !state.billing_enabled && pro && (
+              <p className="account-muted">Pro ({number(pro.monthly_tokens)} API tokens a month) is coming soon.</p>
+            )}
+            {state.can_manage && (
+              <button className="button button-secondary" type="button" disabled={busy} onClick={() => go("/account/billing/portal")}>
+                Manage billing
+              </button>
+            )}
+          </div>
+          <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card.</p>
+        </>
+      )}
+    </section>
+  );
+}
