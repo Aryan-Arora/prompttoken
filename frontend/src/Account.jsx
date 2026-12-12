@@ -1,3 +1,4 @@
+import { track } from "./analytics.js";
 import { ApiKeysPanel, SavingsPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
@@ -27,6 +28,7 @@ function AuthForm({ navigate }) {
     setBusy(true);
     setError("");
     try {
+      track("sign_in_started");
       if (mode === "signup") await signUp(name.trim(), email.trim(), password);
       else await signIn(email.trim(), password);
     } catch (issue) {

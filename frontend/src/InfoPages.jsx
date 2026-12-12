@@ -189,7 +189,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Toksnip does not currently include billing or advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Toksnip does not currently include billing or advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>
