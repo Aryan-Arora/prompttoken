@@ -108,3 +108,7 @@
 .account-plan .account-error { color: var(--danger); margin: 0 0 8px; }
 .account-notice { margin: 0 0 8px; font-size: .9rem; }
 .account-plan-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 8px; }
+.account-price-row { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; }
+.account-price select { max-width: 18rem; }
+.account-weekly { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+.account-weekly input { margin-top: .2rem; }

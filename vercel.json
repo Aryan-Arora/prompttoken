@@ -44,5 +44,11 @@
         "service": "frontend"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/weekly-email",
+      "schedule": "0 9 * * 1"
+    }
   ]
 }

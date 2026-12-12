@@ -16,6 +16,7 @@ def test_public_http_routes_are_frozen():
         "/account/billing/checkout": ["post"],
         "/account/billing/portal": ["post"],
         "/account/usage": ["get"],
+        "/account/settings": ["get", "put"],
         "/account/runs": ["get", "post"],
         "/account/runs/{run_id}": ["delete", "get"],
         "/benchmark": ["post"],

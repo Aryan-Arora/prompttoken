@@ -69,6 +69,12 @@ class CheckoutRequest(BaseModel):
     plan: Literal["pro"] = "pro"
 
 
+class AccountSettingsRequest(BaseModel):
+    price_model: str | None = Field(None, max_length=80)
+    price_per_million: float | None = Field(None, ge=0, le=1000)
+    weekly_email: bool | None = None
+
+
 class EventRequest(BaseModel):
     name: str = Field(max_length=40)
     props: dict = Field(default_factory=dict)

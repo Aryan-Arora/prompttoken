@@ -34,6 +34,7 @@ EVENTS = {
     "save_run": {"kind": {"analysis", "compression"}},
     "sign_in_started": {},
     "api_key_created": {},
+    "weekly_email_toggled": {"on": {"yes", "no"}},
     "docs_copy": {"what": {"mcp", "api", "sdk", "shortcut", "other"}},
 }
 

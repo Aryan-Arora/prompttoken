@@ -3,8 +3,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL } from "./api.js";
 
-const PRICE_KEY = "toksnip-price-per-million";
-
 function number(value) {
   return Number(value || 0).toLocaleString();
 }
@@ -14,12 +12,20 @@ async function readError(response, fallback) {
   return typeof body.detail === "string" ? body.detail : fallback;
 }
 
+function dollars(value) {
+  if (value >= 100) return `$${Math.round(value).toLocaleString()}`;
+  if (value >= 0.01) return `$${value.toFixed(2)}`;
+  return value > 0 ? "< $0.01" : "$0.00";
+}
+
 export function SavingsPanel() {
   const { apiFetch } = useAuth();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [customPrice, setCustomPrice] = useState("");
   const [error, setError] = useState("");
-  const [price, setPrice] = useState(() => localStorage.getItem(PRICE_KEY) || "2.50");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -32,12 +38,42 @@ export function SavingsPanel() {
       .then((body) => live && setData(body))
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
-  }, [apiFetch, days]);
+  }, [apiFetch, days, settings?.price_per_million]);
 
-  const perMillion = Math.max(0, Number(price) || 0);
-  const money = data ? (data.tokens_saved / 1_000_000) * perMillion : 0;
+  useEffect(() => {
+    apiFetch("/account/settings")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!body) return;
+        setSettings(body);
+        setCustomPrice(String(body.price_per_million));
+      })
+      .catch(() => {});
+  }, [apiFetch]);
+
+  async function save(change) {
+    setSaving(true);
+    setError("");
+    try {
+      const response = await apiFetch("/account/settings", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change),
+      });
+      if (!response.ok) throw new Error(await readError(response, "Could not save that."));
+      const body = await response.json();
+      setSettings((current) => ({ ...current, ...body }));
+      setCustomPrice(String(body.price_per_million));
+      if ("weekly_email" in change) track("weekly_email_toggled", { on: change.weekly_email ? "yes" : "no" });
+    } catch (issue) {
+      setError(issue.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const money = data?.money?.dollars_saved ?? 0;
   const peak = data ? Math.max(1, ...data.by_day.map((d) => d.tokens_before - d.tokens_after)) : 1;
   const allowance = data?.api_allowance;
+  const presets = settings?.price_presets || [];
 
   return (
     <section className="panel account-savings" aria-labelledby="savings-title">
@@ -56,15 +92,40 @@ export function SavingsPanel() {
       {data && (
         <>
           <dl className="account-stats">
+            <div><dt>Money saved</dt><dd>{dollars(money)}</dd></div>
             <div><dt>Tokens saved</dt><dd>{number(data.tokens_saved)}</dd></div>
             <div><dt>Shorter by</dt><dd>{data.tokens_before ? `${Math.round(100 * data.tokens_saved / data.tokens_before)}%` : "–"}</dd></div>
             <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
-            <div><dt>Money saved</dt><dd>${money < 10 ? money.toFixed(2) : Math.round(money).toLocaleString()}</dd></div>
           </dl>
-          <label className="account-price">
-            Your model’s input price, $ per million tokens
-            <input type="number" min="0" step="0.01" value={price} onChange={(event) => { setPrice(event.target.value); localStorage.setItem(PRICE_KEY, event.target.value); }} />
-          </label>
+          {settings && (
+            <div className="account-price-row">
+              <label className="account-price">
+                Priced as
+                <select
+                  value={settings.price_model || "custom"}
+                  disabled={saving}
+                  onChange={(event) => event.target.value !== "custom" && save({ price_model: event.target.value })}
+                >
+                  {presets.map((p) => (
+                    <option key={p.model} value={p.model}>{p.model} · ${p.per_million} per million</option>
+                  ))}
+                  <option value="custom">My own price</option>
+                </select>
+              </label>
+              <label className="account-price">
+                $ per million input tokens
+                <input
+                  type="number" min="0" step="0.01" value={customPrice} disabled={saving}
+                  onChange={(event) => setCustomPrice(event.target.value)}
+                  onBlur={() => {
+                    const value = Number(customPrice);
+                    if (customPrice !== "" && value >= 0 && value !== settings.price_per_million) save({ price_per_million: value });
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          {settings && <p className="account-muted">Prices are estimates from public price lists ({settings.prices_as_of}); pick your model or type what you pay.</p>}
           {data.by_day.length > 0 ? (
             <ol className="account-days" aria-label="Tokens saved per day">
               {data.by_day.map((day) => {
@@ -79,6 +140,20 @@ export function SavingsPanel() {
           ) : <p className="account-muted">No compressions in this period yet. Compress something while signed in and it shows up here.</p>}
           {allowance?.monthly_tokens > 0 && (
             <p className="account-muted">API allowance this month: {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens.</p>
+          )}
+          {settings?.weekly_email_available && (
+            <label className="account-weekly">
+              <input
+                type="checkbox" checked={settings.weekly_email} disabled={saving || !settings.email_on_account}
+                onChange={(event) => save({ weekly_email: event.target.checked })}
+              />
+              <span>
+                Email me every Monday with what I saved
+                {settings.weekly_email && settings.email ? ` (to ${settings.email})` : ""}.
+                {!settings.email_on_account && " Your account has no email address."}
+                {" "}Only counts, never prompts. Your address is kept only while this is on.
+              </span>
+            </label>
           )}
         </>
       )}

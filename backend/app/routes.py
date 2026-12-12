@@ -5,10 +5,12 @@ import os
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import api_keys, benchmark_jobs, billing, events, result_store, saved_runs, services, usage
-from .api_models import (ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, pricing, result_store, saved_runs,
+               services, usage, weekly_email)
+from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
                          SavedRunRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
@@ -174,10 +176,11 @@ def delete_account_data(user: dict = Depends(get_current_user)):
     saved_runs.delete_all_runs(user["sub"])
     usage.delete_all(user["sub"])
     api_keys.delete_all(user["sub"])
-    try:
-        billing.delete(user["sub"])
-    except HTTPException:
-        pass  # billing tables not set up yet
+    for remove in (billing.delete, account_settings.delete):
+        try:
+            remove(user["sub"])
+        except HTTPException:
+            pass  # table not set up yet
 
 
 @router.get("/billing/plans")
@@ -208,7 +211,58 @@ async def billing_webhook(provider_name: str, request: Request):
 
 @router.get("/account/usage")
 def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_current_user)):
-    return usage.summary(user["sub"], days)
+    summary = usage.summary(user["sub"], days)
+    try:
+        settings = account_settings.get(user["sub"])
+    except HTTPException:
+        settings = account_settings.public(None)  # settings table not set up yet: default price
+    per_million = settings["price_per_million"]
+    summary["money"] = {"price_model": settings["price_model"], "price_per_million": per_million,
+                        "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
+                        "prices_as_of": pricing.AS_OF}
+    return summary
+
+
+@router.get("/account/settings")
+def get_account_settings(user: dict = Depends(get_current_user)):
+    return {**account_settings.get(user["sub"]), "price_presets": pricing.presets(),
+            "prices_as_of": pricing.AS_OF, "email_on_account": bool(user.get("email")),
+            "weekly_email_available": weekly_email.configured()}
+
+
+@router.put("/account/settings", dependencies=[Depends(require_trusted_browser_origin)])
+def put_account_settings(req: AccountSettingsRequest, user: dict = Depends(get_current_user)):
+    if req.weekly_email and not weekly_email.configured():
+        raise HTTPException(status_code=503, detail="The weekly email is not switched on yet.")
+    return account_settings.update(user["sub"], user.get("email"), price_model=req.price_model,
+                                   price_per_million=req.price_per_million, weekly_email=req.weekly_email)
+
+
+@router.get("/cron/weekly-email", include_in_schema=False)
+def cron_weekly_email(authorization: str | None = Header(default=None)):
+    weekly_email.check_cron(authorization)
+    return weekly_email.run()
+
+
+_UNSUBSCRIBED = ("<!doctype html><meta charset=utf-8><title>Unsubscribed</title>"
+                 "<body style='font-family:system-ui;max-width:32rem;margin:4rem auto'>"
+                 "<h1>{title}</h1><p>{body}</p><p><a href='/account'>Your account</a></p>")
+
+
+@router.get("/email/unsubscribe", include_in_schema=False, response_class=HTMLResponse)
+def unsubscribe_page(token: str = Query("", max_length=100)):
+    done = account_settings.unsubscribe(token)
+    return HTMLResponse(_UNSUBSCRIBED.format(
+        title="You are unsubscribed" if done else "Link not recognised",
+        body="You will not get the weekly savings email any more. Switch it back on from your account."
+        if done else "This unsubscribe link is not valid. Switch the email off from your account instead."),
+        status_code=200 if done else 404)
+
+
+@router.post("/email/unsubscribe", include_in_schema=False)
+def unsubscribe_one_click(token: str = Query("", max_length=100)):
+    """RFC 8058 one-click unsubscribe from the mail client's button."""
+    return {"unsubscribed": account_settings.unsubscribe(token)}
 
 
 @router.get("/account/api-keys")
