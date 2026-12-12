@@ -25,7 +25,7 @@ DIST = HERE / "dist"
 # Research and benchmark scripts stay in the repository: they need datasets and large models.
 RESEARCH = {
     "aggregate_seeds", "frontier_eval", "improved_eval", "logs_debug", "logs_eval", "logs_outliers",
-    "mcp_savings", "prose_auto_check", "prose_eval", "quality_judge", "question_overlap", "ranker_confirm",
+    "mcp_savings", "ml_service", "prose_auto_check", "prose_eval", "quality_judge", "question_overlap", "ranker_confirm",
     "ranker_dev", "tiny_prose_train",
 }
 

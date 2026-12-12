@@ -10,7 +10,7 @@ import re
 import time
 from typing import Literal
 
-from . import (compressor, improved, lint, lm_pruner, logs, prose, question_detect, ranker, risk,
+from . import (compressor, improved, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
                router, tokenizers)
 
 MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
@@ -148,13 +148,15 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         # Only LLMLingua-2 at light passed the instruction-following test (docs/evidence.md), so
         # ordinary prompts use it whatever level was asked for.
         try:
-            result = lm_pruner.prune(text, "light", locked, keep_risky=True, scorer=prose.ll2_scorer)
+            # A hosted scorer when configured (remote_ml.py), otherwise the model on this machine.
+            scorer = remote_ml.scorer if remote_ml.configured() else prose.ll2_scorer
+            result = lm_pruner.prune(text, "light", locked, keep_risky=True, scorer=scorer)
             reason = ("Ordinary prompt: light word pruning with LLMLingua-2, the only method that kept "
                       "instruction following in testing. Stronger levels did not pass.")
         except (ImportError, OSError):
             route = "rules"
-            reason = ("The word-pruning route needs the local ML packages and model, which are not "
-                      "available, so only rule cleanup was applied.")
+            reason = ("The word-pruning route needs the ML model, which is not available here right now, "
+                      "so only rule cleanup was applied.")
             result = compressor.compress(text, locked)
     else:
         result = compressor.compress(text, locked)
