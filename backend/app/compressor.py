@@ -31,6 +31,66 @@ DUP_CONTAINMENT = 0.8
 DUP_MIN_WORDS = 4
 
 _SENTENCE = re.compile(r".*?(?:[.!?]+(?:\s+|$)|\n+|$)", re.S)
+# A full stop after one of these is not the end of a sentence ("Dr. Smith", "e.g. logs", "J. Doe").
+_ABBREVIATIONS = {
+    "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "eg", "ie", "no",
+    "fig", "inc", "ltd", "co", "approx", "dept", "est", "u.s", "u.k", "mt", "cf", "al", "jan", "feb",
+    "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "op", "vol", "p", "pp",
+}
+_LAST_WORD = re.compile(r"(\S+)\.\s*$")
+
+
+def _ends_mid_sentence(piece, line_start):
+    """True if piece ends with a full stop that does not end a sentence."""
+    if "\n" in _gap(piece) or not piece.rstrip().endswith("."):
+        return False
+    m = _LAST_WORD.search(piece)
+    if not m:
+        return False
+    word = m.group(1).lstrip("([\"'").lower()
+    if word in _ABBREVIATIONS or (len(word) == 1 and word.isalpha()):
+        return True
+    # "1. " starting a line is a list number, not a sentence of its own
+    return line_start and word.isdigit() and piece.strip() == m.group(1) + "."
+
+
+def sentence_units(text):
+    """(start, end, text) for each sentence, keeping abbreviations and list numbers with the
+    sentence they belong to. Units cover the text exactly, in order."""
+    units = []
+    for m in _SENTENCE.finditer(text):
+        if not m.group():
+            continue
+        if units:
+            start, _, piece = units[-1]
+            line_start = start == 0 or text[start - 1] == "\n"
+            if _ends_mid_sentence(piece, line_start):
+                units[-1] = (start, m.end(), text[start:m.end()])
+                continue
+        units.append((m.start(), m.end(), m.group()))
+    return units
+
+
+def _gap(piece):
+    return piece[len(piece.rstrip()):]
+
+
+def join_kept(units, keep):
+    """Join the kept units. When dropped sentences held a paragraph or line break, the break moves to
+    the kept sentence before them, so two paragraphs are never fused into one line."""
+    out = []
+    pending = ""
+    for unit, kept in zip(units, keep):
+        piece = unit[2]
+        gap = _gap(piece)
+        if kept:
+            if out and pending.count("\n") > _gap(out[-1]).count("\n"):
+                out[-1] = out[-1][: len(out[-1]) - len(_gap(out[-1]))] + pending
+            out.append(piece)
+            pending = ""
+        elif gap.count("\n") > pending.count("\n"):
+            pending = gap
+    return "".join(out)
 # Word characters, plus the combining marks and joiners that \w misses (Hindi vowel signs and the like),
 # so a word in an Indic script is not cut into pieces in the comparison view.
 _WORDCHAR = r"[\w\u0300-\u036f\u0483-\u0489\u0591-\u05c7\u064b-\u065f\u0670\u0900-\u0dff\u0e00-\u0e7f\u200c\u200d]"
@@ -247,7 +307,7 @@ def protected_stats(text, spans, compressed):
 
 
 def _sentence_units(chunk):
-    return [{"text": m, "protected": False} for m in _SENTENCE.findall(chunk) if m]
+    return [{"text": u[2], "protected": False} for u in sentence_units(chunk)]
 
 
 def _whitespace_only(s):

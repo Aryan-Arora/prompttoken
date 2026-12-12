@@ -94,9 +94,8 @@ def relevance(key, query, passages, device=None):
 
 def sentence_units(text, spans):
     return [
-        (m.start(), m.end(), m.group())
-        for m in compressor._SENTENCE.finditer(text)
-        if m.group().strip() or lm_pruner._overlaps(m.start(), m.end(), spans)
+        u for u in compressor.sentence_units(text)
+        if u[2].strip() or lm_pruner._overlaps(u[0], u[1], spans)
     ]
 
 
@@ -174,7 +173,7 @@ def kept_text(spans, units, scores, ratio, keep_above=None):
         dropped.add(i)
         dropped_words += counts[i]
     retained = [u for i, u in enumerate(units) if i not in dropped]
-    kept = "".join(u[2] for u in retained)
+    kept = compressor.join_kept(units, [i not in dropped for i in range(len(units))])
     if not lm_pruner._overlaps(retained[-1][0], retained[-1][1], spans):
         kept = re.sub(r"[ \t]+$", "", kept)
     return kept

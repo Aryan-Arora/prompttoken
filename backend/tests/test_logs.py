@@ -25,7 +25,15 @@ def test_error_with_a_different_code_is_never_merged():
 def test_similar_routine_lines_keep_first_and_last():
     text = "\n".join(stamp(i, f"INFO processed item {i}") for i in range(30))
     out = logs.compact(text, "medium")
-    assert "item 0" in out and "item 29" in out and "similar 29 more times" in out
+    assert "item 0" in out and "item 29" in out and "[28 similar lines omitted]" in out
+    light = logs.compact(text, "light")
+    assert "item 0" in light and "item 29" in light and "[28 similar lines omitted]" in light
+
+
+def test_light_keeps_values_that_do_not_repeat_back_to_back():
+    kinds = "ABACBBACABCCABAC"  # no line shape repeats back to back often enough to collapse
+    words = {"A": "processed item", "B": "cache size", "C": "queue depth"}
+    text = "\n".join(stamp(i, f"INFO {words[k]} {i}") for i, k in enumerate(kinds))
     assert logs.compact(text, "light") == text
 
 
@@ -34,7 +42,7 @@ def test_repeated_traceback_block_collapses():
              'ValueError: bad input']
     text = "\n".join(block * 6)
     out = logs.compact(text, "light")
-    assert out.count("ValueError: bad input") == 1 and "4-line block repeated 5 more times" in out
+    assert out.count("ValueError: bad input") == 1 and "last 4 lines repeated 5 more times" in out
 
 
 def test_aggressive_thins_interleaved_routine_lines_but_keeps_errors():
@@ -44,7 +52,7 @@ def test_aggressive_thins_interleaved_routine_lines_but_keeps_errors():
     lines.insert(25, stamp(30, "ERROR disk full on /var"))
     text = "\n".join(lines)
     out = logs.compact(text, "aggressive")
-    assert "ERROR disk full on /var" in out and "routine lines omitted" in out
+    assert "ERROR disk full on /var" in out and "lines omitted]" in out
     assert len(out) < len(text) / 2  # half, because three lines each side of the error are kept
     assert all(near in out for near in lines[22:29])
 

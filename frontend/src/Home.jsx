@@ -289,7 +289,7 @@ export default function Home({ navigate }) {
         <span className="home-hero-wordmark" aria-hidden="true">TOKSNIP</span>
         <div className="home-hero-atmosphere" aria-hidden="true">
           <div className="home-hero-sculpture-wrap">
-            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchpriority="high" />
+            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
           </div>
           <span className="home-hero-orbit home-hero-orbit-one" />
           <span className="home-hero-orbit home-hero-orbit-two" />

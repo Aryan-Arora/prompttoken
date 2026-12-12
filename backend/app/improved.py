@@ -36,9 +36,8 @@ _DIRECTIVE = re.compile(
 
 def _sentences(text, spans):
     return [
-        (m.start(), m.end(), m.group())
-        for m in compressor._SENTENCE.finditer(text)
-        if m.group().strip() or lm_pruner._overlaps(m.start(), m.end(), spans)
+        u for u in compressor.sentence_units(text)
+        if u[2].strip() or lm_pruner._overlaps(u[0], u[1], spans)
     ]
 
 

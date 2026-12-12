@@ -702,3 +702,20 @@
   font-size: .78rem;
   line-height: 1.4;
 }
+
+.cp-risk-examples {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.85em;
+}
+
+.cp-risk-examples code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cp-offline-note {
+  margin: 0 0 12px;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
