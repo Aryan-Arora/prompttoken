@@ -1,0 +1,122 @@
+# Publishes the `toksnip` (MCP server and local engine) and `toksnip-sdk` packages to PyPI, and the
+# Docker image to GitHub Container Registry, when a GitHub release is published. Run it by hand to
+# publish to TestPyPI first.
+#
+# One-time setup by the owner (no API tokens are stored in the repository):
+#   1. On pypi.org and test.pypi.org, add a "trusted publisher" for each project name (toksnip,
+#      toksnip-sdk): owner Aryan-Arora, repository prompttoken, workflow publish.yml, environment pypi
+#      (or testpypi).
+#   2. In GitHub Settings > Environments, create environments `pypi` and `testpypi` (optionally with
+#      required reviewers, so every upload waits for a click).
+# Release: bump `version` in backend/pyproject.toml (and sdk/python/pyproject.toml if it changed),
+# merge, then publish a release tagged v<version>.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to upload
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check the packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Release tag matches the package version
+        if: github.event_name == 'release'
+        run: |
+          version=$(python -c "import re;print(re.search(r'^version = \"([^\"]+)\"', open('backend/pyproject.toml').read(), re.M).group(1))")
+          test "${GITHUB_REF_NAME}" = "v${version}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
+
+      - name: Build toksnip and toksnip-sdk
+        run: |
+          python -m pip install build twine "tiktoken>=0.14.0" "transformers>=5.24.1"
+          python packaging/pypi/build.py
+          python -m build sdk/python --outdir sdk/python/dist
+          mkdir dist && cp packaging/pypi/dist/* sdk/python/dist/* dist/
+          python -m twine check dist/*
+
+      - name: The wheel works offline
+        run: |
+          python -m venv /tmp/pkg
+          /tmp/pkg/bin/pip install dist/toksnip-*.whl
+          mkdir -p /tmp/emptyhome
+          env -i PATH="/tmp/pkg/bin:/usr/bin:/bin" HOME=/tmp/emptyhome HF_HOME=/tmp/emptyhome/hf \
+            HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+            /tmp/pkg/bin/python backend/scripts/smoke_mcp.py --all-default-counters /tmp/pkg/bin/toksnip-mcp
+
+      - name: Keep the files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Upload to ${{ github.event_name == 'release' && 'pypi' || inputs.target }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'release' && 'pypi' || inputs.target }}
+    permissions:
+      id-token: write  # trusted publishing: PyPI checks this workflow's identity, no stored token
+    steps:
+      - name: Fetch the built files
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Upload to PyPI
+        if: github.event_name == 'release' || inputs.target == 'pypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true  # the SDK keeps its own version; an unchanged one is skipped, not an error
+
+      - name: Upload to TestPyPI
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  docker:
+    name: Docker image to GitHub Container Registry
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        run: |
+          image=ghcr.io/aryan-arora/toksnip
+          docker build -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
+          docker push "$image:${GITHUB_REF_NAME#v}"
+          docker push "$image:latest"

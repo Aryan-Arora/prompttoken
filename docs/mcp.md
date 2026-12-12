@@ -12,6 +12,16 @@ Install, any platform with [uv](https://docs.astral.sh/uv/) (no checkout needed)
 uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp
 ```
 
+
+From PyPI, once the first release is published (see `docs/release.md`):
+
+```bash
+uvx --from toksnip toksnip-mcp
+```
+
+The PyPI package carries the GPT-4o/GPT-5, GPT-3.5/4, gpt-oss and Llama-style vocabularies, so those
+counters work offline from the first run, with no `toksnip-prefetch`.
+
 or `pip install ./backend` from a checkout, or the Docker image (`docker build -t toksnip .`, then the
 command `docker run -i --rm toksnip toksnip-mcp`), or the standalone Apple Silicon runtime below.
 CI installs the package and calls every tool on Linux, Windows and macOS, and runs the Docker image

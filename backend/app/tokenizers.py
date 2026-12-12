@@ -1,6 +1,16 @@
 """Tokenizer registry for local, key-free token counting."""
 import os
 from functools import lru_cache
+from pathlib import Path
+
+# Vocabulary files shipped inside the package (the PyPI wheel and the Docker image put them here with
+# `python -m app.prefetch --bundle`; a git checkout has none). With them, the default counters work
+# with no network at all, on the first run too.
+BUNDLED_VOCAB = Path(os.getenv("TOKSNIP_VOCAB_DIR") or Path(__file__).resolve().parent / "vocab")
+if (BUNDLED_VOCAB / "tiktoken").is_dir():
+    # tiktoken looks files up in this directory by a hash of their download address and checks their
+    # SHA-256, so bundled files are used only if they are exactly the published ones.
+    os.environ.setdefault("TIKTOKEN_CACHE_DIR", str(BUNDLED_VOCAB / "tiktoken"))
 
 # Vercel functions have a read-only home directory. Hugging Face and tiktoken
 # may download tokenizer metadata on the first cold start, so their caches must
@@ -63,7 +73,7 @@ def _unavailable(tokenizer_id: str) -> TokenizerUnavailable:
     label = SUPPORTED[tokenizer_id]["label"]
     return TokenizerUnavailable(
         f"The {label} tokenizer is not on this computer yet and could not be downloaded "
-        "(no internet connection?). Connect once, or run `python -m app.prefetch` while online, "
+        "(no internet connection?). Connect once, or run `toksnip-prefetch` while online, "
         f"or count with '{OFFLINE_DEFAULT}'."
     )
 
@@ -73,8 +83,15 @@ def _tiktoken_encoding(name: str):
     return tiktoken.get_encoding(name)
 
 
+def bundled_hf_dir(model: str) -> Path:
+    return BUNDLED_VOCAB / "hf" / model.replace("/", "--")
+
+
 @lru_cache(maxsize=8)
 def _hf_tokenizer(model: str):
+    local = bundled_hf_dir(model)
+    if (local / "tokenizer_config.json").is_file():
+        return AutoTokenizer.from_pretrained(str(local))
     return AutoTokenizer.from_pretrained(model)
 
 
