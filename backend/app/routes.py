@@ -9,9 +9,9 @@ from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import (account_settings, api_keys, benchmark_jobs, billing, events, pricing, result_store, saved_runs,
-               services, usage, weekly_email)
+               services, teams, usage, weekly_email)
 from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
-                         SavedRunRequest,
+                         SavedRunRequest, TeamJoinRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
 from .origins import require_trusted_browser_origin
@@ -176,7 +176,7 @@ def delete_account_data(user: dict = Depends(get_current_user)):
     saved_runs.delete_all_runs(user["sub"])
     usage.delete_all(user["sub"])
     api_keys.delete_all(user["sub"])
-    for remove in (billing.delete, account_settings.delete):
+    for remove in (billing.delete, account_settings.delete, teams.delete_all):
         try:
             remove(user["sub"])
         except HTTPException:
@@ -195,12 +195,44 @@ def account_billing(user: dict = Depends(get_current_user)):
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
 def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
-    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan)}
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency)}
 
 
 @router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])
 def open_billing_portal(user: dict = Depends(get_current_user)):
     return {"url": billing.portal_url(user["sub"])}
+
+
+@router.post("/account/billing/cancel", dependencies=[Depends(require_trusted_browser_origin)])
+def cancel_billing(user: dict = Depends(get_current_user)):
+    """Cancel at the end of the paid period, for providers without a customer portal (Razorpay)."""
+    return {**billing.cancel_subscription(user["sub"]), "billing_enabled": True}
+
+
+@router.get("/account/team")
+def team_overview(user: dict = Depends(get_current_user)):
+    return teams.overview(user["sub"])
+
+
+@router.post("/account/team/invites", status_code=201, dependencies=[Depends(require_trusted_browser_origin)])
+def team_invite(user: dict = Depends(get_current_user)):
+    return teams.create_invite(user["sub"])
+
+
+@router.post("/account/team/join", dependencies=[Depends(require_trusted_browser_origin)])
+def team_join(req: TeamJoinRequest, user: dict = Depends(get_current_user)):
+    return teams.join(user["sub"], user.get("email"), req.code)
+
+
+@router.delete("/account/team/members/{member_id}", status_code=204,
+               dependencies=[Depends(require_trusted_browser_origin)])
+def team_remove(member_id: str, user: dict = Depends(get_current_user)):
+    teams.remove(user["sub"], member_id)
+
+
+@router.post("/account/team/leave", status_code=204, dependencies=[Depends(require_trusted_browser_origin)])
+def team_leave(user: dict = Depends(get_current_user)):
+    teams.leave(user["sub"])
 
 
 @router.post("/billing/webhook/{provider_name}", include_in_schema=False)

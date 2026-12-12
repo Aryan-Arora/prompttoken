@@ -66,7 +66,12 @@ class ApiKeyRequest(BaseModel):
 
 
 class CheckoutRequest(BaseModel):
-    plan: Literal["pro"] = "pro"
+    plan: Literal["pro", "team"] = "pro"
+    currency: Literal["usd", "inr"] = "usd"
+
+
+class TeamJoinRequest(BaseModel):
+    code: str = Field(..., min_length=8, max_length=100)
 
 
 class AccountSettingsRequest(BaseModel):

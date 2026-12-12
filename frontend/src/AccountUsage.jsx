@@ -252,10 +252,22 @@ export function ApiKeysPanel() {
   );
 }
 
+function prefersRupees() {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return zone === "Asia/Kolkata" || zone === "Asia/Calcutta" || (navigator.language || "").endsWith("-IN");
+  } catch {
+    return false;
+  }
+}
+
+const PLAN_NAMES = { free: "Free", pro: "Pro", team: "Team" };
+
 export function PlanPanel() {
   const { apiFetch } = useAuth();
   const [state, setState] = useState(null);
-  const [plans, setPlans] = useState([]);
+  const [catalog, setCatalog] = useState({ plans: [], currencies: { usd: [], inr: [] } });
+  const [currency, setCurrency] = useState(() => (prefersRupees() ? "inr" : "usd"));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const returned = new URLSearchParams(window.location.search).get("billing");
@@ -269,7 +281,14 @@ export function PlanPanel() {
       }),
       fetch(`${API_URL}/billing/plans`).then((r) => (r.ok ? r.json() : { plans: [] })),
     ])
-      .then(([billing, catalog]) => { if (live) { setState(billing); setPlans(catalog.plans || []); } })
+      .then(([billing, plans]) => {
+        if (!live) return;
+        setState(billing);
+        const currencies = plans.currencies || { usd: [], inr: [] };
+        setCatalog({ plans: plans.plans || [], currencies });
+        // Fall back to whichever currency is actually open.
+        setCurrency((wanted) => (currencies[wanted]?.length ? wanted : currencies.usd?.length ? "usd" : currencies.inr?.length ? "inr" : wanted));
+      })
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
   }, [apiFetch]);
@@ -291,7 +310,25 @@ export function PlanPanel() {
     }
   }
 
-  const pro = plans.find((p) => p.id === "pro");
+  async function cancel() {
+    if (!window.confirm("Cancel your plan? It stays active until the end of the period you paid for.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await apiFetch("/account/billing/cancel", { method: "POST" });
+      if (!response.ok) throw new Error(await readError(response, "Could not cancel."));
+      setState(await response.json());
+    } catch (issue) {
+      setError(issue.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const open = catalog.currencies[currency] || [];
+  const both = (catalog.currencies.usd?.length || 0) > 0 && (catalog.currencies.inr?.length || 0) > 0;
+  const paid = catalog.plans.filter((p) => p.id !== "free");
+  const label = (plan) => (currency === "inr" ? plan.price_label_inr : plan.price_label);
   const ends = state?.current_period_end ? new Date(state.current_period_end).toLocaleDateString() : null;
 
   return (
@@ -301,6 +338,12 @@ export function PlanPanel() {
           <h2 id="plan-title">Plan</h2>
           <p>Your plan sets how many input tokens a month your API keys can compress. The website stays free.</p>
         </div>
+        {both && state?.own_plan === "free" && (
+          <div className="account-currency" role="group" aria-label="Currency">
+            <button type="button" aria-pressed={currency === "inr"} onClick={() => setCurrency("inr")}>₹ INR · UPI</button>
+            <button type="button" aria-pressed={currency === "usd"} onClick={() => setCurrency("usd")}>$ USD</button>
+          </div>
+        )}
       </div>
       {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates here within a minute.</p>}
       {returned === "cancelled" && <p className="account-muted" role="status">Checkout was cancelled. Nothing was charged.</p>}
@@ -308,27 +351,143 @@ export function PlanPanel() {
       {state && (
         <>
           <dl className="account-stats">
-            <div><dt>Current plan</dt><dd>{state.plan === "pro" ? "Pro" : "Free"}</dd></div>
-            <div><dt>API tokens a month</dt><dd>{number(state.monthly_tokens)}</dd></div>
-            {ends && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
+            <div><dt>Current plan</dt><dd>{PLAN_NAMES[state.plan] || state.plan}{state.team_owner ? " (team member)" : ""}</dd></div>
+            <div><dt>API tokens a month</dt><dd>{number(state.monthly_tokens)}{state.plan === "team" ? " shared" : ""}</dd></div>
+            {ends && state.own_plan !== "free" && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
           </dl>
-          {state.status === "past_due" && <p className="account-error">The last payment failed. Update your card under Manage billing to keep Pro.</p>}
+          {state.status === "past_due" && <p className="account-error">The last payment failed. Update your payment method under Manage billing to keep your plan.</p>}
           <div className="account-plan-actions">
-            {state.plan === "free" && state.billing_enabled && pro && (
-              <button className="button" type="button" disabled={busy} onClick={() => go("/account/billing/checkout", { plan: "pro" })}>
-                Upgrade to Pro · {pro.price_label} · {number(pro.monthly_tokens)} tokens a month
-              </button>
-            )}
-            {state.plan === "free" && !state.billing_enabled && pro && (
-              <p className="account-muted">Pro ({number(pro.monthly_tokens)} API tokens a month) is coming soon.</p>
+            {state.own_plan === "free" && !state.team_owner && paid.map((plan) => (
+              open.includes(plan.id) ? (
+                <button key={plan.id} className={plan.id === "pro" ? "button" : "button button-secondary"} type="button" disabled={busy}
+                  onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
+                  {plan.name} · {label(plan)} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
+                </button>
+              ) : null
+            ))}
+            {state.own_plan === "free" && !state.team_owner && open.length === 0 && (
+              <p className="account-muted">Paid plans are coming soon: Pro ({number(paid[0]?.monthly_tokens)} API tokens a month) and Team (shared by up to {paid[1]?.seats || 5} people).</p>
             )}
             {state.can_manage && (
               <button className="button button-secondary" type="button" disabled={busy} onClick={() => go("/account/billing/portal")}>
                 Manage billing
               </button>
             )}
+            {state.can_cancel_here && (
+              <button className="button button-secondary" type="button" disabled={busy} onClick={cancel}>Cancel plan</button>
+            )}
           </div>
-          <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card.</p>
+          <p className="account-muted">Payments are handled by the payment provider{currency === "inr" ? " (Razorpay: UPI Autopay, cards, netbanking)" : ""}; Toksnip never sees your card or UPI details.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function TeamPanel() {
+  const { apiFetch, user } = useAuth();
+  const [team, setTeam] = useState(null);
+  const [invite, setInvite] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const joinCode = new URLSearchParams(window.location.search).get("join");
+
+  async function load() {
+    const response = await apiFetch("/account/team");
+    if (response.ok) setTeam(await response.json());
+  }
+
+  useEffect(() => { load().catch(() => {}); }, [apiFetch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function call(path, method = "POST", body) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await apiFetch(path, {
+        method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!response.ok) throw new Error(await readError(response, "That did not work."));
+      return response.status === 204 ? null : await response.json();
+    } catch (issue) {
+      setError(issue.message);
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function join() {
+    const result = await call("/account/team/join", "POST", { code: joinCode });
+    if (result !== undefined) {
+      setNotice("You joined the team. Its shared allowance now applies to your API keys.");
+      window.history.replaceState(null, "", "/account");
+      await load();
+    }
+  }
+
+  async function createInvite() {
+    const result = await call("/account/team/invites");
+    if (result) {
+      setInvite(result);
+      await load();
+    }
+  }
+
+  if (!team) return null;
+  if (team.role === "none" && !joinCode) return null;
+
+  return (
+    <section className="panel account-team" aria-labelledby="team-title">
+      <div className="account-section-heading">
+        <div>
+          <h2 id="team-title">Team</h2>
+          <p>Everyone on a Team plan shares one monthly API allowance. Each person uses their own account and API keys.</p>
+        </div>
+      </div>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      {notice && <p className="account-notice" role="status">{notice}</p>}
+      {joinCode && team.role === "none" && (
+        <div className="account-plan-actions">
+          <p>You were invited to join a team{user?.email ? ` as ${user.email}` : ""}.</p>
+          <button className="button" type="button" disabled={busy} onClick={join}>Join the team</button>
+        </div>
+      )}
+      {team.role === "member" && (
+        <>
+          <p>{team.active ? "You are on a team and use its shared allowance." : "Your team's plan is not active, so your own plan applies for now."}</p>
+          <button className="button button-secondary" type="button" disabled={busy}
+            onClick={async () => { if (window.confirm("Leave the team?") && (await call("/account/team/leave")) !== undefined) await load(); }}>
+            Leave team
+          </button>
+        </>
+      )}
+      {team.role === "owner" && (
+        <>
+          <p className="account-muted">{team.seats_used} of {team.seats} seats used{team.pending_invites ? `, ${team.pending_invites} invite${team.pending_invites > 1 ? "s" : ""} waiting` : ""}.</p>
+          <ul className="account-team-list">
+            <li><span>You (owner)</span></li>
+            {team.members.map((member) => (
+              <li key={member.id}>
+                <span>{member.email || "Member"}</span>
+                <small>joined {new Date(member.joined_at).toLocaleDateString()}</small>
+                <button className="button button-secondary" type="button" disabled={busy}
+                  onClick={async () => { if (window.confirm(`Remove ${member.email || "this member"}?`) && (await call(`/account/team/members/${encodeURIComponent(member.id)}`, "DELETE")) !== undefined) await load(); }}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="button" type="button" disabled={busy || team.seats_used + team.pending_invites >= team.seats} onClick={createInvite}>
+            Create an invite link
+          </button>
+          {invite && (
+            <div className="account-invite">
+              <p>Send this link to one person. It works once and expires on {new Date(invite.expires_at).toLocaleDateString()}.</p>
+              <code>{invite.url}</code>
+              <button className="button button-secondary" type="button" onClick={() => navigator.clipboard?.writeText(invite.url)}>Copy</button>
+            </div>
+          )}
         </>
       )}
     </section>

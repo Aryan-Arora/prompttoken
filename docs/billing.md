@@ -8,11 +8,13 @@ provider's dashboard.
 
 | Piece | Where |
 |---|---|
-| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month) and Pro (50M); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_PRO_PRICE_LABEL` |
+| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` (and `_INR` versions) |
+| Team seats | `backend/app/teams.py`: the owner creates single-use invite links (7 days); members join with their own accounts and share the owner's allowance (`/v1` checks the pooled use). Removing or leaving takes effect at once. Tables in `backend/migrations/006_teams.sql` |
+| Rupees | Visitors in India see ₹ prices and pay through Razorpay (UPI Autopay, cards, netbanking); everyone else sees $ and pays through Stripe or Lemon Squeezy. Each currency offers only the plans whose price id is set |
 | Usage limit | `/v1/compress` checks the account's plan allowance (`usage.check_allowance`); 429 with a clear message when used up |
 | Checkout | Account → Plan → Upgrade: `POST /account/billing/checkout` returns the provider's hosted checkout page |
-| Manage billing | `POST /account/billing/portal`: the provider's own page for card changes, invoices and cancelling |
-| Webhooks | `POST /api/billing/webhook/stripe` and `/api/billing/webhook/lemonsqueezy`: signature checked, each delivery applied once, late out-of-order events ignored |
+| Manage billing | `POST /account/billing/portal`: the provider's own page for card changes, invoices and cancelling. Razorpay has no portal, so its subscribers get a Cancel plan button (`POST /account/billing/cancel`, cancels at the end of the paid period) |
+| Webhooks | `POST /api/billing/webhook/stripe`, `/lemonsqueezy` and `/razorpay`: signature checked, each delivery applied once, late out-of-order events ignored |
 | Safety | Account deletion is refused while a paid plan still renews (it would keep charging a card nobody can manage) |
 | Data | `subscriptions` and `billing_events` tables (`backend/migrations/004_billing.sql`). No card details: the provider keeps them |
 
@@ -30,6 +32,24 @@ case a renewal webhook is late.
 Check each one's current fees and whether it accepts sellers where you live before choosing.
 Recommendation for a solo founder: a merchant of record such as Lemon Squeezy. Both are implemented; switching later is a configuration
 change plus moving existing subscribers.
+
+## Setup with Razorpay, for rupees and UPI (owner)
+
+Razorpay is for an Indian business receiving rupees; it needs KYC (PAN, bank account) before live mode.
+
+1. In the Razorpay dashboard, enable Subscriptions and create two monthly plans in INR (for example
+   ₹499 Pro and ₹2,999 Team). Copy their plan ids (`plan_...`).
+2. Settings → API keys: create a key pair.
+3. Settings → Webhooks: add `https://toksnip.vercel.app/api/billing/webhook/razorpay` with a secret,
+   and tick the `subscription.*` events (authenticated, activated, charged, pending, halted,
+   cancelled, completed, paused, resumed).
+4. In Vercel set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
+   `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_TEAM`, and the labels `TOKSNIP_PRO_PRICE_LABEL_INR`,
+   `TOKSNIP_TEAM_PRICE_LABEL_INR` to match your prices.
+5. Apply `backend/migrations/006_teams.sql`, test in Razorpay test mode, then switch to live keys.
+
+For dollars, also create a Team price in Stripe (`STRIPE_PRICE_TEAM`) or Lemon Squeezy
+(`LEMONSQUEEZY_VARIANT_TEAM`). A plan without a price id is simply not offered.
 
 ## Setup with Lemon Squeezy (owner)
 

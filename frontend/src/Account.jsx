@@ -1,5 +1,5 @@
 import { track } from "./analytics.js";
-import { ApiKeysPanel, PlanPanel, SavingsPanel } from "./AccountUsage.jsx";
+import { ApiKeysPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -167,6 +167,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
       <PlanPanel />
+      <TeamPanel />
       <SavingsPanel />
       <ApiKeysPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">

@@ -35,16 +35,25 @@ def record(user_id: str, source: str, result: dict, method: str, api_key_id=None
         )
 
 
-def month_tokens(user_id: str) -> int:
+def month_tokens(user_ids) -> int:
+    """API input tokens this month for one account, or for several (a team's shared allowance)."""
+    ids = [user_ids] if isinstance(user_ids, str) else list(user_ids)
     with connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
             SELECT coalesce(sum(tokens_before), 0) AS n FROM usage_events
-            WHERE user_id = %s AND source = 'api' AND created_at >= date_trunc('month', now())
+            WHERE user_id = ANY(%s) AND source = 'api' AND created_at >= date_trunc('month', now())
             """,
-            (user_id,),
+            (ids,),
         )
         return int(cur.fetchone()["n"])
+
+
+def allowance(user_id: str) -> dict:
+    from . import billing
+
+    monthly, pool = billing.allowance_scope(user_id)
+    return {"monthly_tokens": monthly, "used_this_month": month_tokens(pool), "shared": len(pool) > 1}
 
 
 def monthly_allowance(user_id: str) -> int:
@@ -54,12 +63,13 @@ def monthly_allowance(user_id: str) -> int:
 
 
 def check_allowance(user_id: str) -> None:
-    allowance = monthly_allowance(user_id)
-    if allowance and month_tokens(user_id) >= allowance:
+    state = allowance(user_id)
+    if state["monthly_tokens"] and state["used_this_month"] >= state["monthly_tokens"]:
+        whose = "Your team's" if state["shared"] else "This month's"
         raise HTTPException(
             status_code=429,
-            detail=f"This month's API allowance ({allowance:,} input tokens) is used up. It resets on the 1st; "
-                   "a paid plan raises it.",
+            detail=f"{whose} API allowance ({state['monthly_tokens']:,} input tokens) is used up. It resets on "
+                   "the 1st; a bigger plan raises it.",
         )
 
 
@@ -111,7 +121,7 @@ def summary(user_id: str, days: int = 30) -> dict:
         "tokens_saved": totals["tokens_before"] - totals["tokens_after"],
         "by_day": [to_int(r) for r in by_day],
         "by_source": [to_int(r) for r in by_source],
-        "api_allowance": {"monthly_tokens": monthly_allowance(user_id), "used_this_month": month_tokens(user_id)},
+        "api_allowance": allowance(user_id),
     }
 
 
