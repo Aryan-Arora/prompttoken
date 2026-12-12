@@ -1,5 +1,6 @@
 # Python
 backend/.venv/
+backend/app/models/
 __pycache__/
 *.pyc
 
@@ -29,3 +30,13 @@ backend/data/
 # Python package builds
 backend/build/
 backend/*.egg-info/
+
+# Vocabulary files bundled into packages and images (python -m app.prefetch --bundle)
+backend/app/vocab/
+
+# PyPI package builds
+packaging/pypi/build/
+packaging/pypi/dist/
+sdk/python/dist/
+sdk/python/build/
+*.egg-info/

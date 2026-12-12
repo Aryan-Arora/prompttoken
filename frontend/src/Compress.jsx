@@ -4,6 +4,7 @@ import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { ACCEPTED_FILES, readDocument } from "./readFile.js";
+import { fileType, track } from "./analytics.js";
 import "./Compress.css";
 
 const METHODS = {
@@ -83,6 +84,7 @@ function Results({ result, labels, originalText, method }) {
     try {
       await navigator.clipboard.writeText(result.compressed);
       setCopyStatus("Copied");
+      track("copy_result", { page: "compress" });
     } catch {
       setCopyStatus("Copy failed. Select and copy the compressed prompt.");
     }
@@ -281,6 +283,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     setUpload({ reading: true, note: "", error: "" });
     try {
       const { text: content, kind } = await readDocument(file);
+      track("upload_file", { type: fileType(file.name) });
       if (ticket !== uploadRef.current) return;
       changeText(content);
       const advice = kind === "pdf" ? " Check the text: tables and columns can come out jumbled."
@@ -358,9 +361,16 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
           429: "Too many requests in a short time. Wait a minute and try again.",
           504: "This took too long. Try a shorter text, or the Rule-based method.",
         }[response.status] || `Request failed (${response.status}).`;
+        track("compress_failed", { method, status: response.status >= 500 && response.status !== 503 && response.status !== 504 ? "5xx" : String(response.status) });
         throw new Error(typeof body.detail === "string" ? body.detail : fallback);
       }
-      setResult(await response.json());
+      const data = await response.json();
+      setResult(data);
+      track("compress", {
+        method, level, route: data.auto?.route,
+        saved: Object.values(data.tokens || {})[0]?.saved_pct,
+        warned: data.warnings?.length ? "yes" : "no",
+      });
     } catch (failure) {
       if (timedOut) {
         setError("This took longer than a minute, so it was stopped. Try a shorter text, or the Rule-based method.");
@@ -407,6 +417,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 disabled={loading}
                 onClick={() => {
                   changeText(sampleText);
+                  track("sample_used", { page: "compress" });
                   editorRef.current?.focus();
                 }}
               >

@@ -1,4 +1,5 @@
-import { ApiKeysPanel, SavingsPanel } from "./AccountUsage.jsx";
+import { track } from "./analytics.js";
+import { ApiKeysPanel, PlanPanel, SavingsPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -27,6 +28,7 @@ function AuthForm({ navigate }) {
     setBusy(true);
     setError("");
     try {
+      track("sign_in_started");
       if (mode === "signup") await signUp(name.trim(), email.trim(), password);
       else await signIn(email.trim(), password);
     } catch (issue) {
@@ -164,6 +166,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
+      <PlanPanel />
       <SavingsPanel />
       <ApiKeysPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">

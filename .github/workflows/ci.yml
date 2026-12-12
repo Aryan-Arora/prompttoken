@@ -113,6 +113,39 @@ jobs:
       - name: Start toksnip-mcp and call its tools
         run: python backend/scripts/smoke_mcp.py
 
+  pypi-package:
+    name: PyPI package works offline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build toksnip and toksnip-sdk (downloads the vocabularies once)
+        run: |
+          python -m pip install build "tiktoken>=0.14.0" "transformers>=5.24.1"
+          python packaging/pypi/build.py
+          python -m build sdk/python --outdir sdk/python/dist
+
+      - name: Install the wheel in a fresh environment
+        run: |
+          python -m venv /tmp/pkg
+          /tmp/pkg/bin/pip install packaging/pypi/dist/*.whl sdk/python/dist/*.whl
+          /tmp/pkg/bin/python -c "import toksnip_sdk, toksnip.mcp_server"
+
+      - name: Run the MCP with empty caches and downloads switched off
+        run: |
+          mkdir -p /tmp/emptyhome
+          env -i PATH="/tmp/pkg/bin:/usr/bin:/bin" HOME=/tmp/emptyhome HF_HOME=/tmp/emptyhome/hf \
+            HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+            /tmp/pkg/bin/python backend/scripts/smoke_mcp.py --all-default-counters /tmp/pkg/bin/toksnip-mcp
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest

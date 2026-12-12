@@ -295,6 +295,13 @@ level (`python -m app.logs_outliers`), light ≤ medium everywhere. Result: `bac
 **Offline.** `/tokenize` and `/compress` count with the tokenizers that are available and name the
 missing ones (`unavailable`, `unavailable_tokenizers`) instead of failing; they still answer 503 when
 none is available. Analyze and Compress say so in plain words.
+## 6h. A 1 MB imitation of LLMLingua-2 (failed, not shipped)
+
+Trained to predict LLMLingua-2's per-word keep scores (HelpSteer prompts and the IFEval development
+half); pass mark in `app/tiny_prose.py`, written before the held-out run. IFEval held-out half (n=271):
+16.5% saved, 92.8% retained [85.2, 101.4]: fails (needs ≥95% and a lower end ≥90%). LLMLingua-2 on the
+same prompts: 100% [91.3, 110.3]. Details and the hosting measurement: `docs/small-model.md`.
+Result: `backend/results/prose_ifeval_tiny_n271.json`.
 
 ## 7. Human-rating check (E8)
 

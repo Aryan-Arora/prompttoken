@@ -47,12 +47,19 @@ def month_tokens(user_id: str) -> int:
         return int(cur.fetchone()["n"])
 
 
+def monthly_allowance(user_id: str) -> int:
+    from . import billing
+
+    return billing.monthly_tokens(user_id)
+
+
 def check_allowance(user_id: str) -> None:
-    allowance = free_monthly_tokens()
+    allowance = monthly_allowance(user_id)
     if allowance and month_tokens(user_id) >= allowance:
         raise HTTPException(
             status_code=429,
-            detail=f"This month's free API allowance ({allowance:,} input tokens) is used up. It resets on the 1st.",
+            detail=f"This month's API allowance ({allowance:,} input tokens) is used up. It resets on the 1st; "
+                   "a paid plan raises it.",
         )
 
 
@@ -104,7 +111,7 @@ def summary(user_id: str, days: int = 30) -> dict:
         "tokens_saved": totals["tokens_before"] - totals["tokens_after"],
         "by_day": [to_int(r) for r in by_day],
         "by_source": [to_int(r) for r in by_source],
-        "api_allowance": {"monthly_tokens": free_monthly_tokens(), "used_this_month": month_tokens(user_id)},
+        "api_allowance": {"monthly_tokens": monthly_allowance(user_id), "used_this_month": month_tokens(user_id)},
     }
 
 

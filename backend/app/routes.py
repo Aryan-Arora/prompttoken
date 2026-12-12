@@ -4,11 +4,12 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from starlette.concurrency import run_in_threadpool
 
-from . import api_keys, benchmark_jobs, result_store, saved_runs, services, usage
-from .api_models import (ApiKeyRequest, CompressRequest, LintRequest, RunRequest, SavedRunRequest,
+from . import api_keys, benchmark_jobs, billing, events, result_store, saved_runs, services, usage
+from .api_models import (ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
+                         SavedRunRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
 from .origins import require_trusted_browser_origin
@@ -106,6 +107,26 @@ def lint_prompt(req: LintRequest):
     return services.lint_prompt(req.text)
 
 
+@router.post("/events", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def record_event(req: EventRequest):
+    """Count one use of a feature (see app/events.py). Always 204: analytics never breaks the page."""
+    cleaned = events.clean(req.name, req.props)
+    if cleaned and events.enabled():
+        try:
+            events.record(*cleaned)
+        except Exception:  # a missing table or a database hiccup must not surface to visitors
+            pass
+
+
+@router.get("/events/summary", include_in_schema=False)
+def event_summary(days: int = Query(30, ge=1, le=365), authorization: str | None = Header(None)):
+    events.check_admin(authorization)
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Analytics storage is not configured.")
+    return events.summary(days)
+
+
 @router.get("/tokenizers")
 def list_tokenizers():
     return services.tokenizer_catalog()
@@ -146,9 +167,43 @@ def account(user: dict = Depends(get_current_user)):
 )
 def delete_account_data(user: dict = Depends(get_current_user)):
     """Delete saved prompts, usage counts and API keys before the client removes the auth identity."""
+    if billing.has_paid_plan(user["sub"]):
+        # Deleting the account would leave a subscription charging a card nobody can manage.
+        raise HTTPException(status_code=409, detail="Cancel your paid plan under Manage billing first, "
+                                                    "then delete the account.")
     saved_runs.delete_all_runs(user["sub"])
     usage.delete_all(user["sub"])
     api_keys.delete_all(user["sub"])
+    try:
+        billing.delete(user["sub"])
+    except HTTPException:
+        pass  # billing tables not set up yet
+
+
+@router.get("/billing/plans")
+def billing_plans():
+    return billing.public_plans()
+
+
+@router.get("/account/billing")
+def account_billing(user: dict = Depends(get_current_user)):
+    return {**billing.current(user["sub"]), "billing_enabled": billing.provider() is not None}
+
+
+@router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
+def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan)}
+
+
+@router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])
+def open_billing_portal(user: dict = Depends(get_current_user)):
+    return {"url": billing.portal_url(user["sub"])}
+
+
+@router.post("/billing/webhook/{provider_name}", include_in_schema=False)
+async def billing_webhook(provider_name: str, request: Request):
+    body = await request.body()
+    return await run_in_threadpool(billing.handle_webhook, provider_name, body, request.headers)
 
 
 @router.get("/account/usage")
