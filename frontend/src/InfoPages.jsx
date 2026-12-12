@@ -7,6 +7,7 @@ export const infoPages = [
   { path: "/support", label: "Support" },
   { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" },
+  { path: "/security", label: "Security" },
 ];
 
 function PageLink({ href, navigate, children }) {
@@ -156,6 +157,49 @@ function Support({ navigate }) {
   );
 }
 
+function Security({ navigate }) {
+  return (
+    <>
+      <section id="security-prompts">
+        <h2>Your prompts</h2>
+        <ul>
+          <li><strong>Not stored by default.</strong> The hosted service processes a prompt to answer the request and keeps it only if you press Save to account.</li>
+          <li><strong>Counts and fingerprints, not text.</strong> For compressions counted to your account, Toksnip keeps token counts and a receipt: the method used, the warnings shown, and SHA-256 fingerprints of the text before and after. You can check any text against your receipts under Account → Audit log; the check runs in your browser.</li>
+          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
+          <li><strong>Your model keys stay yours.</strong> The proxy forwards your OpenAI or Anthropic key to that provider only, and never stores or logs it. The hosted website never asks for a model key.</li>
+        </ul>
+      </section>
+      <section id="security-accounts">
+        <h2>Accounts and keys</h2>
+        <ul>
+          <li>Sign-in is handled by Neon Auth. The API checks each session token's signature (EdDSA) against the published keys.</li>
+          <li>Toksnip API keys are shown once. Only their SHA-256 hash is stored, and you can revoke a key at any time.</li>
+          <li>Requests that change account data from a browser must come from Toksnip's own site (origin check), on top of the session token.</li>
+          <li>Account requests are rate-limited and request bodies are size-limited.</li>
+          <li>Deleting your account removes saved prompts, usage counts, receipts, API keys, settings and team membership.</li>
+        </ul>
+      </section>
+      <section id="security-payments">
+        <h2>Payments</h2>
+        <p>Card, bank and UPI details go to the payment provider's own checkout page (Stripe, Lemon Squeezy or Razorpay) and never reach Toksnip. Toksnip only receives signed notifications of plan changes, checks every signature, and applies each notification once.</p>
+      </section>
+      <section id="security-engineering">
+        <h2>How it is built and checked</h2>
+        <ul>
+          <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
+          <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
+          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are published in the repository.</li>
+          <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
+        </ul>
+      </section>
+      <section id="security-report">
+        <h2>Report a vulnerability</h2>
+        <p>Please report security issues privately{PRIVACY_EMAIL ? <> to <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a></> : <> through a private security advisory on <a href={`${REPOSITORY_URL}/security/advisories/new`}>GitHub</a></>}, not in a public issue. Include steps to reproduce. Please don't access other people's data or degrade the service while testing. See also the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink>.</p>
+      </section>
+    </>
+  );
+}
+
 function Privacy() {
   return (
     <>
@@ -172,7 +216,7 @@ function Privacy() {
         <dl className="info-details">
           <div><dt>Prompt editor</dt><dd>The current prompt is held in the running interface and shared between Analyze and Compress during that session. Clearing the editor removes the input from view. Reloading starts a fresh interface state.</dd></div>
           <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes saved prompt rows from the active database, then requests deletion of the Neon sign-in identity.</dd></div>
-          <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. The text itself is not recorded. Counts remain until you delete your account.</dd></div>
+          <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. It also keeps a receipt for the audit log: the warnings shown, how many pieces were removed, and SHA-256 fingerprints of the text before and after. The text itself is not recorded; a fingerprint can only confirm a text someone already has. Counts and receipts remain until you delete your account.</dd></div>
           <div><dt>Savings settings and weekly email</dt><dd>The model or price you pick to show savings in dollars is stored with your account. If you switch on the weekly savings email, Toksnip stores your email address and sends a weekly summary of token counts and estimated savings through its email provider (Resend), never prompt text. Switching it off, or the unsubscribe link in any email, removes the address.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
@@ -249,6 +293,12 @@ const pageContent = {
     body: Privacy,
     legal: true,
     sections: [["prompt-processing", "Prompt processing"], ["device-storage", "Storage and retention"], ["downloading-files", "External downloads"], ["preview-scope", "Preview scope"], ["privacy-requests", "Contact and requests"]],
+  },
+  "/security": {
+    title: "Security",
+    description: "How Toksnip handles prompts, keys and payments, and how to report a vulnerability.",
+    body: Security,
+    sections: [["security-prompts", "Your prompts"], ["security-accounts", "Accounts and keys"], ["security-payments", "Payments"], ["security-engineering", "How it is built"], ["security-report", "Report a vulnerability"]],
   },
   "/terms": {
     title: "Preview terms",

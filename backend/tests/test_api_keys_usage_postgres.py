@@ -113,3 +113,40 @@ def test_key_limit(db):
     with pytest.raises(Exception) as caught:
         api_keys.create_key(user, "one too many")
     assert getattr(caught.value, "status_code", None) == 409
+
+
+def test_audit_receipts_hash_the_text_and_survive_a_missing_migration(db):
+    import hashlib
+
+    client = TestClient(app)
+    owner = f"audit-{uuid.uuid4()}"
+    as_user(owner)
+    key = client.post("/account/api-keys", json={"name": "ci"}).json()["key"]
+    app.dependency_overrides.clear()
+    reply = client.post("/v1/compress", json={"text": TEXT}, headers={"Authorization": f"Bearer {key}"}).json()
+    receipt = reply["receipt"]
+    assert receipt["original_sha256"] == hashlib.sha256(TEXT.encode()).hexdigest()
+    assert receipt["compressed_sha256"] == hashlib.sha256(reply["compressed"].encode()).hexdigest()
+    assert receipt["removed_spans"] >= 1 and receipt["engine_version"] not in ("", None)
+
+    as_user(owner)
+    rows = client.get("/account/audit").json()["receipts"]
+    assert len(rows) == 1 and rows[0]["receipt_id"] == receipt["id"]
+    assert rows[0]["original_sha256"] == receipt["original_sha256"] and rows[0]["source"] == "api"
+    with psycopg.connect(db) as conn:  # no text anywhere in the row
+        row = conn.execute("SELECT * FROM usage_events WHERE receipt_id = %s", (receipt["id"],)).fetchone()
+    assert not any(isinstance(v, str) and "quarterly" in v for v in row)
+    assert client.get("/account/audit?before=not-a-date").status_code == 400
+
+    # Before migration 007 is applied, usage is still counted (without the receipt columns).
+    plain = f"plain-{uuid.uuid4()}"
+    with psycopg.connect(db, autocommit=True) as conn:
+        conn.execute("ALTER TABLE usage_events RENAME COLUMN receipt_id TO receipt_id_hidden")
+    try:
+        usage.record(plain, "web", {"tokens": {"gpt-4o": {"before": 10, "after": 5}}}, "auto",
+                     receipt={"id": str(uuid.uuid4())})
+        with psycopg.connect(db) as conn:
+            assert conn.execute("SELECT count(*) FROM usage_events WHERE user_id = %s", (plain,)).fetchone()[0] == 1
+    finally:
+        with psycopg.connect(db, autocommit=True) as conn:
+            conn.execute("ALTER TABLE usage_events RENAME COLUMN receipt_id_hidden TO receipt_id")

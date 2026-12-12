@@ -87,9 +87,11 @@ async def compress(req: CompressRequest, authorization: str | None = Header(defa
     result = await _run_compress(req)
     user_id = _signed_in_user(authorization)
     if user_id:
-        # Counts only, for the account's savings dashboard; losing one is better than failing.
+        # Counts and hashes only, for the savings dashboard and audit log; losing one beats failing.
+        receipt = usage.receipt(req.text, result, req.method)
         try:
-            await run_in_threadpool(usage.record, user_id, "web", result, req.method)
+            await run_in_threadpool(usage.record, user_id, "web", result, req.method, None, receipt)
+            result = {**result, "receipt": receipt}
         except Exception:
             pass
     return result
@@ -100,8 +102,9 @@ async def compress_with_key(req: CompressRequest, key: dict = Depends(api_keys.r
     """The same as /compress, for programs: needs an API key, counts towards the monthly allowance."""
     await run_in_threadpool(usage.check_allowance, key["user_id"])
     result = await _run_compress(req)
-    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"])
-    return result
+    receipt = usage.receipt(req.text, result, req.method)
+    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"], receipt)
+    return {**result, "receipt": receipt}
 
 
 @router.post("/lint")
@@ -253,6 +256,20 @@ def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_
                         "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
                         "prices_as_of": pricing.AS_OF}
     return summary
+
+
+@router.get("/account/audit")
+def account_audit(limit: int = Query(100, ge=1, le=500), before: str | None = Query(None, max_length=40),
+                  user: dict = Depends(get_current_user)):
+    """Receipts for this account's counted compressions: hashes and counts, never text."""
+    if before:
+        try:
+            from datetime import datetime
+
+            datetime.fromisoformat(before)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="before must be an ISO timestamp.") from exc
+    return {"receipts": usage.audit(user["sub"], limit, before)}
 
 
 @router.get("/account/settings")

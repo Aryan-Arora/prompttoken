@@ -3,8 +3,13 @@
 Only counts are stored (tokens before and after, method, route), never prompt text.
 """
 
+import hashlib
 import os
+import uuid
+from datetime import datetime, timezone
+from functools import lru_cache
 
+import psycopg
 from fastapi import HTTPException
 
 from .saved_runs import connection
@@ -20,19 +25,90 @@ def free_monthly_tokens() -> int:
         return DEFAULT_FREE_MONTHLY_TOKENS
 
 
-def record(user_id: str, source: str, result: dict, method: str, api_key_id=None) -> None:
+@lru_cache(maxsize=1)
+def engine_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("toksnip")
+    except Exception:
+        pass
+    try:
+        import tomllib
+        from pathlib import Path
+
+        return tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]["version"]
+    except Exception:
+        return "unknown"
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def receipt(original: str, result: dict, method: str) -> dict:
+    """What this compression did, without the text: hashes of the text before and after, so the holder
+    of either text can show it matches. Added to API replies and kept with the usage counts."""
+    return {
+        "id": str(uuid.uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "original_sha256": sha256(original),
+        "compressed_sha256": sha256(result.get("compressed", original)),
+        "method": method,
+        "route": (result.get("auto") or {}).get("route"),
+        "removed_spans": sum(1 for s in result.get("segments") or [] if s.get("kind") == "removed"),
+        "warnings": [w.get("code") for w in result.get("warnings") or [] if isinstance(w, dict)],
+        "engine_version": engine_version(),
+    }
+
+
+def record(user_id: str, source: str, result: dict, method: str, api_key_id=None, receipt: dict | None = None) -> None:
     counts = result["tokens"].get(COUNTER) or next(iter(result["tokens"].values()), None)
     if counts is None:
         return
     route = (result.get("auto") or {}).get("route")
+    r = receipt or {}
+    base = (user_id, api_key_id, source, method, route, counts["before"], counts["after"])
+    with connection() as conn, conn.cursor() as cur:
+        try:
+            cur.execute(
+                """
+                INSERT INTO usage_events (user_id, api_key_id, source, method, route, tokens_before, tokens_after,
+                                          receipt_id, original_sha256, compressed_sha256, removed_spans,
+                                          warning_codes, engine_version)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (*base, r.get("id"), r.get("original_sha256"), r.get("compressed_sha256"), r.get("removed_spans"),
+                 r.get("warnings"), r.get("engine_version")),
+            )
+        except psycopg.errors.UndefinedColumn:
+            # Migration 007 not applied yet: keep counting usage without the receipt.
+            conn.rollback()
+            cur.execute(
+                """
+                INSERT INTO usage_events (user_id, api_key_id, source, method, route, tokens_before, tokens_after)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                base,
+            )
+
+
+def audit(user_id: str, limit: int = 100, before=None) -> list:
+    """The account's newest receipts, newest first (counts and hashes; never text)."""
     with connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO usage_events (user_id, api_key_id, source, method, route, tokens_before, tokens_after)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            SELECT receipt_id, created_at, source, method, route, tokens_before, tokens_after,
+                   original_sha256, compressed_sha256, removed_spans, warning_codes, engine_version
+            FROM usage_events
+            WHERE user_id = %s AND receipt_id IS NOT NULL AND (%s::timestamptz IS NULL OR created_at < %s)
+            ORDER BY created_at DESC LIMIT %s
             """,
-            (user_id, api_key_id, source, method, route, counts["before"], counts["after"]),
+            (user_id, before, before, limit),
         )
+        rows = cur.fetchall()
+    return [{**r, "receipt_id": str(r["receipt_id"]), "created_at": r["created_at"].isoformat(),
+             "warning_codes": list(r["warning_codes"] or [])} for r in rows]
 
 
 def month_tokens(user_ids) -> int:

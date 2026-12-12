@@ -122,3 +122,10 @@
 .account-invite { margin-top: 1rem; display: grid; gap: .5rem; }
 .account-invite code { word-break: break-all; padding: .5rem; border: 1px solid var(--line, #333); border-radius: 8px; }
 .account-invite .button { justify-self: start; }
+.account-verify { display: grid; gap: .5rem; margin: .5rem 0 1rem; }
+.account-verify label { color: var(--muted); font-size: .85rem; }
+.account-verify .button { justify-self: start; }
+.account-audit-table { overflow-x: auto; }
+.account-audit-table table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.account-audit-table th, .account-audit-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line, #2a2a2a); white-space: nowrap; }
+.account-audit-table th { color: var(--muted); font-weight: 500; }

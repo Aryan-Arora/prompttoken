@@ -1,5 +1,5 @@
 import { track } from "./analytics.js";
-import { ApiKeysPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
+import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -170,6 +170,7 @@ function SavedWorkspace({ navigate, restoreText }) {
       <TeamPanel />
       <SavingsPanel />
       <ApiKeysPanel />
+      <AuditPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">
         <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
         {status && <p className="account-status" role="status">{status}</p>}

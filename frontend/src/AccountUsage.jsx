@@ -493,3 +493,89 @@ export function TeamPanel() {
     </section>
   );
 }
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function AuditPanel() {
+  const { apiFetch } = useAuth();
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [check, setCheck] = useState("");
+  const [match, setMatch] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    apiFetch("/account/audit?limit=100")
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await readError(response, "Could not load the audit log."));
+        return response.json();
+      })
+      .then((body) => live && setRows(body.receipts))
+      .catch((issue) => live && setError(issue.message));
+    return () => { live = false; };
+  }, [apiFetch]);
+
+  async function verify(event) {
+    event.preventDefault();
+    if (!check) return;
+    const hash = await sha256Hex(check);
+    const found = (rows || []).filter((r) => r.original_sha256 === hash || r.compressed_sha256 === hash);
+    setMatch({ hash, found });
+  }
+
+  function download() {
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "toksnip-audit.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return (
+    <section className="panel account-audit" aria-labelledby="audit-title">
+      <div className="account-section-heading">
+        <div>
+          <h2 id="audit-title">Audit log</h2>
+          <p>A receipt for every compression counted to your account: what kind of change was made, the warnings shown, and SHA-256 fingerprints of the text before and after. The text itself is never stored, but anyone holding it can check it against a receipt.</p>
+        </div>
+        {rows?.length > 0 && <button className="button button-secondary" type="button" onClick={download}>Download JSON</button>}
+      </div>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      {rows && rows.length === 0 && <p className="account-muted">No receipts yet. They start with your next compression while signed in or with an API key.</p>}
+      {rows && rows.length > 0 && (
+        <>
+          <form className="account-verify" onSubmit={verify}>
+            <label htmlFor="audit-check">Check a text against your receipts (hashed in your browser; nothing is sent)</label>
+            <textarea id="audit-check" rows={3} value={check} onChange={(e) => { setCheck(e.target.value); setMatch(null); }} placeholder="Paste an original prompt or a compressed result" />
+            <button className="button button-secondary" type="submit" disabled={!check}>Check</button>
+            {match && (match.found.length
+              ? <p className="account-notice" role="status">Matches {match.found.length} receipt{match.found.length > 1 ? "s" : ""}: {match.found.map((r) => `${new Date(r.created_at).toLocaleString()} (${r.original_sha256 === match.hash ? "original" : "result"})`).join(", ")}.</p>
+              : <p className="account-muted" role="status">No receipt matches this exact text (fingerprint {match.hash.slice(0, 12)}…). Any change, even one space, gives a different fingerprint.</p>)}
+          </form>
+          <div className="account-audit-table" role="region" aria-label="Receipts" tabIndex={0}>
+            <table>
+              <thead><tr><th>When</th><th>Where</th><th>Method</th><th>Tokens</th><th>Removed</th><th>Warnings</th><th>Before / after</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.receipt_id}>
+                    <td>{new Date(r.created_at).toLocaleString()}</td>
+                    <td>{r.source === "api" ? "API" : "Website"}</td>
+                    <td>{r.route ? `${r.method} → ${r.route}` : r.method}</td>
+                    <td>{number(r.tokens_before)} → {number(r.tokens_after)}</td>
+                    <td>{r.removed_spans ?? "–"}</td>
+                    <td>{r.warning_codes.length ? r.warning_codes.join(", ").replaceAll("_", " ") : "none"}</td>
+                    <td><code title={`${r.original_sha256}\n${r.compressed_sha256}`}>{r.original_sha256.slice(0, 8)} / {r.compressed_sha256.slice(0, 8)}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

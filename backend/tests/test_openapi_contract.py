@@ -22,6 +22,7 @@ def test_public_http_routes_are_frozen():
         "/account/team/leave": ["post"],
         "/account/team/members/{member_id}": ["delete"],
         "/account/usage": ["get"],
+        "/account/audit": ["get"],
         "/account/settings": ["get", "put"],
         "/account/runs": ["get", "post"],
         "/account/runs/{run_id}": ["delete", "get"],
