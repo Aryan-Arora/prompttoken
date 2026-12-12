@@ -1,11 +1,11 @@
 # Python
-backend/.venv/
+backend/.venv
 backend/app/models/
 __pycache__/
 *.pyc
 
 # Node
-frontend/node_modules/
+frontend/node_modules
 frontend/dist/
 frontend/.env
 frontend/.env.*
