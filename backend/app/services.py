@@ -10,10 +10,14 @@ import re
 import time
 from typing import Literal
 
-from . import (compressor, improved, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
+from . import (compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
                router, tokenizers)
 
 MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
+ENGLISH_TESTED = {"en"}  # languages word pruning has passed its tests on
+LANGUAGE_NAMES = {"es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese", "it": "Italian",
+                  "hi": "Hindi", "hi-Latn": "Hindi in Latin letters (Hinglish)", "zh": "Chinese",
+                  "ja": "Japanese", "ko": "Korean", "ar": "Arabic", "ru": "Russian"}
 
 CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
@@ -131,6 +135,12 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         return result
     pick = router.choose(text, query, level, detector=router.looks_like_math_v2)
     route, reason = pick["method"], pick["reason"]
+    lang = language.detect(text)
+    if route == "lm" and lang not in ENGLISH_TESTED:
+        # LLMLingua-2 pruning passed its instruction-following test on English prompts only.
+        route = "rules"
+        reason = (f"This prompt looks like {LANGUAGE_NAMES.get(lang, 'a language other than English')}. Word "
+                  "pruning has only been tested on English, so only politeness words and repeats were removed.")
     sentence_ranker = None
     if route == "query":
         # The meaning-based ranker passed its test only at aggressive (docs/evidence.md), so the
@@ -166,7 +176,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         return compressor.protected_stats(text, merged, result["compressed"])
 
     result["protected"] = count(spans)
-    result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules),
+    result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules), "language": lang,
                       # strength only changes documents with a question; ordinary prompts always use light
                       "strength_applied": route == "query"}
     if found:
@@ -269,6 +279,12 @@ def compress_prompt(
 
     warnings = []
     word_level = method in ("lm", "question_lm", "hybrid")
+    lang = (result.get("auto") or {}).get("language") or (None if is_log else language.detect(text))
+    if word_level and lang and lang not in ENGLISH_TESTED:
+        warnings.append({"code": "untested_language",
+                         "message": f"Word pruning has only been tested on English, and this looks like "
+                                    f"{LANGUAGE_NAMES.get(lang, 'another language')}. Check the result "
+                                    "carefully, or use Auto or Rule-based cleanup."})
     if level == "aggressive" and word_level:
         warnings.append({"code": "aggressive_word_pruning",
                          "message": "Aggressive word pruning can drop facts without a trace. Read the "

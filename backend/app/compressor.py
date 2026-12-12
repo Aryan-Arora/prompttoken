@@ -9,6 +9,10 @@ from difflib import SequenceMatcher
 
 # (pattern, replacement). Order matters: longer phrases first.
 FILLER_RULES = [
+    # "I was wondering if you could (please) help" -> "Help": dropping only "if you could please" left
+    # "I was wondering help", so the whole lead-in goes together.
+    (r"\b(?:I was|I'm|I am|I was just|I'm just|I am just) wondering (?:if|whether) you (?:could|can|would|might)"
+     r"(?: possibly)?(?: please)?,?\s*", ""),
     (r"\bif you would be so kind,?\s*", ""),
     (r"\bif you (?:could|can) please,?\s*", ""),
     (r"\b(?:I would like you to|I want you to|I need you to)\s+", ""),
@@ -25,6 +29,21 @@ FILLER_RULES = [
     (r"\bwith regard to\b", "about"),
 ]
 _FILLER = [(re.compile(p, re.IGNORECASE), r) for p, r in FILLER_RULES]
+
+# Politeness words in other languages: the same kind of words as English "please" and "thanks in
+# advance", which passed the English tests. Applied only to text detected as that language
+# (app/language.py), and case-sensitive where a word is also a noun (German "die Bitte").
+LANGUAGE_FILLER_RULES = {
+    "es": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:gracias de antemano|muchas gracias de antemano)[.!]?\s*$", "", re.I)],
+    "pt": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:desde já,? )?obrigad[oa] desde já[.!]?\s*$", "", re.I)],
+    "fr": [(r",?\s*\bs'il (?:vous|te) pla[iî]t\b,?\s*", " ", re.I), (r"^\s*merci d'avance[.!]?\s*$", "", re.I)],
+    "it": [(r",?\s*\bper (?:favore|piacere|cortesia)\b,?\s*", " ", re.I), (r"^\s*grazie in anticipo[.!]?\s*$", "", re.I)],
+    "de": [(r"(?<=[\s,])bitte\b,?\s*", "", 0), (r"^(\s*)Bitte,?\s+", r"\1", 0),
+           (r"^\s*(?:vielen )?danke? im voraus[.!]?\s*$", "", re.I)],
+    "hi": [(r"(?:^|(?<=\s))कृपया,?\s*", "", 0), (r"(?:^|\s+)अग्रिम धन्यवाद[।.!]?\s*$", "", 0)],
+}
+_LANGUAGE_FILLER = {lang: [(re.compile(p, flags), r) for p, r, flags in rules]
+                    for lang, rules in LANGUAGE_FILLER_RULES.items()}
 
 NEGATIONS = {"not", "no", "never", "cannot", "without", "none", "nor"}
 DUP_CONTAINMENT = 0.8
@@ -138,17 +157,19 @@ def _near_duplicate(a, b):
     return overlap >= DUP_CONTAINMENT
 
 
-def _strip_filler(sentence):
+def _strip_filler(sentence, language="en"):
     out = sentence
-    for pattern, repl in _FILLER:
+    for pattern, repl in _FILLER + _LANGUAGE_FILLER.get(language, []):
         out = pattern.sub(repl, out)
     if out == sentence:
         return sentence
     out = re.sub(r"[ \t]{2,}", " ", out)
-    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    # French puts a space before ? ! : ; so only commas and full stops are pulled in there.
+    out = re.sub(r"\s+([,.])" if language == "fr" else r"\s+([,.;:!?])", r"\1", out)
     out = re.sub(r"^(\s*)[,;:]\s*", r"\1", out)
-    orig_first = re.search(r"[A-Za-z]", sentence)
-    new_first = re.search(r"[A-Za-z]", out)
+    out = re.sub(r"([¿¡])\s+", r"\1", out)
+    orig_first = re.search(r"[^\W\d_]", sentence)
+    new_first = re.search(r"[^\W\d_]", out)
     if orig_first and new_first and orig_first.group().isupper() and new_first.group().islower():
         i = new_first.start()
         out = out[:i] + out[i].upper() + out[i + 1 :]
@@ -227,7 +248,11 @@ def _diff_segments(original, compressed):
     return segments
 
 
-def compress(text, protected_spans=()):
+def compress(text, protected_spans=(), language=None):
+    if language is None:
+        from .language import detect
+
+        language = detect(text)
     spans = _merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
 
     # units: {"text", "protected"}
@@ -240,7 +265,7 @@ def compress(text, protected_spans=()):
 
     for u in units:
         if not u["protected"]:
-            u["text"] = _strip_filler(u["text"])
+            u["text"] = _strip_filler(u["text"], language)
 
     kept = []  # indexes of surviving units with a signature
     sigs = {}
