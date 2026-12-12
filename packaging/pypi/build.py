@@ -112,6 +112,7 @@ Source = "https://github.com/Aryan-Arora/prompttoken"
 [project.scripts]
 toksnip-mcp = "toksnip.mcp_server:main"
 toksnip-prefetch = "toksnip.prefetch:cli"
+toksnip-logs = "toksnip.log_sources:cli"
 
 [tool.setuptools.packages.find]
 include = ["toksnip*"]

@@ -34,6 +34,8 @@ not shipped. Full numbers, methods and negative results: [docs/evidence.md](docs
 - **MCP server for Claude, Cursor and VS Code:** reads files and command output itself, so only the
   short version enters the chat: 34% fewer conversation tokens across real logs, test output and a
   document. Works offline; installs on macOS, Linux and Windows (`uvx`, `pip`, Docker). [docs/mcp.md](docs/mcp.md)
+- **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
+  and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
 - **Mac app:** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
 
 ## Architecture
