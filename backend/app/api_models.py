@@ -66,7 +66,18 @@ class ApiKeyRequest(BaseModel):
 
 
 class CheckoutRequest(BaseModel):
-    plan: Literal["pro"] = "pro"
+    plan: Literal["pro", "team"] = "pro"
+    currency: Literal["usd", "inr"] = "usd"
+
+
+class TeamJoinRequest(BaseModel):
+    code: str = Field(..., min_length=8, max_length=100)
+
+
+class AccountSettingsRequest(BaseModel):
+    price_model: str | None = Field(None, max_length=80)
+    price_per_million: float | None = Field(None, ge=0, le=1000)
+    weekly_email: bool | None = None
 
 
 class EventRequest(BaseModel):

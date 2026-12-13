@@ -23,6 +23,7 @@ const footerGroups = [
     links: [
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
+      { href: "/security", label: "Security" },
     ],
   },
 ];

@@ -5,11 +5,13 @@ import os
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import api_keys, benchmark_jobs, billing, events, result_store, saved_runs, services, usage
-from .api_models import (ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
-                         SavedRunRequest,
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, pricing, result_store, saved_runs,
+               services, teams, usage, weekly_email)
+from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
+                         SavedRunRequest, TeamJoinRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
 from .origins import require_trusted_browser_origin
@@ -85,9 +87,11 @@ async def compress(req: CompressRequest, authorization: str | None = Header(defa
     result = await _run_compress(req)
     user_id = _signed_in_user(authorization)
     if user_id:
-        # Counts only, for the account's savings dashboard; losing one is better than failing.
+        # Counts and hashes only, for the savings dashboard and audit log; losing one beats failing.
+        receipt = usage.receipt(req.text, result, req.method)
         try:
-            await run_in_threadpool(usage.record, user_id, "web", result, req.method)
+            await run_in_threadpool(usage.record, user_id, "web", result, req.method, None, receipt)
+            result = {**result, "receipt": receipt}
         except Exception:
             pass
     return result
@@ -98,8 +102,9 @@ async def compress_with_key(req: CompressRequest, key: dict = Depends(api_keys.r
     """The same as /compress, for programs: needs an API key, counts towards the monthly allowance."""
     await run_in_threadpool(usage.check_allowance, key["user_id"])
     result = await _run_compress(req)
-    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"])
-    return result
+    receipt = usage.receipt(req.text, result, req.method)
+    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"], receipt)
+    return {**result, "receipt": receipt}
 
 
 @router.post("/lint")
@@ -174,10 +179,11 @@ def delete_account_data(user: dict = Depends(get_current_user)):
     saved_runs.delete_all_runs(user["sub"])
     usage.delete_all(user["sub"])
     api_keys.delete_all(user["sub"])
-    try:
-        billing.delete(user["sub"])
-    except HTTPException:
-        pass  # billing tables not set up yet
+    for remove in (billing.delete, account_settings.delete, teams.delete_all):
+        try:
+            remove(user["sub"])
+        except HTTPException:
+            pass  # table not set up yet
 
 
 @router.get("/billing/plans")
@@ -192,12 +198,44 @@ def account_billing(user: dict = Depends(get_current_user)):
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
 def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
-    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan)}
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency)}
 
 
 @router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])
 def open_billing_portal(user: dict = Depends(get_current_user)):
     return {"url": billing.portal_url(user["sub"])}
+
+
+@router.post("/account/billing/cancel", dependencies=[Depends(require_trusted_browser_origin)])
+def cancel_billing(user: dict = Depends(get_current_user)):
+    """Cancel at the end of the paid period, for providers without a customer portal (Razorpay)."""
+    return {**billing.cancel_subscription(user["sub"]), "billing_enabled": True}
+
+
+@router.get("/account/team")
+def team_overview(user: dict = Depends(get_current_user)):
+    return teams.overview(user["sub"])
+
+
+@router.post("/account/team/invites", status_code=201, dependencies=[Depends(require_trusted_browser_origin)])
+def team_invite(user: dict = Depends(get_current_user)):
+    return teams.create_invite(user["sub"])
+
+
+@router.post("/account/team/join", dependencies=[Depends(require_trusted_browser_origin)])
+def team_join(req: TeamJoinRequest, user: dict = Depends(get_current_user)):
+    return teams.join(user["sub"], user.get("email"), req.code)
+
+
+@router.delete("/account/team/members/{member_id}", status_code=204,
+               dependencies=[Depends(require_trusted_browser_origin)])
+def team_remove(member_id: str, user: dict = Depends(get_current_user)):
+    teams.remove(user["sub"], member_id)
+
+
+@router.post("/account/team/leave", status_code=204, dependencies=[Depends(require_trusted_browser_origin)])
+def team_leave(user: dict = Depends(get_current_user)):
+    teams.leave(user["sub"])
 
 
 @router.post("/billing/webhook/{provider_name}", include_in_schema=False)
@@ -208,7 +246,72 @@ async def billing_webhook(provider_name: str, request: Request):
 
 @router.get("/account/usage")
 def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_current_user)):
-    return usage.summary(user["sub"], days)
+    summary = usage.summary(user["sub"], days)
+    try:
+        settings = account_settings.get(user["sub"])
+    except HTTPException:
+        settings = account_settings.public(None)  # settings table not set up yet: default price
+    per_million = settings["price_per_million"]
+    summary["money"] = {"price_model": settings["price_model"], "price_per_million": per_million,
+                        "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
+                        "prices_as_of": pricing.AS_OF}
+    return summary
+
+
+@router.get("/account/audit")
+def account_audit(limit: int = Query(100, ge=1, le=500), before: str | None = Query(None, max_length=40),
+                  user: dict = Depends(get_current_user)):
+    """Receipts for this account's counted compressions: hashes and counts, never text."""
+    if before:
+        try:
+            from datetime import datetime
+
+            datetime.fromisoformat(before)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="before must be an ISO timestamp.") from exc
+    return {"receipts": usage.audit(user["sub"], limit, before)}
+
+
+@router.get("/account/settings")
+def get_account_settings(user: dict = Depends(get_current_user)):
+    return {**account_settings.get(user["sub"]), "price_presets": pricing.presets(),
+            "prices_as_of": pricing.AS_OF, "email_on_account": bool(user.get("email")),
+            "weekly_email_available": weekly_email.configured()}
+
+
+@router.put("/account/settings", dependencies=[Depends(require_trusted_browser_origin)])
+def put_account_settings(req: AccountSettingsRequest, user: dict = Depends(get_current_user)):
+    if req.weekly_email and not weekly_email.configured():
+        raise HTTPException(status_code=503, detail="The weekly email is not switched on yet.")
+    return account_settings.update(user["sub"], user.get("email"), price_model=req.price_model,
+                                   price_per_million=req.price_per_million, weekly_email=req.weekly_email)
+
+
+@router.get("/cron/weekly-email", include_in_schema=False)
+def cron_weekly_email(authorization: str | None = Header(default=None)):
+    weekly_email.check_cron(authorization)
+    return weekly_email.run()
+
+
+_UNSUBSCRIBED = ("<!doctype html><meta charset=utf-8><title>Unsubscribed</title>"
+                 "<body style='font-family:system-ui;max-width:32rem;margin:4rem auto'>"
+                 "<h1>{title}</h1><p>{body}</p><p><a href='/account'>Your account</a></p>")
+
+
+@router.get("/email/unsubscribe", include_in_schema=False, response_class=HTMLResponse)
+def unsubscribe_page(token: str = Query("", max_length=100)):
+    done = account_settings.unsubscribe(token)
+    return HTMLResponse(_UNSUBSCRIBED.format(
+        title="You are unsubscribed" if done else "Link not recognised",
+        body="You will not get the weekly savings email any more. Switch it back on from your account."
+        if done else "This unsubscribe link is not valid. Switch the email off from your account instead."),
+        status_code=200 if done else 404)
+
+
+@router.post("/email/unsubscribe", include_in_schema=False)
+def unsubscribe_one_click(token: str = Query("", max_length=100)):
+    """RFC 8058 one-click unsubscribe from the mail client's button."""
+    return {"unsubscribed": account_settings.unsubscribe(token)}
 
 
 @router.get("/account/api-keys")

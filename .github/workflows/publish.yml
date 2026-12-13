@@ -120,3 +120,10 @@ jobs:
           docker build -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
           docker push "$image:${GITHUB_REF_NAME#v}"
           docker push "$image:latest"
+
+      - name: Build and push the ML scorer image
+        run: |
+          image=ghcr.io/aryan-arora/toksnip-ml
+          docker build -f Dockerfile.ml -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
+          docker push "$image:${GITHUB_REF_NAME#v}"
+          docker push "$image:latest"

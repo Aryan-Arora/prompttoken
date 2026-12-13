@@ -9,15 +9,24 @@ switched on until they are set):
                   (a "merchant of record": it charges sales tax and VAT and pays out to an individual,
                   which Stripe leaves to you)
   Both set        TOKSNIP_BILLING_PROVIDER=stripe|lemonsqueezy decides.
+  Razorpay        RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_PLAN_PRO
+                  (Indian rupees, with UPI Autopay, cards and netbanking; offered to visitors who
+                  pick rupees, next to the dollar provider above)
+  Team plan       STRIPE_PRICE_TEAM / LEMONSQUEEZY_VARIANT_TEAM / RAZORPAY_PLAN_TEAM. A plan is
+                  offered only where its price id is set.
 
 Card details never reach Toksnip: checkout happens on the provider's page, and the provider tells us
 what changed through a signed webhook. A webhook is applied once even if it is delivered twice.
 
 Plans (allowances and labels can be changed without code):
   free  TOKSNIP_FREE_MONTHLY_TOKENS (2,000,000 input tokens a month through the API)
-  pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$9 a month");
-        the real price is whatever the price/variant in the provider's dashboard charges.
+  pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$9 a month")
+        or TOKSNIP_PRO_PRICE_LABEL_INR ("₹499 a month")
+  team  TOKSNIP_TEAM_MONTHLY_TOKENS (250,000,000) shared by up to TOKSNIP_TEAM_SEATS (5) people,
+        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month") or TOKSNIP_TEAM_PRICE_LABEL_INR ("₹2,999 a month")
+  The real price is whatever the price/variant/plan in the provider's dashboard charges.
 """
+import base64
 import hashlib
 import hmac
 import json
@@ -30,7 +39,8 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
-PAID_PLANS = ("pro",)
+PAID_PLANS = ("pro", "team")
+CURRENCIES = ("usd", "inr")
 # Statuses that keep a paid plan. past_due: the provider is still retrying the card and will send a
 # final status if it gives up. canceling: cancelled, but paid until the end of the period.
 KEEPS_ACCESS = {"active", "trialing", "past_due", "canceling"}
@@ -46,11 +56,51 @@ def _int_env(name, default):
 
 def plans() -> dict:
     return {
-        "free": {"name": "Free", "price_label": "Free",
+        "free": {"name": "Free", "price_label": "Free", "price_label_inr": "Free", "seats": 1,
                  "monthly_tokens": _int_env("TOKSNIP_FREE_MONTHLY_TOKENS", 2_000_000)},
         "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$9 a month"),
+                "price_label_inr": os.getenv("TOKSNIP_PRO_PRICE_LABEL_INR", "₹499 a month"), "seats": 1,
                 "monthly_tokens": _int_env("TOKSNIP_PRO_MONTHLY_TOKENS", 50_000_000)},
+        "team": {"name": "Team", "price_label": os.getenv("TOKSNIP_TEAM_PRICE_LABEL", "$39 a month"),
+                 "price_label_inr": os.getenv("TOKSNIP_TEAM_PRICE_LABEL_INR", "₹2,999 a month"),
+                 "seats": max(2, _int_env("TOKSNIP_TEAM_SEATS", 5)),
+                 "monthly_tokens": _int_env("TOKSNIP_TEAM_MONTHLY_TOKENS", 250_000_000)},
     }
+
+
+PRICE_ENV = {  # provider -> plan -> environment variable holding the provider's price/variant/plan id
+    "stripe": {"pro": "STRIPE_PRICE_PRO", "team": "STRIPE_PRICE_TEAM"},
+    "lemonsqueezy": {"pro": "LEMONSQUEEZY_VARIANT_PRO", "team": "LEMONSQUEEZY_VARIANT_TEAM"},
+    "razorpay": {"pro": "RAZORPAY_PLAN_PRO", "team": "RAZORPAY_PLAN_TEAM"},
+}
+
+
+def price_id(provider_name, plan):
+    return os.getenv(PRICE_ENV.get(provider_name, {}).get(plan, ""), "") or None
+
+
+def plan_for_price(provider_name, value) -> str:
+    """Which plan a provider's price/variant/plan id belongs to (free if none)."""
+    value = str(value or "")
+    for plan, env in PRICE_ENV.get(provider_name, {}).items():
+        if value and value == os.getenv(env, ""):
+            return plan
+    return "free"
+
+
+def inr_provider() -> str | None:
+    ok = all(os.getenv(k) for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_PRO"))
+    return "razorpay" if ok else None
+
+
+def provider_for(currency) -> str | None:
+    return inr_provider() if currency == "inr" else provider()
+
+
+def offered(currency) -> list:
+    """Paid plans that can be bought in a currency right now."""
+    name = provider_for(currency)
+    return [plan for plan in PAID_PLANS if name and price_id(name, plan)]
 
 
 def provider() -> str | None:
@@ -66,7 +116,9 @@ def provider() -> str | None:
 
 
 def public_plans() -> dict:
-    return {"billing_enabled": provider() is not None,
+    currencies = {c: offered(c) for c in CURRENCIES}
+    return {"billing_enabled": any(currencies.values()),
+            "currencies": currencies,
             "plans": [{"id": k, **v} for k, v in plans().items()]}
 
 
@@ -101,25 +153,62 @@ def effective_plan(row, now=None) -> str:
 
 def current(user_id) -> dict:
     row = _row(user_id)
-    plan = effective_plan(row)
+    own = effective_plan(row)
+    team = team_of(user_id)
+    plan = team["plan"] if team and own == "free" else own
     end = row.get("current_period_end") if row else None
     return {
         "plan": plan,
+        "own_plan": own,
+        "team_owner": team["owner_id"] if team and team["owner_id"] != user_id else None,
         "status": row["status"] if row else "none",
         "provider": row.get("provider") if row else None,
         "current_period_end": end.isoformat() if end else None,
         "renews": bool(row and row["status"] in ("active", "trialing")),
-        "can_manage": bool(row and row.get("customer_id")),
+        "can_manage": bool(row and (row.get("customer_id") or row.get("provider") == "razorpay")
+                           and row.get("subscription_id")),
+        "can_cancel_here": bool(row and row.get("provider") == "razorpay" and own != "free"
+                                and row["status"] in ("active", "past_due")),
         "monthly_tokens": plans()[plan]["monthly_tokens"],
     }
 
 
+def team_of(user_id):
+    """The team this account uses, if any: {"owner_id", "plan", "members"} while the owner's Team plan
+    is in force. Owners are part of their own team."""
+    try:
+        with _connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT owner_id FROM team_members WHERE member_id = %s", (user_id,))
+            found = cur.fetchone()
+            owner = found["owner_id"] if found else user_id
+            cur.execute("SELECT * FROM subscriptions WHERE user_id = %s", (owner,))
+            owner_row = cur.fetchone()
+            if effective_plan(owner_row) != "team":
+                return None
+            cur.execute("SELECT member_id FROM team_members WHERE owner_id = %s", (owner,))
+            members = [r["member_id"] for r in cur.fetchall()]
+    except HTTPException:
+        return None
+    except Exception:  # team tables not created yet
+        return None
+    return {"owner_id": owner, "plan": "team", "members": members}
+
+
+def allowance_scope(user_id):
+    """(monthly input tokens, the accounts whose API use counts against them)."""
+    try:
+        own = effective_plan(_row(user_id))
+    except HTTPException:
+        return plans()["free"]["monthly_tokens"], [user_id]
+    team = team_of(user_id)
+    if team and plans()["team"]["monthly_tokens"] >= plans()[own]["monthly_tokens"]:
+        return plans()["team"]["monthly_tokens"], [team["owner_id"], *team["members"]]
+    return plans()[own]["monthly_tokens"], [user_id]
+
+
 def monthly_tokens(user_id) -> int:
     """The account's API allowance. If billing data cannot be read, the free allowance applies."""
-    try:
-        return plans()[effective_plan(_row(user_id))]["monthly_tokens"]
-    except HTTPException:
-        return plans()["free"]["monthly_tokens"]
+    return allowance_scope(user_id)[0]
 
 
 def has_paid_plan(user_id) -> bool:
@@ -208,22 +297,38 @@ def _lemon(path, payload=None, method="POST"):
                              "Content-Type": "application/vnd.api+json"})
 
 
-def checkout_url(user_id, email, plan="pro") -> str:
-    if plan not in PAID_PLANS:
+def _razorpay(path, payload=None, method="POST"):
+    token = base64.b64encode(f"{os.environ['RAZORPAY_KEY_ID']}:{os.environ['RAZORPAY_KEY_SECRET']}".encode()).decode()
+    return _request(f"https://api.razorpay.com/v1/{path}",
+                    data=json.dumps(payload).encode() if payload is not None else None, method=method,
+                    headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"})
+
+
+def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
+    if plan not in PAID_PLANS or currency not in CURRENCIES:
         raise HTTPException(status_code=400, detail="Unknown plan.")
-    name = provider()
-    if name is None:
-        raise HTTPException(status_code=503, detail="Paid plans are not open yet.")
+    name = provider_for(currency)
+    if name is None or not price_id(name, plan):
+        raise HTTPException(status_code=503, detail="This plan is not open yet.")
     if has_paid_plan(user_id):
         raise HTTPException(status_code=409, detail="You are already on a paid plan. Use Manage billing.")
     success = f"{site_url()}/account?billing=success"
+    if name == "razorpay":
+        # A subscription with UPI Autopay, card or netbanking; Razorpay's hosted page collects it.
+        reply = _razorpay("subscriptions", {
+            "plan_id": price_id("razorpay", plan), "total_count": 120, "quantity": 1, "customer_notify": 1,
+            "notes": {"user_id": user_id, "plan": plan},
+        })
+        _save(user_id, provider="razorpay", subscription_id=reply["id"], status="incomplete")
+        return reply["short_url"]
     if name == "stripe":
         fields = {
             "mode": "subscription",
-            "line_items[0][price]": os.environ["STRIPE_PRICE_PRO"],
+            "line_items[0][price]": price_id("stripe", plan),
             "line_items[0][quantity]": "1",
             "client_reference_id": user_id,
             "metadata[user_id]": user_id,
+            "metadata[plan]": plan,
             "subscription_data[metadata][user_id]": user_id,
             "success_url": success,
             "cancel_url": f"{site_url()}/account?billing=cancelled",
@@ -243,7 +348,7 @@ def checkout_url(user_id, email, plan="pro") -> str:
         "attributes": {"checkout_data": checkout_data, "product_options": {"redirect_url": success}},
         "relationships": {
             "store": {"data": {"type": "stores", "id": os.environ["LEMONSQUEEZY_STORE_ID"]}},
-            "variant": {"data": {"type": "variants", "id": os.environ["LEMONSQUEEZY_VARIANT_PRO"]}},
+            "variant": {"data": {"type": "variants", "id": price_id("lemonsqueezy", plan)}},
         },
     }})
     return reply["data"]["attributes"]["url"]
@@ -260,9 +365,25 @@ def portal_url(user_id) -> str:
         # Lemon Squeezy's portal links are signed and expire, so ask for a fresh one each time.
         reply = _lemon(f"subscriptions/{row['subscription_id']}", method="GET")
         return reply["data"]["attributes"]["urls"]["customer_portal"]
+    if row["provider"] == "razorpay" and row.get("subscription_id"):
+        # Razorpay has no customer portal: the subscription's own page shows its payments, and
+        # cancelling is a button on the Toksnip account page (cancel_subscription below).
+        reply = _razorpay(f"subscriptions/{row['subscription_id']}", method="GET")
+        if reply.get("short_url"):
+            return reply["short_url"]
     if row.get("portal_url"):
         return row["portal_url"]
     raise HTTPException(status_code=404, detail="There is no billing account to manage yet.")
+
+
+def cancel_subscription(user_id) -> dict:
+    """Cancel at the end of the paid period (Razorpay; the other providers cancel in their portal)."""
+    row = _row(user_id)
+    if not row or row.get("provider") != "razorpay" or not row.get("subscription_id"):
+        raise HTTPException(status_code=404, detail="Cancel your plan under Manage billing.")
+    _razorpay(f"subscriptions/{row['subscription_id']}/cancel", {"cancel_at_cycle_end": 1})
+    _save(user_id, status="canceling")
+    return current(user_id)
 
 
 # --- Webhooks -------------------------------------------------------------------------------------
@@ -315,8 +436,9 @@ def apply_stripe(event) -> str:
         user_id = obj.get("client_reference_id") or (obj.get("metadata") or {}).get("user_id")
         if not user_id:
             return "ignored: no account"
+        plan = (obj.get("metadata") or {}).get("plan") if (obj.get("metadata") or {}).get("plan") in PAID_PLANS else "pro"
         _save(user_id, provider="stripe", customer_id=obj.get("customer"),
-              subscription_id=obj.get("subscription"), plan="pro", last_event_at=_ts(event.get("created")),
+              subscription_id=obj.get("subscription"), plan=plan, last_event_at=_ts(event.get("created")),
               status="active" if obj.get("payment_status") in ("paid", "no_payment_required") else None)
         return "checkout"
     if kind in ("customer.subscription.created", "customer.subscription.updated",
@@ -331,7 +453,7 @@ def apply_stripe(event) -> str:
             status = "canceling"
         end = obj.get("current_period_end") or items[0].get("current_period_end")
         _save(user_id, provider="stripe", customer_id=obj.get("customer"), subscription_id=obj.get("id"),
-              plan="pro" if price == os.getenv("STRIPE_PRICE_PRO") else "free",
+              plan=plan_for_price("stripe", price),
               status=status, current_period_end=_ts(end), last_event_at=_ts(event.get("created")))
         return status
     return "ignored"
@@ -351,9 +473,39 @@ def apply_lemon(event) -> str:
     variant = str(attrs.get("variant_id", ""))
     _save(user_id, provider="lemonsqueezy", customer_id=str(attrs.get("customer_id") or "") or None,
           subscription_id=str(data.get("id")), status=status, current_period_end=_iso(end),
-          plan="pro" if variant == os.getenv("LEMONSQUEEZY_VARIANT_PRO") else "free",
+          plan=plan_for_price("lemonsqueezy", variant),
           portal_url=(attrs.get("urls") or {}).get("customer_portal"),
           last_event_at=_iso(attrs.get("updated_at")))
+    return status
+
+
+def verify_razorpay(body: bytes, header: str | None, secret: str) -> dict:
+    """Razorpay signs the raw body with HMAC-SHA256 (hex) in X-Razorpay-Signature."""
+    return verify_lemon(body, header, secret)
+
+
+RAZORPAY_STATUS = {"active": "active", "authenticated": "incomplete", "created": "incomplete",
+                   "pending": "past_due", "halted": "canceled", "cancelled": "canceled",
+                   "completed": "canceled", "expired": "canceled", "paused": "canceled"}
+
+
+def apply_razorpay(event) -> str:
+    name = event.get("event", "")
+    sub = ((event.get("payload") or {}).get("subscription") or {}).get("entity") or {}
+    if not name.startswith("subscription.") or not sub.get("id"):
+        return "ignored"
+    user_id = (sub.get("notes") or {}).get("user_id") or _user_for_subscription("razorpay", sub.get("id"))
+    if not user_id:
+        return "ignored: unknown subscription"
+    status = RAZORPAY_STATUS.get(sub.get("status"), "canceled")
+    if status == "active":
+        row = _row(user_id)  # cancelled at the end of the period here: still paid until then
+        if row and row.get("status") == "canceling" and row.get("subscription_id") == sub["id"]:
+            status = "canceling"
+    _save(user_id, provider="razorpay", subscription_id=sub["id"],
+          customer_id=sub.get("customer_id") or None, plan=plan_for_price("razorpay", sub.get("plan_id")),
+          status=status, current_period_end=_ts(sub.get("current_end") or sub.get("end_at")),
+          last_event_at=_ts(event.get("created_at")))
     return status
 
 
@@ -379,6 +531,18 @@ def handle_webhook(provider_name, body: bytes, headers) -> dict:
         event_id = ":".join(str(x) for x in (event.get("meta", {}).get("event_name"), event.get("data", {}).get("id"),
                                              attrs.get("updated_at")))
         apply = apply_lemon
+    elif provider_name == "razorpay":
+        secret = os.getenv("RAZORPAY_WEBHOOK_SECRET")
+        if not secret:
+            raise HTTPException(status_code=503, detail="Webhook not configured.")
+        try:
+            event = verify_razorpay(body, headers.get("x-razorpay-signature"), secret)
+        except (BadSignature, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Bad signature.") from exc
+        entity = ((event.get("payload") or {}).get("subscription") or {}).get("entity") or {}
+        event_id = headers.get("x-razorpay-event-id") or ":".join(
+            str(x) for x in (event.get("event"), entity.get("id"), event.get("created_at")))
+        apply = apply_razorpay
     else:
         raise HTTPException(status_code=404, detail="Unknown provider.")
     if not event_id or _seen(provider_name, event_id):

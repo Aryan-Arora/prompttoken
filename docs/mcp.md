@@ -53,6 +53,8 @@ server also reads the long text itself, and only the shortened version enters th
   sentences that answer it stay. Reply: one summary line, then the text (plain text, because JSON
   escaping of line breaks costs tokens).
 - `read_files_compressed(paths, query?)`: up to 20 files at once.
+- `loki_logs_compressed` and `datadog_logs_compressed`: fetch logs from Loki or Datadog, compacted. Listed only when
+  their credentials are in the server's environment; see [log-integrations.md](log-integrations.md).
 - `run_command_compressed(command, cwd?, timeout_seconds?)`: runs a command (no shell) and returns its
   output compacted, keeping every error. **Off by default**; enable it with
   `TOKSNIP_ENABLE_COMMANDS=1`, for example `claude mcp add toksnip -e TOKSNIP_ENABLE_COMMANDS=1 -- toksnip-mcp`.

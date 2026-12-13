@@ -108,3 +108,24 @@
 .account-plan .account-error { color: var(--danger); margin: 0 0 8px; }
 .account-notice { margin: 0 0 8px; font-size: .9rem; }
 .account-plan-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 8px; }
+.account-price-row { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; }
+.account-price select { max-width: 18rem; }
+.account-weekly { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+.account-weekly input { margin-top: .2rem; }
+.account-currency { display: inline-flex; border: 1px solid var(--line, #333); border-radius: 999px; overflow: hidden; }
+.account-currency button { background: none; border: 0; color: var(--muted); padding: .35rem .8rem; font: inherit; font-size: .85rem; cursor: pointer; }
+.account-currency button[aria-pressed="true"] { background: var(--text, #fff); color: var(--bg, #000); }
+.account-team-list { list-style: none; padding: 0; margin: .8rem 0; display: grid; gap: .5rem; }
+.account-team-list li { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.account-team-list small { color: var(--muted); }
+.account-team-list .button { margin-left: auto; padding: .3rem .7rem; }
+.account-invite { margin-top: 1rem; display: grid; gap: .5rem; }
+.account-invite code { word-break: break-all; padding: .5rem; border: 1px solid var(--line, #333); border-radius: 8px; }
+.account-invite .button { justify-self: start; }
+.account-verify { display: grid; gap: .5rem; margin: .5rem 0 1rem; }
+.account-verify label { color: var(--muted); font-size: .85rem; }
+.account-verify .button { justify-self: start; }
+.account-audit-table { overflow-x: auto; }
+.account-audit-table table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.account-audit-table th, .account-audit-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line, #2a2a2a); white-space: nowrap; }
+.account-audit-table th { color: var(--muted); font-weight: 500; }

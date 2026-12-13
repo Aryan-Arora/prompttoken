@@ -47,3 +47,6 @@ Fine-tune a small multilingual model (about 20–60M parameters) on LLMLingua-2'
 ONNX (roughly 25–70 MB with int8 weights). It might fit on Vercel with `onnxruntime`, but it needs its
 own held-out test, and Vercel's 250 MB function limit with the current dependencies would need
 checking first.
+
+**Update 2026-12-13:** the hosting side is built and switched off: see `docs/hosted-ml.md`. Turning it on
+needs a server and two variables in Vercel.

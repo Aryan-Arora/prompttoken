@@ -13,7 +13,7 @@ import shlex
 import subprocess
 import time
 
-from . import file_reader, logs, services, tokenizers
+from . import file_reader, log_sources, logs, services, tokenizers
 
 
 class ProtectedSpan(BaseModel):
@@ -329,6 +329,49 @@ def read_files_compressed(
     files = [_read_one(p, query, level, 0) for p in paths]
     total = _summary(f"{len(files)} files", sum(f.tokens_before for f in files), sum(f.tokens_after for f in files))
     return total + "\n\n" + "\n\n".join(_plain(f) for f in files)
+
+
+def _remote_logs(label: str, fetch, level: str) -> str:
+    try:
+        lines = fetch()
+    except log_sources.SourceError as exc:
+        raise services.ServiceInputError(str(exc)) from exc
+    compacted, counts = log_sources.compact_lines(lines, level)
+    return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + "\n" + compacted
+
+
+def loki_logs_compressed(
+    query: Annotated[str, Field(description='LogQL, e.g. {app="api"} |= "error"')],
+    since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
+    limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
+    level: Literal["light", "medium", "aggressive"] = "medium",
+) -> str:
+    """Fetch log lines from Loki and return them compacted: repeats collapsed, every distinct warning
+    and error kept. Uses LOKI_URL and LOKI_TOKEN (or LOKI_USER/LOKI_PASSWORD) from the MCP server's
+    environment. Use this instead of asking the user to paste logs."""
+    return _remote_logs("loki " + query, lambda: log_sources.loki_lines(
+        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level)
+
+
+def datadog_logs_compressed(
+    query: Annotated[str, Field(description="Datadog log search, e.g. service:api status:error")],
+    since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
+    limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
+    level: Literal["light", "medium", "aggressive"] = "medium",
+) -> str:
+    """Fetch logs from Datadog and return them compacted. Uses DD_API_KEY, DD_APP_KEY and DD_SITE from
+    the MCP server's environment. Use this instead of asking the user to paste logs."""
+    return _remote_logs("datadog " + query, lambda: log_sources.datadog_lines(
+        query, log_sources.parse_since(since), limit), level)
+
+
+# Only listed when configured: every listed tool costs context tokens in each conversation.
+if os.getenv("LOKI_URL"):
+    mcp.tool(title="Fetch logs from Grafana Loki, compressed",
+             annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))(_expected_errors(loki_logs_compressed))
+if os.getenv("DD_API_KEY") and os.getenv("DD_APP_KEY"):
+    mcp.tool(title="Fetch logs from Datadog, compressed",
+             annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))(_expected_errors(datadog_logs_compressed))
 
 
 def _commands_enabled() -> bool:

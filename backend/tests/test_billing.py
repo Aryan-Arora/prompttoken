@@ -83,11 +83,12 @@ def test_provider_choice(monkeypatch):
 
 
 def test_plans_are_public_and_checkout_is_closed_without_a_provider(monkeypatch):
-    for name in ("STRIPE_SECRET_KEY", "LEMONSQUEEZY_API_KEY"):
+    for name in ("STRIPE_SECRET_KEY", "LEMONSQUEEZY_API_KEY", "RAZORPAY_KEY_ID"):
         monkeypatch.delenv(name, raising=False)
     client = TestClient(app)
     plans = client.get("/billing/plans").json()
-    assert [p["id"] for p in plans["plans"]] == ["free", "pro"] and not plans["billing_enabled"]
+    assert [p["id"] for p in plans["plans"]] == ["free", "pro", "team"] and not plans["billing_enabled"]
+    assert plans["currencies"] == {"usd": [], "inr": []}
     assert client.post("/billing/webhook/stripe", content=b"{}").status_code in (400, 503)
     assert client.post("/billing/webhook/nope", content=b"{}").status_code == 404
 

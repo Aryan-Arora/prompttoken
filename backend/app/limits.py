@@ -24,6 +24,8 @@ _LIMITED_PREFIXES = (
     "/billing",
     "/benchmark/runs",
     "/compress",
+    "/cron",
+    "/email",
     "/events",
     "/lint",
     "/tokenize",

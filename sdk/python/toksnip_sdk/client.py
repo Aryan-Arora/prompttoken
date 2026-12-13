@@ -43,9 +43,12 @@ class LocalToksnip:
 
     def __init__(self):
         try:
-            from app import services
-        except ImportError as exc:
-            raise ToksnipError("Install the toksnip package for local compression.") from exc
+            from toksnip import services  # the PyPI package
+        except ImportError:
+            try:
+                from app import services  # a checkout of the backend
+            except ImportError as exc:
+                raise ToksnipError("Install the toksnip package for local compression.") from exc
         self._services = services
 
     def compress(self, text, **options):
