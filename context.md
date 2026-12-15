@@ -457,7 +457,13 @@ What this shows: on datasets with a question the router reproduces query-aware s
 4. The product reports token savings, not dollar savings. Do not add cost claims without a published provider/model price and recorded date.
 5. Report negative results honestly (PRD requirement). If model pruning does not beat the rule-based baseline at equal quality, that is a finding, not a failure.
 
+## Launch engine fixes (2026-12-15)
+
+Auto now locks instruction sentences wherever the directive word sits and the whole instruction block before a `Context:`-style header (`improved.instruction_spans`), removes greeting and thank-you sentences whole, never returns text longer than the input, and reports `sentences_removed` rather than a risky-items warning on the question route. Responses may carry `note: {code: "already_lean"}` when under 3% is saved. Measured on a 1,000-customer simulation: instruction drops 147/476 -> 0, risky warnings on long prompts 819/1,328 -> 0, median chat saving 2.0% -> 20.6%.
+
 ## Known gaps and rough edges
+
+- The question route on the hosted site ranks sentences by shared words: a question phrased differently from the document ("internet was down" vs "outage") can drop the answering sentence. The meaning-based ranker needs the ML model.
 
 - Official Llama 4 and Gemma 3 tokenizer files are gated by provider licence acceptance. Closed models such as Claude and Gemini require provider token-counting APIs and keys.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.

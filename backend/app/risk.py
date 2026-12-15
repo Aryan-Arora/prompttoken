@@ -17,8 +17,21 @@ CONSTRAINTS = {
 }
 
 
+# Capitalised words that are not names. "I" and fillers like "Um" were flagged as lost names in about
+# a fifth of the 2026-12-14 simulation's prompts, which teaches people to ignore the warning.
+NOT_NAMES = {
+    "i", "i'm", "i've", "i'd", "i'll", "um", "uh", "umm", "hmm", "ok", "okay", "hi", "hey", "hello",
+    "thanks", "please", "yes", "no", "oh", "ah", "wow", "well", "so", "and", "but", "or", "the", "a",
+    "an", "if", "then", "also", "here", "there", "this", "that", "these", "those", "it", "we", "you",
+    "he", "she", "they", "my", "your", "our", "their", "his", "her", "its", "what", "how", "why",
+    "when", "where", "who", "which", "can", "could", "would", "should", "will", "do", "does", "is",
+}
+
+
 def _classify(word, sentence_start):
     low = word.lower().rstrip(".'")
+    if low in NOT_NAMES and low not in NEGATIONS:
+        return None
     if low in NEGATIONS or low.endswith("n't"):
         return "negation"
     if low in CONSTRAINTS:
@@ -37,7 +50,8 @@ def risky_tokens(text):
     found = {}
     for m in _WORD.finditer(text):
         before = text[: m.start()].rstrip()
-        sentence_start = not before or before[-1] in ".!?:\n"
+        # the first word of a sentence, line, list item, quote or bracket is capitalised anyway
+        sentence_start = not before or before[-1] in ".!?:;\n\"'(“‘-*•>#|" or before.endswith("...")
         reason = _classify(m.group(), sentence_start)
         if reason:
             found.setdefault(m.group().rstrip(".'"), reason)
