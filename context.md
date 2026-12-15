@@ -457,6 +457,12 @@ What this shows: on datasets with a question the router reproduces query-aware s
 4. The product reports token savings, not dollar savings. Do not add cost claims without a published provider/model price and recorded date.
 5. Report negative results honestly (PRD requirement). If model pruning does not beat the rule-based baseline at equal quality, that is a finding, not a failure.
 
+## Launch operations (2026-12-15)
+
+- Feedback: `POST /feedback` (trusted browser origin, rate limited) stores kind, page, message, optional contact and the account id if signed in; `GET /feedback` needs `TOKSNIP_ADMIN_TOKEN`. Table from migration 008.
+- Migrations: `cd backend && python -m app.migrate` applies files not yet recorded in `schema_migrations` (all files are rerunnable). `.github/workflows/migrate.yml` runs it on main when migrations change; it needs the repository secret `DATABASE_URL`.
+- Uptime: `backend/scripts/smoke_prod.py` (standard library only) checks health, pages, instruction locking, logs, pleasantries and length; `.github/workflows/smoke.yml` runs it every six hours and after production deploys.
+
 ## Known gaps and rough edges
 
 - Official Llama 4 and Gemma 3 tokenizer files are gated by provider licence acceptance. Closed models such as Claude and Gemini require provider token-counting APIs and keys.
