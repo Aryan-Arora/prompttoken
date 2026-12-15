@@ -13,6 +13,7 @@ const footerGroups = [
   {
     title: "Resources",
     links: [
+      { href: "/start", label: "Get started" },
       { href: "/docs", label: "Documentation" },
       { href: "/support", label: "Support" },
       { href: REPOSITORY_URL, label: "GitHub" },
