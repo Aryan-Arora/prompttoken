@@ -82,34 +82,34 @@ npm run dev`}</code></pre>
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
-          <li>Install the server. On an Apple Silicon Mac, get the standalone runtime (build it from the <a href={REPOSITORY_URL}>repository</a> with <code>./mcp-runtime/build-macos.sh</code> until a download is published), then run <code>./install.sh</code>. It adds a <code>toksnip-mcp</code> command and needs no Python. On Linux or Windows, use the Docker image or a Python install described in the repository.</li>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> (one command, any platform). The snippets below use <code>uvx</code>, which downloads Toksnip from PyPI the first time and runs it; no other setup. Prefer pip? Run <code>pip install toksnip</code> (Python 3.11+) and use <code>toksnip-mcp</code> as the command instead.</li>
           <li>Add it to your tool with one of the snippets below.</li>
           <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
         </ol>
         <h3>Claude Code</h3>
-        <pre><code>{`claude mcp add toksnip -- toksnip-mcp`}</code></pre>
+        <pre><code>{`claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`}</code></pre>
         <h3>Claude Desktop</h3>
         <p>Settings → Developer → Edit config, then add:</p>
         <pre><code>{`{
   "mcpServers": {
-    "toksnip": { "command": "toksnip-mcp" }
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
 }`}</code></pre>
         <h3>Cursor</h3>
         <p>Add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
         <pre><code>{`{
   "mcpServers": {
-    "toksnip": { "command": "toksnip-mcp" }
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
 }`}</code></pre>
         <h3>VS Code</h3>
         <p>Add to <code>.vscode/mcp.json</code> in your project:</p>
         <pre><code>{`{
   "servers": {
-    "toksnip": { "type": "stdio", "command": "toksnip-mcp" }
+    "toksnip": { "type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
 }`}</code></pre>
-        <p>If your tool cannot find <code>toksnip-mcp</code>, use its full path, usually <code>~/.local/bin/toksnip-mcp</code> written out in full (for example <code>/Users/you/.local/bin/toksnip-mcp</code>).</p>
+        <p>If your tool cannot find <code>uvx</code> (common in Claude Desktop on a Mac), use its full path, which <code>which uvx</code> prints, for example <code>/Users/you/.local/bin/uvx</code>.</p>
         <h3>What it can do</h3>
         <p>The big saving comes from letting Toksnip read long text itself: ask your assistant to “read app.log with Toksnip” and only the short version enters the chat. Compressing text that is already in the chat cannot save tokens.</p>
         <ul>

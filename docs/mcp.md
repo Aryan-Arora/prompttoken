@@ -6,38 +6,32 @@ Some tokenizer or model choices download vocabulary or model files from their pr
 
 ## Install and connect (copy and paste)
 
-Install, any platform with [uv](https://docs.astral.sh/uv/) (no checkout needed):
-
-```bash
-uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp
-```
-
-
-From PyPI, once the first release is published (see `docs/release.md`):
+Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
+first; `uvx` fetches and runs it:
 
 ```bash
 uvx --from toksnip toksnip-mcp
 ```
 
+or with pip (Python 3.11+): `pip install toksnip`, which adds the `toksnip-mcp` command.
+
 The PyPI package carries the GPT-4o/GPT-5, GPT-3.5/4, gpt-oss and Llama-style vocabularies, so those
 counters work offline from the first run, with no `toksnip-prefetch`.
 
-or `pip install ./backend` from a checkout, or the Docker image (`docker build -t toksnip .`, then the
-command `docker run -i --rm toksnip toksnip-mcp`), or the standalone Apple Silicon runtime below.
-CI installs the package and calls every tool on Linux, Windows and macOS, and runs the Docker image
-with networking switched off.
+Other ways: `pip install ./backend` from a checkout, the latest code with
+`uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp`, the
+Docker image (`docker build -t toksnip .`, then `docker run -i --rm toksnip toksnip-mcp`), or the standalone Apple
+Silicon runtime below. CI installs the package and calls every tool on Linux, Windows and macOS, and
+runs the Docker image with networking switched off.
 
-Then add it to your tool. With the standalone runtime or a `pip`/`pipx` install, the command is
-`toksnip-mcp`:
+Then add it to your tool (uvx form; after `pip install toksnip` use just `toksnip-mcp` as the command):
 
 | Tool | Where | Snippet |
 |---|---|---|
-| Claude Code | terminal | `claude mcp add toksnip -- toksnip-mcp` |
-| Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "toksnip-mcp"}}}` |
-| Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "toksnip-mcp"}}}` |
-| VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "toksnip-mcp"}}}` |
-
-With uvx, use `"command": "uvx"` and `"args": ["--from", "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend", "toksnip-mcp"]`.
+| Claude Code | terminal | `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
+| Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
+| Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
+| VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 
 **Offline.** The OpenAI counters (o200k, cl100k, harmony) and the Llama-style counter are bundled in
 the standalone runtime and the Docker image. Anything else downloads its vocabulary once; run
