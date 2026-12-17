@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
-import Account from "./Account.jsx";
-import Analyze from "./Analyze.jsx";
-import Benchmark from "./Benchmark.jsx";
-import Compress from "./Compress.jsx";
-import DesktopHome from "./DesktopHome.jsx";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./Home.jsx";
-import InfoPages, { infoPages } from "./InfoPages.jsx";
-import Feedback from "./Feedback.jsx";
 import SiteFooter from "./SiteFooter.jsx";
-import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import { useAuth } from "./AuthContext.jsx";
+
+const Account = lazy(() => import("./Account.jsx"));
+const Analyze = lazy(() => import("./Analyze.jsx"));
+const Benchmark = lazy(() => import("./Benchmark.jsx"));
+const Compress = lazy(() => import("./Compress.jsx"));
+const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
+const Feedback = lazy(() => import("./Feedback.jsx"));
+const InfoPages = lazy(() => import("./InfoPages.jsx"));
+const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
+
+const infoPages = [
+  { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
+  { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
+  { path: "/terms", label: "Terms" }, { path: "/security", label: "Security" },
+];
 
 const pages = [
   { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
@@ -145,19 +152,19 @@ export default function App() {
             {!DESKTOP_BUILD && authConfigured && (
               <a className="site-nav-account" href="/account" onClick={navigate}
                 aria-current={page.path === "/account" ? "page" : undefined}>
-                {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
               </a>
             )}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
             <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
               <span className="header-account-dot" aria-hidden="true" />
-              {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+              {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
           )}
           {!DESKTOP_BUILD && !authConfigured && isHome && (
-            <a className="button button-primary header-cta" href="/analyze" onClick={navigate}>
-              Open workspace
+            <a className="button button-primary header-cta" href="/compress" onClick={navigate}>
+              Start free
             </a>
           )}
         </div>
@@ -169,6 +176,7 @@ export default function App() {
             <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
           </div>
         )}
+        <Suspense fallback={<div className="route-loading" role="status"><span />Loading workspace…</div>}>
         {(page.path === "/analyze" || visited.includes("/analyze")) && (
           <div hidden={page.path !== "/analyze"}>
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
@@ -192,9 +200,10 @@ export default function App() {
             <p>Check the address or <a className="workspace-guide-link" href="/" onClick={navigate}>return to Toksnip</a>.</p>
           </section>
         )}
+        </Suspense>
       </main>
       <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path} />
-      <Feedback path={page.path} />
+      <Suspense fallback={null}><Feedback path={page.path} /></Suspense>
     </>
   );
 }

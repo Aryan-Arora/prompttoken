@@ -503,6 +503,12 @@ Owner review later on 2026-12-06 asked for a deeper black/bright-white presentat
 The follow-up product-led pass replaces the generic Analyze, Compress, and Benchmark card row with one interactive product theater. Visitors can switch between a tokenizer comparison, a protected compression diff, and recorded SQuAD evidence without leaving the landing page. The tokenizer counts are API-verified examples; the benchmark preview identifies its baseline, answer model, sample size, seed, and confidence-interval availability. Mode changes use short transform-and-opacity transitions, while reduced-motion users see the same complete information without animation. The theater remains a preview and never presents single-prompt quality as measured evidence.
 7. Write-up, UI redesign, CI, deploy.
 
+## Premium customer experience (2026-12-17)
+
+The launch-site frontend now tells one customer story: excess context costs money, TokSnip visibly removes it, recorded evidence shows where that works, and the web app, API and MCP make adoption immediate. The landing hero ties an illustrative before/after prompt and token counter to scroll position, followed by full-height evidence chapters, a protected-text diff, copyable integration snippets, honest social-proof slots, plan positioning and repeated Start free / Add MCP actions. It does not generalize benchmark results or present a single-prompt quality score; the dollar example is labelled illustrative. Mobile uses normal flow and a settled compressed state, while reduced-motion removes positional effects.
+
+Account, API-key and Compress surfaces inherit the same near-black/violet system with clearer hierarchy, stronger savings metrics, visible copy confirmation and restrained interaction feedback. React route components are lazy-loaded so the landing page no longer downloads every workspace up front. The rationale, research techniques, palette, type, motion and performance decisions are recorded in `docs/design-rationale.md`.
+
 ## Sentence ranking by meaning (2026-12-07)
 
 `app/ranker.py`, `ranker_dev.py` (tuning on training data), `ranker_confirm.py`. First test (seeds 5, 6) failed the pre-set bar; a larger test on unused questions passed at aggressive only (SQuAD n=2000: 87.2% vs 84.3% retained at 48% saved, +2.9 [1.7, 4.1]). Shipped in `auto` at aggressive only, with fallback to word matching. Full table: `docs/evidence.md` section 6b. Open: measure it on non-English text and on real user prompts; frontend does not yet show `auto.ranker`.

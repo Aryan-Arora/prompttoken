@@ -16,7 +16,7 @@
   --accent-secondary: #e1e1df;
   --accent-tertiary: #c3c3c0;
   --accent-hover: #fff;
-  --signal: #b8caff;
+  --signal: #a991ff;
   --signal-soft: color-mix(in srgb, var(--signal) 14%, var(--surface));
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
   --on-accent: var(--canvas);
@@ -53,6 +53,9 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
 }
 main { flex: 1; min-width: 0; }
 main:focus { outline: none; }
+.route-loading { min-height: 55vh; display: grid; place-content: center; gap: .8rem; color: var(--muted); text-align: center; }
+.route-loading span { width: 2rem; height: 2rem; margin:auto; border: 2px solid #ffffff20; border-top-color: var(--signal); border-radius: 50%; animation: route-spin 700ms linear infinite; }
+@keyframes route-spin { to { transform: rotate(1turn); } }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
@@ -149,11 +152,11 @@ button:disabled, select:disabled { cursor: not-allowed; }
   white-space: nowrap;
   transition: background .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
-.button-primary { color: var(--on-accent); background: var(--accent); font-weight: 780; }
+.button-primary { color: #0b0714; background: linear-gradient(135deg, #fff, #ddd4ff); font-weight: 780; box-shadow: 0 10px 30px #7655ef1f; }
 .button-primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
-.button-secondary { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.button-secondary { color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); border-color: var(--line); backdrop-filter: blur(10px); }
 .button-secondary:hover:not(:disabled) { border-color: var(--accent-secondary); background: var(--surface-hover); }
 .button:disabled { opacity: .55; }
 .header-cta {
