@@ -734,13 +734,11 @@
 }
 
 .cp-workspace { position: relative; }
-.cp-workspace::before { position: absolute; z-index: -1; inset: -3rem -8vw auto; height: 32rem; background: linear-gradient(180deg, #b7ff6609, transparent 65%); content: ""; pointer-events: none; }
+.cp-workspace::before { position: absolute; z-index: -1; inset: -3rem -8vw auto; height: 32rem; background: linear-gradient(180deg, #ffffff09, transparent 65%); content: ""; pointer-events: none; }
 .cp-layout, .cp-output-grid { gap: 1rem; }
 .cp-panel { border-color: #ffffff1b; background: linear-gradient(160deg, #111115, #0b0b0e); box-shadow: 0 24px 70px #0005, inset 0 1px #ffffff0b; }
 .cp-panel-heading h2, .cp-panel-heading h3 { letter-spacing: -.035em; }
 .cp-output-grid .cp-panel { min-height: 22rem; }
 .cp-output-text { line-height: 1.75; }
-.cp-removed { color: #a9aea7; background: #ffffff08; text-decoration-color: #ff8066; }
-.cp-added { background: #b7ff6617; text-decoration-color: var(--signal); }
 .cp-submit-row .button-primary { min-height: 3.15rem; padding-inline: 1.4rem; }
-@media (hover: hover) and (pointer: fine) { .cp-examples button { transition: transform 160ms var(--ease-out), border-color 160ms ease; } .cp-examples button:hover { transform: translate3d(0,-2px,0); border-color: #b7ff6670; } }
+@media (hover: hover) and (pointer: fine) { .cp-examples button { transition: transform 160ms var(--ease-out), border-color 160ms ease; } .cp-examples button:hover { transform: translate3d(0,-2px,0); border-color: #ffffff70; } }

@@ -131,15 +131,15 @@
 .account-audit-table th { color: var(--muted); font-weight: 500; }
 
 .account-page { position: relative; }
-.account-page::before { position: absolute; z-index: -1; inset: -3rem -8vw auto; height: 30rem; background: linear-gradient(180deg, #b7ff6609, transparent 62%); content: ""; pointer-events: none; }
+.account-page::before { position: absolute; z-index: -1; inset: -3rem -8vw auto; height: 30rem; background: linear-gradient(180deg, #ffffff09, transparent 62%); content: ""; pointer-events: none; }
 .account-savings, .account-keys, .account-plan, .account-team { border-color: #ffffff1b; background: linear-gradient(155deg,#111115,#0b0b0e); box-shadow: 0 22px 65px #0004, inset 0 1px #ffffff0b; }
 .account-section-heading h2 { font-size: 1.45rem; letter-spacing: -.04em; }
 .account-stats div { min-height: 6.8rem; display: flex; flex-direction: column; justify-content: space-between; border-color: #ffffff15; background: #08080a80; }
 .account-stats dd { font-size: clamp(1.55rem,2.6vw,2.25rem); letter-spacing: -.055em; }
 .account-days { height: 8rem; padding-top: 1rem; border-bottom-color: #ffffff20; }
-.account-days span { background: linear-gradient(180deg,#d9ffa9,#86d934); transform-origin: bottom; animation: account-bar-in 520ms var(--ease-out) both; }
+.account-days span { background: linear-gradient(180deg,var(--ink),var(--line-strong)); transform-origin: bottom; animation: account-bar-in 520ms var(--ease-out) both; }
 .account-key-form { padding: 1rem; border: 1px solid #ffffff16; border-radius: .8rem; background: #08080a; }
-.account-fresh-key { border-color: #b7ff6666; background: #b7ff660d; }
+.account-fresh-key { border-color: var(--line-strong); background: #ffffff0d; }
 .account-fresh-key code { padding: .8rem; border-radius: .5rem; background: #050506; }
 @keyframes account-bar-in { from { opacity: .25; transform: scaleY(.08); } to { opacity: 1; transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .account-days span { animation: none; } }

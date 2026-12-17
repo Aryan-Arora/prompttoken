@@ -16,7 +16,8 @@
   --accent-secondary: #e1e1df;
   --accent-tertiary: #c3c3c0;
   --accent-hover: #fff;
-  --signal: #b7ff66;
+  --subtle: #99999f;
+  --signal: #b8caff;
   --signal-soft: color-mix(in srgb, var(--signal) 14%, var(--surface));
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
   --on-accent: var(--canvas);
@@ -86,8 +87,7 @@ button:disabled, select:disabled { cursor: not-allowed; }
   top: 0;
   z-index: 5;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-  background: color-mix(in srgb, var(--canvas) 92%, transparent);
-  background: #050605f5;
+  background: var(--canvas);
 }
 .site-header-inner {
   min-height: var(--site-header-height);
@@ -152,7 +152,7 @@ button:disabled, select:disabled { cursor: not-allowed; }
   white-space: nowrap;
   transition: background .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
-.button-primary { color: #071005; background: var(--signal); font-weight: 780; box-shadow: 0 10px 30px #0007; }
+.button-primary { color: var(--on-accent); background: var(--accent); font-weight: 780; box-shadow: 0 10px 30px #0007; }
 .button-primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }

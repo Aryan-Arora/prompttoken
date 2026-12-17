@@ -7,11 +7,11 @@
 - **[Stripe](https://stripe.com/):** conversion is repeated at the moment each objection is answered; developer examples sit beside business value. TokSnip repeats Start free after the hero, evidence, integrations and pricing.
 - **[Vercel](https://vercel.com/):** short declarative headlines, sharp monochrome structure and real code surfaces. TokSnip pairs customer outcomes with API and MCP snippets instead of generic feature cards.
 - **[Raycast](https://www.raycast.com/):** emotional benefit first, then precise product proof and fast microinteractions. TokSnip leads with the cost of excess context and keeps interaction feedback under 300 ms.
-- **[Arc](https://arc.net/):** expressive depth and personality without losing task clarity. TokSnip uses a restrained violet signal, depth and masking while leaving functional workspaces stable.
+- **[Arc](https://arc.net/):** expressive depth and personality without losing task clarity. TokSnip uses tonal contrast and depth while leaving functional workspaces stable.
 
 ## System
 
-- **Palette:** `#030403` canvas, `#fafaf8` primary text, neutral operational grays, and `#b7ff66` as a single status/savings signal. The earlier violet was removed after owner review because it read as generic AI branding. Panels are opaque and sharply bordered; the product story uses no blur or glass treatment.
+- **Palette** — The original charcoal canvas (`#050506`), smoky white actions (`#fafaf8`) and neutral greys frame the log demo. Pale blue (`#b8caff`) marks focus and selection. A dotted underline identifies the warning and a charcoal highlight marks the error.
 - **Type:** system UI for zero font blocking; display headlines use 800 weight, `-.07em` tracking and `clamp()` scales. Monospace is reserved for code, evidence metadata and counters.
 - **Motion:** explanatory marketing motion only. The hero is tied to scroll position: duplicated INFO rows collapse while WARN, ERROR, numbers and the successful retry stay fixed. Counters update from the same progress value. There is no overlapping text crossfade or blur. Interaction feedback is 140–300 ms with the existing strong ease-out token. Mobile receives the compressed end state and normal document flow. Reduced-motion removes positional movement.
 - **CTA:** Start free / Get API key is primary. Add to Claude / Cursor is secondary. A sticky post-hero bar keeps both available without covering the story.

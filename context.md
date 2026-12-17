@@ -509,7 +509,7 @@ The launch-site frontend now tells one customer story: excess context costs mone
 
 Account, API-key and Compress surfaces inherit the same near-black operational system with clearer hierarchy, stronger savings metrics, visible copy confirmation and restrained interaction feedback. React route components are lazy-loaded so the landing page no longer downloads every workspace up front. The rationale, research techniques, palette, type, motion and performance decisions are recorded in `docs/design-rationale.md`.
 
-Owner review replaced the violet direction with a log-first operational identity. The homepage now leads with the product's clearest wedge: compacting noisy logs before they reach an LLM. Its scroll demo collapses repeated INFO events in place while keeping the warning, error, order number and successful retry visible; this avoids the blurred overlapping-text effect of the first pass. The system now uses an opaque near-black canvas, white type and one lime savings/status signal across the landing page, Compress and Account. The measured `up to 90%` log claim remains scoped to eight tested LogHub samples, and the cost counter remains explicitly illustrative.
+The log-first homepage keeps the warning, error, order number and successful retry visible as repeated INFO lines fade. The original charcoal, smoky white and grey palette now covers the landing page, Compress and Account, with pale blue for focus and selection. The log demo uses an illustrative cost counter. The up-to-90% saving refers to eight tested LogHub samples.
 
 ## Sentence ranking by meaning (2026-12-07)
 
