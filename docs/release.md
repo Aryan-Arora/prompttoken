@@ -24,9 +24,8 @@ runs the same check on every pull request, without uploading.
    `pypi` (on TestPyPI: `testpypi`). No API token is created or stored.
 3. In GitHub, Settings → Environments, create `pypi` and `testpypi`. Adding yourself as a required
    reviewer makes every upload wait for your click.
-4. Choose a licence. The package is currently marked `LicenseRef-Proprietary`, because the repository
-   has no licence file; change `license` in `packaging/pypi/build.py` and `sdk/python/pyproject.toml`
-   if you pick an open-source one.
+4. Licence: Apache 2.0 (`LICENSE` at the root, copied into `sdk/python/LICENSE` because a package
+   can only ship files from its own folder; keep the two identical).
 
 ## Each release
 
@@ -57,9 +56,8 @@ Everything is built and tested; only the accounts and the click are yours.
    add yourself under "Required reviewers".
 4. Settings → Actions → General → Workflow permissions: keep "Read repository contents"; the publish
    workflow asks for `packages: write` itself for the Docker images.
-5. Decide the licence (step 4 of the one-time setup above).
-6. Dry run: Actions → Publish → Run workflow → `testpypi`, approve it, then try the `uvx` line above.
-7. Release: `gh release create v0.2.0 --title "Toksnip 0.2.0" --notes "First release on PyPI: toksnip (MCP server, local engine, toksnip-logs) and toksnip-sdk (OpenAI/Anthropic wrappers, toksnip-proxy)."`
+5. Dry run: Actions → Publish → Run workflow → `testpypi`, approve it, then try the `uvx` line above.
+6. Release: `gh release create v0.2.0 --title "Toksnip 0.2.0" --notes "First release on PyPI: toksnip (MCP server, local engine, toksnip-logs) and toksnip-sdk (OpenAI/Anthropic wrappers, toksnip-proxy)."`
    Approve the `pypi` environment when GitHub asks. The packages appear on PyPI and the images on
    ghcr.io within a few minutes. Make the two ghcr.io packages public under the repository's
    Packages settings if you want `docker pull` to work without signing in.
