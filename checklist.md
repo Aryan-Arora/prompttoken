@@ -180,6 +180,12 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Decision: use one-time explanatory motion on the marketing page and user-triggered motion in the product workspaces. The hero stages in once, sections reveal once on entry, evidence bars draw once, and the decorative sculpture drifts slowly. The landing product theater changes mode only when the visitor selects Analyze, Compress, or Benchmark. The optional 3D workspace guide remains collapsed by default, reduced-motion is respected, and the rejected long scroll-chapter flythrough does not return.
   Verify: preview link reviewed by the owner before any merge.
 
+- [ ] **F6 Review and fix the ChatGPT frontend redesign with the owner** (Owner + Claude, `feature/frontend-<topic>`) Added 2026-12-17.
+  Context: the owner is having ChatGPT redesign the frontend (premium look, Apple-style scroll-driven content instead of card grids, stronger CTAs). It must not be merged on its own.
+  Done when: the owner and Claude have gone through the redesign together on a Vercel preview, fixed what is wrong (layout, mobile, accessibility, reduced motion, performance, copy accuracy against the invariants above), and the owner approves the merge.
+  Before merging: bring the latest `main` into the redesign branch and keep the PyPI install lines from PR 48: the `Home.jsx` terminal mock-up (`claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`) and the MCP install section and snippets in `InfoPages.jsx`.
+  Verify: `npm run build` passes, CI is green, and the preview link is reviewed by the owner before any merge.
+
 ## P1-C. Launch
 
 - [ ] **L1 Production smoke tests** (Either, `feature/backend`)
