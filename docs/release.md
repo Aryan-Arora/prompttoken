@@ -21,8 +21,10 @@ runs the same check on every pull request, without uploading.
 1. Create accounts on pypi.org and test.pypi.org (two-factor sign-in is required).
 2. On each site, under "Publishing", add a *pending trusted publisher* for `toksnip` and for
    `toksnip-sdk`: owner `Aryan-Arora`, repository `prompttoken`, workflow `publish.yml`, environment
-   `pypi` (on TestPyPI: `testpypi`). No API token is created or stored.
-3. In GitHub, Settings → Environments, create `pypi` and `testpypi`. Adding yourself as a required
+   `pypi` for `toksnip` and `pypi-sdk` for `toksnip-sdk` (on TestPyPI: `testpypi`, `testpypi-sdk`).
+   PyPI refuses the same repository + workflow + environment for two new projects, hence two
+   environments. No API token is created or stored.
+3. In GitHub, Settings → Environments, create `pypi` and `pypi-sdk` (and `testpypi`, `testpypi-sdk`). Adding yourself as a required
    reviewer makes every upload wait for your click.
 4. Licence: Apache 2.0 (`LICENSE` at the root, copied into `sdk/python/LICENSE` because a package
    can only ship files from its own folder; keep the two identical).
@@ -50,9 +52,9 @@ Everything is built and tested; only the accounts and the click are yours.
 
 1. pypi.org → Register (turn on two-factor) → Your projects → Publishing → "Add a new pending
    publisher": PyPI project name `toksnip`, owner `Aryan-Arora`, repository `prompttoken`, workflow
-   `publish.yml`, environment `pypi`. Repeat for `toksnip-sdk`.
-2. Same on test.pypi.org with environment `testpypi` (optional but recommended).
-3. GitHub → the repository → Settings → Environments → New environment `pypi` (and `testpypi`);
+   `publish.yml`, environment `pypi`. Repeat for `toksnip-sdk` with environment `pypi-sdk`.
+2. Same on test.pypi.org with environments `testpypi` and `testpypi-sdk` (optional).
+3. GitHub → the repository → Settings → Environments → New environment `pypi` and `pypi-sdk` (and the TestPyPI pair);
    add yourself under "Required reviewers".
 4. Settings → Actions → General → Workflow permissions: keep "Read repository contents"; the publish
    workflow asks for `packages: write` itself for the Docker images.
