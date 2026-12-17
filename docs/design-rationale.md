@@ -11,9 +11,9 @@
 
 ## System
 
-- **Palette:** `#050506` canvas, `#fafaf8` primary text, cool grays for secondary information, and `#a991ff` as the only signal accent. Panels use subtle white borders rather than stacked glass cards.
+- **Palette:** `#030403` canvas, `#fafaf8` primary text, neutral operational grays, and `#b7ff66` as a single status/savings signal. The earlier violet was removed after owner review because it read as generic AI branding. Panels are opaque and sharply bordered; the product story uses no blur or glass treatment.
 - **Type:** system UI for zero font blocking; display headlines use 800 weight, `-.07em` tracking and `clamp()` scales. Monospace is reserved for code, evidence metadata and counters.
-- **Motion:** explanatory marketing motion only. The hero is tied to scroll position; evidence changes at chapter boundaries; interaction feedback is 140–300 ms with the existing strong ease-out token. Only transform and opacity animate. Mobile receives the compressed end state and normal document flow. Reduced-motion removes positional movement.
+- **Motion:** explanatory marketing motion only. The hero is tied to scroll position: duplicated INFO rows collapse while WARN, ERROR, numbers and the successful retry stay fixed. Counters update from the same progress value. There is no overlapping text crossfade or blur. Interaction feedback is 140–300 ms with the existing strong ease-out token. Mobile receives the compressed end state and normal document flow. Reduced-motion removes positional movement.
 - **CTA:** Start free / Get API key is primary. Add to Claude / Cursor is secondary. A sticky post-hero bar keeps both available without covering the story.
 
 ## Evidence and trust boundaries
