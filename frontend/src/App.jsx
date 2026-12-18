@@ -80,6 +80,15 @@ export default function App() {
   useEffect(() => setMenuOpen(false), [path]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const outside = (event) => {
+      if (!event.target.closest(".site-header-inner")) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menuOpen]);
+
+  useEffect(() => {
     document.title = page.path === "/" && !DESKTOP_BUILD
       ? `${PRODUCT_NAME} | Prompt analysis and compression`
       : `${page.label} | ${PRODUCT_NAME}`;
@@ -117,12 +126,17 @@ export default function App() {
     event.preventDefault();
     const next = event.currentTarget.pathname;
     const destination = `${next}${event.currentTarget.search}${event.currentTarget.hash}`;
-    if (next === path && !event.currentTarget.hash) return;
+    if (next === path && !event.currentTarget.hash) {
+      setMenuOpen(false);
+      window.scrollTo(0, 0);
+      return;
+    }
+    const anchor = event.currentTarget.hash.slice(1);
     window.history.pushState(null, "", destination);
     setPath(next);
     setMenuOpen(false);
-    if (event.currentTarget.hash) {
-      requestAnimationFrame(() => document.querySelector(event.currentTarget.hash)?.scrollIntoView());
+    if (anchor) {
+      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
     } else {
       window.scrollTo(0, 0);
     }
@@ -133,7 +147,14 @@ export default function App() {
     <>
       <a className="skip-content" href="#main-content">Skip to content</a>
       <header className={DESKTOP_BUILD ? "site-header desktop-site-header" : "site-header"}>
-        <div className="site-header-inner">
+        <div className="site-header-inner" onKeyDown={(event) => {
+          if (menuOpen && event.key === "Escape") {
+            setMenuOpen(false);
+            event.currentTarget.querySelector(".site-menu-toggle")?.focus();
+          }
+        }} onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+        }}>
           <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}><Brand /></a>
           {!DESKTOP_BUILD && (
             <button className="site-menu-toggle" type="button" aria-expanded={menuOpen}
@@ -155,6 +176,9 @@ export default function App() {
                 {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
               </a>
             )}
+            {!DESKTOP_BUILD && !authConfigured && (
+              <a className="site-nav-account" href="/start" onClick={navigate}>Get started</a>
+            )}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
             <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
@@ -162,9 +186,9 @@ export default function App() {
               {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
           )}
-          {!DESKTOP_BUILD && !authConfigured && isHome && (
-            <a className="button button-primary header-cta" href="/compress" onClick={navigate}>
-              Start free
+          {!DESKTOP_BUILD && !authConfigured && (
+            <a className="button button-primary header-cta" href={isHome ? "/compress?example=logs" : "/start"} onClick={navigate}>
+              {isHome ? "Start free" : "Get started"}
             </a>
           )}
         </div>
@@ -188,7 +212,7 @@ export default function App() {
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} />)}
+        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)} />)}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
@@ -202,8 +226,8 @@ export default function App() {
         )}
         </Suspense>
       </main>
-      <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path} />
-      <Suspense fallback={null}><Feedback path={page.path} /></Suspense>
+      <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path}
+        feedback={<Suspense fallback={null}><Feedback path={page.path} /></Suspense>} />
     </>
   );
 }

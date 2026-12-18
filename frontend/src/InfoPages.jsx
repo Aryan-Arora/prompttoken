@@ -1,6 +1,16 @@
 import { useEffect } from "react";
-import { OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import CopyButton from "./CopyButton.jsx";
 import "./InfoPages.css";
+
+function ExampleCode({ children }) {
+  return (
+    <div className="info-example">
+      <pre><code>{children}</code></pre>
+      <CopyButton text={children} />
+    </div>
+  );
+}
 
 export const infoPages = [
   { path: "/start", label: "Get started" },
@@ -22,8 +32,6 @@ function PrivacyContact() {
     <p>A private contact address is pending for this preview. Keep privacy requests and personal information out of public issue reports.</p>
   );
 }
-
-const UVX = `uvx --from "git+${REPOSITORY_URL}#subdirectory=backend" toksnip-mcp`;
 
 function openFeedback() {
   window.dispatchEvent(new Event("toksnip:feedback"));
@@ -59,18 +67,18 @@ function GetStarted({ navigate }) {
           <li>Add Toksnip to your tool.</li>
         </ol>
         <h3>Claude Code</h3>
-        <pre><code>{`claude mcp add toksnip -- ${UVX}`}</code></pre>
+        <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
         <h3>Cursor</h3>
         <p>Add to <code>~/.cursor/mcp.json</code>:</p>
-        <pre><code>{`{
+        <ExampleCode>{`{
   "mcpServers": {
     "toksnip": {
       "command": "uvx",
-      "args": ["--from", "git+${REPOSITORY_URL}#subdirectory=backend", "toksnip-mcp"]
+      "args": ["--from", "toksnip", "toksnip-mcp"]
     }
   }
-}`}</code></pre>
-        <p>The first start downloads about 50 MB and takes a minute. Then ask, for example: “Read logs/app.log with Toksnip and tell me why the payments failed.” More tools and other editors are in the <PageLink href="/docs#mcp-direction" navigate={navigate}>documentation</PageLink>.</p>
+}`}</ExampleCode>
+        <p>The first run downloads Toksnip and its dependencies. Try asking “Read logs/app.log with Toksnip and tell me why the payments failed.” More tools and other editors are in the <PageLink href="/docs#mcp-direction" navigate={navigate}>documentation</PageLink>.</p>
       </section>
       <section id="start-api">
         <h2>3. Call it from your code</h2>
@@ -78,7 +86,7 @@ function GetStarted({ navigate }) {
       </section>
       <section id="start-feedback">
         <h2>Tell us what broke</h2>
-        <p>Toksnip is new. If something is wrong, confusing or missing, use the <button type="button" className="info-inline-button" onClick={openFeedback}>Feedback</button> button at the bottom right of every page. Only what you type is sent.</p>
+        <p>If something is confusing or missing, use the <button type="button" className="info-inline-button" onClick={openFeedback}>Feedback</button> link in the footer. Only what you type is sent.</p>
       </section>
     </>
   );
@@ -115,10 +123,10 @@ function Documentation({ navigate }) {
       <section id="api">
         <h2>Use the API</h2>
         <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, keep it in an environment variable such as <code>TOKSNIP_API_KEY</code>, and send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
-        <pre><code>{`curl https://toksnip.vercel.app/api/v1/compress \\
+        <ExampleCode>{`curl https://toksnip.vercel.app/api/v1/compress \\
   -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"text": "Your long prompt", "method": "auto"}'`}</code></pre>
+  -d '{"text": "Your long prompt", "method": "auto"}'`}</ExampleCode>
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
       </section>
       <section id="mac-shortcut">
@@ -129,49 +137,49 @@ function Documentation({ navigate }) {
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
         <p>From the project root, start the backend in one terminal.</p>
-        <pre><code>{`cd backend
+        <ExampleCode>{`cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt -r requirements-ml.txt
-uvicorn app.main:app --reload --port 8000`}</code></pre>
+uvicorn app.main:app --reload --port 8000`}</ExampleCode>
         <p>From the project root in a second terminal, start the frontend, then open <a href="http://localhost:5173">localhost:5173</a>.</p>
-        <pre><code>{`cd frontend
+        <ExampleCode>{`cd frontend
 npm install
-npm run dev`}</code></pre>
+npm run dev`}</ExampleCode>
         <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
       </section>
       <section id="mcp-direction">
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
-          <li>Install the server. The quickest way on any system is <a href="https://docs.astral.sh/uv/">uv</a>: use <code>{UVX}</code> as the command in the snippets below (see <PageLink href="/start#start-mcp" navigate={navigate}>Get started</PageLink>). Alternatively, on an Apple Silicon Mac, get the standalone runtime (build it from the <a href={REPOSITORY_URL}>repository</a> with <code>./mcp-runtime/build-macos.sh</code> until a download is published), then run <code>./install.sh</code>. It adds a <code>toksnip-mcp</code> command and needs no Python. On Linux or Windows, use the Docker image or a Python install described in the repository.</li>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
           <li>Add it to your tool with one of the snippets below.</li>
           <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
         </ol>
         <h3>Claude Code</h3>
-        <pre><code>{`claude mcp add toksnip -- toksnip-mcp`}</code></pre>
+        <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
         <h3>Claude Desktop</h3>
         <p>Settings → Developer → Edit config, then add:</p>
-        <pre><code>{`{
+        <ExampleCode>{`{
   "mcpServers": {
-    "toksnip": { "command": "toksnip-mcp" }
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
-}`}</code></pre>
+}`}</ExampleCode>
         <h3>Cursor</h3>
         <p>Add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
-        <pre><code>{`{
+        <ExampleCode>{`{
   "mcpServers": {
-    "toksnip": { "command": "toksnip-mcp" }
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
-}`}</code></pre>
+}`}</ExampleCode>
         <h3>VS Code</h3>
         <p>Add to <code>.vscode/mcp.json</code> in your project:</p>
-        <pre><code>{`{
+        <ExampleCode>{`{
   "servers": {
-    "toksnip": { "type": "stdio", "command": "toksnip-mcp" }
+    "toksnip": { "type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
   }
-}`}</code></pre>
-        <p>If your tool cannot find <code>toksnip-mcp</code>, use its full path, usually <code>~/.local/bin/toksnip-mcp</code> written out in full (for example <code>/Users/you/.local/bin/toksnip-mcp</code>).</p>
+}`}</ExampleCode>
+        <p>If your tool cannot find <code>uvx</code>, use its full path. On macOS and Linux, run <code>which uvx</code> to find it.</p>
         <h3>What it can do</h3>
         <p>The big saving comes from letting Toksnip read long text itself: ask your assistant to “read app.log with Toksnip” and only the short version enters the chat. Compressing text that is already in the chat cannot save tokens.</p>
         <ul>

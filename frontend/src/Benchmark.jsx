@@ -95,7 +95,7 @@ function displayRunLabel({ meta, name: filename }) {
   const name = modelName(meta.answer_model);
   const counter = meta.tokenizer_id && meta.tokenizer_id !== "gpt-4o" ? ` · ${meta.tokenizer_id}` : "";
   const runId = filename.match(/_([a-f0-9]{8})\.json$/)?.[1];
-  return `${name} · ${meta.n} examples · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
+  return `${name} · ${meta.n} · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
 }
 
 function SeriesMarker({ series, x, y, children }) {
@@ -600,7 +600,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   return (
     <div className="bench-page">
       <ToolIntro title="Benchmarks"
-        description="Compare token savings and answer quality across datasets and compression methods." />
+        description="Compare token savings and answer quality across datasets." />
 
       <div className="bench-view-switch" role="group" aria-label="Benchmark workspace">
         <button type="button" aria-pressed={view === "evidence"} onClick={() => setView("evidence")}>

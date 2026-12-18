@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import CopyButton from "./CopyButton.jsx";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -6,7 +8,6 @@ import "./HomeMotion.css";
 const ICONS = {
   arrow: <><path d="M5 12h14M14 7l5 5-5 5" /></>,
   check: <path d="m5 12 4 4L19 6" />,
-  copy: <><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,
 };
 export function Icon({ name, size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>; }
@@ -19,43 +20,317 @@ const logRows = [
   ["repeat", "12:03:41.248", "checkout.completed", "order=88420 duration=44ms"],
   ["warn", "12:04:02.112", "gateway.timeout", "order=88421 upstream=payments"],
   ["error", "12:04:02.118", "payment.failed", "order=88421 code=ETIMEDOUT"],
-  ["repeat", "12:04:02.891", "retry.scheduled", "order=88421 attempt=1"],
+  ["info", "12:04:02.891", "retry.scheduled", "order=88421 attempt=1"],
   ["ok", "12:04:03.918", "retry.succeeded", "order=88421 duration=1.8s"],
 ];
 
-function Hero({navigate}){
-  const ref=useRef(null),[p,setP]=useState(0);
-  useEffect(()=>{const el=ref.current,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,small=matchMedia("(max-width: 760px)").matches;if(reduce||small){setP(.72);return;}let frame=0;const update=()=>{frame=0;const r=el.getBoundingClientRect(),d=Math.max(1,r.height-innerHeight);setP(clamp(-r.top/d));},schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};update();addEventListener("scroll",schedule,{passive:true});addEventListener("resize",schedule);return()=>{cancelAnimationFrame(frame);removeEventListener("scroll",schedule);removeEventListener("resize",schedule)}},[]);
-  const tokens=Math.round(12800-11520*p),saved=12800-tokens,settled=p>.58;
-  return <section className="premium-hero" ref={ref} aria-labelledby="home-heading"><div className="premium-hero-sticky site-width">
-    <div className="premium-hero-copy"><span className="home-kicker"><i/> Built for logs, traces and RAG context</span><h1 id="home-heading">Stop paying an LLM to reread the same log line.</h1><p>TokSnip compacts noisy context before inference. Errors, warnings, numbers and protected rules stay visible. Repetition does not.</p><div className="premium-actions"><a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Compress a log <Icon name="arrow" size={17}/></a><a className="button button-secondary" href="/docs#mcp-direction" onClick={navigate}>Add to Claude / Cursor</a></div><p className="premium-trust"><Icon name="lock" size={15}/> Review first. Nothing is pasted into your chatbot without permission.</p></div>
-    <div className="premium-hero-stage" aria-label={`Illustrative log compression from 12,800 to ${tokens.toLocaleString()} tokens`}><div className="premium-stage-chrome"><span><i/><i/><i/></span><strong>payments-api / production</strong><small>{settled?"compacted":"live tail"}</small></div><div className="premium-stage-copy" aria-hidden="true"><div className="log-command"><span>$</span> toksnip compact checkout.log <b>--level medium</b></div>{logRows.map((row,i)=>{const remove=row[0]==="repeat";const amount=remove?clamp(1-p*1.55):1;return <div className={`log-row is-${row[0]}`} key={`${row[1]}-${i}`} style={remove?{opacity:amount,maxHeight:`${28*amount}px`,transform:`translate3d(0,${-4*p}px,0)`}:undefined}><span>{row[1]}</span><b>{row[2]}</b><code>{row[3]}</code></div>})}<div className="log-summary" style={{opacity:clamp((p-.32)*2),transform:`translate3d(0,${10*(1-p)}px,0)`}}><Icon name="check" size={14}/><span>47 repeated INFO lines compacted</span><b>WARN + ERROR kept</b></div></div><div className="premium-stage-meter"><span style={{transform:`scaleX(${p})`}}/></div><dl className="premium-stage-metrics"><div><dt>Tokens sent</dt><dd>{tokens.toLocaleString()}</dd></div><div><dt>Tokens removed</dt><dd>{saved.toLocaleString()}</dd></div><div><dt>Est. saved / call*</dt><dd>${(saved*10/1e6).toFixed(3)}</dd></div></dl><p className="premium-stage-note">*Illustrative at $10 / 1M input tokens. Use your actual model price in the dashboard.</p></div>
-  </div><div className="premium-scroll-cue" aria-hidden="true"><span/>Scroll to cut the prompt</div></section>;
+// The bars are a visual aid for the illustrative sample, independent of the text layer.
+const bars = Array.from({ length: 96 }, (_, i) => {
+  const incident = [52, 53, 56, 75].includes(i);
+  const height = incident ? 44 - i % 6 : 7 + (i * 17 + i * i) % 23;
+  return <rect key={i} x={i * 5} y={48 - height} width="3" height={height}
+    fill={incident ? "var(--ink)" : "var(--line-strong)"} />;
+});
+
+function LogTrace({ progress }) {
+  return (
+    <div className="log-trace" aria-hidden="true">
+      <svg viewBox="0 0 480 48" preserveAspectRatio="none" shapeRendering="crispEdges">
+        {bars}
+        <rect width="480" height="48" fill="var(--surface-inset)" fillOpacity=".72"
+          style={{ transform: `scaleX(${progress})` }} />
+        {[52, 53, 56, 75].map(i => (
+          <rect key={i} x={i * 5} y={4 + i % 6} width="3" height={44 - i % 6} fill="var(--ink)" />
+        ))}
+      </svg>
+      <span style={{ transform: `scaleX(${progress})` }} />
+    </div>
+  );
 }
 
-const proof=[
-  ["Logs","Up to 90%","Lose the repetition. Keep the incident.","Across tested LogHub samples, medium compaction retained every distinct warning and error message.","Eight LogHub samples · deterministic compaction"],
-  ["RAG context","46% fewer words","Send the answer-shaped part.","On 2,000 held-out SQuAD questions, aggressive question-aware selection kept the answer present 93% of the time.","SQuAD · n=2,000 · answer-presence metric"],
-  ["Typed prompts","16% shorter","Remove ceremony. Keep instruction.","Light LLMLingua-2 shortened held-out IFEval prompts while measured instruction following stayed unchanged.","IFEval · n=271 · local model method"],
-];
-function Evidence(){const[active,setActive]=useState(0),refs=useRef([]);useEffect(()=>{const o=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&setActive(+e.target.dataset.i)),{rootMargin:"-35% 0px -35%"});refs.current.filter(Boolean).forEach(x=>o.observe(x));return()=>o.disconnect()},[]);const x=proof[active];return <section className="proof-story" aria-labelledby="proof-title"><div className="proof-story-sticky"><div className="site-width proof-story-stage"><div><span className="home-kicker">Measured, not implied</span><h2 id="proof-title">Cut the noise.<br/>Keep the signal.</h2></div><div className="proof-story-result"><span>{x[0]}</span><strong key={x[1]}>{x[1]}</strong><p>{x[2]}</p><p className="proof-story-detail">{x[3]}</p><small>{x[4]}</small></div></div></div><div className="proof-story-steps site-width">{proof.map((s,i)=><article key={s[0]} data-i={i} ref={n=>refs.current[i]=n}><span>{s[0]}</span><h3>{s[2]}</h3><p>{s[3]}</p></article>)}</div></section>}
+function Hero({ navigate }) {
+  const ref = useRef(null);
+  const [scrollProgress, setProgress] = useState(null);
+  const [showRaw, setShowRaw] = useState(false);
+  const progress = scrollProgress ?? (showRaw ? 0 : 1);
 
-const modes={
-  web:["Web app","Paste, inspect, approve.","Upload a document or log, lock exact text, and review every removal before copying.","No account required → Compress → Review changes → Copy","Open compressor","/compress?example=logs"],
-  api:["REST API","Put savings in the request path.","Create a key, use auto routing, and track savings without storing prompt text.",`curl https://toksnip.vercel.app/api/v1/compress \\\n  -H "Authorization: Bearer $TOKSNIP_API_KEY" \\\n  -d '{"text":"…","method":"auto"}'`,"Get API key","/account"],
-  mcp:["MCP","Let the tool read the long thing.","Claude, Cursor or VS Code can ask the local server to read files so only the compacted result enters chat.","claude mcp add toksnip -- toksnip-mcp","Add to Claude or Cursor","/docs#mcp-direction"],
+  useLayoutEffect(() => {
+    const hero = ref.current;
+    const stage = hero.firstElementChild;
+    let frame;
+    function update() {
+      frame = null;
+      // CSS disables pinning on small screens and for reduced motion.
+      const distance = hero.offsetHeight - stage.offsetHeight;
+      if (distance <= 0) {
+        setProgress(null);
+        return;
+      }
+      const top = hero.getBoundingClientRect().top;
+      const pin = parseFloat(getComputedStyle(stage).top);
+      setProgress(Number.isFinite(pin) ? clamp((pin - top) / (distance * .9)) : null);
+    }
+    function schedule() {
+      if (frame == null) frame = requestAnimationFrame(update);
+    }
+    const resize = new ResizeObserver(schedule);
+    resize.observe(hero);
+    resize.observe(stage);
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const removed = Math.round(11520 * progress);
+  const tokens = 12800 - removed;
+  const folded = Math.min(3, Math.floor(progress * 4));
+  const state = progress === 1 ? "Compacted" : progress > 0 ? "Compacting" : "Raw log";
+
+  return (
+    <section className="premium-hero" ref={ref} aria-labelledby="home-heading">
+      <div className="premium-hero-sticky site-width">
+        <div className="premium-hero-copy">
+          <span className="home-kicker"><i/> Logs, traces and RAG context</span>
+          <h1 id="home-heading">Stop paying for the same log line twice.</h1>
+          <p>Toksnip groups repeated log lines before they reach your AI model. Keep errors in view and pay for fewer tokens.</p>
+          <div className="premium-actions">
+            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Start free <Icon name="arrow" size={17}/></a>
+            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
+          </div>
+          <p className="premium-trust"><Icon name="lock" size={15}/> No sign-up required. Review the result before you copy.</p>
+        </div>
+        <div className="premium-hero-stage" role="group" aria-label="Illustrative log compression from 12,800 to 1,280 tokens">
+          <div className="premium-stage-chrome">
+            <span aria-hidden="true"><i/><i/><i/></span>
+            <strong>payments-api.log</strong>
+            {scrollProgress === null ? (
+              <div className="log-tabs" role="group" aria-label="Log example">
+                <button aria-pressed={showRaw} onClick={() => setShowRaw(true)}>Raw</button>
+                <button aria-pressed={!showRaw} onClick={() => setShowRaw(false)}>Compressed</button>
+              </div>
+            ) : <small>{state}</small>}
+          </div>
+          <div className="premium-stage-copy">
+            <LogTrace progress={progress} />
+            <div className="log-lines">
+              {logRows.map(([type, time, event, details], i) => {
+                if (type === "repeat" && i <= folded) return null;
+                return (
+                  <div className={`log-row is-${type}`} key={time}>
+                    <span>{time}</span><b>{event}</b><code>{details}</code>
+                  </div>
+                );
+              })}
+              {folded === 3 && (
+                <div className="log-summary">
+                  <Icon name="check" size={16}/> Repeats grouped
+                  <b>WARN + ERROR kept</b>
+                </div>
+              )}
+            </div>
+          </div>
+          <dl className="premium-stage-metrics">
+            <div><dt>Tokens sent</dt><dd>{tokens.toLocaleString()}</dd></div>
+            <div><dt>Tokens removed</dt><dd>{removed.toLocaleString()}</dd></div>
+            <div><dt>Est. saved*</dt><dd>${(removed * 10 / 1e6).toFixed(3)}</dd></div>
+          </dl>
+          <p className="premium-stage-note">*Per call at an illustrative $10 per million input tokens. Actual rates vary.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+const proof = [
+  ["Logs", "1.2–94.2%", "Tokens saved across eight log samples",
+    "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
+    "LogHub · 2,000 lines per sample · Medium"],
+  ["RAG context", "46.2%", "Fewer words in retrieved passages",
+    "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
+    "SQuAD · 2,000 questions · Aggressive"],
+  ["Prompts", "16.4%", "Fewer tokens in written instructions",
+    "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
+    "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
+];
+
+function Evidence() {
+  return (
+    <section className="proof-story site-width" aria-labelledby="proof-title">
+      <div className="proof-heading">
+        <span className="home-kicker">Benchmark results</span>
+        <h2 id="proof-title">How much can you cut?</h2>
+        <a className="button button-secondary" href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>
+          Read the study <Icon name="arrow" size={16} />
+        </a>
+      </div>
+      <div>
+        {proof.map(([label, result, title, detail, source]) => (
+          <article className="proof-story-result" key={label}>
+            <span>{label}</span>
+            <strong>{result}</strong>
+            <h3>{title}</h3>
+            <p className="proof-story-detail">{detail}</p>
+            <small>{source}</small>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const modes = {
+  web: {
+    name: "Web app", title: "Review every cut.",
+    description: "Paste text or drop in a file. Select anything that must stay exact, then check the changes before copying.",
+    snippet: "Please summarize the following incident report in order to identify the root cause.\n\n12:04 WARN  gateway.timeout\n12:04 ERROR payment.failed\n12:04 INFO  retry.succeeded",
+    action: "Open compressor", href: "/compress",
+  },
+  api: {
+    name: "REST API", title: "Compress before inference.",
+    description: "Send your input to Toksnip and pass the compressed text to your model. The response includes token counts and warnings.",
+    snippet: `curl https://toksnip.vercel.app/api/v1/compress \\
+  -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Please summarize this report in order to explain the outage.","method":"auto"}'`,
+    action: "Get API key", href: "/account",
+  },
+  mcp: {
+    name: "MCP", title: "Work inside your editor.",
+    description: "Ask Claude Code or Cursor to read a file through the local server. Only the compacted result goes into the conversation.",
+    snippet: CLAUDE_MCP_COMMAND,
+    action: "Set up Claude or Cursor", href: "/start#start-mcp",
+  },
 };
-function Integrations({navigate}){const[mode,setMode]=useState("api"),[copied,setCopied]=useState(false),x=modes[mode];const copy=async()=>{try{await navigator.clipboard.writeText(x[3]);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setCopied(false)}};return <section className="integration-section site-width" aria-labelledby="integration-title"><div className="integration-heading" data-scroll-reveal><span className="home-kicker">One engine. Three ways in.</span><h2 id="integration-title">Save tokens where you already work.</h2><p>Start in the browser. Put the same compressor in production through the API, SDK or local MCP server.</p></div><div className="integration-stage" data-scroll-reveal><div className="integration-tabs" role="tablist">{Object.entries(modes).map(([id,v])=><button key={id} role="tab" aria-selected={mode===id} onClick={()=>{setMode(id);setCopied(false)}}>{v[0]}</button>)}</div><div className="integration-copy" key={mode}><span>{x[0]}</span><h3>{x[1]}</h3><p>{x[2]}</p><a href={x[5]} onClick={navigate}>{x[4]} <Icon name="arrow" size={16}/></a></div><div className="integration-code"><div><span/><span/><span/><strong>terminal</strong></div><pre><code>{x[3]}</code></pre><button onClick={copy}><Icon name={copied?"check":"copy"} size={16}/>{copied?"Copied":"Copy"}</button></div></div><p className="integration-proof">Local MCP file reading used 34% fewer conversation tokens across tested logs, test output and a document.</p></section>}
 
-const plans=[
- ["Free","$0","No card required",["2M API input tokens / month","Web compressor and analyzer","Savings dashboard","Local MCP server"]],
- ["Pro","50M","API tokens / month",["Everything in Free","Higher API allowance","Savings by provider price","Priority product updates"]],
- ["Team","5 seats","Shared allowance",["Everything in Pro","Shared allowance","Individual API keys","Team audit receipts"]],
+function Snippet({ mode }) {
+  return (
+    <div className="integration-code">
+      <div><span/><span/><span/><strong>{{ web: "prompt.txt", api: "curl", mcp: "Claude Code · uv required" }[mode]}</strong></div>
+      <pre><code>{modes[mode].snippet}</code></pre>
+      <CopyButton text={modes[mode].snippet} />
+    </div>
+  );
+}
+
+function Integrations({ navigate, accounts }) {
+  const [mode, setMode] = useState("api");
+  const current = modes[mode];
+  const showSetup = !accounts && mode === "api";
+  return (
+    <section className="integration-section site-width" aria-labelledby="integration-title">
+      <div className="integration-heading">
+        <span className="home-kicker">Web · REST · MCP</span>
+        <h2 id="integration-title">Where do you want to start?</h2>
+      </div>
+      <div className="integration-stage">
+        <div className="integration-tabs" role="group" aria-label="Choose integration">
+          {Object.entries(modes).map(([id, item]) => (
+            <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{item.name}</button>
+          ))}
+        </div>
+        <div className="integration-copy">
+          <h3>{current.title}</h3>
+          <p>{current.description}</p>
+          <a href={showSetup ? "/start#start-api" : current.href} onClick={navigate}>
+            {showSetup ? "API setup" : current.action} <Icon name="arrow" size={16} />
+          </a>
+        </div>
+        <Snippet key={mode} mode={mode} />
+      </div>
+    </section>
+  );
+}
+
+const plans = [
+  ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
+  ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
+  ["Team", "250M", "Shared across 5 seats", ["Everything in Pro", "Individual API keys", "Team activity log"]],
 ];
-function Pricing({navigate}){return <section className="pricing-section site-width" id="pricing" aria-labelledby="pricing-title"><div className="pricing-heading" data-scroll-reveal><span className="home-kicker">Start before procurement</span><h2 id="pricing-title">The first 2 million tokens are free.</h2><p>Use the web app without an account. Create a key when you are ready to put TokSnip in code.</p></div><div className="pricing-plans">{plans.map((p,i)=><article key={p[0]} className={i===1?"is-featured":""} data-scroll-reveal><span>{i===0?"Start here":i===1?"For production":"Shared control"}</span><h3>{p[0]}</h3><strong>{p[1]}</strong><small>{p[2]}</small><ul>{p[3].map(f=><li key={f}><Icon name="check" size={15}/>{f}</li>)}</ul><a className={`button ${i===1?"button-primary":"button-secondary"}`} href="/account" onClick={navigate}>{i===1?"Start with Free":i===2?"View Team plan":"Start free"}</a></article>)}</div><p className="pricing-note">Paid prices depend on the configured billing provider. Money-saved figures use your selected model price and remain estimates.</p></section>}
 
-export default function Home({navigate}){const root=useRef(null);useEffect(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const xs=[...root.current.querySelectorAll("[data-scroll-reveal]")],o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.dataset.visible="";o.unobserve(e.target)}}),{rootMargin:"0px 0px -12%"});xs.forEach(x=>{x.dataset.pending="";o.observe(x)});return()=>o.disconnect()},[]);return <div className="home premium-home" ref={root}><Hero navigate={navigate}/><div className="home-sticky-cta"><div className="site-width"><span><strong>TokSnip</strong> Cut context, not the answer.</span><div><a href="/account" onClick={navigate}>Start free</a><a href="/docs#mcp-direction" onClick={navigate}>Add MCP</a></div></div></div>
-<section className="pain-section site-width"><div data-scroll-reveal><span className="home-kicker">Logs were made for storage, not inference</span><h2>Your incident is 20 lines. Your log file is 20,000.</h2><p className="pain-copy">Duplicate heartbeats, healthy requests and repeated stack frames consume context before the model reaches the failure.</p></div><div className="pain-meter" data-scroll-reveal><div><span>Raw operational context</span><strong>100%</strong></div><div className="is-after"><span>Tested log compaction</span><strong>up to 90%</strong></div><p>Across eight tested LogHub samples. Results vary by log structure; warnings and errors remained distinct in the recorded run.</p></div></section>
-<Evidence/><section className="control-section site-width"><div className="control-copy" data-scroll-reveal><span className="home-kicker">Nothing disappears silently</span><h2>A diff you can trust more than a promise.</h2><p>Lock system rules, names, numbers or code. Protected spans are copied byte-for-byte and every removal stays visible.</p><a className="button button-primary" href="/compress" onClick={navigate}>Try the live diff</a></div><div className="control-diff" data-scroll-reveal><div><span>Original</span><p>Please <del>carefully</del> review <mark>order 88421</mark> <del>in order to</del> explain the timeout.</p></div><div><span>Compressed</span><p>Review <mark>order 88421</mark> to explain the timeout.</p></div><small><Icon name="lock" size={14}/>Protected text copied exactly</small></div></section>
-<Integrations navigate={navigate}/><section className="proof-slots site-width"><div><span>GitHub</span><strong>Public by default</strong><small>Stars connect after launch</small></div><div><span>Usage</span><strong>Your tokens saved</strong><small>Live in the dashboard</small></div><div><span>Customer proof</span><strong>Earned, not invented</strong><small>Verified stories will appear here</small></div></section><Pricing navigate={navigate}/>
-<section className="final-cta"><div className="site-width" data-scroll-reveal><span className="home-kicker">Start with the noisiest file you have</span><h2>Send the incident. Not the entire machine.</h2><p>Compress a log in the browser, get an API key, or give Claude and Cursor the local MCP tool.</p><div className="premium-actions"><a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Compress a log now</a><a className="button button-secondary" href="/docs#mcp-direction" onClick={navigate}>Add to Claude / Cursor</a></div></div></section></div>}
+function Pricing({ navigate, accounts, signedIn }) {
+  return (
+    <section className="pricing-section site-width" id="pricing" aria-labelledby="pricing-title">
+      <div className="pricing-heading">
+        <span className="home-kicker">Plans</span>
+        <h2 id="pricing-title">Your first 2 million API tokens are free every month.</h2>
+        <p>Use the web app without an account. Create a key when you’re ready to connect your code.</p>
+      </div>
+      <div className="pricing-plans">
+        {plans.map(([name, amount, audience, features], i) => (
+          <article key={name} className={i === 1 ? "is-featured" : ""}>
+            <span>{audience}</span><h3>{name}</h3>
+            <strong>{amount}</strong><small>API input tokens / month</small>
+            <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
+            <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`}
+              href={accounts ? "/account" : i === 0 ? "/compress?example=logs" : "/start#start-api"} onClick={navigate}>
+              {i === 0 ? (signedIn ? "Dashboard" : "Start free") : accounts ? "View plans" : "API setup"}
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home({ navigate, accounts, signedIn }) {
+  const start = accounts ? "/account" : "/compress?example=logs";
+  return (
+    <div className="premium-home">
+      <Hero navigate={navigate} />
+      <div className="home-sticky-cta">
+        <div className="site-width">
+          <span><strong>Toksnip</strong> / Log compression</span>
+          <div>
+            <a href="/compress?example=logs" onClick={navigate}>Try a log</a>
+            <a href="#pricing">Plans</a>
+            <a href="/start#start-mcp" onClick={navigate}>Add MCP</a>
+          </div>
+        </div>
+      </div>
+      <section className="pain-section site-width">
+        <div>
+          <span className="home-kicker">A sample from the compressor</span>
+          <h2>One timeout. Dozens of healthy requests.</h2>
+          <p className="pain-copy">Every successful request costs tokens too. In this 56-line sample, grouping routine traffic saves 1,061 tokens and leaves the payment failure visible.</p>
+          <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try this log <Icon name="arrow" size={16} /></a>
+        </div>
+        <div className="pain-meter">
+          <div><span>Original log</span><strong>1,812</strong></div>
+          <div className="is-after"><span>Compressed</span><strong>751</strong></div>
+          <p>58.6% fewer tokens · GPT-4o tokenizer · Auto, Medium</p>
+        </div>
+      </section>
+      <Evidence />
+      <section className="control-section site-width">
+        <div className="control-copy">
+          <span className="home-kicker">Protected text</span>
+          <h2>Keep the details that matter.</h2>
+          <p>Select an order ID, a system rule or a block of code to keep it byte for byte. Review the diff before using the result.</p>
+          <a className="button button-primary" href="/compress" onClick={navigate}>Try the live diff</a>
+        </div>
+        <div className="control-diff">
+          <div><span>Original</span><p><del>Please carefully </del>review <mark>order 88421</mark> <del>in order </del>to explain the timeout.</p></div>
+          <div><span>Compressed</span><p>review <mark>order 88421</mark> to explain the timeout.</p></div>
+          <small><Icon name="lock" size={14}/>Protected text copied exactly</small>
+        </div>
+      </section>
+      <Integrations navigate={navigate} accounts={accounts} />
+      <Pricing navigate={navigate} accounts={accounts} signedIn={signedIn} />
+      <section className="final-cta">
+        <div className="site-width">
+          <span className="home-kicker">Try it on your own input</span>
+          <h2>What could your next call save?</h2>
+          <div className="premium-actions">
+            <a className="button button-primary" href={start} onClick={navigate}>{accounts ? "Get API key" : "Start free"}</a>
+            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -29,7 +29,7 @@ const footerGroups = [
   },
 ];
 
-export default function SiteFooter({ brand, desktop, navigate, path }) {
+export default function SiteFooter({ brand, desktop, navigate, path, feedback }) {
   const groups = desktop ? footerGroups.slice(1) : footerGroups;
 
   return (
@@ -58,6 +58,7 @@ export default function SiteFooter({ brand, desktop, navigate, path }) {
                     </a>
                   </li>
                 ))}
+                {title === "Resources" && <li>{feedback}</li>}
               </ul>
             </div>
           ))}

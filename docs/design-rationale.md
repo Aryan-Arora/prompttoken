@@ -2,24 +2,25 @@
 
 ## What the reference products teach
 
-- **[Apple](https://www.apple.com/macbook-pro/):** one idea per viewport, oversized type, long pauses between claims, and product behavior demonstrated rather than described. TokSnip uses this for the scroll-scrubbed compression hero and full-height evidence chapters.
-- **[Linear](https://linear.app/homepage):** an unusually strict dark palette, compact navigation, disciplined copy, and product UI used as the visual language. TokSnip keeps the near-black system and lets diffs, metrics and terminal snippets do the visual work.
-- **[Stripe](https://stripe.com/):** conversion is repeated at the moment each objection is answered; developer examples sit beside business value. TokSnip repeats Start free after the hero, evidence, integrations and pricing.
-- **[Vercel](https://vercel.com/):** short declarative headlines, sharp monochrome structure and real code surfaces. TokSnip pairs customer outcomes with API and MCP snippets instead of generic feature cards.
-- **[Raycast](https://www.raycast.com/):** emotional benefit first, then precise product proof and fast microinteractions. TokSnip leads with the cost of excess context and keeps interaction feedback under 300 ms.
-- **[Arc](https://arc.net/):** expressive depth and personality without losing task clarity. TokSnip uses tonal contrast and depth while leaving functional workspaces stable.
+- **[Apple](https://www.apple.com/macbook-pro/)** — one idea per viewport, oversized type, long pauses between claims, and demonstrations of the product in use. Toksnip uses this for the scroll-scrubbed compression hero and full-height evidence chapters.
+- **[Linear](https://linear.app/homepage)** — an unusually strict dark palette, compact navigation, disciplined copy, and product UI used as the visual language. Toksnip keeps the near-black system and lets diffs, metrics and terminal snippets do the visual work.
+- **[Stripe](https://stripe.com/)** — developer examples sit beside business value. Toksnip puts a next step within reach of the sample, integrations and plans.
+- **[Vercel](https://vercel.com/)** — short declarative headlines, sharp monochrome structure and real code surfaces. Toksnip pairs customer outcomes with API and MCP snippets.
+- **[Raycast](https://www.raycast.com/)** — emotional benefit first, then precise product proof and fast microinteractions. Toksnip leads with the cost of excess context and keeps interaction feedback under 300 ms.
+- **[Arc](https://arc.net/)** — expressive depth and personality without losing task clarity. Toksnip uses tonal contrast and depth while leaving functional workspaces stable.
 
 ## System
 
-- **Palette** — The original charcoal canvas (`#050506`), smoky white actions (`#fafaf8`) and neutral greys frame the log demo. Pale blue (`#b8caff`) marks focus and selection. A dotted underline identifies the warning and a charcoal highlight marks the error.
-- **Type:** system UI for zero font blocking; display headlines use 800 weight, `-.07em` tracking and `clamp()` scales. Monospace is reserved for code, evidence metadata and counters.
-- **Motion:** explanatory marketing motion only. The hero is tied to scroll position: duplicated INFO rows collapse while WARN, ERROR, numbers and the successful retry stay fixed. Counters update from the same progress value. There is no overlapping text crossfade or blur. Interaction feedback is 140–300 ms with the existing strong ease-out token. Mobile receives the compressed end state and normal document flow. Reduced-motion removes positional movement.
-- **CTA:** Start free / Get API key is primary. Add to Claude / Cursor is secondary. A sticky post-hero bar keeps both available without covering the story.
+- **Palette** — Charcoal (#050506), smoky white (#fafaf8) and neutral greys keep the log readable. Pale blue (#b8caff) marks focus and selection. A dotted underline and a highlighted row distinguish the warning and error without relying on hue.
+- **Type** — System UI avoids a font download. The hero uses a fluid 740 weight headline with −0.024em tracking and 1.09 line height. Monospace sets log rows, commands and technical labels. Tabular numbers keep the counters aligned.
+- **Motion** — The desktop scroll position drives one SVG trace, discrete row removal and counters. Text stays at its native size and opacity. Each benchmark occupies its own space alongside a sticky heading. The result bar and dashboard count settle in about half a second.
+- **Responsive behavior** — Only viewports at least 1024 × 720 with motion enabled pin the hero. Smaller windows and reduced-motion users get a manual Raw / Compressed comparison. In the tool guides, the backing plates provide depth and the text faces forward.
+- **Actions** — Start free loads a sample log without submitting it. Try a log, Plans and Add MCP stay reachable after the hero. The setup pages wrap code visually and copy the original string. Feedback lives in the footer so it cannot obscure an editor or chart.
 
-## Evidence and trust boundaries
+## Evidence and trust
 
-Benchmark claims retain their dataset, sample size and metric. Log and RAG results are not generalized to every prompt. Dollar figures in the hero are explicitly illustrative and the dashboard continues to use the user-selected provider price. Testimonials and GitHub-star counts remain honest slots until verified data exists.
+The homepage pairs an illustrative cost counter with a separate reproducible sample. The sample uses the built-in 56-line log, Auto at Medium and the GPT-4o tokenizer. A measured saving on that input says nothing about single-prompt quality. The proof section reports the spread across eight LogHub samples, distinguishes answer presence from answer quality, and gives the IFEval baseline and interval. Unverified testimonials and star counts stay off the page.
 
 ## Dependencies and performance
 
-No animation dependency was added. Native scroll progress, IntersectionObserver and CSS transitions are smaller and sufficient for this experience. Route-level `React.lazy` boundaries keep Analyze, Compress, Benchmarks, Account, document parsing and help pages out of the initial route bundle. Heavy PDF and Word readers remain dynamically imported only after a file is selected.
+No new dependencies. A ResizeObserver and a single scheduled animation frame keep the scroll calculation aligned with the sticky stage. React lazy-loads workspaces and file readers. The loading state reserves the viewport so the footer stays below it as routes arrive. Lighthouse results are local lab measurements. The account view used synthetic data for visual checks, with checkout, sign-in and key creation excluded.

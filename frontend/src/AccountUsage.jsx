@@ -18,6 +18,26 @@ function dollars(value) {
   return value > 0 ? "< $0.01" : "$0.00";
 }
 
+function SavedTokens({ count }) {
+  const [shown, setShown] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? count : 0);
+  useEffect(() => {
+    if (!count || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(count);
+      return;
+    }
+    const start = performance.now();
+    let frame;
+    function tick(now) {
+      const t = Math.min(1, Math.max(0, (now - start) / 520));
+      setShown(Math.round(count * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [count]);
+  return <dd aria-label={number(count)}><span aria-hidden="true">{number(shown)}</span></dd>;
+}
+
 export function SavingsPanel() {
   const { apiFetch } = useAuth();
   const [days, setDays] = useState(30);
@@ -80,7 +100,7 @@ export function SavingsPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="savings-title">Savings</h2>
-          <p>Counted from compressions you ran while signed in, on this website or with an API key. Only token counts are kept, never the text.</p>
+          <p>Includes web and API usage while signed in. Savings use token counts and your selected input price.</p>
         </div>
         <select aria-label="Period" value={days} onChange={(event) => setDays(Number(event.target.value))}>
           <option value={7}>Last 7 days</option>
@@ -92,8 +112,8 @@ export function SavingsPanel() {
       {data && (
         <>
           <dl className="account-stats">
-            <div><dt>Money saved</dt><dd>{dollars(money)}</dd></div>
-            <div><dt>Tokens saved</dt><dd>{number(data.tokens_saved)}</dd></div>
+            <div><dt>Estimated savings</dt><dd>{dollars(money)}</dd></div>
+            <div><dt>Tokens saved</dt><SavedTokens count={data.tokens_saved} /></div>
             <div><dt>Shorter by</dt><dd>{data.tokens_before ? `${Math.round(100 * data.tokens_saved / data.tokens_before)}%` : "–"}</dd></div>
             <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
           </dl>
@@ -125,7 +145,7 @@ export function SavingsPanel() {
               </label>
             </div>
           )}
-          {settings && <p className="account-muted">Prices are estimates from public price lists ({settings.prices_as_of}); pick your model or type what you pay.</p>}
+          {settings && <p className="account-muted">Estimates use sample rates from {settings.prices_as_of}. Enter your provider rate for a closer estimate.</p>}
           {data.by_day.length > 0 ? (
             <ol className="account-days" aria-label="Tokens saved per day">
               {data.by_day.map((day) => {
@@ -217,7 +237,7 @@ export function ApiKeysPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="keys-title">API keys</h2>
-          <p>Call Toksnip from your own code. Each key counts towards your free monthly allowance and your savings above.</p>
+          <p>Call Toksnip from your own code. Each key shares your monthly allowance.</p>
         </div>
       </div>
       <form className="account-key-form" onSubmit={create}>
@@ -239,7 +259,7 @@ export function ApiKeysPanel() {
             <li key={key.id}>
               <div><strong>{key.name}</strong><code>{key.prefix}…</code></div>
               <small>Created {new Date(key.created_at).toLocaleDateString()} · {key.last_used_at ? `last used ${new Date(key.last_used_at).toLocaleDateString()}` : "never used"}</small>
-              <button type="button" onClick={() => revoke(key.id)}>Revoke</button>
+              <button className="button button-secondary" type="button" onClick={() => revoke(key.id)}>Revoke</button>
             </li>
           ))}
         </ul>
@@ -359,13 +379,13 @@ export function PlanPanel() {
           <div className="account-plan-actions">
             {state.own_plan === "free" && !state.team_owner && paid.map((plan) => (
               open.includes(plan.id) ? (
-                <button key={plan.id} className={plan.id === "pro" ? "button" : "button button-secondary"} type="button" disabled={busy}
+                <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
                   {plan.name} · {label(plan)} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
                 </button>
               ) : null
             ))}
-            {state.own_plan === "free" && !state.team_owner && open.length === 0 && (
+            {state.own_plan === "free" && !state.team_owner && open.length === 0 && paid.length > 0 && (
               <p className="account-muted">Paid plans are coming soon: Pro ({number(paid[0]?.monthly_tokens)} API tokens a month) and Team (shared by up to {paid[1]?.seats || 5} people).</p>
             )}
             {state.can_manage && (
@@ -540,7 +560,7 @@ export function AuditPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="audit-title">Audit log</h2>
-          <p>A receipt for every compression counted to your account: what kind of change was made, the warnings shown, and SHA-256 fingerprints of the text before and after. The text itself is never stored, but anyone holding it can check it against a receipt.</p>
+          <p>Each receipt records the method, warnings and SHA-256 fingerprints of your input and output. Verify a match locally without storing the text in this log.</p>
         </div>
         {rows?.length > 0 && <button className="button button-secondary" type="button" onClick={download}>Download JSON</button>}
       </div>
