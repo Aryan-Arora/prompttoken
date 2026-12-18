@@ -511,6 +511,8 @@ Start free opens the log example without submitting it. The tools focus results 
 
 Verification on the review branch used 320×640, 390×844, 844×390, 768×1024, 1024×768, 1366×768 and 1920×1080 browser viewports. The 11 public route entries scored 99–100 performance and 100 accessibility in local mobile Lighthouse with the production build and a loopback API proxy. These are lab checks. Account forms, synthetic savings and key layouts were checked separately in an isolated local test fixture. Physical devices, live authentication, key creation and billing were outside this pass.
 
+Verified [PR #47 preview](https://toksnip-7jh8845xp-aryan-arora-5794s-projects.vercel.app) at `b456b75` on 2026-12-18. The deployed API matched the two local log counts (1,061 and 1,517 tokens saved). Main and production remain unchanged.
+
 ## Sentence ranking by meaning (2026-12-07)
 
 `app/ranker.py`, `ranker_dev.py` (tuning on training data), `ranker_confirm.py`. First test (seeds 5, 6) failed the pre-set bar; a larger test on unused questions passed at aggressive only (SQuAD n=2000: 87.2% vs 84.3% retained at 48% saved, +2.9 [1.7, 4.1]). Shipped in `auto` at aggressive only, with fallback to word matching. Full table: `docs/evidence.md` section 6b. Open: measure it on non-English text and on real user prompts; frontend does not yet show `auto.ranker`.
