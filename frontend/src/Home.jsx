@@ -282,6 +282,14 @@ function Pricing({ navigate, accounts, signedIn }) {
 }
 
 export default function Home({ navigate, accounts, signedIn, openDraft }) {
+  useLayoutEffect(() => {
+    // The browser may resolve the fragment before React mounts these sections.
+    const section = window.location.hash.slice(1);
+    if (section === "savings" || section === "pricing") {
+      document.getElementById(section)?.scrollIntoView({ block: "start" });
+    }
+  }, []);
+
   return (
     <div className="premium-home">
       <Hero navigate={navigate} />

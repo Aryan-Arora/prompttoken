@@ -505,6 +505,8 @@ The follow-up product-led pass replaces the generic Analyze, Compress, and Bench
 
 ## Premium customer experience (2026-12-17, updated 2026-12-18)
 
+The homepage restores `/#savings` and `/#pricing` anchors on mount so shared links work on fresh page loads as well as in-page navigation.
+
 The homepage now links directly to an interactive token receipt at `/#savings`. Visitors choose a sample and a monthly call count. The displayed totals extrapolate the measured saving for that identical input only. Auto at Medium with GPT-4o tokenization saved 1,061 tokens on the built-in server log (1,812 → 751) and 134 on the office policy (333 → 199). Update the recorded numbers in `frontend/src/HomeSavings.jsx` if the samples or routing change. The Your text option moves a draft to Compress in memory without including it in the URL, submitting a compression or invoking a model.
 
 Backend follow-up from this check — Auto classified the built-in support prompt as maths and skipped compression (284 → 284). That example remains available in Compress and is excluded from the homepage projections. No change to the router or API in this frontend pass.
