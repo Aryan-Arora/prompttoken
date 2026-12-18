@@ -45,7 +45,18 @@
 .home-kicker { display: inline-flex; align-items: center; gap: .65rem; }
 .home-kicker i { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px #ffffff15; }
 .premium-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
-.premium-trust { display: flex; align-items: center; gap: .5rem; margin-top: 1.2rem !important; color: var(--muted) !important; font-size: .85rem !important; }
+.hero-estimate {
+  display: inline-flex;
+  gap: .55rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: .6rem;
+  font-size: .925rem;
+  font-weight: 600;
+}
+.hero-estimate svg { transform: rotate(90deg); }
+.hero-estimate:hover { text-decoration: underline; text-underline-offset: .25em; }
+.premium-trust { display: flex; align-items: center; gap: .5rem; margin-top: .4rem !important; color: var(--muted) !important; font-size: .85rem !important; }
 .premium-trust svg { flex: none; }
 .premium-hero-stage {
   min-width: 0;

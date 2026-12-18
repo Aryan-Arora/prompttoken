@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import SavingsPreview from "./HomeSavings.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./HomeHero.css";
 import "./HomeSections.css";
@@ -96,12 +97,13 @@ function Hero({ navigate }) {
         <div className="premium-hero-copy">
           <span className="home-kicker"><i/> Logs, traces and RAG context</span>
           <h1 id="home-heading">Stop paying for the same log line twice.</h1>
-          <p>Toksnip groups repeated log lines before they reach your AI model. Keep errors in view and pay for fewer tokens.</p>
+          <p>Give your AI the failing request, the slow query and the stack trace. Toksnip folds repeated lines so you spend fewer tokens on routine traffic.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Start free <Icon name="arrow" size={17}/></a>
             <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
-          <p className="premium-trust"><Icon name="lock" size={15}/> No sign-up required. Review the result before you copy.</p>
+          <a href="#savings" className="hero-estimate">Estimate monthly savings <Icon name="arrow" size={17} /></a>
+          <p className="premium-trust"><Icon name="lock" size={15}/> No sign-up needed. Review every change before you copy.</p>
         </div>
         <div className="premium-hero-stage" role="group" aria-label="Illustrative log compression from 12,800 to 1,280 tokens">
           <div className="premium-stage-chrome">
@@ -158,15 +160,17 @@ const proof = [
     "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
 ];
 
-function Evidence() {
+function Evidence({ navigate }) {
   return (
     <section className="proof-story site-width" aria-labelledby="proof-title">
       <div className="proof-heading">
         <span className="home-kicker">Benchmark results</span>
         <h2 id="proof-title">How much can you cut?</h2>
-        <a className="button button-secondary" href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>
-          Read the study <Icon name="arrow" size={16} />
-        </a>
+        <p>Check the trade-off on a task like yours. Compare each method with the original input, then decide how much to trim.</p>
+        <div className="proof-actions">
+          <a className="button button-secondary" href="/benchmarks" onClick={navigate}>Compare methods <Icon name="arrow" size={16} /></a>
+          <a className="home-text-link" href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Read the study</a>
+        </div>
       </div>
       <div>
         {proof.map(([label, result, title, detail, source]) => (
@@ -185,14 +189,14 @@ function Evidence() {
 
 const modes = {
   web: {
-    name: "Web app", title: "Review every cut.",
-    description: "Paste text or drop in a file. Select anything that must stay exact, then check the changes before copying.",
+    name: "Web app", title: "Debug one incident.",
+    description: "Drop in a server log, protect the request ID and inspect the diff. Copy the shorter version into the chat you already have open.",
     snippet: "Please summarize the following incident report in order to identify the root cause.\n\n12:04 WARN  gateway.timeout\n12:04 ERROR payment.failed\n12:04 INFO  retry.succeeded",
     action: "Open compressor", href: "/compress",
   },
   api: {
-    name: "REST API", title: "Compress before inference.",
-    description: "Send your input to Toksnip and pass the compressed text to your model. The response includes token counts and warnings.",
+    name: "REST API", title: "Trim every request.",
+    description: "Run Toksnip before your model call. Check the warnings, pass the compressed text to your model and track token savings in your dashboard.",
     snippet: `curl https://toksnip.vercel.app/api/v1/compress \\
   -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
@@ -200,8 +204,8 @@ const modes = {
     action: "Get API key", href: "/account",
   },
   mcp: {
-    name: "MCP", title: "Work inside your editor.",
-    description: "Ask Claude Code or Cursor to read a file through the local server. Only the compacted result goes into the conversation.",
+    name: "MCP", title: "Skip the copy and paste.",
+    description: "Ask Claude Code or Cursor to read a log through Toksnip. The local server compacts the file before the assistant gets the result.",
     snippet: CLAUDE_MCP_COMMAND,
     action: "Set up Claude or Cursor", href: "/start#start-mcp",
   },
@@ -225,7 +229,7 @@ function Integrations({ navigate, accounts }) {
     <section className="integration-section site-width" aria-labelledby="integration-title">
       <div className="integration-heading">
         <span className="home-kicker">Web · REST · MCP</span>
-        <h2 id="integration-title">Where do you want to start?</h2>
+        <h2 id="integration-title">Where do you work?</h2>
       </div>
       <div className="integration-stage">
         <div className="integration-tabs" role="group" aria-label="Choose integration">
@@ -277,41 +281,28 @@ function Pricing({ navigate, accounts, signedIn }) {
   );
 }
 
-export default function Home({ navigate, accounts, signedIn }) {
-  const start = accounts ? "/account" : "/compress?example=logs";
+export default function Home({ navigate, accounts, signedIn, openDraft }) {
   return (
     <div className="premium-home">
       <Hero navigate={navigate} />
       <div className="home-sticky-cta">
         <div className="site-width">
-          <span><strong>Toksnip</strong> / Log compression</span>
+          <span><strong>Toksnip</strong> / Prompt compression</span>
           <div>
-            <a href="/compress?example=logs" onClick={navigate}>Try a log</a>
+            <a href="#savings">Savings</a>
             <a href="#pricing">Plans</a>
             <a href="/start#start-mcp" onClick={navigate}>Add MCP</a>
           </div>
         </div>
       </div>
-      <section className="pain-section site-width">
-        <div>
-          <span className="home-kicker">A sample from the compressor</span>
-          <h2>One timeout. Dozens of healthy requests.</h2>
-          <p className="pain-copy">Every successful request costs tokens too. In this 56-line sample, grouping routine traffic saves 1,061 tokens and leaves the payment failure visible.</p>
-          <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try this log <Icon name="arrow" size={16} /></a>
-        </div>
-        <div className="pain-meter">
-          <div><span>Original log</span><strong>1,812</strong></div>
-          <div className="is-after"><span>Compressed</span><strong>751</strong></div>
-          <p>58.6% fewer tokens · GPT-4o tokenizer · Auto, Medium</p>
-        </div>
-      </section>
-      <Evidence />
+      <SavingsPreview navigate={navigate} openDraft={openDraft} />
+      <Evidence navigate={navigate} />
       <section className="control-section site-width">
         <div className="control-copy">
           <span className="home-kicker">Protected text</span>
-          <h2>Keep the details that matter.</h2>
-          <p>Select an order ID, a system rule or a block of code to keep it byte for byte. Review the diff before using the result.</p>
-          <a className="button button-primary" href="/compress" onClick={navigate}>Try the live diff</a>
+          <h2>Lock the one thing AI must get right.</h2>
+          <p>Highlight an order ID, an exact quote or a system rule. Choose Protect selection and Toksnip copies those characters byte for byte. The diff shows what changed around them.</p>
+          <a className="button button-primary" href="/compress" onClick={navigate}>Protect a selection</a>
         </div>
         <div className="control-diff">
           <div><span>Original</span><p><del>Please carefully </del>review <mark>order 88421</mark> <del>in order </del>to explain the timeout.</p></div>
@@ -323,10 +314,11 @@ export default function Home({ navigate, accounts, signedIn }) {
       <Pricing navigate={navigate} accounts={accounts} signedIn={signedIn} />
       <section className="final-cta">
         <div className="site-width">
-          <span className="home-kicker">Try it on your own input</span>
-          <h2>What could your next call save?</h2>
+          <span className="home-kicker">Ready to try your own input?</span>
+          <h2>Make your next call smaller.</h2>
           <div className="premium-actions">
-            <a className="button button-primary" href={start} onClick={navigate}>{accounts ? "Get API key" : "Start free"}</a>
+            <a className="button button-primary" href="/compress" onClick={navigate}>Compress my text <Icon name="arrow" size={17} /></a>
+            {accounts && <a className="button button-secondary" href="/account" onClick={navigate}>Get API key</a>}
             <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
         </div>

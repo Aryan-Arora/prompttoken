@@ -124,14 +124,17 @@ export default function App() {
   function navigate(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const next = event.currentTarget.pathname;
-    const destination = `${next}${event.currentTarget.search}${event.currentTarget.hash}`;
-    if (next === path && !event.currentTarget.hash) {
+    openPage(event.currentTarget);
+  }
+
+  function openPage({ pathname: next, search = "", hash = "" }) {
+    const destination = `${next}${search}${hash}`;
+    if (next === path && !hash) {
       setMenuOpen(false);
       window.scrollTo(0, 0);
       return;
     }
-    const anchor = event.currentTarget.hash.slice(1);
+    const anchor = hash.slice(1);
     window.history.pushState(null, "", destination);
     setPath(next);
     setMenuOpen(false);
@@ -212,7 +215,14 @@ export default function App() {
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)} />)}
+        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : (
+          <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)}
+            openDraft={(draft) => {
+              setText(draft);
+              openPage({ pathname: "/compress" });
+            }}
+          />
+        ))}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
