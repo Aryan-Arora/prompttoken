@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
-import SavingsPreview from "./HomeSavings.jsx";
+import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./HomeHero.css";
 import "./HomeSections.css";
@@ -15,14 +15,14 @@ export function Icon({ name, size=20 }) { return <svg width={size} height={size}
 const clamp=(n)=>Math.min(1,Math.max(0,n));
 
 const logRows = [
-  ["info", "12:03:41.002", "checkout.completed", "order=88417 duration=42ms"],
-  ["repeat", "12:03:41.084", "checkout.completed", "order=88418 duration=41ms"],
-  ["repeat", "12:03:41.166", "checkout.completed", "order=88419 duration=43ms"],
-  ["repeat", "12:03:41.248", "checkout.completed", "order=88420 duration=44ms"],
-  ["warn", "12:04:02.112", "gateway.timeout", "order=88421 upstream=payments"],
-  ["error", "12:04:02.118", "payment.failed", "order=88421 code=ETIMEDOUT"],
-  ["info", "12:04:02.891", "retry.scheduled", "order=88421 attempt=1"],
-  ["ok", "12:04:03.918", "retry.succeeded", "order=88421 duration=1.8s"],
+  ["info", "10:00:01", "GET /v1/orders", "200 in 39ms"],
+  ["repeat", "10:00:02", "GET /v1/orders", "200 in 40ms"],
+  ["repeat", "10:00:03", "GET /v1/orders", "200 in 41ms"],
+  ["repeat", "10:00:04", "GET /v1/orders", "200 in 42ms"],
+  ["warn", "10:02:30", "GET /v1/orders", "WARN 2384ms"],
+  ["info", "10:02:31", "GET /v1/orders", "200 in 39ms"],
+  ["error", "10:03:41", "POST /v1/payments", "ERROR 502 timeout"],
+  ["info", "10:03:42", "GET /v1/orders", "200 in 40ms"],
 ];
 
 // The bars are a visual aid for the illustrative sample, independent of the text layer.
@@ -49,7 +49,28 @@ function LogTrace({ progress }) {
   );
 }
 
-function Hero({ navigate }) {
+function PromptPreview({ sample, progress }) {
+  const { before, after, parts, compressed } = sample;
+  return (
+    <div className="prompt-preview">
+      <div>
+        <div className="prompt-caption">Original prompt <span>{before} tokens</span></div>
+        <p>{parts.map(part => part.removed
+          ? <del key={part.text}>{part.text}</del>
+          : part.text)}</p>
+      </div>
+      <div className="prompt-meter" style={{ "--token-count": before }} aria-hidden="true">
+        <span style={{ transform: `scaleX(${1 - (1 - after / before) * progress})` }} />
+      </div>
+      <div>
+        <div className="prompt-caption">Compressed <span>{after} tokens</span></div>
+        <p>{compressed}</p>
+      </div>
+    </div>
+  );
+}
+
+function Hero({ navigate, sample, onSampleChange }) {
   const ref = useRef(null);
   const [scrollProgress, setProgress] = useState(null);
   const [showRaw, setShowRaw] = useState(false);
@@ -86,8 +107,8 @@ function Hero({ navigate }) {
     };
   }, []);
 
-  const removed = Math.round(11520 * progress);
-  const tokens = 12800 - removed;
+  const isPrompt = sample.id === "prompt";
+  const saved = sample.before - sample.after;
   const folded = Math.min(3, Math.floor(progress * 4));
   const state = progress === 1 ? "Compacted" : progress > 0 ? "Compacting" : "Raw log";
 
@@ -95,52 +116,62 @@ function Hero({ navigate }) {
     <section className="premium-hero" ref={ref} aria-labelledby="home-heading">
       <div className="premium-hero-sticky site-width">
         <div className="premium-hero-copy">
-          <span className="home-kicker"><i/> Logs, traces and RAG context</span>
-          <h1 id="home-heading">Stop paying for the same log line twice.</h1>
-          <p>Give your AI the failing request, the slow query and the stack trace. Toksnip folds repeated lines so you spend fewer tokens on routine traffic.</p>
+          <span className="home-kicker"><i/> Prompts, logs and documents</span>
+          <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
+          <p>Toksnip trims filler from prompts, folds repeated log lines and pulls relevant passages from documents. Review every edit before you send it to your model.</p>
           <div className="premium-actions">
-            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Start free <Icon name="arrow" size={17}/></a>
+            <a className="button button-primary" href={`/compress?example=${sample.id}`} onClick={navigate}>Start free <Icon name="arrow" size={17}/></a>
             <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
           <a href="#savings" className="hero-estimate">Estimate monthly savings <Icon name="arrow" size={17} /></a>
-          <p className="premium-trust"><Icon name="lock" size={15}/> No sign-up needed. Review every change before you copy.</p>
+          <p className="premium-trust"><Icon name="lock" size={15}/> No sign-up needed. You decide when to compress.</p>
         </div>
-        <div className="premium-hero-stage" role="group" aria-label="Illustrative log compression from 12,800 to 1,280 tokens">
+        <div className="premium-hero-stage" role="group" aria-label="Compression demo">
           <div className="premium-stage-chrome">
-            <span aria-hidden="true"><i/><i/><i/></span>
-            <strong>payments-api.log</strong>
-            {scrollProgress === null ? (
-              <div className="log-tabs" role="group" aria-label="Log example">
-                <button aria-pressed={showRaw} onClick={() => setShowRaw(true)}>Raw</button>
-                <button aria-pressed={!showRaw} onClick={() => setShowRaw(false)}>Compressed</button>
-              </div>
-            ) : <small>{state}</small>}
-          </div>
-          <div className="premium-stage-copy">
-            <LogTrace progress={progress} />
-            <div className="log-lines">
-              {logRows.map(([type, time, event, details], i) => {
-                if (type === "repeat" && i <= folded) return null;
-                return (
-                  <div className={`log-row is-${type}`} key={time}>
-                    <span>{time}</span><b>{event}</b><code>{details}</code>
-                  </div>
-                );
-              })}
-              {folded === 3 && (
-                <div className="log-summary">
-                  <Icon name="check" size={16}/> Repeats grouped
-                  <b>WARN + ERROR kept</b>
-                </div>
-              )}
+            <div className="log-tabs demo-tabs" role="group" aria-label="Compression example">
+              <button aria-pressed={isPrompt} onClick={() => onSampleChange("prompt")}>Prompt</button>
+              <button aria-pressed={!isPrompt} onClick={() => onSampleChange("logs")}>Server log</button>
             </div>
+            <strong>{sample.file}</strong>
           </div>
+          {isPrompt ? (
+            <PromptPreview sample={sample} progress={scrollProgress ?? 1} />
+          ) : (
+            <div className="premium-stage-copy">
+              {scrollProgress === null ? (
+                <div className="log-tabs" role="group" aria-label="Log example">
+                  <button aria-pressed={showRaw} onClick={() => setShowRaw(true)}>Raw</button>
+                  <button aria-pressed={!showRaw} onClick={() => setShowRaw(false)}>Compressed</button>
+                </div>
+              ) : <small>{state} · {(sample.before - Math.round(saved * progress)).toLocaleString()} tokens</small>}
+              <LogTrace progress={progress} />
+              <div className="log-lines">
+                {logRows.map(([type, time, event, details], i) => {
+                  if (type === "repeat" && i <= folded) return null;
+                  return (
+                    <div className={`log-row is-${type}`} key={time}>
+                      <span>{time}</span><b>{event}</b><code>{details}</code>
+                    </div>
+                  );
+                })}
+                {folded === 3 && (
+                  <div className="log-summary">
+                    <Icon name="check" size={16}/> Repeats grouped
+                    <b>WARN + ERROR kept</b>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           <dl className="premium-stage-metrics">
-            <div><dt>Tokens sent</dt><dd>{tokens.toLocaleString()}</dd></div>
-            <div><dt>Tokens removed</dt><dd>{removed.toLocaleString()}</dd></div>
-            <div><dt>Est. saved*</dt><dd>${(removed * 10 / 1e6).toFixed(3)}</dd></div>
+            <div><dt>Tokens before</dt><dd>{sample.before.toLocaleString()}</dd></div>
+            <div><dt>Tokens after</dt><dd>{sample.after.toLocaleString()}</dd></div>
+            <div><dt>Saved</dt><dd>{(100 * saved / sample.before).toFixed(1)}%</dd></div>
           </dl>
-          <p className="premium-stage-note">*Per call at an illustrative $10 per million input tokens. Actual rates vary.</p>
+          <div className="premium-stage-note">
+            <span>{isPrompt ? "Rule-based cleanup" : "56-line log · Auto · Medium"} · GPT-4o tokenizer</span>
+            <a href={`/compress?example=${sample.id}`} onClick={navigate}>{sample.action} <Icon name="arrow" size={16} /></a>
+          </div>
         </div>
       </div>
     </section>
@@ -149,15 +180,15 @@ function Hero({ navigate }) {
 
 
 const proof = [
+  ["Prompts", "16.4%", "Fewer tokens in written instructions",
+    "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
+    "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
   ["Logs", "1.2–94.2%", "Tokens saved across eight log samples",
     "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
     "LogHub · 2,000 lines per sample · Medium"],
   ["RAG context", "46.2%", "Fewer words in retrieved passages",
     "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
     "SQuAD · 2,000 questions · Aggressive"],
-  ["Prompts", "16.4%", "Fewer tokens in written instructions",
-    "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
-    "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
 ];
 
 function Evidence({ navigate }) {
@@ -189,10 +220,10 @@ function Evidence({ navigate }) {
 
 const modes = {
   web: {
-    name: "Web app", title: "Debug one incident.",
-    description: "Drop in a server log, protect the request ID and inspect the diff. Copy the shorter version into the chat you already have open.",
-    snippet: "Please summarize the following incident report in order to identify the root cause.\n\n12:04 WARN  gateway.timeout\n12:04 ERROR payment.failed\n12:04 INFO  retry.succeeded",
-    action: "Open compressor", href: "/compress",
+    name: "Web app", title: "Polish a prompt before you send it.",
+    description: "Paste your instructions, protect the lines that must stay exact and review every edit. Copy the shorter prompt into your chat.",
+    snippet: samples.find(sample => sample.id === "prompt").text,
+    action: "Try this prompt", href: "/compress?example=prompt",
   },
   api: {
     name: "REST API", title: "Trim every request.",
@@ -222,7 +253,7 @@ function Snippet({ mode }) {
 }
 
 function Integrations({ navigate, accounts }) {
-  const [mode, setMode] = useState("api");
+  const [mode, setMode] = useState("web");
   const current = modes[mode];
   const showSetup = !accounts && mode === "api";
   return (
@@ -271,7 +302,7 @@ function Pricing({ navigate, accounts, signedIn }) {
             <strong>{amount}</strong><small>API input tokens / month</small>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`}
-              href={accounts ? "/account" : i === 0 ? "/compress?example=logs" : "/start#start-api"} onClick={navigate}>
+              href={accounts ? "/account" : i === 0 ? "/compress?example=prompt" : "/start#start-api"} onClick={navigate}>
               {i === 0 ? (signedIn ? "Dashboard" : "Start free") : accounts ? "View plans" : "API setup"}
             </a>
           </article>
@@ -282,6 +313,15 @@ function Pricing({ navigate, accounts, signedIn }) {
 }
 
 export default function Home({ navigate, accounts, signedIn, openDraft }) {
+  const [sampleId, setSampleId] = useState("prompt");
+  const [heroId, setHeroId] = useState("prompt");
+  const heroSample = samples.find(sample => sample.id === heroId);
+
+  function selectDemo(id) {
+    setHeroId(id);
+    setSampleId(id);
+  }
+
   useLayoutEffect(() => {
     // The browser may resolve the fragment before React mounts these sections.
     const section = window.location.hash.slice(1);
@@ -292,7 +332,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
 
   return (
     <div className="premium-home">
-      <Hero navigate={navigate} />
+      <Hero navigate={navigate} sample={heroSample} onSampleChange={selectDemo} />
       <div className="home-sticky-cta">
         <div className="site-width">
           <span><strong>Toksnip</strong> / Prompt compression</span>
@@ -303,7 +343,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
           </div>
         </div>
       </div>
-      <SavingsPreview navigate={navigate} openDraft={openDraft} />
+      <SavingsPreview navigate={navigate} openDraft={openDraft} sampleId={sampleId} onSampleChange={setSampleId} />
       <Evidence navigate={navigate} />
       <section className="control-section site-width">
         <div className="control-copy">
@@ -323,9 +363,9 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
       <section className="final-cta">
         <div className="site-width">
           <span className="home-kicker">Ready to try your own input?</span>
-          <h2>Make your next call smaller.</h2>
+          <h2>How short can your next prompt be?</h2>
           <div className="premium-actions">
-            <a className="button button-primary" href="/compress" onClick={navigate}>Compress my text <Icon name="arrow" size={17} /></a>
+            <a className="button button-primary" href="/compress" onClick={navigate}>Compress my prompt <Icon name="arrow" size={17} /></a>
             {accounts && <a className="button button-secondary" href="/account" onClick={navigate}>Get API key</a>}
             <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>

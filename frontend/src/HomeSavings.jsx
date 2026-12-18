@@ -1,9 +1,16 @@
 import { useState } from "react";
+import { promptExample } from "./promptExample.js";
 import "./HomeSavings.css";
 
-// Recorded with the built-in examples on Auto / Medium, using o200k_base.
+// Recorded with the built-in examples using o200k_base.
 // Keep this a static preview. Only the compressor may submit text for processing.
-const samples = [
+export const samples = [
+  {
+    ...promptExample, label: "Prompts", file: "review.txt",
+    title: "Shorten a code review prompt.",
+    detail: "Cut the polite lead-in and sign-off. Keep the request to find race conditions, suggest a minimal fix and leave the public API unchanged.",
+    action: "Try this prompt",
+  },
   {
     id: "logs", label: "Server logs", file: "orders.log", before: 1812, after: 751,
     title: "Find the failed payment.",
@@ -56,7 +63,7 @@ function Receipt({ sample, calls, setCalls, navigate }) {
           <strong>{format.format(saved * calls)}</strong>
           <span>fewer input tokens per month</span>
         </output>
-        <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this same sample. GPT-4o tokenizer · Auto · Medium.</p>
+        <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this same sample. GPT-4o tokenizer · {sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}.</p>
       </div>
       <a className="button" href={`/compress?example=${sample.id}`} onClick={navigate}>
         {sample.action} <span aria-hidden="true">→</span>
@@ -65,8 +72,8 @@ function Receipt({ sample, calls, setCalls, navigate }) {
   );
 }
 
-export default function SavingsPreview({ navigate, openDraft }) {
-  const [selected, select] = useState(samples[0]);
+export default function SavingsPreview({ navigate, openDraft, sampleId, onSampleChange }) {
+  const selected = samples.find(sample => sample.id === sampleId);
   const [calls, setCalls] = useState(1000);
   const [text, setText] = useState("");
 
@@ -78,7 +85,7 @@ export default function SavingsPreview({ navigate, openDraft }) {
         <div className="savings-choices" role="group" aria-label="Choose an input">
           {samples.map(sample => (
             <button type="button" key={sample.id} aria-pressed={selected.id === sample.id}
-              onClick={() => select(sample)}>{sample.label}</button>
+              onClick={() => onSampleChange(sample.id)}>{sample.label}</button>
           ))}
         </div>
         <h3>{selected.title}</h3>
@@ -89,7 +96,7 @@ export default function SavingsPreview({ navigate, openDraft }) {
           event.preventDefault();
           if (text.trim()) openDraft(text);
         }}>
-          <label htmlFor="home-draft">Paste a log or prompt</label>
+          <label htmlFor="home-draft">Paste a prompt or log</label>
           <textarea id="home-draft" rows={9} spellCheck={false} value={text}
             aria-describedby="draft-note" onChange={event => setText(event.target.value)}
             placeholder="Paste text here, then choose what to protect…"/>

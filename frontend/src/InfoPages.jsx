@@ -42,11 +42,12 @@ function GetStarted({ navigate }) {
     <>
       <section id="start-try">
         <h2>1. Try it in your browser (1 minute)</h2>
-        <p>No account needed. Open one of these and press <strong>Compress</strong>:</p>
+        <p>Open an example and press <strong>Compress prompt</strong>. You can try it without an account.</p>
         <ul>
-          <li><PageLink href="/compress?example=logs" navigate={navigate}>A server log</PageLink>: repeated lines collapse, every warning and error stays. This is where Toksnip saves the most.</li>
-          <li><PageLink href="/compress?example=document" navigate={navigate}>A document with a question</PageLink>: keeps the sentences that answer the question.</li>
-          <li><PageLink href="/compress?example=support" navigate={navigate}>A support-bot prompt</PageLink>: the rules are locked; only context unrelated to the question goes.</li>
+          <li><PageLink href="/compress?example=prompt" navigate={navigate}>Shorten a code review prompt</PageLink> and check that the instruction to keep the public API unchanged survives.</li>
+          <li><PageLink href="/compress?example=logs" navigate={navigate}>Condense a server log</PageLink> to spot a slow query and a payment timeout.</li>
+          <li><PageLink href="/compress?example=document" navigate={navigate}>Trim a policy document</PageLink> around a question about home office expenses.</li>
+          <li><PageLink href="/compress?example=support" navigate={navigate}>Inspect a support prompt</PageLink> to see when Auto skips compression.</li>
         </ul>
         <p>Then paste your own. The Changes panel shows every word that was removed.</p>
       </section>

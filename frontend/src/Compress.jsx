@@ -337,7 +337,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
 
   const loadExample = (example, focus = true) => {
     changeText(example.text);
-    setMethod("auto");
+    setMethod(example.method ?? "auto");
     setQuery("");
     track("sample_used", { page: "compress" });
     if (focus) editorRef.current?.focus({ preventScroll: true });
@@ -460,7 +460,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
 
   return (
     <div className="compress-page">
-      <ToolIntro title="Compress logs and prompts"
+      <ToolIntro title="Compress prompts and logs"
         description="Protect exact text, then compare token counts and review the diff."
         link="How compression works" href="#compress-guide" />
       <form className="panel cp-form" onSubmit={compress}>
@@ -500,7 +500,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                 disabled={loading}
                 onClick={() => loadExample(example)}
               >
-                {{ logs: "Log", document: "Document", support: "Support" }[example.id] || example.label}
+                {{ prompt: "Prompt", logs: "Log", document: "Document", support: "Support" }[example.id] || example.label}
               </button>
             ))}
           </div>
@@ -533,7 +533,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
               onSelect={syncSelection}
               onKeyUp={syncSelection}
               onPointerUp={syncSelection}
-              placeholder="Paste a log or prompt, or drop a file here…"
+              placeholder="Paste a prompt or log, or drop a file here…"
               rows={6}
               spellCheck={false}
               aria-describedby="cp-editor-meta compress-lock-guide"

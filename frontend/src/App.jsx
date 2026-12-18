@@ -190,7 +190,7 @@ export default function App() {
             </a>
           )}
           {!DESKTOP_BUILD && !authConfigured && (
-            <a className="button button-primary header-cta" href={isHome ? "/compress?example=logs" : "/start"} onClick={navigate}>
+            <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
               {isHome ? "Start free" : "Get started"}
             </a>
           )}

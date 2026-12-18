@@ -30,9 +30,11 @@
     padding-block: 2rem;
   }
 }
+.premium-hero-copy { container-type: inline-size; }
+.premium-hero-copy h1 span { display: block; color: var(--accent-secondary); }
 .premium-hero-copy h1 {
   margin: 1rem 0 1.35rem;
-  font-size: clamp(3.1rem, min(5.35vw, 8.4vh), 5rem);
+  font-size: clamp(2.5rem, 10.15cqw, 5rem);
   font-weight: 740;
 }
 .premium-hero-copy > p {
@@ -77,10 +79,33 @@
   color: var(--accent-tertiary);
   font: 600 .8125rem/1.4 var(--mono);
 }
-.premium-stage-chrome > span { display: flex; gap: .4rem; }
-.premium-stage-chrome i { width: .45rem; height: .45rem; border-radius: 50%; background: #424246; }
-.premium-stage-chrome i:nth-child(2) { background: var(--line-strong); }
-.premium-stage-chrome small { color: var(--accent-secondary); font-size: .75rem; text-transform: uppercase; }
+.premium-stage-chrome strong { font-weight: 500; color: var(--muted); }
+.prompt-preview { padding: clamp(1rem, 4.2cqw, 1.65rem); }
+.prompt-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem;
+  font: 650 .75rem/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--accent-tertiary);
+}
+.prompt-caption span { text-transform: none; letter-spacing: 0; }
+.prompt-preview p {
+  margin: .75rem 0 0;
+  font-size: clamp(1rem, 3.3cqw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.prompt-preview del { color: var(--muted); text-decoration-thickness: 1px; text-decoration-skip-ink: auto; }
+.prompt-meter {
+  margin-block: 1.4rem;
+  height: .45rem;
+  background: var(--line);
+  mask: repeating-linear-gradient(to right, black 0 calc(100% / var(--token-count) - 2px), transparent 0 calc(100% / var(--token-count)));
+}
+.prompt-meter span { display: block; height: 100%; background: var(--ink); transform-origin: left; }
 .log-tabs { display: flex; gap: .25rem; }
 .log-tabs button {
   min-height: 2.35rem;
@@ -106,7 +131,7 @@
 }
 .log-row {
   display: grid;
-  grid-template-columns: 13ch 19ch minmax(0, 1fr);
+  grid-template-columns: 9ch 18ch minmax(0, 1fr);
   align-items: baseline;
   column-gap: 1ch;
   min-height: 2rem;
@@ -140,25 +165,37 @@
 .premium-stage-metrics > div + div { border-left: 1px solid #ffffff12; }
 .premium-stage-metrics dt { color: var(--muted); font: 600 .75rem/1.45 var(--mono); }
 .premium-stage-metrics dd { margin: .25rem 0 0; font-size: clamp(1.3rem, 2vw, 1.875rem); font-weight: 700; font-variant-numeric: tabular-nums; }
-.premium-stage-note { margin: 0; padding: .8rem 1rem; border-top: 1px solid #ffffff12; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.premium-stage-note { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .4rem; padding: .6rem 1rem; border-top: 1px solid #ffffff12; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 
+.premium-stage-note a {
+  display: inline-flex;
+  gap: .4rem;
+  min-height: 2.5rem;
+  align-items: center;
+  color: var(--ink);
+  font-size: .89rem;
+  font-weight: 650;
+}
+.premium-stage-note a:hover { text-decoration: underline; text-underline-offset: .25em; }
 @container (max-width: 32rem) {
-  .premium-stage-chrome > span, .log-row > span { display: none; }
-  .log-row { grid-template-columns: 19ch minmax(0, 1fr); }
+  .log-row > span { display: none; }
+  .log-row { grid-template-columns: 18ch minmax(0, 1fr); }
   .premium-stage-metrics > div { padding: .75rem .55rem; }
   .premium-stage-metrics dt { font-size: .7rem; }
 }
 @container (max-width: 25rem) {
+  .demo-tabs + strong { display: none; }
   .log-tabs { width: 100%; }
   .log-tabs button { flex: 1; }
   .log-row { grid-template-columns: 1fr; padding-block: .55rem; }
   .log-summary b { width: 100%; margin-left: 1.5rem; }
-  .premium-stage-metrics { grid-template-columns: repeat(2, 1fr); }
-  .premium-stage-metrics > div:last-child { grid-column: 1 / -1; border-top: 1px solid #ffffff12; border-left: 0; }
+  .premium-stage-metrics > div { padding-inline: .45rem; }
+  .premium-stage-metrics dt { font-size: .65rem; }
+  .premium-stage-metrics dd { font-size: 1.2rem; }
 }
 @media (max-width: 960px) {
   .premium-hero-sticky { grid-template-columns: minmax(0, 1fr); max-width: 44rem; }
-  .premium-hero-copy h1 { font-size: clamp(2.4rem, 10.9vw, 4.25rem); }
+  .premium-hero-copy h1 { font-size: clamp(1.85rem, 10.15cqw, 4.25rem); }
 }
 @media (max-width: 500px) {
   .premium-actions .button { width: 100%; white-space: normal; text-align: center; }

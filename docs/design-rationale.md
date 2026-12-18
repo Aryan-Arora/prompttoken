@@ -13,13 +13,13 @@
 
 - **Palette** — Charcoal (#050506), smoky white (#fafaf8) and neutral greys keep the log readable. Pale blue (#b8caff) marks focus and selection. A dotted underline and a highlighted row distinguish the warning and error without relying on hue.
 - **Type** — System UI avoids a font download. The hero uses a fluid 740 weight headline with −0.024em tracking and 1.09 line height. Monospace sets log rows, commands and technical labels. Tabular numbers keep the counters aligned.
-- **Motion** — The desktop scroll position drives one SVG trace, discrete row removal and counters. Text stays at its native size and opacity. Each benchmark occupies its own space alongside a sticky heading. The result bar and dashboard count settle in about half a second.
-- **Responsive behavior** — Only viewports at least 1024 × 720 with motion enabled pin the hero. Smaller windows and reduced-motion users get a manual Raw / Compressed comparison. In the tool guides, the backing plates provide depth and the text faces forward.
-- **Actions** — Start free loads a sample log without submitting it. Try a log, Plans and Add MCP stay reachable after the hero. The setup pages wrap code visually and copy the original string. Feedback lives in the footer so it cannot obscure an editor or chart.
+- **Motion** — Desktop scrolling shortens a segmented token meter under the original prompt. The log view uses an SVG trace, discrete row removal and a token counter. Text stays at its native size and opacity. Each benchmark occupies its own space alongside a sticky heading. The result bar and dashboard count settle in about half a second.
+- **Responsive behavior** — Only viewports at least 1024 × 720 with motion enabled pin the hero. Smaller windows and reduced-motion users see both prompt versions together and can switch the log between Raw and Compressed. In the tool guides, the backing plates provide depth and the text faces forward.
+- **Actions** — The main Start free action opens the selected prompt or server log without submitting it. Savings, Plans and Add MCP stay reachable after the hero. The setup pages wrap code visually and copy the original string. Feedback lives in the footer so it cannot obscure an editor or chart.
 
 ## Evidence and trust
 
-The homepage pairs an illustrative cost counter with a separate reproducible sample. The sample uses the built-in 56-line log, Auto at Medium and the GPT-4o tokenizer. A measured saving on that input says nothing about single-prompt quality. The proof section reports the spread across eight LogHub samples, distinguishes answer presence from answer quality, and gives the IFEval baseline and interval. Unverified testimonials and star counts stay off the page.
+The hero and calculator share the same examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the built-in 56-line log from 1,812 to 751. Both examples open in the compressor so visitors can reproduce the counts. A measured saving on that input says nothing about single-prompt quality. The proof section reports the spread across eight LogHub samples, distinguishes answer presence from answer quality, and gives the IFEval baseline and interval. Unverified testimonials and star counts stay off the page.
 
 ## Dependencies and performance
 
