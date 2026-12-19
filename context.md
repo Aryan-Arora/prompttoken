@@ -577,3 +577,7 @@ Results on the code test set (o200k tokens saved, medium; before → after):
 The module and the diff stay byte-identical, as intended.
 
 Next: skip greetings in the question detector. Then Python function slicing, gated by the 30-prompt "is the fix still right?" check. Then diff context, then opt-in docstring removal.
+
+## Reworded questions (2026-12-19)
+
+The question route lost the answer for about 1 in 6 reworded questions at medium (SQuAD: question shares under a third of its words with the answer's sentence). `lm_pruner.select_sentences` now defaults to `careful=True`: stemming, the sentence before a match and its paragraph's first sentence share its score, and it cuts less when the best match is weak. Test seeds 1 and 2: reworded answers kept at medium 83→94% and 89→97%; all answers 96→99%; tokens saved 28→22%. Table: `docs/evidence.md` section 6i; script `backend/scripts/reworded_eval.py`. Open: a real meaning signal that runs without torch (e.g. static embeddings) could win back the savings; measure on real user prompts.
