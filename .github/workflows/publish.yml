@@ -3,11 +3,11 @@
 # publish to TestPyPI first.
 #
 # One-time setup by the owner (no API tokens are stored in the repository):
-#   1. On pypi.org and test.pypi.org, add a "trusted publisher" for each project name (toksnip,
-#      toksnip-sdk): owner Aryan-Arora, repository prompttoken, workflow publish.yml, environment pypi
-#      (or testpypi).
-#   2. In GitHub Settings > Environments, create environments `pypi` and `testpypi` (optionally with
-#      required reviewers, so every upload waits for a click).
+#   1. On pypi.org and test.pypi.org, add a "trusted publisher" for each project: owner Aryan-Arora,
+#      repository prompttoken, workflow publish.yml, environment `pypi` for toksnip and `pypi-sdk`
+#      for toksnip-sdk (on TestPyPI: `testpypi` and `testpypi-sdk`).
+#   2. In GitHub Settings > Environments, create those environments (optionally with required
+#      reviewers, so every upload waits for a click).
 # Release: bump `version` in backend/pyproject.toml (and sdk/python/pyproject.toml if it changed),
 # merge, then publish a release tagged v<version>.
 name: Publish
@@ -70,11 +70,23 @@ jobs:
           name: dist
           path: dist/
 
+  # One job per package, each with its own GitHub environment: PyPI does not accept the same
+  # pending trusted publisher (repository + workflow + environment) for two new project names.
   publish:
-    name: Upload to ${{ github.event_name == 'release' && 'pypi' || inputs.target }}
+    name: Upload ${{ matrix.package }} to ${{ github.event_name == 'release' && 'pypi' || inputs.target }}
     needs: build
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'release' && 'pypi' || inputs.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: toksnip
+            files: toksnip-*
+            suffix: ""
+          - package: toksnip-sdk
+            files: toksnip_sdk-*
+            suffix: "-sdk"
+    environment: ${{ github.event_name == 'release' && 'pypi' || inputs.target }}${{ matrix.suffix }}
     permissions:
       id-token: write  # trusted publishing: PyPI checks this workflow's identity, no stored token
     steps:
@@ -82,7 +94,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: dist
-          path: dist/
+          path: all/
+
+      - name: Keep only this package's files
+        run: mkdir dist && cp all/${{ matrix.files }} dist/ && ls dist
 
       - name: Upload to PyPI
         if: github.event_name == 'release' || inputs.target == 'pypi'

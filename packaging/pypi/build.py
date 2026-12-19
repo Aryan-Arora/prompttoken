@@ -52,6 +52,7 @@ def stage(bundle_vocab):
                         str(STAGE), str(package / "vocab")], check=True)
         (package / "vocab" / "NOTICE.txt").write_text(VOCAB_NOTICE)
     shutil.copy(BACKEND / "README-package.md", STAGE / "README.md")
+    shutil.copy(ROOT / "LICENSE", STAGE / "LICENSE")
     (STAGE / "pyproject.toml").write_text(PYPROJECT.format(version=version()))
     (STAGE / "MANIFEST.in").write_text("recursive-include toksnip/vocab *\nrecursive-include toksnip/models *.npz\n")
 
@@ -72,7 +73,7 @@ hf/TinyLlama--TinyLlama-1.1B-Chat-v1.0/  the TinyLlama tokenizer files
 """
 
 PYPROJECT = """[build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -81,10 +82,16 @@ version = "{version}"
 description = "Shorten the text you send to AI models: MCP server, local compression and offline token counting"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "LicenseRef-Proprietary"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 keywords = ["llm", "mcp", "prompt-compression", "tokens", "tiktoken"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Operating System :: OS Independent",
     "Topic :: Software Development :: Libraries",
 ]
@@ -108,6 +115,8 @@ api = [
 [project.urls]
 Homepage = "https://toksnip.vercel.app"
 Source = "https://github.com/Aryan-Arora/prompttoken"
+Documentation = "https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.md"
+Issues = "https://github.com/Aryan-Arora/prompttoken/issues"
 
 [project.scripts]
 toksnip-mcp = "toksnip.mcp_server:main"

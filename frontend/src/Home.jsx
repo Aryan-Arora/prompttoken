@@ -403,7 +403,7 @@ export default function Home({ navigate }) {
         </div>
         <div className="home-terminal" data-scroll-reveal aria-label="Local MCP server example">
           <div><span /><span /><span /><strong>toksnip-mcp</strong></div>
-          <pre><code><span>$</span> claude mcp add toksnip -- toksnip-mcp{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only, works offline</small></code></pre>
+          <pre><code><span>$</span> claude mcp add toksnip -- uvx --from toksnip toksnip-mcp{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only, works offline</small></code></pre>
           <p><Icon name="lock" size={16} /> No paste, replace, forward, or submit tool.</p>
         </div>
       </section>
