@@ -521,3 +521,17 @@ The follow-up product-led pass replaces the generic Analyze, Compress, and Bench
 
 IFEval held-out half (n=271): LLMLingua-2 at light is the only method that passed (16% saved, instructions followed unchanged); the earlier word pruning at medium kept 82%. `auto` now uses LLMLingua-2 light for prose (local ML install; rules otherwise). The development half of IFEval is still unused. Table: `docs/evidence.md` section 6d.
 
+
+## Code is never cut (2026-12-19, checklist C1)
+
+Bug: with a question and pasted code, Auto took the question route and dropped "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?", it reported 44% saved. The output had a syntax error, the body of the buggy function was gone, and there was no warning (main 1385350 did the same). Rule cleanup also touched unprotected code: it collapsed spaces and removed repeated lines.
+
+Fix: `app/code.py` finds code. It covers fenced blocks (a closing ``` with text after it counts; `~~~` only with a language tag), inline `code`, runs of two or more code-looking lines (statements, braces, tags, decorators, tracebacks, diffs, JSON), and docstrings next to code. Triple quotes used to delimit a document are not code. Auto locks every code span on every route and reports `auto.code_locked`. When at least half the text is code (`CODE_ROUTE_SHARE`), Auto uses the new `code` route: code is kept exactly and rule cleanup runs on the prose around it. Explicitly chosen methods that edit code get a `code_changed` warning.
+
+Results:
+- Five real code prompts (Python, JSX, traceback + file, diff, package.json): every code block comes back byte-identical, and Python still parses. Savings are honest (0–2%) and carry the "already lean" note.
+- In the 1,000-customer simulation with the same seed, all 732 code prompts take the code route, and every non-code prompt (chat, doc, RAG, plain, foreign, logs) gives exactly the same output as before.
+
+Next (C2): code-aware savings that keep syntax. Collapse library frames in tracebacks (81% of a trace), minify JSON (25%), trim diff context (9%), drop docstrings and comments on request (14.5%), and slice functions by question or traceback (59%).
+
+Known gap: the question detector takes the first question, so "Hi, can you please help me? Why does X crash?" locks the greeting rather than the real question.

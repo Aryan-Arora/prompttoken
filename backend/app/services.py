@@ -10,7 +10,7 @@ import re
 import time
 from typing import Literal
 
-from . import (compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
+from . import (code, compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
                router, tokenizers)
 
 MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
@@ -116,8 +116,31 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
                                     "warning and error message is kept."}
         return result
     rules = improved.instruction_spans(text)
-    locked = list(spans) + rules
+    code_spans = code.find_code_spans(text)
+    locked = list(spans) + rules + code_spans
     found = None
+    if code_spans and code.code_share(text, code_spans) >= CODE_ROUTE_SHARE:
+        # Mostly code: sentence ranking and word pruning delete statements and break syntax, so code
+        # is kept exactly and only the prose around it gets rule cleanup.
+        found = question_detect.find_question(text) if not query.strip() else None
+        if found:
+            locked.append({"start": found["start"], "end": found["end"]})
+        result = compressor.compress(text, locked)
+        merged = compressor._merge_spans([(c["start"], c["end"]) for c in code_spans], len(text))
+        result["protected"] = compressor.protected_stats(
+            text, compressor._merge_spans([(i["start"], i["end"]) for i in spans], len(text)), result["compressed"])
+        result["auto"] = {
+            "route": "code", "strength_applied": False, "language": language.detect(text),
+            "rules_locked": compressor.protected_stats(
+                text, compressor._merge_spans([(i["start"], i["end"]) for i in rules], len(text)),
+                result["compressed"]),
+            "code_locked": compressor.protected_stats(text, merged, result["compressed"]),
+            "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it); only "
+                      "the text around it was cleaned up.",
+        }
+        if found:
+            result["auto"]["question"] = {"detected": True, "text": found["text"]}
+        return result
     # Instructions plus a "Context:" block is a support-bot or RAG prompt, whatever numbers its
     # context holds (prices tripped the maths detector in testing).
     math = (router.looks_like_math_v2(text) or looks_like_math_expression(text)) and not improved.has_material_block(text)
@@ -180,6 +203,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
 
     result["protected"] = count(spans)
     result["auto"] = {"route": route, "reason": reason, "rules_locked": count(rules), "language": lang,
+                      "code_locked": count(code_spans),
                       # strength only changes documents with a question; ordinary prompts always use light
                       "strength_applied": route == "query"}
     if found:
@@ -187,6 +211,9 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     if sentence_ranker:
         result["auto"]["ranker"] = sentence_ranker
     return result
+
+
+CODE_ROUTE_SHARE = 0.5  # at least this share of the text in code -> the code route
 
 
 LEAN_PCT = 3.0  # below this share of tokens saved, the result carries an "already lean" note
@@ -302,6 +329,18 @@ def compress_prompt(
         raise RuntimeError("protected-span invariant failed")
 
     warnings = []
+    if method not in ("auto", "logs") and result["compressed"] != text:
+        found_code = code.find_code_spans(text)
+        if found_code:
+            merged = compressor._merge_spans([(c["start"], c["end"]) for c in found_code], len(text))
+            kept = compressor.protected_stats(text, merged, result["compressed"])
+            if kept["intact"] < kept["total"]:
+                changed = kept["total"] - kept["intact"]
+                warnings.append({"code": "code_changed",
+                                 "message": f"{changed} piece{'s' if changed != 1 else ''} of code "
+                                            f"{'were' if changed != 1 else 'was'} edited, which can break it. "
+                                            "Use Auto, which keeps code exactly as written, or protect the "
+                                            "code before compressing."})
     word_level = method in ("lm", "question_lm", "hybrid")
     lang = (result.get("auto") or {}).get("language") or (None if is_log else language.detect(text))
     if word_level and lang and lang not in ENGLISH_TESTED:
