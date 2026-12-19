@@ -10,7 +10,7 @@ import re
 import time
 from typing import Literal
 
-from . import (code, compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
+from . import (code, code_shrink, compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
                router, tokenizers)
 
 MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
@@ -109,11 +109,23 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     directives are locked automatically. The reported `protected` counts cover only the caller's own
     spans; automatically locked rules are reported separately under `auto`.
     """
-    if logs.looks_like_log(text):
-        result = logs.preview(text, level, spans)
+    is_log = logs.looks_like_log(text)
+    if is_log or logs.looks_like_tool_output(text):
+        # Test runs and build output lack timestamps, so they used to miss the log check and land on
+        # the code route, which keeps them whole (0.1% saved on a pytest run, 2026-12-19).
+        edits = code_shrink.plan(text, level, [], avoid=_span_pairs(spans))
+        if edits:
+            shrunk = code_shrink.apply(text, edits)
+            moved = [dict(zip(("start", "end"), code_shrink.map_span(s["start"], s["end"], edits))) for s in spans]
+            result = _rebase(text, logs.preview(shrunk, level, moved), edits, spans, lines=True)
+        else:
+            result = logs.preview(text, level, spans)
+        reason = ("This looks like a log: repeated lines were collapsed; every distinct warning and error "
+                  "message is kept." if is_log else
+                  "This looks like test or build output: passing tests and repeated lines were collapsed; "
+                  "every failure, warning and error is kept.")
         result["auto"] = {"route": "logs", "rules_locked": {"total": 0, "intact": 0}, "strength_applied": True,
-                          "reason": "This looks like a log: repeated lines were collapsed; every distinct "
-                                    "warning and error message is kept."}
+                          "reason": reason, "code_shrunk": code_shrink.summary(edits)}
         return result
     rules = improved.instruction_spans(text)
     code_spans = code.find_code_spans(text)
@@ -125,18 +137,33 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         found = question_detect.find_question(text) if not query.strip() else None
         if found:
             locked.append({"start": found["start"], "end": found["end"]})
-        result = compressor.compress(text, locked)
-        merged = compressor._merge_spans([(c["start"], c["end"]) for c in code_spans], len(text))
+        # JSON is minified and library stack frames folded (app/code_shrink.py); everything else in
+        # the code is kept exactly. Edits never touch the caller's spans or locked instructions.
+        avoid = _span_pairs(list(spans) + rules + ([found] if found else []))
+        edits = code_shrink.plan(text, level, code_spans, avoid=avoid)
+        shrunk = code_shrink.apply(text, edits)
+        moved = [dict(zip(("start", "end"), code_shrink.map_span(s["start"], s["end"], edits))) for s in locked]
+        result = _rebase(text, compressor.compress(shrunk, moved), edits, spans) if edits else \
+            compressor.compress(text, locked)
+        untouched = [c for c in code_spans if not any(c["start"] < e and s < c["end"] for s, e, _, _ in edits)]
+        merged = compressor._merge_spans([(c["start"], c["end"]) for c in untouched], len(text))
         result["protected"] = compressor.protected_stats(
             text, compressor._merge_spans([(i["start"], i["end"]) for i in spans], len(text)), result["compressed"])
+        shrunk_info = code_shrink.summary(edits)
         result["auto"] = {
-            "route": "code", "strength_applied": False, "language": language.detect(text),
+            "route": "code", "strength_applied": level != "light" and bool(code_shrink.trace_edits(text)),
+            "language": language.detect(text),
             "rules_locked": compressor.protected_stats(
                 text, compressor._merge_spans([(i["start"], i["end"]) for i in rules], len(text)),
                 result["compressed"]),
             "code_locked": compressor.protected_stats(text, merged, result["compressed"]),
-            "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it); only "
-                      "the text around it was cleaned up.",
+            "code_shrunk": shrunk_info,
+            "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it)"
+                      + (", except " + " and ".join(
+                          (["JSON spacing was removed"] if shrunk_info["json_blocks"] else [])
+                          + (["library stack frames were folded"] if shrunk_info["frames_omitted"] else []))
+                         if edits else "")
+                      + ". The text around it was cleaned up.",
         }
         if found:
             result["auto"]["question"] = {"detected": True, "text": found["text"]}
@@ -214,6 +241,69 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
 
 
 CODE_ROUTE_SHARE = 0.5  # at least this share of the text in code -> the code route
+
+
+def _span_pairs(items):
+    return [(i["start"], i["end"]) for i in items]
+
+
+def _splice(text, segments, edits):
+    """Segments of a result computed on the edited text, turned into segments against the original:
+    each edit shows as its whole original text removed and its replacement added. None if an edit
+    did not survive untouched inside a kept segment."""
+    spots = []  # (start, end) of each replacement in the edited text
+    for start, end, new, _ in edits:
+        at = code_shrink.map_span(start, start, edits)[0]
+        spots.append((at, at + len(new)))
+    out, pos, k = [], 0, 0
+
+    def add(kind, chunk):
+        if chunk:
+            if out and out[-1]["kind"] == kind:
+                out[-1]["text"] += chunk
+            else:
+                out.append({"kind": kind, "text": chunk})
+
+    for seg in segments:
+        if seg["kind"] == "added":
+            add("added", seg["text"])
+            continue
+        lo, hi, body = pos, pos + len(seg["text"]), seg["text"]
+        while k < len(spots) and spots[k][0] < hi:
+            s, e = spots[k]
+            if seg["kind"] != "kept" or s < lo or e > hi:
+                return None
+            add("kept", body[:s - lo])
+            start, end, new, _ = edits[k]
+            out.append({"kind": "removed", "text": text[start:end], "code_shrink": True})
+            out.append({"kind": "added", "text": new, "code_shrink": True})
+            body, lo = body[e - lo:], e
+            k += 1
+        add(seg["kind"], body)
+        pos = hi
+    return out if k == len(spots) else None
+
+
+def _rebase(text, result, edits, spans, lines=False):
+    """`result` was computed on the text after code_shrink edits; redo its diff against what was
+    pasted, so the preview shows each folded trace and minified JSON block as one change."""
+    final = result["compressed"]
+    segments = _splice(text, result["segments"], edits)
+    if segments is None and lines:
+        import difflib
+
+        a, b = text.split("\n"), final.split("\n")
+        segments = []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            for kind, rows in (("kept", a[i1:i2]),) if op == "equal" else (("removed", a[i1:i2]), ("added", b[j1:j2])):
+                if rows:
+                    segments.append({"kind": kind, "text": "\n".join(rows) + "\n"})
+        code_shrink.mark_segments(segments, edits)
+    elif segments is None:
+        segments = code_shrink.mark_segments(compressor._diff_segments(text, final), edits)
+    removed = [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
+    protected = compressor.protected_stats(text, compressor._merge_spans(_span_pairs(spans), len(text)), final)
+    return {**result, "segments": segments, "removed": removed, "protected": protected}
 
 
 LEAN_PCT = 3.0  # below this share of tokens saved, the result carries an "already lean" note
@@ -304,7 +394,8 @@ def compress_prompt(
     # The word-level risk scan is for prose; logs have their own guarantee (no distinct warning or
     # error message is dropped) and scanning thousands of removed values would be slow and noisy.
     is_log = method == "logs" or result.get("auto", {}).get("route") == "logs"
-    result["lost"] = [] if is_log else risk.find_lost(result["compressed"], result["segments"])
+    prose_segments = [seg for seg in result["segments"] if not seg.get("code_shrink")]
+    result["lost"] = [] if is_log else risk.find_lost(result["compressed"], prose_segments)
 
     counts, unavailable = _token_counts(text, result["compressed"], selected_tokenizers)
     if result["compressed"] != text and (len(result["compressed"]) > len(text)
@@ -353,7 +444,7 @@ def compress_prompt(
                          "message": "Aggressive word pruning can drop facts without a trace. Read the "
                                     "removed text before using the result."})
     changes = [] if is_log or result["compressed"] == text else risk.meaning_changes(
-        text, result["compressed"], result["segments"])
+        text, result["compressed"], [seg for seg in result["segments"] if not seg.get("code_shrink")])
     result["meaning_changes"] = changes
     if changes:
         reasons = []

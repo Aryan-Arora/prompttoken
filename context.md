@@ -535,3 +535,45 @@ Results:
 Next (C2): code-aware savings that keep syntax. Collapse library frames in tracebacks (81% of a trace), minify JSON (25%), trim diff context (9%), drop docstrings and comments on request (14.5%), and slice functions by question or traceback (59%).
 
 Known gap: the question detector takes the first question, so "Hi, can you please help me? Why does X crash?" locks the greeting rather than the real question.
+
+## Code savings that keep meaning (2026-12-19, checklist C2 first part)
+
+Research (deep-research report, 2026-12-19): general compressors break code. LLMLingua-2 output parses only 0.29% of the time. What works is choosing whole units by kind. No product found protects code automatically, so the honest per-kind numbers are the selling point.
+
+Built:
+- `tests/fixtures/code/`: 11 realistic code prompts written for Toksnip. They cover Python, Node and Java stacks, a chained traceback, JSON, package.json, pytest, Jest and go test output, a module and a diff. `scripts/code_bench.py` re-measures them.
+- Test and build output goes to the logs route via `logs.looks_like_tool_output`. It has no timestamps, so it used to miss the log check and stay whole on the code route.
+  - A passing test is now routine even when its name says "invalid" or "error".
+  - `=== RUN` lines (go) share one shape.
+  - LogHub results are identical before and after (8 samples, all levels, nothing missing).
+- `app/code_shrink.py`:
+  - **JSON:** whitespace outside strings is removed. The result must parse to exactly the same value; key order, duplicates and number literals are all kept. Runs at all levels.
+  - **Stack traces (Python, Node, Java):** runs of library frames are folded into "[N library frames omitted: pkg, ...]". Medium and aggressive only. Always kept:
+    - your own frames;
+    - the innermost frame;
+    - the library frame your code called into;
+    - every error, "Caused by" and "During handling" line;
+    - "... N more".
+  - Edits never touch the caller's spans or locked instructions. The diff is shown against the pasted text.
+  - Folded frames are not counted as "risky items removed".
+- Auto reports `auto.code_shrunk` ({json_blocks, frames_omitted}). The Compress page and MCP notes say what was shrunk.
+
+Results on the code test set (o200k tokens saved, medium; before → after):
+
+| Prompt | Before | After |
+|---|---|---|
+| Python trace | 1% | 61% |
+| Node stack | 0% | 76% |
+| Java stack | 0% | 63% |
+| Chained trace | 0% | 14% |
+| API JSON | 0% | 37% |
+| package.json | 0% | 23% |
+| pytest output | 2% | 26% |
+| Jest output | 1% | 19% |
+| go test output | 0% | 26% |
+| Module | 0% | 0% |
+| Diff | 0% | 0% |
+
+The module and the diff stay byte-identical, as intended.
+
+Next: skip greetings in the question detector. Then Python function slicing, gated by the 30-prompt "is the fix still right?" check. Then diff context, then opt-in docstring removal.
