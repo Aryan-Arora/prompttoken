@@ -25,9 +25,13 @@ _CODE_PATTERNS = [
     r"^\s*(?:import\s+[\w.]+|from\s+[\w.]+\s+import\s)",
     r"^\s*import\s+(?:[{*\"']|\w+\s*,|\w+\s+from\s)",
     r"^\s*(?:if|elif|while|for|with|try|except|else|finally|match|case)\b[^.!?]*:\s*(?:#.*)?$",
+    r"^\s*(?:if|elif|while|for|with)\s+[\w(\[\"'.][^\n]*\)\s*:\s*(?:#.*)?$",  # if os.getenv('X'):
     r"^\s*(?:if|for|while|switch|catch)\s*\(",
     r"^\s*}?\s*else\b",
     r"^\s*(?:return|raise|yield|await|throw|break|continue|pass)\b[^.!?]*$",
+    r"^\s*(?:raise|throw)\s+(?:new\s+)?[A-Z]\w*(?:\.\w+)*\(",
+    r"^\t+\S",  # tab-indented: Makefile recipes, Go, pasted terminal output
+    r"^[a-z_.%$][\w.%/$()-]*(?:\s+[\w.%/$()-]+)*\s*:{1,2}(?:\s+[\w.%/$()-]+)*\s*(?:##.*)?$",  # Makefile targets
     r"^\s*(?:const|let|var)\s+[\w{\[][^=]*=",
     r"^\s*(?:export\s+(?:default|const|function|class|async|interface|type|\{)|module\.exports)",
     r"^\s*(?:async\s+)?function\s*\*?\s*\w*\s*\(",
@@ -54,12 +58,20 @@ _CODE_PATTERNS = [
     r"^\s+at [\w$.<>]+ \(.*:\d+:\d+\)|^\s+at .*:\d+:\d+$",
     r"^[\w.]*(?:Error|Exception|Warning)(?::|$)",
     r"^\s*\^+\s*$",
+    # IPython / Jupyter tracebacks
+    r"Traceback \(most recent call last\)",
+    r"^-*> ?\d+\s",
+    r"^Cell In\s?\[\d+\], line \d+",
+    r"^File [^\n]+:\d+, in \S+",
     # diffs
     r"^(?:diff --git |index [0-9a-f]+\.\.|--- |\+\+\+ |@@ )",
+    r"^(?:(?:new|deleted) file mode|old mode|new mode|similarity index|dissimilarity index|rename from|rename to|copy from|copy to) ",
+    r"^Binary files .* differ$|^\\ No newline at end of file$",
 ]
 _CODE_LINE = re.compile("|".join(_CODE_PATTERNS))
 _STRONG = re.compile("|".join([
-    r"^Traceback \(most recent call last\):",
+    r"Traceback \(most recent call last\)",
+    r"^(?:(?:new|deleted) file mode|similarity index|rename from|rename to) ",
     r"^\s+File \".*\", line \d+",
     r"^[\w.]*(?:Error|Exception|Warning)(?::|$)",
     r"^(?:diff --git |index [0-9a-f]+\.\.|--- |\+\+\+ |@@ )",
@@ -67,9 +79,14 @@ _STRONG = re.compile("|".join([
 _TRIPLE = re.compile(r"(\"\"\"|''')[\s\S]*?(?:\1|\Z)")
 _SENTENCE = re.compile(r"^\s*[A-Z][^{};=<>]*[.!?]\s*$")
 _DIFF_LINE = re.compile(r"^[+-](?![+-]{2}\s)")
+_ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")
+_COMMENT = re.compile(r"^\s*(?:#|//|/\*|\*)")
 
 
 def _is_code(line, in_block=False):
+    line = _ANSI.sub("", line)  # terminal colours, as in pasted CI output
+    if in_block and line == " ":
+        return True  # a diff's context line for an empty line: dropping its space breaks the patch
     if not line.strip():
         return False
     if _STRONG.search(line):
@@ -105,10 +122,47 @@ def _line_blocks(text):
                 break
             j += 1
         if count >= 2:
+            # Comment lines just above the code (a licence header, a note on the next function)
+            # belong to it; blank lines between them are kept with them.
+            first, k = i, i - 1
+            while k >= 0 and (not lines[k].strip() or _COMMENT.match(lines[k])):
+                if lines[k].strip():
+                    first = k
+                k -= 1
             end = starts[last] + len(lines[last])
-            spans.append((starts[i], end))
+            spans.append((starts[first], end))
         i = last + 1
     return spans
+
+
+_DIFF_START = re.compile(r"^diff --git |^--- \S[^\n]*\n\+\+\+ \S", re.M)
+_DIFF_BODY = re.compile(
+    r"^(?:$|[ +\-\\]|@@ |diff --git |index [0-9a-f]|(?:new|deleted) file mode |old mode |new mode |"
+    r"similarity index |dissimilarity index |rename from |rename to |copy from |copy to |Binary files )")
+
+
+def _diff_blocks(text):
+    """Whole unified diffs, from `diff --git` (or a ---/+++ pair) to the last line that fits diff
+    syntax. Every line in a patch matters to `git apply`, whatever language the changed file is in,
+    so prose added to a Markdown file or SQL in a migration is code here."""
+    spans, pos = [], 0
+    while True:
+        m = _DIFF_START.search(text, pos)
+        if not m:
+            return spans
+        start = end = m.start()
+        line_start = start
+        while line_start < len(text):
+            nl = text.find("\n", line_start)
+            line_end = len(text) if nl < 0 else nl
+            line = text[line_start:line_end]
+            if not _DIFF_BODY.match(line) and line_start != start:
+                break
+            if line.strip() or line == " ":
+                end = line_end
+            line_start = line_end + 1
+        spans.append((start, end))
+        pos = max(end, start + 1)
 
 
 def _neighbour_is_code(text, start, end):
@@ -138,6 +192,7 @@ def _merge(spans):
 def find_code_spans(text):
     """Character spans of code in `text`, merged and sorted, as [{"start", "end"}]."""
     spans = [(m.start(), m.end()) for m in _FENCE.finditer(text)]
+    spans += [d for d in _diff_blocks(text) if not any(s <= d[0] < e for s, e in spans)]
     blank = list(text)
     for s, e in spans:
         blank[s:e] = " " * (e - s)
