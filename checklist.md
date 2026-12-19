@@ -210,7 +210,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 
 ## P1-D. Search visibility and generative engine optimization (GEO)
 
-- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c`)
+- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c` and `c7e6ecd`)
   The web build renders ten public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
   Verify with `cd frontend && npm run build` and `node scripts/check-seo.mjs http://127.0.0.1:4173` while Vite preview is running. The Mac build stays client-only.
 
@@ -219,6 +219,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Verify the links against the published result files. Confirm the browser still loads interactive runs after hydration.
 
 - [ ] **S3 Production routing and indexing checks** (Either, after release approval)
+  Preview passed at `c7e6ecd` on 2026-12-19. A protected preview always returns noindex headers, so production still needs a separate check.
   Run `cd frontend && node scripts/check-seo.mjs https://toksnip.vercel.app` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
 
 - [ ] **S4 Final domain and search dashboards** (Owner, then Either)
