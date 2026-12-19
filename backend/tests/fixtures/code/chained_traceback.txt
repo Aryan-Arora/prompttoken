@@ -1,0 +1,31 @@
+Why does my import script fail on the second file? Traceback below.
+
+Traceback (most recent call last):
+  File "/app/tools/import_orders.py", line 31, in load_row
+    return Order(id=int(row["id"]), total=Decimal(row["total"]))
+                                          ^^^^^^^^^^^^^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/app/tools/import_orders.py", line 58, in <module>
+    main(sys.argv[1:])
+  File "/app/tools/import_orders.py", line 52, in main
+    for order in read_orders(path):
+  File "/app/tools/import_orders.py", line 44, in read_orders
+    yield load_row(row)
+          ^^^^^^^^^^^^
+  File "/app/tools/import_orders.py", line 34, in load_row
+    raise BadRow(f"row {row.get('id')}: total {row.get('total')!r} is not a number") from None
+  File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/usr/lib/python3.12/contextlib.py", line 137, in __exit__
+    next(self.gen)
+  File "/usr/lib/python3.12/contextlib.py", line 81, in inner
+    return func(*args, **kwds)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/csv.py", line 115, in __next__
+    row = next(self.reader)
+          ^^^^^^^^^^^^^^^^^
+tools.errors.BadRow: row 1042: total '1,299.00' is not a number
