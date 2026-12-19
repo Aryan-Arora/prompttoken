@@ -3,6 +3,7 @@ import { OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
 import "./InfoPages.css";
 
 export const infoPages = [
+  { path: "/start", label: "Get started" },
   { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" },
   { path: "/privacy", label: "Privacy" },
@@ -19,6 +20,67 @@ function PrivacyContact() {
     <p>Email <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a> with a brief description of your request. Include only the information needed to respond.</p>
   ) : (
     <p>A private contact address is pending for this preview. Keep privacy requests and personal information out of public issue reports.</p>
+  );
+}
+
+const UVX = "uvx --from toksnip toksnip-mcp";
+
+function openFeedback() {
+  window.dispatchEvent(new Event("toksnip:feedback"));
+}
+
+function GetStarted({ navigate }) {
+  return (
+    <>
+      <section id="start-try">
+        <h2>1. Try it in your browser (1 minute)</h2>
+        <p>No account needed. Open one of these and press <strong>Compress</strong>:</p>
+        <ul>
+          <li><PageLink href="/compress?example=logs" navigate={navigate}>A server log</PageLink>: repeated lines collapse, every warning and error stays. This is where Toksnip saves the most.</li>
+          <li><PageLink href="/compress?example=document" navigate={navigate}>A document with a question</PageLink>: keeps the sentences that answer the question.</li>
+          <li><PageLink href="/compress?example=support" navigate={navigate}>A support-bot prompt</PageLink>: the rules are locked; only context unrelated to the question goes.</li>
+        </ul>
+        <p>Then paste your own. The Changes panel shows every word that was removed.</p>
+      </section>
+      <section id="start-good-at">
+        <h2>What it is good and bad at</h2>
+        <dl className="info-details">
+          <div><dt>Good</dt><dd>Logs and command output, long documents when you say what you want from them, prompts with a lot of pasted context, and chatty requests full of “I was wondering if you could please…”.</dd></div>
+          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and code (kept exactly).</dd></div>
+          <div><dt>Watch out</dt><dd>With a question, sentences are matched by shared words. Ask with the document's own words (“outage”, not “internet was down”), and glance at the removed text.</dd></div>
+          <div><dt>Always true</dt><dd>Text you lock stays byte for byte, and instructions such as “Answer only from the context” or “Never reveal…” are locked automatically. Nothing is sent anywhere else.</dd></div>
+        </dl>
+      </section>
+      <section id="start-mcp">
+        <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
+        <p>The biggest saving is letting your coding assistant read long files and command output through Toksnip, so only the short version enters the chat. It runs on your computer.</p>
+        <ol>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
+          <li>Add Toksnip to your tool.</li>
+        </ol>
+        <h3>Claude Code</h3>
+        <pre><code>{`claude mcp add toksnip -- ${UVX}`}</code></pre>
+        <h3>Cursor</h3>
+        <p>Add to <code>~/.cursor/mcp.json</code>:</p>
+        <pre><code>{`{
+  "mcpServers": {
+    "toksnip": {
+      "command": "uvx",
+      "args": ["--from", "toksnip", "toksnip-mcp"]
+    }
+  }
+}`}</code></pre>
+        <p>The first start downloads about 50 MB and takes a minute. Then ask, for example: “Read logs/app.log with Toksnip and tell me why the payments failed.” More tools and other editors are in the <PageLink href="/docs#mcp-direction" navigate={navigate}>documentation</PageLink>.</p>
+      </section>
+      <section id="start-api">
+        <h2>3. Call it from your code</h2>
+        <p>Sign in, create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, and send text to <code>/api/v1/compress</code> with <code>method: "auto"</code>. See <PageLink href="/docs#api" navigate={navigate}>Use the API</PageLink>.</p>
+      </section>
+      <section id="start-feedback">
+        <h2>Tell us what broke</h2>
+        <p>Toksnip is new. If something is wrong, confusing or missing, use the <button type="button" className="info-inline-button" onClick={openFeedback}>Feedback</button> button at the bottom right of every page. Only what you type is sent.</p>
+      </section>
+    </>
   );
 }
 
@@ -82,7 +144,7 @@ npm run dev`}</code></pre>
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
-          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> (one command, any platform). The snippets below use <code>uvx</code>, which downloads Toksnip from PyPI the first time and runs it; no other setup. Prefer pip? Run <code>pip install toksnip</code> (Python 3.11+) and use <code>toksnip-mcp</code> as the command instead.</li>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> (one command, any platform). The snippets below use <code>uvx</code>, which downloads Toksnip from PyPI the first time and runs it; no other setup (see <PageLink href="/start#start-mcp" navigate={navigate}>Get started</PageLink>). Prefer pip? Run <code>pip install toksnip</code> (Python 3.11+) and use <code>toksnip-mcp</code> as the command instead.</li>
           <li>Add it to your tool with one of the snippets below.</li>
           <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
         </ol>
@@ -218,6 +280,7 @@ function Privacy() {
           <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes saved prompt rows from the active database, then requests deletion of the Neon sign-in identity.</dd></div>
           <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. It also keeps a receipt for the audit log: the warnings shown, how many pieces were removed, and SHA-256 fingerprints of the text before and after. The text itself is not recorded; a fingerprint can only confirm a text someone already has. Counts and receipts remain until you delete your account.</dd></div>
           <div><dt>Savings settings and weekly email</dt><dd>The model or price you pick to show savings in dollars is stored with your account. If you switch on the weekly savings email, Toksnip stores your email address and sends a weekly summary of token counts and estimated savings through its email provider (Resend), never prompt text. Switching it off, or the unsubscribe link in any email, removes the address.</dd></div>
+          <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
@@ -275,6 +338,12 @@ function Terms({ navigate }) {
 }
 
 const pageContent = {
+  "/start": {
+    title: "Get started",
+    description: "Try Toksnip in a minute, then add it to Claude Code or Cursor.",
+    body: GetStarted,
+    sections: [["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
+  },
   "/docs": {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",

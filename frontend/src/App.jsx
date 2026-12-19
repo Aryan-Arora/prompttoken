@@ -6,6 +6,7 @@ import Compress from "./Compress.jsx";
 import DesktopHome from "./DesktopHome.jsx";
 import Home from "./Home.jsx";
 import InfoPages, { infoPages } from "./InfoPages.jsx";
+import Feedback from "./Feedback.jsx";
 import SiteFooter from "./SiteFooter.jsx";
 import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
@@ -173,7 +174,7 @@ export default function App() {
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} sampleText={sample} />}
+        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} />}
         {(page.path === "/benchmarks" || visited.includes("/benchmarks")) && (
           <div hidden={page.path !== "/benchmarks"}>
             <Benchmark tokenizerLabels={tokenizerLabels} />
@@ -193,6 +194,7 @@ export default function App() {
         )}
       </main>
       <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path} />
+      <Feedback path={page.path} />
     </>
   );
 }
