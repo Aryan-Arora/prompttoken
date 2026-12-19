@@ -1,0 +1,95 @@
+// Inspect the bytes a crawler receives before JavaScript runs. Used at build
+// time and optionally against a local preview or the public deployment.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { origin, pages } from "../src/search.js";
+
+export async function checkSearchFiles(read, localBuild = false) {
+  const paths = Object.keys(pages);
+  const sitemap = await read("/sitemap.xml");
+  const robots = await read("/robots.txt");
+  assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+  assert.match(robots, /^User-agent: \*\s+Allow: \/\s/m);
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), paths.map(p => origin + p));
+  const titles = new Set();
+  const descriptions = new Set();
+  const links = new Set();
+  for (const path of [...paths, "/account", ...(localBuild ? ["/404"] : [])]) {
+    const html = await read(path);
+    const head = html.split("</head>")[0];
+    assert.equal(head.match(/<title>/g)?.length, 1, path);
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1, path);
+    assert.doesNotMatch(html, /Loading workspace|<div hidden id="S:|<template id="B:|<!--\$[?!]-->/, path);
+    assert.match(html, /<main [^>]*>[\s\S]+<h1[ >]/, path);
+    if (path === "/account" || path === "/404") {
+      assert.match(head, /name="robots" content="noindex"/, path);
+      assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json|property="og:url"/, path);
+      continue;
+    }
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
+    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), path);
+    titles.add(title);
+    descriptions.add(description);
+    assert.equal(head.match(/rel="canonical"/g)?.length, 1, path);
+    assert.ok(head.includes('rel="canonical" href="' + origin + path + '"'), path);
+    assert.ok(head.includes('property="og:url" content="' + origin + path + '"'), path);
+    assert.ok(head.includes('property="og:image" content="' + origin + '/toksnip-share.png"'), path);
+    assert.match(head, /name="twitter:card" content="summary_large_image"/, path);
+    assert.doesNotMatch(head, /noindex/, path);
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
+    assert.ok(schema["@graph"].some(node => node.url === origin + path && node.description), path);
+    if (path === "/benchmarks") assert.match(html, /logs_loghub_2k\.json/);
+    if (path === "/docs") assert.match(html, /What does Toksnip do/);
+    for (const [, target] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+      const link = new URL(target, origin).pathname;
+      assert.ok(paths.includes(link) || link === "/account", "Missing route " + link);
+      links.add(link);
+    }
+  }
+  for (const path of paths) assert.ok(links.has(path), "No internal links to " + path);
+  const image = await read("/toksnip-share.png");
+  assert.equal(image.toString("ascii", 1, 4), "PNG");
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+  console.log("Verified search metadata, visible HTML, internal links, exclusions, sitemap and social image.");
+}
+
+export function checkBuild(dir) {
+  return checkSearchFiles(async path => {
+    const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : path.slice(1) + ".html";
+    return readFile(join(dir, file), file.endsWith(".png") ? null : "utf8");
+  }, true);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const base = process.argv[2];
+  if (!base) await checkBuild("dist");
+  else {
+    async function get(path, status = 200) {
+      const res = await fetch(new URL(path, base), { redirect: "manual", signal: AbortSignal.timeout(15000) });
+      assert.equal(res.status, status, path + " returned HTTP " + res.status);
+      return res;
+    }
+    await checkSearchFiles(async path => {
+      const res = await get(path);
+      if (new URL(base).origin === origin) {
+        const directive = res.headers.get("x-robots-tag") || "";
+        if (path === "/account") assert.match(directive, /noindex/);
+        else assert.doesNotMatch(directive, /noindex/, path);
+      }
+      const type = res.headers.get("content-type");
+      if (path === "/toksnip-share.png") {
+        assert.match(type, /image\/png/);
+        return Buffer.from(await res.arrayBuffer());
+      }
+      assert.match(type, path === "/sitemap.xml" ? /xml/ : path === "/robots.txt" ? /text\/plain/ : /text\/html/);
+      return res.text();
+    });
+    await get("/missing-toksnip-route", 404);
+    const sample = await get("/compress?example=logs");
+    assert.ok((await sample.text()).includes('rel="canonical" href="' + origin + '/compress"'));
+    console.log("Verified HTTP status, content types and example URL canonicalization.");
+  }
+}

@@ -2,7 +2,7 @@
 
 The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
 
-Updated: 2026-12-06
+Updated: 2026-12-19
 
 ## How to use this file
 
@@ -207,6 +207,33 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Needs: all P0 items done and P1 items done or consciously deferred.
   Done when: every item above is ticked or marked deferred with a reason, claims are frozen to verified evidence, and the owner signs off.
   Verify: this file has no unchecked P0 item.
+
+## P1-D. Search visibility and generative engine optimization (GEO)
+
+- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c` and `c7e6ecd`)
+  The web build renders ten public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
+  Verify with `cd frontend && npm run build` and `node scripts/check-seo.mjs http://127.0.0.1:4173` while Vite preview is running. The Mac build stays client-only.
+
+- [x] **S2 Make product facts and evidence citable** (Codex, `feature/premium-product-experience`, `c88d63c`)
+  The documentation explains the product, the local MCP approval boundary and when to avoid compression. The benchmark page links to LogHub and IFEval results, including the limits of each test. Both are readable without JavaScript.
+  Verify the links against the published result files. Confirm the browser still loads interactive runs after hydration.
+
+- [ ] **S3 Production routing and indexing checks** (Either, after release approval)
+  Preview passed at `c7e6ecd` on 2026-12-19. A protected preview always returns noindex headers, so production still needs a separate check.
+  Run `cd frontend && node scripts/check-seo.mjs https://toksnip.vercel.app` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
+
+- [ ] **S4 Final domain and search dashboards** (Owner, then Either)
+  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, API examples, links and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
+
+- [ ] **S5 Keyword research and useful tools** (Either)
+  Validate developer search demand for prompt compression, log compression, LLM token counting, MCP setup and API costs. Match queries to existing pages first. Prioritize a log or stack trace demo, then assess JSON optimization, tokenizer comparison and cost estimation. Give each new URL a distinct working tool, a reproducible example, limitations and an action. Avoid duplicate pages for each client or model.
+
+- [ ] **S6 AI search discovery and accuracy** (Either)
+  Check that the production firewall and robots rules allow Googlebot, Bingbot, OAI-SearchBot and Claude-SearchBot on public pages. Assess training crawlers separately with the owner. Keep integration instructions consistent across the site, GitHub and package listings. Add stable links to new reproducible evidence, including negative results.
+  Each month repeat a fixed set of developer questions about reducing log tokens, protecting instructions, measuring compression quality and using Claude Code or Cursor. Record the engine, date, cited URL and factual errors. Use Bing AI Performance when available. Track citations separately from mentions and referral visits. Never submit customer prompts.
+
+- [ ] **S7 Search outcomes** (Either, coordinated with L5)
+  Review organic queries, landing pages, clicks and AI referrals monthly. Measure first compression and API onboarding only with privacy-approved aggregate data. Exclude prompt text, account identifiers, keys and raw URLs containing parameters. Record a launch baseline before judging improvements.
 
 ## P2-A. Custom compression model R&D (Claude, `feature/backend`, gated)
 

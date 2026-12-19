@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "./api.js";
+import { REPOSITORY_URL } from "./brand.js";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Benchmark.css";
 
@@ -95,7 +96,7 @@ function displayRunLabel({ meta, name: filename }) {
   const name = modelName(meta.answer_model);
   const counter = meta.tokenizer_id && meta.tokenizer_id !== "gpt-4o" ? ` · ${meta.tokenizer_id}` : "";
   const runId = filename.match(/_([a-f0-9]{8})\.json$/)?.[1];
-  return `${name} · ${meta.n} examples · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
+  return `${name} · ${meta.n} · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
 }
 
 function SeriesMarker({ series, x, y, children }) {
@@ -448,7 +449,8 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   const [seed, setSeed] = useState(0);
   const [model, setModel] = useState(DISTILBERT);
   const [tokenizer, setTokenizer] = useState("gpt-4o");
-  const [jobId, setJobId] = useState(storedRun);
+  const [jobId, setJobId] = useState("");
+  useEffect(() => { setJobId(storedRun()); }, []);
   const [job, setJob] = useState(null);
   const [starting, setStarting] = useState(false);
   const requestPending = useRef(false);
@@ -600,7 +602,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   return (
     <div className="bench-page">
       <ToolIntro title="Benchmarks"
-        description="Compare token savings and answer quality across datasets and compression methods." />
+        description="Compare token savings and answer quality across datasets." />
 
       <div className="bench-view-switch" role="group" aria-label="Benchmark workspace">
         <button type="button" aria-pressed={view === "evidence"} onClick={() => setView("evidence")}>
@@ -712,6 +714,14 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
         )}
       </div>
 
+      {view === "evidence" && (
+        <section className="panel bench-panel bench-study" aria-labelledby="study-heading">
+          <h2 id="study-heading">When does compression help?</h2>
+          <p id="log-compression"><strong>Repetitive logs.</strong> On eight fixed LogHub samples of 2,000 lines each, Medium saved 1.2% of input tokens on OpenSSH and 94.2% on Spark. No distinct warnings or errors were lost. These are sample results, not an estimate of debugging accuracy. <a href={REPOSITORY_URL + "/blob/main/backend/results/logs_loghub_2k.json"}>LogHub measurements</a></p>
+          <p id="prompt-compression"><strong>Written instructions.</strong> Light LLMLingua-2 pruning saved 16.4% of tokens on 271 held-out IFEval prompts (seed 0). Qwen2.5-1.5B-Instruct followed 49.1% of instructions before compression. It retained 101% of that score (95% confidence interval 93–112%). The test could not rule out a loss. <a href={REPOSITORY_URL + "/blob/main/backend/results/prose_ifeval_test_n271.json"}>IFEval measurements</a></p>
+          <p>Token savings on one prompt tell you how much shorter it became. To measure answer quality, compare the original and compressed versions on the same test set. <a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Methods and limitations</a></p>
+        </section>
+      )}
       {view === "evidence" && data && <BenchResults data={data} key={selected} />}
       {view === "evidence" && securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName}
         runs={securityRuns} loading={!security && !securityError} error={securityError} onRetry={refreshResults} />}

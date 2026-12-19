@@ -1,0 +1,56 @@
+{
+  "logs": {
+    "before": 1812,
+    "after": 751,
+    "compressed": "2026-12-14 10:00:00 INFO  api-7 GET /v1/orders 200 in 38ms user=u1200\n2026-12-14 10:00:00 DEBUG api-7 cache hit orders:list ratio=0.90\n2026-12-14 10:00:01 INFO  api-7 GET /v1/orders 200 in 39ms user=u1201\n[6 lines omitted]\n[1 similar 9-line blocks omitted]\n[1 lines omitted]\n2026-12-14 10:01:16 DEBUG api-7 cache hit orders:list ratio=0.96\n[10 lines omitted]\n[1 similar lines omitted]\n[1 lines omitted]\n2026-12-14 10:02:28 INFO  api-7 GET /v1/orders 200 in 41ms user=u1200\n2026-12-14 10:02:29 INFO  api-7 GET /v1/orders 200 in 42ms user=u1201\n2026-12-14 10:02:30 INFO  api-7 GET /v1/orders 200 in 38ms user=u1202\n2026-12-14 10:02:30 WARN  api-7 GET /v1/orders 200 in 2384ms user=u1204 slow query on orders_idx\n2026-12-14 10:02:31 INFO  api-7 GET /v1/orders 200 in 39ms user=u1203\n2026-12-14 10:02:32 INFO  api-7 GET /v1/orders 200 in 40ms user=u1204\n2026-12-14 10:02:32 DEBUG api-7 cache hit orders:list ratio=0.92\n2026-12-14 10:02:33 INFO  api-7 GET /v1/orders 200 in 41ms user=u1205\n[5 similar lines omitted]\n2026-12-14 10:03:39 INFO  api-7 GET /v1/orders 200 in 42ms user=u1204\n2026-12-14 10:03:40 INFO  api-7 GET /v1/orders 200 in 38ms user=u1205\n2026-12-14 10:03:40 DEBUG api-7 cache hit orders:list ratio=0.90\n2026-12-14 10:03:41 INFO  api-7 GET /v1/orders 200 in 39ms user=u1206\n2026-12-14 10:03:41 ERROR api-7 POST /v1/payments 502 upstream timeout provider=paygate attempt=3\n2026-12-14 10:03:42 INFO  api-7 GET /v1/orders 200 in 40ms user=u1200\n2026-12-14 10:03:43 INFO  api-7 GET /v1/orders 200 in 41ms user=u1201\n2026-12-14 10:03:44 INFO  api-7 GET /v1/orders 200 in 42ms user=u1202\n2026-12-14 10:03:45 INFO  api-7 GET /v1/orders 200 in 38ms user=u1203\n[1 similar lines omitted]\n2026-12-14 10:03:47 INFO  api-7 GET /v1/orders 200 in 40ms user=u1205",
+    "removed": [
+      [
+        205,
+        1320
+      ],
+      [
+        1385,
+        2220
+      ],
+      [
+        2802,
+        3152
+      ],
+      [
+        3805,
+        3875
+      ]
+    ]
+  },
+  "document": {
+    "before": 333,
+    "after": 199,
+    "compressed": "Northwind Office Policy: Remote Work and Equipment (updated 1 December 2026)\n\nMost roles may work remotely up to three days a week, agreed with their manager. Teams choose shared office days so that people who come in are not alone. Customer-facing roles in the London and Pune offices keep an in-office rota that their team lead publishes each Friday.\n\nEvery employee receives a laptop, a monitor and a headset on their first day. Remote workers may also claim a one-off home office allowance of 300 euros for a desk or chair, with receipts submitted through the expenses tool within 60 days of purchase.\n\nCompany data may not be stored on personal devices.\n\nTravel to the office. Travel between home and the usual office is not reimbursed. Travel to a different office for a planned team event is reimbursed at standard rates, booked through the travel portal at least 14 days ahead where possible.\n\nHow much is the home office allowance, and how long do I have to claim it?",
+    "removed": [
+      [
+        78,
+        112
+      ],
+      [
+        388,
+        399
+      ],
+      [
+        650,
+        792
+      ],
+      [
+        794,
+        871
+      ],
+      [
+        921,
+        1034
+      ],
+      [
+        1279,
+        1577
+      ]
+    ]
+  }
+}

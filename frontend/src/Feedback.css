@@ -1,21 +1,11 @@
 .feedback-launcher {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 40;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
 
-.feedback-launcher:hover,
-.feedback-launcher:focus-visible {
-  background: var(--surface-hover);
+.feedback-body > *, .feedback-body input, .feedback-body textarea {
+  min-width: 0;
 }
 
 .feedback-dialog {
@@ -33,7 +23,8 @@
 
 .feedback-body {
   display: grid;
-  gap: 0.6rem;
+  gap: 1rem;
+  line-height: 1.5;
   padding: 1.25rem;
 }
 
@@ -88,6 +79,7 @@
 
 .feedback-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 0.25rem;
@@ -95,4 +87,8 @@
 
 @media print {
   .feedback-launcher { display: none; }
+}
+@media (max-height: 720px) {
+  .feedback-body { padding: .9rem; gap: .5rem; }
+  .feedback-body textarea { height: 5rem; }
 }

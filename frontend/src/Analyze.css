@@ -519,3 +519,11 @@ button.an-comparison {
   border-radius: 8px;
   font-size: 0.9em;
 }
+@media (min-width: 841px) and (max-height: 840px) {
+  .analyze-page { --an-panel-padding: 1rem; }
+  .an-workbench .an-panel-heading { margin-bottom: .5rem; }
+  .an-submit-bar { padding-block: .65rem; }
+}
+@media (max-width: 380px) {
+  .an-options { grid-template-columns: minmax(0, 1fr); }
+}

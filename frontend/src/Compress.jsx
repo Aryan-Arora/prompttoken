@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError, shortTokenizerName } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
@@ -11,7 +11,7 @@ import "./Compress.css";
 const METHODS = {
   auto: {
     label: "Auto",
-    description: "Picks a method from what you paste, locks rule sentences, and says why.",
+    description: "Detects logs, questions and rules automatically.",
     optionalQuery: true,
   },
   rules: {
@@ -20,7 +20,7 @@ const METHODS = {
   },
   logs: {
     label: "Log compaction",
-    description: "Collapse repeated log lines. Every distinct warning and error is kept.",
+    description: "Collapse repeated log lines. Review changing values.",
   },
   lm: {
     label: "DistilGPT-2 word pruning",
@@ -93,6 +93,14 @@ function Results({ result, labels, originalText, method }) {
     track("copy_result", { page: "compress" });
   };
 
+  useEffect(() => {
+    if (document.activeElement?.closest(".cp-form") || document.activeElement === document.body) {
+      const heading = document.getElementById("compression-results");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    }
+  }, []);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(result.compressed);
@@ -121,7 +129,10 @@ function Results({ result, labels, originalText, method }) {
       <div className="cp-stats">
         {Object.entries(result.tokens).map(([id, count]) => (
           <div key={id} className="panel cp-stat">
-            <span className="cp-stat-label">{labels[id] || id}</span>
+            <div className="cp-stat-heading">
+              <span className="cp-stat-label">{labels[id] || id}</span>
+              <strong>{Math.abs(count.saved_pct)}% {count.saved < 0 ? "added" : "saved"}</strong>
+            </div>
             <dl className="cp-token-counts">
               <div>
                 <dt>Before</dt>
@@ -132,10 +143,15 @@ function Results({ result, labels, originalText, method }) {
                 <dd>{count.after.toLocaleString()}</dd>
               </div>
             </dl>
+            {count.saved > 0 && (
+              <div className="cp-savings-track" aria-hidden="true">
+                <div style={{ transform: `scaleX(${count.saved / count.before})` }} />
+              </div>
+            )}
             <span className={count.saved > 0 ? "cp-saving" : ""}>
               {count.saved >= 0
-                ? `${count.saved.toLocaleString()} tokens saved (${count.saved_pct}%)`
-                : `${(-count.saved).toLocaleString()} tokens added (${-count.saved_pct}%)`}
+                ? `${count.saved.toLocaleString()} tokens saved`
+                : `${(-count.saved).toLocaleString()} tokens added`}
             </span>
           </div>
         ))}
@@ -200,7 +216,7 @@ function Results({ result, labels, originalText, method }) {
         <div className="cp-risk" role="note">
           <div>
             <strong>Every distinct warning and error is kept</strong>
-            <p>Unusual values, such as one very slow request or a rare status code, are kept. Ordinary values in routine lines can be removed; use Light to keep every value.</p>
+            <p>Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
           </div>
         </div>
       ) : sentenceRoute ? (
@@ -322,19 +338,19 @@ export default function Compress({ text, setText, tokenizerLabels }) {
     clearResult();
   };
 
-  const loadExample = (example) => {
+  const loadExample = (example, focus = true) => {
     changeText(example.text);
-    setMethod("auto");
+    setMethod(example.method ?? "auto");
     setQuery("");
     track("sample_used", { page: "compress" });
-    editorRef.current?.focus();
+    if (focus) editorRef.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
     // /compress?example=logs (linked from the home page) opens with that example loaded.
     const wanted = new URLSearchParams(window.location.search).get("example");
     const example = EXAMPLES.find((item) => item.id === wanted);
-    if (example) loadExample(example);
+    if (example) loadExample(example, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -447,13 +463,13 @@ export default function Compress({ text, setText, tokenizerLabels }) {
 
   return (
     <div className="compress-page">
-      <ToolIntro title="Compress a prompt"
-        description="Shorten a prompt, keep important text verbatim, and review the token savings and changes."
+      <ToolIntro title="Compress prompts and logs"
+        description="Lock important text, compare token counts and review every edit."
         link="How compression works" href="#compress-guide" />
       <form className="panel cp-form" onSubmit={compress}>
         <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
-            <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Prompt</label></h2>
+            <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Original text</label></h2>
             <div className="cp-source-actions">
               <button
                 className="button button-secondary cp-small-button"
@@ -461,6 +477,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                 disabled={loading || upload.reading}
                 onClick={() => fileRef.current?.click()}
               >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
                 {upload.reading ? "Reading…" : "Upload file"}
               </button>
               <input
@@ -476,16 +493,18 @@ export default function Compress({ text, setText, tokenizerLabels }) {
             </div>
           </div>
           <div className="cp-examples" role="group" aria-label="Try an example">
-            <span className="cp-examples-label">Try an example:</span>
+            <span className="cp-examples-label">Examples</span>
             {EXAMPLES.map((example) => (
               <button
                 key={example.id}
+                title={example.label}
+                aria-pressed={text === example.text}
                 className="button button-secondary cp-small-button"
                 type="button"
                 disabled={loading}
                 onClick={() => loadExample(example)}
               >
-                {example.label}
+                {{ prompt: "Prompt", logs: "Log", document: "Document", support: "Support" }[example.id] || example.label}
               </button>
             ))}
           </div>
@@ -518,25 +537,11 @@ export default function Compress({ text, setText, tokenizerLabels }) {
               onSelect={syncSelection}
               onKeyUp={syncSelection}
               onPointerUp={syncSelection}
-              placeholder="Paste the prompt you want to compress, or drop a file here…"
-              rows={8}
+              placeholder="Paste a prompt or log, or drop a file here…"
+              rows={6}
               spellCheck={false}
               aria-describedby="cp-editor-meta compress-lock-guide"
             />
-            <div className="cp-method-bar">
-              <label htmlFor="compress-method">Method</label>
-              <select id="compress-method" value={method} onChange={(event) => {
-                setMethod(event.target.value);
-                clearResult();
-              }} aria-describedby="compress-method-help">
-                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
-                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
-                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
-                  </option>
-                ))}
-              </select>
-              <p id="compress-method-help">{config.description}</p>
-            </div>
             <div className="cp-editor-meta" id="cp-editor-meta">
               <span>{characterCount.toLocaleString()} {characterCount === 1 ? "character" : "characters"} · {lineCount.toLocaleString()} {lineCount === 1 ? "line" : "lines"}</span>
               <button className="cp-clear" type="button" disabled={!text || loading} onClick={() => {
@@ -549,17 +554,18 @@ export default function Compress({ text, setText, tokenizerLabels }) {
           </div>
           <p className="cp-upload-status" role="status">
             {upload.error ? <span className="cp-upload-error">{upload.error}</span>
-              : upload.note || "Text, log, PDF, or Word files are read in your browser. Only the text is sent when you compress."}
+              : upload.note || "TXT, LOG, PDF or DOCX. Only the text is sent when you compress."}
           </p>
           <div className="cp-locks">
             <div className="cp-locks-header">
-              <p id="compress-lock-guide">Select text to keep it verbatim. Editing clears protections.</p>
+              <p id="compress-lock-guide">Highlight text to protect it. Editing clears locks.</p>
               <button
                 type="button"
                 className="button button-secondary cp-small-button"
                 disabled={loading || !hasSelection || hasSelectionLocked}
                 onClick={lockSelection}
               >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>
                 Protect selection
               </button>
             </div>
@@ -589,11 +595,23 @@ export default function Compress({ text, setText, tokenizerLabels }) {
         <fieldset className="cp-form-section cp-settings" disabled={loading} aria-labelledby="compress-settings">
           <div className="cp-panel-heading"><h2 id="compress-settings">Settings</h2></div>
           <div className="cp-controls">
+            <div className="cp-field">
+              <label htmlFor="compress-method">Method</label>
+              <select id="compress-method" value={method} onChange={(event) => {
+                setMethod(event.target.value);
+                clearResult();
+              }} aria-describedby="compress-method-help">
+                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
+                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
+                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
+                  </option>
+                ))}
+              </select>
+              <p id="compress-method-help" className="cp-field-help">{config.description}</p>
+            </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
-                <strong>Hosted beta</strong>
-                <span>Rule cleanup, query-aware selection, and log compaction run here. LM, Qwen, and hybrid methods require the local ML setup, so Auto uses rule cleanup for ordinary prompts here.</span>
-                <a href="/docs#local-setup">View local setup</a>
+                Hosted beta · <a href="/docs#local-setup">Run model methods locally</a>
               </div>
             )}
             {method !== "rules" && (
@@ -607,7 +625,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                     <option value={id} key={id}>{label}</option>
                   ))}
                 </select>
-                {method === "auto" && <p className="cp-field-help">Changes documents with a question, and logs. Ordinary prompts always get light pruning.</p>}
+                {method === "auto" && <p className="cp-field-help">Applies to logs and documents with a question.</p>}
               </div>
             )}
             {method === "lm" && (
@@ -630,10 +648,10 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                     setQuery(event.target.value);
                     clearResult();
                   }}
-                  placeholder="What should the prompt answer?"
+                  placeholder="Ask about this text"
                   required={config.needsQuery}
                 />
-                {config.optionalQuery && <p className="cp-field-help">Or end your text with the question. Auto finds it.</p>}
+                {config.optionalQuery && <p className="cp-field-help">Or put the question at the end of your text.</p>}
               </div>
             )}
             <details className="cp-counters">
@@ -647,13 +665,18 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                 ))}
               </div>
             </details>
+            {counters.length > 0 && (
+              <ul className="cp-selected" aria-label="Selected token counters">
+                {counters.map(id => <li key={id}>{shortTokenizerName(labels[id] || id)}</li>)}
+              </ul>
+            )}
           </div>
         </fieldset>
         <div className="cp-actions">
           <div className="cp-submit-status" id="compress-status" role="status">
             {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
             {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
-            {!loading && !result && missingInput}
+            {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
           </div>
           <div className="cp-editor-actions">
             <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
@@ -665,6 +688,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
               {loading ? "Compressing…" : "Compress prompt"}
+              {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
             </button>
           </div>
         </div>

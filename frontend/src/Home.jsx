@@ -1,418 +1,253 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import SavingsPreview, { samples } from "./HomeSavings.jsx";
+import Playground from "./Playground.jsx";
+import useEntrance from "./useEntrance.js";
+import Fold from "./Fold.jsx";
+import CopyButton from "./CopyButton.jsx";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
 
-const iconPaths = {
-  terminal: <><path d="m4 6 6 6-6 6M13 18h7" /></>,
-  tokens: <><rect x="3" y="4" width="8" height="6" rx="1.3" /><rect x="14" y="4" width="7" height="6" rx="1.3" /><rect x="3" y="14" width="5" height="6" rx="1.3" /><rect x="11" y="14" width="10" height="6" rx="1.3" /></>,
-  compress: <><path d="M4 8h16M4 16h16M9 2l3 3 3-3M9 22l3-3 3 3" /></>,
-  chart: <><path d="M4 4v16h16M8 15l4-4 3 2 5-6" /><circle cx="20" cy="7" r="1" /></>,
-  lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" /></>,
-  github: <path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.4c0-1 .1-1.3-.5-2 2.8-.3 5.7-1.4 5.7-6.2 0-1.4-.5-2.5-1.3-3.4.1-.3.6-1.6-.2-3.4 0 0-1-.3-3.5 1.3a12 12 0 0 0-6.4 0C6.5 2.6 5.5 3 5.5 3c-.8 1.8-.3 3.1-.2 3.4C4.5 7.3 4 8.4 4 9.8c0 4.8 2.9 5.9 5.7 6.2-.5.5-.7 1.1-.7 2v3.3" />,
+const ICONS = {
+  arrow: <><path d="M5 12h14M14 7l5 5-5 5" /></>,
+  check: <path d="m5 12 4 4L19 6" />,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,
 };
+export function Icon({ name, size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>; }
 
-export function Icon({ name, size = 22 }) {
+function Hero({ navigate, tryText }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {iconPaths[name]}
-    </svg>
-  );
-}
-
-const workflows = [
-  { name: "See the prompt", path: "/analyze", icon: "tokens", label: "Analyze", detail: "Compare tokenizer families, inspect every boundary, and surface patterns that waste context." },
-  { name: "Cut with control", path: "/compress", icon: "compress", label: "Compress", detail: "Lock exact text, choose a method, and inspect every removal before copying the result." },
-  { name: "Prove the tradeoff", path: "/benchmarks", icon: "chart", label: "Benchmark", detail: "Measure savings against answer quality with baselines, sample sizes, seeds, and confidence intervals." },
-];
-
-function AnalyzeStage() {
-  return (
-    <div className="stage-analyze">
-      <div className="stage-prompt-line" aria-label="Please, kindly summarize the report in order to save time.">
-        {preview.original.map((piece, index) => <span key={index}>{piece}</span>)}
-      </div>
-      <div className="stage-tokenizer-table">
-        <div><span>OpenAI GPT-5.x / GPT-4o</span><strong>12 tokens</strong><i style={{ "--fill": "74%" }} /></div>
-        <div><span>Qwen 3</span><strong>12 tokens</strong><i style={{ "--fill": "74%" }} /></div>
-        <div><span>BERT WordPiece</span><strong>14 tokens</strong><i style={{ "--fill": "88%" }} /></div>
-      </div>
-    </div>
-  );
-}
-
-function CompressStage() {
-  return (
-    <div className="stage-compress">
-      <div className="stage-copy-block">
-        <span>Original · 12 tokens</span>
-        <p>Please, <del>kindly</del> summarize the report <del>in order</del> to save time.</p>
-      </div>
-      <div className="stage-compress-rail" aria-hidden="true"><span /><strong>25% smaller</strong></div>
-      <div className="stage-copy-block is-output">
-        <span>Preview · 9 tokens</span>
-        <p>Summarize <mark>the report</mark> to save time.</p>
-      </div>
-      <div className="stage-protection"><Icon name="lock" size={15} /> Protected span copied exactly</div>
-    </div>
-  );
-}
-
-function BenchmarkStage() {
-  return (
-    <div className="stage-benchmark">
-      <div className="stage-benchmark-head"><span>SQuAD · F1 retained</span><strong>Baseline 0.888</strong></div>
-      <div className="stage-plot" aria-label="Recorded SQuAD benchmark comparison">
-        <i className="stage-grid-line is-100"><span>100%</span></i>
-        <i className="stage-grid-line is-75"><span>75%</span></i>
-        <i className="stage-grid-line is-50"><span>50%</span></i>
-        <svg viewBox="0 0 520 180" role="img" aria-label="Query-aware selection 92.7%, safe LM pruning 80.4%, random drop 55.5%">
-          <path d="M42 26 L252 47 L478 67" className="stage-series is-query" />
-          <path d="M42 26 L252 76 L478 103" className="stage-series is-safe" />
-          <path d="M42 26 L252 118 L478 147" className="stage-series is-random" />
-          <g className="stage-points"><circle cx="42" cy="26" r="5" /><circle cx="252" cy="47" r="5" /><circle cx="478" cy="67" r="5" /><circle cx="252" cy="76" r="5" /><circle cx="478" cy="103" r="5" /><circle cx="252" cy="118" r="5" /><circle cx="478" cy="147" r="5" /></g>
-        </svg>
-      </div>
-      <div className="stage-legend"><span>Query-aware 92.7%</span><span>Safe LM 80.4%</span><span>Random 55.5%</span></div>
-      <small>200 examples · DistilBERT · seed 0 · 95% CIs available</small>
-    </div>
-  );
-}
-
-const stageViews = { analyze: <AnalyzeStage />, compress: <CompressStage />, benchmarks: <BenchmarkStage /> };
-
-function ProductTheater({ navigate }) {
-  const [active, setActive] = useState("analyze");
-  const selected = workflows.find((workflow) => workflow.path.includes(active === "benchmarks" ? "benchmarks" : active));
-
-  return (
-    <div className="home-product-theater" data-scroll-reveal>
-      <div className="home-product-nav" role="group" aria-label="Product preview mode">
-        {workflows.map((tool) => {
-          const id = tool.path.slice(1);
-          return (
-            <button type="button" key={id} aria-pressed={active === id} onClick={() => setActive(id)}>
-              <span><Icon name={tool.icon} size={19} /> {tool.label}</span>
-              <small>{tool.name}</small>
-            </button>
-          );
-        })}
-      </div>
-      <div className="home-product-screen" data-stage-mode={active}>
-        <div className="home-product-screenbar">
-          <span className="home-window-controls" aria-hidden="true"><i /><i /><i /></span>
-          <strong>toksnip / {active}</strong>
-          <span>Product preview</span>
-        </div>
-        <div className="home-product-screenbody" key={active}>{stageViews[active]}</div>
-        <div className="home-product-footer">
-          <p>{selected.detail}</p>
-          <a href={selected.path} onClick={navigate}>Open {selected.label}</a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const trustSignals = [
-  ["8", "tokenizer families"],
-  ["Byte-for-byte", "protected spans"],
-  ["Consent-first", "local MCP"],
-  ["Evidence", "not quality guesses"],
-];
-
-const useCases = [
-  {
-    label: "Logs and stack traces",
-    title: "Paste the whole log, not the last 50 lines.",
-    detail: "Repeated lines collapse into one with a count. Every distinct warning and error stays, with the lines around it, and so does the one request that took 40 seconds among thousands that took 40 milliseconds.",
-    href: "/compress",
-    action: "Compress a log",
-  },
-  {
-    label: "Documents with a question",
-    title: "Send the part of the document that answers it.",
-    detail: "Upload a PDF, Word file or notes and end with your question. Toksnip keeps the sentences that matter for it; in a 2,000-question SQuAD test the answer was still in the shortened text 96% of the time, with 28% fewer words.",
-    href: "/compress",
-    action: "Upload a document",
-  },
-  {
-    label: "Agents and pipelines",
-    title: "Trim every call your code makes.",
-    detail: "Call the API with a key, or wrap your OpenAI or Anthropic client in two lines. System prompts stay byte-for-byte so provider prompt caching keeps working, and your account shows what you saved.",
-    href: "/docs#api",
-    action: "Read the API guide",
-  },
-];
-
-const traceSteps = [
-  {
-    label: "Token map",
-    title: "See the boundaries before changing the text.",
-    detail: "Compare the same prompt across tokenizer families and find the phrases consuming context.",
-    output: "8 tokenizer families",
-  },
-  {
-    label: "Protection",
-    title: "Lock the text that must survive exactly.",
-    detail: "System rules, names, numbers, code, and user-selected spans stay byte-for-byte intact.",
-    output: "Exact spans copied",
-  },
-  {
-    label: "Compression",
-    title: "Choose the method for the prompt shape.",
-    detail: "Use deterministic rules, query-aware selection, or the local model lab—never an unexplained hidden call.",
-    output: "Method stays visible",
-  },
-  {
-    label: "Review",
-    title: "Inspect the diff before anything leaves the tool.",
-    detail: "Removed text, risk flags, and token counts remain visible. Copying or sending is always your decision.",
-    output: "Preview only",
-  },
-];
-
-const runtimes = [
-  {
-    label: "Hosted web",
-    title: "Fast inspection",
-    detail: "Tokenizer comparison, lint, rule cleanup, query-aware selection, and recorded benchmark evidence.",
-    status: "Live",
-    capabilities: ["Analyze", "Rule cleanup", "Query-aware"],
-  },
-  {
-    label: "Local stack",
-    title: "Full model lab",
-    detail: "Run LM, question-conditioned, and hybrid methods locally when the optional ML dependencies are installed.",
-    status: "Full control",
-    capabilities: ["LM pruning", "Qwen scorer", "Hybrid"],
-  },
-  {
-    label: "MCP runtime",
-    title: "Agent-side preview",
-    detail: "Rules and query-first compression in a compact local runtime. Toksnip never submits the result for you.",
-    status: "Local",
-    capabilities: ["Analyze", "Preview", "Never submits"],
-  },
-];
-
-const preview = {
-  original: ["Please", ",", " kindly", " summarize", " the", " report", " in", " order", " to", " save", " time", "."],
-  compressed: ["Summ", "ar", "ize", " the", " report", " to", " save", " time", "."],
-};
-
-function CompressionPreview() {
-  const [version, setVersion] = useState("compressed");
-  const tokens = preview[version];
-
-  return (
-    <section className="home-demo" aria-label="Rule-based compression example">
-      <div className="home-demo-top">
-        <strong><Icon name="terminal" size={17} /> Compression example</strong>
-        <span className="home-demo-counter">o200k_base</span>
-      </div>
-      <div className="home-demo-body">
-        <dl className="home-demo-metrics">
-          <div>
-            <dt>Original</dt>
-            <dd>12 <span>tokens</span></dd>
+    <section className="premium-hero" aria-labelledby="home-heading">
+      <div className="hero-inner site-width">
+        <div className="premium-hero-copy">
+          <span className="home-kicker"><i /> Prompt compression for developers</span>
+          <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
+          <p>Trim prompts, logs and documents before they reach your model. Protect critical instructions and review every edit.</p>
+          <div className="premium-actions">
+            <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>
+            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 14 13 4a3 3 0 0 1 4.3 4.3L10 15.5M6 17l10-10a3 3 0 0 1 4.3 4.3L13 18.5a1 1 0 0 0 0 1.5l2 2M1 10 8 3a3 3 0 0 1 4.3 0"/></svg>
+              Add to Claude / Cursor
+            </a>
           </div>
-          <div>
-            <dt>Compressed</dt>
-            <dd>9 <span>tokens</span></dd>
-          </div>
-          <div className="home-demo-saving">
-            <dt>Reduction</dt>
-            <dd>25<span>%</span></dd>
-          </div>
-        </dl>
-        <div className="home-demo-toggle" role="group" aria-label="Prompt version">
-          {Object.keys(preview).map((name) => (
-            <button type="button" key={name} aria-pressed={version === name} onClick={() => setVersion(name)}>
-              {name === "original" ? "Original" : "Compressed"}
-            </button>
-          ))}
+          <a href="#savings" className="hero-estimate">Estimate monthly savings <Icon name="arrow" size={16} /></a>
         </div>
-        <div className="home-demo-result" aria-live="polite" aria-atomic="true" data-preview-version={version}>
-          <span className="home-demo-count">{tokens.length} tokens</span>
-          <div className="home-demo-comparison">
-            {Object.entries(preview).map(([name, pieces]) => (
-              <div key={name} className="home-demo-chips" data-demo-copy={name} role="img"
-                aria-label={pieces.join("")} aria-hidden={name !== version || undefined}>
-                {pieces.map((piece, index) => (
-                  <span key={index} aria-hidden="true">{piece}</span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="home-demo-note"><Icon name="lock" size={16} /> <span>Preserved exactly: <code>the report</code></span></div>
+        <Fold />
       </div>
     </section>
   );
 }
 
-const evidence = [
-  { name: "Query-aware selection", retained: 92.7, saved: 30.8, interval: "88.0–97.3%", color: "white" },
-  { name: "Safe LM pruning", retained: 80.4, saved: 30.5, interval: "75.4–85.7%", color: "silver" },
-  { name: "Random drop", retained: 55.5, saved: 36.9, interval: "49.3–62.0%", color: "gray" },
+const proof = [
+  ["Prompts", [16.4], "Fewer tokens in written instructions",
+    "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
+    "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
+  ["Logs", [1.2, 94.2], "Tokens saved across eight log samples",
+    "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
+    "LogHub · 2,000 lines per sample · Medium"],
+  ["RAG context", [46.2], "Fewer words in retrieved passages",
+    "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
+    "SQuAD · 2,000 questions · Aggressive"],
 ];
 
-export default function Home({ navigate }) {
-  const home = useRef(null);
+function BenchmarkResult({ entry }) {
+  const [label, values, title, detail, source] = entry;
+  const [ref, phase] = useEntrance();
+  const low = values.length === 2 ? values[0] : 0;
+  const high = values.at(-1);
+  return (
+    <article ref={ref} className="proof-story-result" data-motion={phase}>
+      <span>{label}</span>
+      <strong>{values.join("–")}%</strong>
+      <h3>{title}</h3>
+      <div className="proof-scale" aria-hidden="true">
+        <div className="proof-rail">
+          <div className="proof-extent" style={{ left: low + "%", width: high - low + "%" }}>
+            <div className="proof-fill" />
+          </div>
+        </div>
+        <div className="proof-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
+      </div>
+      <p className="proof-story-detail">{detail}</p>
+      <small>{source}</small>
+    </article>
+  );
+}
 
-  useEffect(() => {
-    const root = home.current;
-    const targets = [...root.querySelectorAll("[data-scroll-reveal]")];
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function Evidence({ navigate }) {
+  return (
+    <section className="proof-story site-width" aria-labelledby="proof-title">
+      <div className="proof-heading">
+        <span className="home-kicker">Benchmark results</span>
+        <h2 id="proof-title">How much can you cut?</h2>
+        <p>Check the trade-off on a task like yours. Compare each method with the original input, then decide how much to trim.</p>
+        <div className="proof-actions">
+          <a className="button button-secondary" href="/benchmarks" onClick={navigate}>Compare methods <Icon name="arrow" size={16} /></a>
+          <a className="home-text-link" href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Read the study</a>
+        </div>
+      </div>
+      <div>
+        {proof.map(entry => <BenchmarkResult key={entry[0]} entry={entry} />)}
+      </div>
+    </section>
+  );
+}
 
-    if (reducedMotion || !window.IntersectionObserver) return undefined;
+const modes = {
+  web: {
+    name: "Web app", title: "Polish a prompt before you send it.",
+    description: "Paste your instructions, protect the lines that must stay exact and review every edit. Copy the shorter prompt into your chat.",
+    snippet: samples.find(sample => sample.id === "prompt").text,
+    action: "Try this prompt", href: "/compress?example=prompt",
+  },
+  api: {
+    name: "REST API", title: "Trim every request.",
+    description: "Run Toksnip before your model call. Check the warnings, pass the compressed text to your model and track token savings in your dashboard.",
+    snippet: `curl https://toksnip.vercel.app/api/v1/compress \\
+  -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Please summarize this report in order to explain the outage.","method":"auto"}'`,
+    action: "Get API key", href: "/account",
+  },
+  mcp: {
+    name: "MCP", title: "Skip the copy and paste.",
+    description: "Ask Claude Code or Cursor to read a log through Toksnip. The local server compacts the file before the assistant gets the result.",
+    snippet: CLAUDE_MCP_COMMAND,
+    action: "Set up Claude or Cursor", href: "/start#start-mcp",
+  },
+};
 
-    targets.forEach((target) => target.setAttribute("data-reveal-pending", ""));
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.removeAttribute("data-reveal-pending");
-        entry.target.setAttribute("data-reveal-visible", "");
-        observer.unobserve(entry.target);
-      });
-    }, { rootMargin: "0px 0px -10%", threshold: 0.12 });
+function Snippet({ mode }) {
+  return (
+    <div className="integration-code">
+      <div><span/><span/><span/><strong>{{ web: "prompt.txt", api: "curl", mcp: "Claude Code · uv required" }[mode]}</strong></div>
+      <pre><code>{modes[mode].snippet}</code></pre>
+      <CopyButton text={modes[mode].snippet} />
+    </div>
+  );
+}
 
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
+function Integrations({ navigate, accounts }) {
+  const [mode, setMode] = useState("web");
+  const current = modes[mode];
+  const showSetup = !accounts && mode === "api";
+  return (
+    <section className="integration-section site-width" aria-labelledby="integration-title">
+      <div className="integration-heading">
+        <span className="home-kicker">Web · REST · MCP</span>
+        <h2 id="integration-title">Where do you work?</h2>
+      </div>
+      <div className="integration-stage">
+        <div className="integration-tabs" role="group" aria-label="Choose integration">
+          {Object.entries(modes).map(([id, item]) => (
+            <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{item.name}</button>
+          ))}
+        </div>
+        <div className="integration-copy">
+          <h3>{current.title}</h3>
+          <p>{current.description}</p>
+          <a href={showSetup ? "/start#start-api" : current.href} onClick={navigate}>
+            {showSetup ? "API setup" : current.action} <Icon name="arrow" size={16} />
+          </a>
+        </div>
+        <Snippet key={mode} mode={mode} />
+      </div>
+    </section>
+  );
+}
+
+const plans = [
+  ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
+  ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
+  ["Team", "250M", "Shared across 5 seats", ["Everything in Pro", "Individual API keys", "Team activity log"]],
+];
+
+function Pricing({ navigate, accounts, signedIn }) {
+  return (
+    <section className="pricing-section site-width" id="pricing" aria-labelledby="pricing-title">
+      <div className="pricing-heading">
+        <span className="home-kicker">Plans</span>
+        <h2 id="pricing-title">Your first 2 million API tokens are free every month.</h2>
+        <p>Use the web app without an account. Create a key when you’re ready to connect your code.</p>
+      </div>
+      <div className="pricing-plans">
+        {plans.map(([name, amount, audience, features], i) => (
+          <article key={name} className={i === 1 ? "is-featured" : ""}>
+            <span>{audience}</span><h3>{name}</h3>
+            <strong>{amount}</strong><small>API input tokens / month</small>
+            <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
+            <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`}
+              href={accounts ? "/account" : i === 0 ? "/compress?example=prompt" : "/start#start-api"} onClick={navigate}>
+              {i === 0 ? (signedIn ? "Dashboard" : "Start free") : accounts ? "View plans" : "API setup"}
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home({ navigate, accounts, signedIn, openDraft }) {
+  const [draft, setDraft] = useState({ text: "", result: null });
+  const [sampleId, setSampleId] = useState("prompt");
+
+  function tryText(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setSampleId("draft");
+    requestAnimationFrame(() => document.getElementById("play-input")?.focus({ preventScroll: true }));
+  }
+
+  useLayoutEffect(() => {
+    // The browser may resolve the fragment before React mounts these sections.
+    const section = window.location.hash.slice(1);
+    if (["playground", "savings", "pricing"].includes(section)) {
+      document.getElementById(section)?.scrollIntoView({ block: "start" });
+    }
   }, []);
 
   return (
-    <div className="home" ref={home}>
-      <section className="home-hero site-width" aria-labelledby="home-heading">
-        <span className="home-hero-wordmark" aria-hidden="true">TOKSNIP</span>
-        <div className="home-hero-atmosphere" aria-hidden="true">
-          <div className="home-hero-sculpture-wrap">
-            <img className="home-hero-sculpture" src="/token-sculpture.webp" alt="" width="1024" height="1024" fetchPriority="high" />
+    <div className="premium-home">
+      <Hero navigate={navigate} tryText={tryText} />
+      <Playground sampleId={sampleId} select={setSampleId} draft={draft} setDraft={setDraft}
+        navigate={navigate} openDraft={openDraft} />
+      <div className="home-sticky-cta">
+        <div className="site-width">
+          <span><strong>Toksnip</strong> / Prompt compression</span>
+          <div>
+            <a href="#playground" onClick={tryText}>Try it free</a>
+            <a href="#savings">Savings</a>
+            <a href="#pricing">Plans</a>
+            <a href="/start#start-mcp" onClick={navigate}>Add MCP</a>
           </div>
-          <span className="home-hero-orbit home-hero-orbit-one" />
-          <span className="home-hero-orbit home-hero-orbit-two" />
         </div>
-        <div className="home-hero-copy" data-intro-motion>
-          <div className="home-availability"><span aria-hidden="true" /> For logs, documents and agent pipelines</div>
-          <h1 id="home-heading">Make every token <span>earn its place.</span></h1>
-          <p>Toksnip shrinks the long text you send to AI models: logs, documents with a question, tool output. It shows exactly what it removed, keeps what you protect, and never sends anything on for you.</p>
-          <div className="home-hero-actions">
-            <a href="/compress?example=logs" onClick={navigate} className="button button-primary">Try it on a log</a>
-            <a href="/start" onClick={navigate} className="button button-secondary">Get started</a>
+      </div>
+      <SavingsPreview navigate={navigate} result={draft.result} sampleId={sampleId} onSampleChange={setSampleId} />
+      <Evidence navigate={navigate} />
+      <section className="control-section site-width">
+        <div className="control-copy">
+          <span className="home-kicker">Protected text</span>
+          <h2>Keep critical text exactly as written.</h2>
+          <p>Highlight an order ID, a quote or a system rule in the full editor. Choose Protect selection to keep those characters byte for byte, then check the changes around them.</p>
+          <a className="button button-primary" href="/compress" onClick={navigate}>Protect a selection</a>
+        </div>
+        <div className="control-diff">
+          <div><span>Original</span><p><del>Please carefully </del>review <mark>order 88421</mark> <del>in order </del>to explain the timeout.</p></div>
+          <div><span>Compressed</span><p>review <mark>order 88421</mark> to explain the timeout.</p></div>
+          <small><Icon name="lock" size={14}/>Protected text copied exactly</small>
+        </div>
+      </section>
+      <Integrations navigate={navigate} accounts={accounts} />
+      <Pricing navigate={navigate} accounts={accounts} signedIn={signedIn} />
+      <section className="final-cta">
+        <div className="site-width">
+          <span className="home-kicker">Ready to try your own input?</span>
+          <h2>How short can your next prompt be?</h2>
+          <div className="premium-actions">
+            <a className="button button-primary" href="#playground" onClick={tryText}>Compress my prompt <Icon name="arrow" size={17} /></a>
+            {accounts && <a className="button button-secondary" href="/account" onClick={navigate}>Get API key</a>}
+            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
-          <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
-        </div>
-        <div className="home-hero-visual" data-intro-motion>
-          <CompressionPreview />
-        </div>
-      </section>
-
-      <section className="home-proof site-width" aria-label="Product trust signals" data-scroll-reveal>
-        {trustSignals.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
-      </section>
-
-      <section className="home-usecases site-width" aria-labelledby="usecases-heading">
-        <div className="home-section-heading" data-scroll-reveal>
-          <span className="home-kicker">Where it pays off</span>
-          <h2 id="usecases-heading">Long inputs are where the tokens go.</h2>
-        </div>
-        <div className="home-usecase-grid" role="list">
-          {useCases.map((item) => (
-            <article className="home-usecase" role="listitem" key={item.label} data-scroll-reveal>
-              <span className="home-kicker">{item.label}</span>
-              <h3>{item.title}</h3>
-              <p>{item.detail}</p>
-              <a href={item.href} onClick={navigate}>{item.action} →</a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-workflows site-width" aria-labelledby="workflow-heading">
-        <div className="home-section-heading home-section-heading-split" data-scroll-reveal>
-          <div><span className="home-kicker">The product loop</span><h2 id="workflow-heading">See it. Shrink it. Test it.</h2></div>
-          <p>Inspect first, protect what matters, and measure the consequence against a real baseline.</p>
-        </div>
-        <ProductTheater navigate={navigate} />
-      </section>
-
-      <section className="home-trace site-width" aria-labelledby="trace-heading">
-        <div className="home-trace-heading" data-scroll-reveal>
-          <span className="home-kicker">Inside a compression pass</span>
-          <h2 id="trace-heading">Nothing disappears silently.</h2>
-          <p>Toksnip turns prompt compression into a reviewable engineering step. Every decision stays attached to the text that produced it.</p>
-          <span className="home-trace-note">The trace below explains the workflow; it is not a quality score for one prompt.</span>
-        </div>
-        <div className="home-trace-flow" role="list" aria-label="Compression review stages">
-          {traceSteps.map((step) => (
-            <article className="home-trace-step" role="listitem" key={step.label} data-scroll-reveal>
-              <div className="home-trace-step-label"><span>{step.label}</span><strong>{step.output}</strong></div>
-              <div><h3>{step.title}</h3><p>{step.detail}</p></div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-evidence site-width" aria-labelledby="evidence-heading" data-scroll-reveal>
-        <div className="home-evidence-copy">
-          <span className="home-kicker">Measured, not implied</span>
-          <h2 id="evidence-heading">Savings mean nothing without the baseline.</h2>
-          <p>In this 200-example SQuAD run, question-aware sentence selection retained 92.7% of the original F1 score while saving 30.8% of tokens. Results differ by task, answer model, and method.</p>
-          <a href="/benchmarks" className="button button-secondary" onClick={navigate}>Read the benchmark</a>
-        </div>
-        <div className="home-evidence-chart">
-          <div className="home-chart-head"><strong>SQuAD · F1 retained</strong><span>200 examples · DistilBERT</span></div>
-          {evidence.map((row) => (
-            <div className="home-benchmark-row" key={row.name}>
-              <div><span>{row.name}</span><strong>{row.retained}%</strong></div>
-              <div className="home-benchmark-track" aria-hidden="true"><span className={`is-${row.color}`} style={{ width: `${row.retained}%` }} /></div>
-              <small>{row.saved}% tokens saved · 95% CI {row.interval}</small>
-            </div>
-          ))}
-          <p>Uncompressed baseline F1 0.888 · Seed 0</p>
-        </div>
-      </section>
-
-      <section className="home-runtime site-width" aria-labelledby="runtime-heading">
-        <div className="home-runtime-heading" data-scroll-reveal>
-          <span className="home-kicker">Choose the right surface</span>
-          <h2 id="runtime-heading">Clear boundaries.<br />No hidden model calls.</h2>
-          <p>The hosted product stays fast and predictable. Model-heavy experiments remain local until they have durable inference infrastructure.</p>
-          <div className="home-runtime-assurance"><Icon name="lock" size={17} /><span>Your prompt only goes where you explicitly send it.</span></div>
-        </div>
-        <div className="home-runtime-grid" role="list" aria-label="Toksnip runtime options">
-          {runtimes.map((runtime) => (
-            <article className="home-runtime-card" key={runtime.label} role="listitem" data-scroll-reveal>
-              <div className="home-runtime-card-top"><span>{runtime.label}</span><strong>{runtime.status}</strong></div>
-              <div className="home-runtime-card-copy"><h3>{runtime.title}</h3><p>{runtime.detail}</p></div>
-              <ul aria-label={`${runtime.label} capabilities`}>
-                {runtime.capabilities.map((capability) => <li key={capability}>{capability}</li>)}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-developer site-width" aria-labelledby="developer-heading">
-        <div className="home-developer-head" data-scroll-reveal>
-          <span className="home-kicker">Built for the developer loop</span>
-          <h2 id="developer-heading">A product when you want one.<br />Infrastructure when you need it.</h2>
-          <p>Use Toksnip in the browser, call the API with a key, wrap your model client with the Python SDK, or add the MCP server to Claude, Cursor or VS Code.</p>
-        </div>
-        <div className="home-terminal" data-scroll-reveal aria-label="Local MCP server example">
-          <div><span /><span /><span /><strong>toksnip-mcp</strong></div>
-          <pre><code><span>$</span> claude mcp add toksnip -- toksnip-mcp{"\n\n"}<em>ready</em> list_tokenizers{"\n"}<em>ready</em> analyze_prompt{"\n"}<em>ready</em> compress_prompt <small># preview only, works offline</small></code></pre>
-          <p><Icon name="lock" size={16} /> No paste, replace, forward, or submit tool.</p>
-        </div>
-      </section>
-
-      <section className="home-end site-width" aria-labelledby="home-end-heading" data-scroll-reveal>
-        <div><span className="home-kicker">Start with the prompt in front of you</span><h2 id="home-end-heading">Know what every token is doing.</h2><p>Analyze anonymously in the browser. Save only when you choose to.</p></div>
-        <div className="home-end-actions">
-          <a href="/analyze" onClick={navigate} className="button button-primary">Analyze a prompt</a>
-          <a href="/docs#mcp-direction" onClick={navigate} className="button button-secondary">Set up MCP</a>
         </div>
       </section>
     </div>
