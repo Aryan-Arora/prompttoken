@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from "react";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
+import useEntrance from "./useEntrance.js";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./HomeHero.css";
@@ -39,16 +40,40 @@ function Hero({ navigate, tryText }) {
 }
 
 const proof = [
-  ["Prompts", "16.4%", "Fewer tokens in written instructions",
+  ["Prompts", [16.4], "Fewer tokens in written instructions",
     "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
     "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
-  ["Logs", "1.2–94.2%", "Tokens saved across eight log samples",
+  ["Logs", [1.2, 94.2], "Tokens saved across eight log samples",
     "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
     "LogHub · 2,000 lines per sample · Medium"],
-  ["RAG context", "46.2%", "Fewer words in retrieved passages",
+  ["RAG context", [46.2], "Fewer words in retrieved passages",
     "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
     "SQuAD · 2,000 questions · Aggressive"],
 ];
+
+function BenchmarkResult({ entry }) {
+  const [label, values, title, detail, source] = entry;
+  const [ref, phase] = useEntrance();
+  const low = values.length === 2 ? values[0] : 0;
+  const high = values.at(-1);
+  return (
+    <article ref={ref} className="proof-story-result" data-motion={phase}>
+      <span>{label}</span>
+      <strong>{values.join("–")}%</strong>
+      <h3>{title}</h3>
+      <div className="proof-scale" aria-hidden="true">
+        <div className="proof-rail">
+          <div className="proof-extent" style={{ left: low + "%", width: high - low + "%" }}>
+            <div className="proof-fill" />
+          </div>
+        </div>
+        <div className="proof-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
+      </div>
+      <p className="proof-story-detail">{detail}</p>
+      <small>{source}</small>
+    </article>
+  );
+}
 
 function Evidence({ navigate }) {
   return (
@@ -63,15 +88,7 @@ function Evidence({ navigate }) {
         </div>
       </div>
       <div>
-        {proof.map(([label, result, title, detail, source]) => (
-          <article className="proof-story-result" key={label}>
-            <span>{label}</span>
-            <strong>{result}</strong>
-            <h3>{title}</h3>
-            <p className="proof-story-detail">{detail}</p>
-            <small>{source}</small>
-          </article>
-        ))}
+        {proof.map(entry => <BenchmarkResult key={entry[0]} entry={entry} />)}
       </div>
     </section>
   );

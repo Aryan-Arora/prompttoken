@@ -32,7 +32,7 @@
 .play-columns > div { padding: clamp(1.2rem, 2.5vw, 2rem); }
 .play-columns > div + div { border-left: 1px solid var(--line); background: #ffffff02; }
 .play-label { font: 550 .8rem/1.4 var(--mono); min-height: 1.75rem; margin-bottom: 1.1rem; color: var(--muted); }
-.play-label span { font: 640 1rem/1.4 system-ui, sans-serif; color: var(--ink); margin-right: auto; }
+.play-label > span { font: 640 1rem/1.4 system-ui, sans-serif; color: var(--ink); margin-right: auto; }
 .play-label strong { font-weight: 500; }
 .play-label b { padding: .35rem .55rem; border-radius: .4rem; color: var(--on-accent); background: var(--accent-secondary); font-size: .74rem; }
 .play-text,.play textarea {
@@ -73,6 +73,55 @@
 }
 @media (max-width: 420px) {
   .play-tabs { grid-template-columns: repeat(2, 1fr); }
-  .play-label span { font-size: .93rem; }
+  .play-label > span { font-size: .93rem; }
   .play-label b { font-size: .68rem; }
+}
+
+.play-signal {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  opacity: 0;
+  transform-origin: 76.5% 50%;
+  background: linear-gradient(90deg, transparent, #fafaf8 72%, #fafaf8 80%, transparent);
+  box-shadow: 0 0 14px #ffffff80;
+}
+@media (max-width: 900px) {
+  .play-signal { transform-origin: center; background: linear-gradient(90deg, transparent, #fafaf8, transparent); }
+}
+
+.play-replay {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent-secondary);
+  background: var(--surface-raised);
+}
+.play-label strong { font-variant-numeric: tabular-nums; text-align: right; }
+.is-trimming .play-label b { visibility: hidden; }
+.is-trimming .play-track span { transition: none; }
+.play-columns > div:last-child .play-label > span { min-width: 6.1rem; }
+.play-columns > div:last-child .play-text { height: 8.15rem; }
+.play-label { min-height: 2rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .cut-sequence del { animation: trim-word 180ms var(--ease-out) forwards; }
+  @media (hover: hover) and (pointer: fine) {
+    .play-replay svg { transition: transform 200ms var(--ease-out); }
+    .play-replay:hover svg { transform: rotate(-45deg); }
+  }
+}
+@keyframes trim-word { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .play-replay { display: none; } }
+@media (max-width: 760px) {
+  .play-columns > div:last-child .play-text { height: 10rem; }
+}
+@media (max-width: 390px) {
+  .play-label { gap: .35rem; }
+  .play-label b { padding: .3rem .4rem; }
 }

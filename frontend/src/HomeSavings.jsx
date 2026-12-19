@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { promptExample } from "./promptExample.js";
+import useEntrance from "./useEntrance.js";
 import outputs from "./sampleOutputs.json";
 import "./HomeSavings.css";
 
@@ -35,40 +36,43 @@ const format = new Intl.NumberFormat("en-US");
 const volumes = [1, 100, 1000, 10000];
 
 function Receipt({ sample, calls, setCalls, navigate }) {
+  const [receipt, phase] = useEntrance();
   const saved = sample.before - sample.after;
   const percent = sample.before ? Math.abs(100 * saved / sample.before).toFixed(1) : "0";
 
   return (
-    <div className="token-receipt">
-      <div className="receipt-heading">
-        <span><img src="/mark.svg" width="22" height="22" alt="" />Token receipt</span>
-        <span>{sample.file}</span>
-      </div>
-      <dl className="receipt-lines">
-        <div><dt>Original</dt><dd>{format.format(sample.before)}</dd></div>
-        <div><dt>Compressed</dt><dd>{format.format(sample.after)}</dd></div>
-        <div><dt>{saved < 0 ? "Added" : "Saved"} per call</dt><dd>{format.format(Math.abs(saved))} · {percent}%</dd></div>
-      </dl>
-      <div className="receipt-meter" aria-hidden="true">
-        <span style={{ transform: `scaleX(${Math.abs(saved) / Math.max(1, sample.before, sample.after)})` }} />
-      </div>
-      <div className="receipt-total">
-        <span id="volume-label">Calls per month</span>
-        <div className="receipt-volumes" role="group" aria-labelledby="volume-label">
-          {volumes.map(volume => (
-            <button key={volume} type="button" aria-pressed={volume === calls}
-              onClick={() => setCalls(volume)}>{format.format(volume)}</button>
-          ))}
+    <div ref={receipt} className="receipt-printer" data-motion={phase}>
+      <div className="token-receipt">
+        <div className="receipt-heading">
+          <span><img src="/mark.svg" width="22" height="22" alt="" />Token receipt</span>
+          <span>{sample.file}</span>
         </div>
-        <output aria-live="polite" aria-atomic="true">
-          <strong>{format.format(Math.abs(saved) * calls)}</strong>
-          <span>{saved < 0 ? "extra" : "fewer"} input tokens per month</span>
-        </output>
-        <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this exact input. GPT-4o tokenizer · {sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}.</p>
+        <dl className="receipt-lines">
+          <div><dt>Original</dt><dd>{format.format(sample.before)}</dd></div>
+          <div><dt>Compressed</dt><dd>{format.format(sample.after)}</dd></div>
+          <div><dt>{saved < 0 ? "Added" : "Saved"} per call</dt><dd>{format.format(Math.abs(saved))} · {percent}%</dd></div>
+        </dl>
+        <div className="receipt-meter" aria-hidden="true">
+          <span style={{ transform: `scaleX(${Math.abs(saved) / Math.max(1, sample.before, sample.after)})` }} />
+        </div>
+        <div className="receipt-total">
+          <span id="volume-label">Calls per month</span>
+          <div className="receipt-volumes" role="group" aria-labelledby="volume-label">
+            {volumes.map(volume => (
+              <button key={volume} type="button" aria-pressed={volume === calls}
+                onClick={() => setCalls(volume)}>{format.format(volume)}</button>
+            ))}
+          </div>
+          <output aria-live="polite" aria-atomic="true">
+            <strong>{format.format(Math.abs(saved) * calls)}</strong>
+            <span>{saved < 0 ? "extra" : "fewer"} input tokens per month</span>
+          </output>
+          <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this exact input. GPT-4o tokenizer · {sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}.</p>
+        </div>
+        <a className="button" href={sample.id === "draft" ? "#playground" : `/compress?example=${sample.id}`} onClick={sample.id === "draft" ? undefined : navigate}>
+          {sample.action} <span aria-hidden="true">→</span>
+        </a>
       </div>
-      <a className="button" href={sample.id === "draft" ? "#playground" : `/compress?example=${sample.id}`} onClick={sample.id === "draft" ? undefined : navigate}>
-        {sample.action} <span aria-hidden="true">→</span>
-      </a>
     </div>
   );
 }

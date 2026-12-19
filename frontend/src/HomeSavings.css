@@ -52,9 +52,11 @@
 .savings-choices button:hover { background: var(--surface-hover); }
 .savings-choices button[aria-pressed="true"] { background: var(--ink); color: var(--on-accent); }
 
-.token-receipt, .savings-draft {
+.receipt-printer, .savings-draft {
   width: min(100%, 29rem);
   justify-self: center;
+}
+.token-receipt, .savings-draft {
   padding: clamp(1.25rem, 3vw, 2rem);
   border-radius: .9rem;
   font-variant-numeric: tabular-nums;
@@ -143,7 +145,7 @@
   .savings-pitch h3 { margin-top: 1.35rem; }
   .savings-choices { width: 100%; }
   .savings-choices button { flex: 1; padding-inline: .2rem; font-size: clamp(.78rem, 3.4vw, .91rem); }
-  .token-receipt, .savings-draft { width: 100%; }
+  .receipt-printer, .savings-draft { width: 100%; }
 }
 @media (max-width: 490px), (min-width: 961px) and (max-width: 1100px) {
   .savings-choices { grid-template-columns: repeat(2, 1fr); width: 100%; }

@@ -60,8 +60,8 @@
   position: absolute;
   width: 54%;
   right: -3.5%;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  height: 100%;
   pointer-events: none;
 }
 .fold-art::before {
@@ -71,20 +71,27 @@
   background: radial-gradient(circle, #ffffff35 0 .85px, transparent 1px) center / 19px 19px;
   mask-image: radial-gradient(ellipse closest-side, black 0%, transparent 100%);
 }
+.fold-travel { display: grid; align-items: center; height: 100%; }
 .fold-art svg { position: relative; display: block; width: 100%; overflow: visible; }
-@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .premium-hero { view-timeline-name: --compression; }
-    .fold-leaf { animation: fold-close linear both; animation-timeline: --compression; animation-range: exit 0% exit 90%; }
+.fold-glint { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .fold-assemble { animation: stack-plates 620ms var(--ease-out) backwards; }
+  @media (hover: hover) and (pointer: fine) {
+    .fold-art { pointer-events: auto; }
+    .fold-tilt, .fold-glint { transition: transform 200ms var(--ease-out), opacity 200ms ease; }
   }
 }
-@keyframes fold-close { to { transform: var(--offset); } }
+@keyframes stack-plates {
+  from { opacity: 0; transform: var(--start); }
+  to { opacity: 1; transform: none; }
+}
 @media (max-width: 900px) {
-  .hero-inner { grid-template-columns: minmax(0, 1fr); padding-block: 3.5rem 1.25rem; text-align: center; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); padding-block: 3.5rem 0; text-align: center; }
   .premium-hero-copy h1 { font-size: clamp(1.9rem, 11.15cqw, 4rem); }
   .premium-hero-copy > p { margin-inline: auto; }
   .premium-hero-copy .premium-actions { justify-content: center; }
-  .fold-art { position: relative; top: auto; right: auto; transform: none; width: min(85%, 24rem); margin: .5rem auto; }
+  .fold-art { position: relative; top: auto; right: auto; height: auto; overflow: clip; width: min(85%, 24rem); margin: .5rem auto 0; }
+  .fold-travel { height: auto; }
   .premium-hero { background: radial-gradient(ellipse 65% 45% at 50% 77%, #1b1b1e, transparent); }
 }
 @media (max-width: 540px) {

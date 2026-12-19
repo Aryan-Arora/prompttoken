@@ -20,5 +20,10 @@ for (const [id, expected] of Object.entries({ prompt: promptExample, ...outputs 
   const { before, after } = result.tokens["gpt-4o"];
   assert.deepEqual([before, after], [expected.before, expected.after], `${id} counts changed`);
   assert.equal(result.compressed, expected.compressed, `${id} output changed`);
+  if (expected.removed) {
+    const cuts = expected.removed.map(([start, end]) => sample.text.slice(start, end));
+    const removed = result.segments.filter(part => part.kind === "removed").map(part => part.text);
+    assert.deepEqual(cuts, removed, `${id} replay no longer matches the diff`);
+  }
   console.log(`${id} verified (${before} → ${after})`);
 }

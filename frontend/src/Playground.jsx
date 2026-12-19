@@ -3,15 +3,9 @@ import { useAuth } from "./AuthContext.jsx";
 import { API_URL, friendlyError } from "./api.js";
 import { EXAMPLES } from "./examples.js";
 import { samples } from "./HomeSavings.jsx";
+import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./Playground.css";
-
-function Edits({ parts }) {
-  return parts.map((part, i) => {
-    const Tag = part.removed || part.kind === "removed" ? "del" : part.kind === "added" ? "ins" : "span";
-    return <Tag key={i}>{part.text}</Tag>;
-  });
-}
 
 function ReviewNotes({ result }) {
   if (!result) return null;
@@ -40,8 +34,6 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   const result = own ? draft.result : null;
   const output = own ? result?.compressed : sample.compressed;
   const count = own ? result?.count : sample;
-  const saved = count && count.before - count.after;
-  const percentage = count?.before ? Math.abs(100 * saved / count.before).toFixed(1) : "0";
   useEffect(() => () => request.current?.abort(), []);
 
   function choose(id) {
@@ -85,6 +77,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
 
   return (
     <section id="playground" aria-label="Compression playground" className="play site-width">
+      <div className="play-signal" aria-hidden="true" />
       <div className="play-toolbar">
         <div role="group" aria-label="Choose text to compress" className="play-tabs">
           {samples.map(s => (
@@ -114,19 +107,8 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
             </div>
           )}
         </div>
-        <div>
-          <div className="play-label">
-            <span>{result && showEdits ? "Changes" : "Compressed"}</span>
-            {count && <strong>{count.after.toLocaleString()} tokens</strong>}
-            {count && <b>{saved === 0 ? "Unchanged" : percentage + (saved > 0 ? "% saved" : "% added")}</b>}
-          </div>
-          <div className="play-text" key={sampleId + showEdits + (output !== undefined)} tabIndex={0} role="region" aria-label="Compression output">
-            {result && showEdits ? <Edits parts={result.segments} /> : output === undefined
-              ? <span className="play-empty">{pending ? "Compressing…" : "Your result and token savings will appear here."}</span>
-              : output || "All text removed."}
-          </div>
-          {count && <div className="play-track" aria-hidden="true"><span style={{transform: `scaleX(${Math.abs(saved) / Math.max(1, count.before, count.after)})`}}/></div>}
-        </div>
+        <CompressionOutput key={sampleId + Boolean(result)} sample={sample} input={input?.text}
+          result={result} showEdits={showEdits} pending={pending} />
       </div>
       {own && <ReviewNotes result={result} />}
       {own && error && <p className="play-error" role="alert">{error}</p>}
