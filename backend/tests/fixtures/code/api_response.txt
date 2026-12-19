@@ -1,0 +1,51 @@
+This is what our /v1/invoices endpoint returns. Why is amount_due 0 for the second invoice when it is still open?
+
+{
+    "object": "list",
+    "has_more": false,
+    "data": [
+        {
+            "id": "in_1042",
+            "status": "paid",
+            "currency": "usd",
+            "amount_due": 900,
+            "amount_paid": 900,
+            "customer": {
+                "id": "cus_77",
+                "email_verified": true,
+                "country": "US"
+            },
+            "lines": [
+                {
+                    "description": "Pro plan (monthly)",
+                    "quantity": 1,
+                    "unit_amount": 900
+                }
+            ],
+            "discount": null
+        },
+        {
+            "id": "in_1043",
+            "status": "open",
+            "currency": "inr",
+            "amount_due": 0,
+            "amount_paid": 0,
+            "customer": {
+                "id": "cus_91",
+                "email_verified": false,
+                "country": "IN"
+            },
+            "lines": [
+                {
+                    "description": "Pro plan (monthly)",
+                    "quantity": 1,
+                    "unit_amount": 49900
+                }
+            ],
+            "discount": {
+                "coupon": "STUDENT100",
+                "percent_off": 100.0
+            }
+        }
+    ]
+}
