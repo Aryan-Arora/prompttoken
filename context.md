@@ -461,6 +461,12 @@ What this shows: on datasets with a question the router reproduces query-aware s
 
 Auto now locks instruction sentences wherever the directive word sits and the whole instruction block before a `Context:`-style header (`improved.instruction_spans`), removes greeting and thank-you sentences whole, never returns text longer than the input, and reports `sentences_removed` rather than a risky-items warning on the question route. Responses may carry `note: {code: "already_lean"}` when under 3% is saved. Measured on a 1,000-customer simulation: instruction drops 147/476 -> 0, risky warnings on long prompts 819/1,328 -> 0, median chat saving 2.0% -> 20.6%.
 
+## Launch operations (2026-12-15)
+
+- Feedback: `POST /feedback` (trusted browser origin, rate limited) stores kind, page, message, optional contact and the account id if signed in; `GET /feedback` needs `TOKSNIP_ADMIN_TOKEN`. Table from migration 008.
+- Migrations: `cd backend && python -m app.migrate` applies files not yet recorded in `schema_migrations` (all files are rerunnable). `.github/workflows/migrate.yml` runs it on main when migrations change; it needs the repository secret `DATABASE_URL`.
+- Uptime: `backend/scripts/smoke_prod.py` (standard library only) checks health, pages, instruction locking, logs, pleasantries and length; `.github/workflows/smoke.yml` runs it every six hours and after production deploys.
+
 ## Known gaps and rough edges
 
 - The question route on the hosted site ranks sentences by shared words: a question phrased differently from the document ("internet was down" vs "outage") can drop the answering sentence. The meaning-based ranker needs the ML model.
