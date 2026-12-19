@@ -460,6 +460,7 @@ What this shows: on datasets with a question the router reproduces query-aware s
 ## Launch engine fixes (2026-12-15)
 
 Auto now locks instruction sentences wherever the directive word sits and the whole instruction block before a `Context:`-style header (`improved.instruction_spans`), removes greeting and thank-you sentences whole, never returns text longer than the input, and reports `sentences_removed` rather than a risky-items warning on the question route. Responses may carry `note: {code: "already_lean"}` when under 3% is saved. Measured on a 1,000-customer simulation: instruction drops 147/476 -> 0, risky warnings on long prompts 819/1,328 -> 0, median chat saving 2.0% -> 20.6%.
+
 ## Launch operations (2026-12-15)
 
 - Feedback: `POST /feedback` (trusted browser origin, rate limited) stores kind, page, message, optional contact and the account id if signed in; `GET /feedback` needs `TOKSNIP_ADMIN_TOKEN`. Table from migration 008.
