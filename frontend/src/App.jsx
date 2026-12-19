@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import PageHead from "./PageHead.jsx";
 import Home from "./Home.jsx";
 import SiteFooter from "./SiteFooter.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
@@ -42,7 +43,7 @@ const fallbackLabels = {
 };
 
 function currentPath() {
-  const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const path = window.location.pathname.replace(/^\/index\.html$/, "/").replace(/\.html$|\/$/, "") || "/";
   return path === "/benchmark" ? "/benchmarks" : path;
 }
 
@@ -55,10 +56,10 @@ function Brand() {
   );
 }
 
-export default function App() {
+export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
-  const [path, setPath] = useState(currentPath);
-  const [visited, setVisited] = useState(() => [currentPath()]);
+  const [path, setPath] = useState(() => initialPath ?? currentPath());
+  const [visited, setVisited] = useState(() => [path]);
   const [text, setText] = useState(sample);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
@@ -89,9 +90,6 @@ export default function App() {
   }, [menuOpen]);
 
   useEffect(() => {
-    document.title = page.path === "/" && !DESKTOP_BUILD
-      ? `${PRODUCT_NAME} | Prompt analysis and compression`
-      : `${page.label} | ${PRODUCT_NAME}`;
     if (isWorkspace) {
       setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
     }
@@ -148,6 +146,7 @@ export default function App() {
 
   return (
     <>
+      {DESKTOP_BUILD ? <title>{page.label} | {PRODUCT_NAME}</title> : <PageHead path={page.path} />}
       <a className="skip-content" href="#main-content">Skip to content</a>
       <header className={DESKTOP_BUILD ? "site-header desktop-site-header" : "site-header"}>
         <div className="site-header-inner" onKeyDown={(event) => {

@@ -96,6 +96,12 @@ function GetStarted({ navigate }) {
 function Documentation({ navigate }) {
   return (
     <>
+      <section id="what-is-toksnip">
+        <h2>What does Toksnip do?</h2>
+        <p>Toksnip reduces the input tokens you send to a language model. It can remove filler from a prompt, group repetitive log lines or keep the parts of a document relevant to a question. You can compare the original and compressed text before using it.</p>
+        <p>For a stack trace, <PageLink href="/compress?example=logs" navigate={navigate}>try a sample log</PageLink> and check the error, timestamps and unusual values. For short instructions or maths, leaving the text intact can be safer. <PageLink href="/benchmarks" navigate={navigate}>See the measurements and limits</PageLink>.</p>
+        <p>Use the web app for a quick check, the <a href="#api">REST API</a> for an application, or the <a href="#mcp-direction">local MCP server</a> for Claude Code and Cursor. The MCP server returns a preview and cannot paste into a chat or send a message.</p>
+      </section>
       <section id="analyze-prompt">
         <h2>Analyze a prompt</h2>
         <ol>
@@ -357,7 +363,7 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut ⌘⇧K"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut ⌘⇧K"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",

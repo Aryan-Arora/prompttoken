@@ -1,0 +1,89 @@
+// Only stable public paths belong here. Never derive search data from the
+// current URL, prompt, auth state, saved runs or query string.
+export const origin = "https://toksnip.vercel.app";
+export const pages = {
+  "/": [
+    "Prompt & Log Compression for Developers | Toksnip",
+    "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
+  ],
+  "/compress": [
+    "Free AI Prompt & Log Compressor | Toksnip",
+    "Shorten prompts, collapse repetitive server logs and trim documents around a question. Protect exact text and review the before-and-after diff.",
+  ],
+  "/analyze": [
+    "LLM Token Counter & Prompt Analyzer | Toksnip",
+    "Compare token counts across tokenizers, inspect how your prompt splits into tokens and find redundant wording before calling a language model.",
+  ],
+  "/benchmarks": [
+    "Prompt Compression Benchmarks | Toksnip",
+    "Compare token savings with uncompressed baselines, answer quality and confidence intervals. Explore where compression works and where it hurts.",
+  ],
+  "/start": [
+    "Try Toksnip & Set Up MCP for Claude Code or Cursor",
+    "Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
+  ],
+  "/docs": [
+    "Prompt Compression API & MCP Documentation | Toksnip",
+    "Count tokens, compress prompts and protect text with Toksnip. Find REST API examples, Python setup, local installation and MCP client instructions.",
+  ],
+  "/support": [
+    "Setup Help & Troubleshooting | Toksnip",
+    "Troubleshoot tokenizers, compression and local setup. Find out how to report a bug without sending sensitive prompts or logs.",
+  ],
+  "/security": [
+    "Account, API Key & Prompt Security | Toksnip",
+    "Learn how Toksnip handles prompts, accounts, API keys and payments, and how to report a security issue privately.",
+  ],
+  "/privacy": [
+    "Privacy Notice | Toksnip",
+    "Read how Toksnip processes prompt text, handles storage and retention, and responds to privacy requests.",
+  ],
+  "/terms": [
+    "Terms of Use | Toksnip",
+    "Read the terms for using Toksnip, including responsibility for inputs, reviewing compressed prompts and service availability.",
+  ],
+};
+
+const shareImage = origin + "/toksnip-share.png";
+
+export function metadata(path) {
+  const page = Object.hasOwn(pages, path) && pages[path];
+  if (!page) {
+    return {
+      title: path === "/account" ? "Account | Toksnip" : "Page not found | Toksnip",
+      meta: { robots: "noindex" },
+    };
+  }
+  const [title, description] = page;
+  const canonical = origin + path;
+  const imageAlt = "Toksnip. Compress prompts. Cut token costs.";
+  const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/" };
+  const graph = [website, {
+    "@type": path === "/docs" ? "TechArticle" : "WebPage",
+    "@id": canonical + "#page", url: canonical, name: title, description,
+    inLanguage: "en", isPartOf: { "@id": website["@id"] },
+  }];
+  if (path === "/") {
+    graph.push({
+      "@type": "WebApplication", "@id": origin + "/#app", name: "Toksnip",
+      url: canonical, image: shareImage, description, applicationCategory: "DeveloperApplication",
+      operatingSystem: "Web", featureList: ["Token counting", "Prompt compression", "Log compression", "Protected text"],
+    });
+  }
+  return {
+    title, canonical, schema: { "@context": "https://schema.org", "@graph": graph },
+    meta: {
+      description, robots: "index,follow,max-image-preview:large",
+      "og:type": "website", "og:site_name": "Toksnip", "og:url": canonical,
+      "og:title": title, "og:description": description, "og:image": shareImage,
+      "og:image:width": "1200", "og:image:height": "630", "og:image:alt": imageAlt,
+      "twitter:card": "summary_large_image", "twitter:title": title,
+      "twitter:description": description, "twitter:image": shareImage, "twitter:image:alt": imageAlt,
+    },
+  };
+}
+
+// React 19 hoists title/meta/link. Keep the JSON-LD in sync on SPA navigation.
+export function schemaText(schema) {
+  return JSON.stringify(schema).replaceAll("<", "\\u003c");
+}

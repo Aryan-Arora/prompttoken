@@ -57,7 +57,7 @@
 .proof-ticks span:nth-child(2) { text-align: center; }
 .proof-ticks span:last-child { text-align: right; }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .receipt-printer[data-motion="waiting"] .token-receipt { clip-path: inset(0 -1rem 100%); }
   .receipt-printer[data-motion="entered"]:not(:focus-within) .token-receipt {
     animation: print-paper 800ms var(--ease-in-out) backwards;

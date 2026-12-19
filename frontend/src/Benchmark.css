@@ -645,3 +645,7 @@
   .bench-panel-heading .bench-field select { font-size: .8125rem; }
   .bench-view-switch button { align-items: flex-start; flex-direction: column; gap: .2rem; }
 }
+
+.bench-study p { max-width: 78ch; line-height: 1.65; color: var(--muted); scroll-margin-top: 7rem; }
+.bench-study strong, .bench-study a { color: var(--ink); }
+.bench-study a { text-decoration: underline; text-underline-offset: .18em; }

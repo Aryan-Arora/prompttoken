@@ -11,8 +11,7 @@ function validAuthUrl(value) {
   }
 }
 
-export const auth = validAuthUrl(authUrl)
+export const authConfigured = validAuthUrl(authUrl);
+export const auth = !import.meta.env.SSR && authConfigured
   ? createInternalNeonAuth(authUrl, { adapter: BetterAuthReactAdapter() })
   : null;
-
-export const authConfigured = Boolean(auth);
