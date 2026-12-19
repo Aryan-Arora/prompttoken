@@ -3,8 +3,13 @@
     "frontend": {
       "root": "frontend",
       "framework": "vite",
-      "cleanUrls": true,
-      "trailingSlash": false
+      "trailingSlash": false,
+      "rewrites": [
+        {
+          "source": "/:page(analyze|compress|benchmarks|start|docs|support|privacy|terms|security|account)",
+          "destination": "/:page.html"
+        }
+      ]
     },
     "backend": {
       "root": "backend",
@@ -110,6 +115,16 @@
     {
       "source": "/benchmark",
       "destination": "/benchmarks",
+      "permanent": true
+    },
+    {
+      "source": "/:page(analyze|compress|benchmarks|start|docs|support|privacy|terms|security|account).html",
+      "destination": "/:page",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
       "permanent": true
     }
   ]

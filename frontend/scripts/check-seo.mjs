@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { origin, pages } from "../src/search.js";
 
-export async function checkSearchFiles(read) {
+export async function checkSearchFiles(read, localBuild = false) {
   const paths = Object.keys(pages);
   const sitemap = await read("/sitemap.xml");
   const robots = await read("/robots.txt");
@@ -16,7 +16,7 @@ export async function checkSearchFiles(read) {
   const titles = new Set();
   const descriptions = new Set();
   const links = new Set();
-  for (const path of [...paths, "/account", "/404"]) {
+  for (const path of [...paths, "/account", ...(localBuild ? ["/404"] : [])]) {
     const html = await read(path);
     const head = html.split("</head>")[0];
     assert.equal(head.match(/<title>/g)?.length, 1, path);
@@ -60,7 +60,7 @@ export function checkBuild(dir) {
   return checkSearchFiles(async path => {
     const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : path.slice(1) + ".html";
     return readFile(join(dir, file), file.endsWith(".png") ? null : "utf8");
-  });
+  }, true);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -74,6 +74,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     await checkSearchFiles(async path => {
       const res = await get(path);
+      if (new URL(base).origin === origin) {
+        const directive = res.headers.get("x-robots-tag") || "";
+        if (path === "/account") assert.match(directive, /noindex/);
+        else assert.doesNotMatch(directive, /noindex/, path);
+      }
       const type = res.headers.get("content-type");
       if (path === "/toksnip-share.png") {
         assert.match(type, /image\/png/);

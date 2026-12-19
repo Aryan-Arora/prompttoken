@@ -210,11 +210,11 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 
 ## P1-D. Search visibility and generative engine optimization (GEO)
 
-- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `pending`)
+- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c`)
   The web build renders ten public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
   Verify with `cd frontend && npm run build` and `node scripts/check-seo.mjs http://127.0.0.1:4173` while Vite preview is running. The Mac build stays client-only.
 
-- [x] **S2 Make product facts and evidence citable** (Codex, `feature/premium-product-experience`, `pending`)
+- [x] **S2 Make product facts and evidence citable** (Codex, `feature/premium-product-experience`, `c88d63c`)
   The documentation explains the product, the local MCP approval boundary and when to avoid compression. The benchmark page links to LogHub and IFEval results, including the limits of each test. Both are readable without JavaScript.
   Verify the links against the published result files. Confirm the browser still loads interactive runs after hydration.
 
