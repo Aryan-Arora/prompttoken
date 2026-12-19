@@ -98,7 +98,8 @@ def looks_like_math_expression(text: str) -> bool:
 
 def _unchanged(text: str, spans: list[dict]) -> dict:
     """A preview that leaves the whole text as it is."""
-    return compressor.compress(text, [{"start": 0, "end": len(text)}])
+    return {"compressed": text, "segments": [{"kind": "kept", "text": text}], "removed": [],
+            "protected": {"total": 1, "intact": 1}}
 
 
 def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict:
@@ -114,10 +115,12 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
                           "reason": "This looks like a log: repeated lines were collapsed; every distinct "
                                     "warning and error message is kept."}
         return result
-    rules = improved.rule_spans(text)
+    rules = improved.instruction_spans(text)
     locked = list(spans) + rules
     found = None
-    math = router.looks_like_math_v2(text) or looks_like_math_expression(text)
+    # Instructions plus a "Context:" block is a support-bot or RAG prompt, whatever numbers its
+    # context holds (prices tripped the maths detector in testing).
+    math = (router.looks_like_math_v2(text) or looks_like_math_expression(text)) and not improved.has_material_block(text)
     if not query.strip() and (len(text) >= 1500 or not math):
         found = question_detect.find_question(text)
         if found:
@@ -186,6 +189,30 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     return result
 
 
+LEAN_PCT = 3.0  # below this share of tokens saved, the result carries an "already lean" note
+
+
+def _token_counts(text: str, compressed: str, tokenizer_ids: list[str]) -> tuple[dict, dict]:
+    counts, unavailable = {}, {}
+    for tokenizer_id in tokenizer_ids:
+        try:
+            before = tokenizers.tokenize(text, tokenizer_id)["count"]
+            after = tokenizers.tokenize(compressed, tokenizer_id)["count"]
+        except tokenizers.TokenizerUnavailable as exc:
+            unavailable[tokenizer_id] = str(exc)
+            continue
+        except ValueError as exc:
+            raise ServiceInputError(str(exc)) from exc
+        saved = before - after
+        counts[tokenizer_id] = {
+            "before": before,
+            "after": after,
+            "saved": saved,
+            "saved_pct": round(100 * saved / before, 1) if before else 0.0,
+        }
+    return counts, unavailable
+
+
 def compress_prompt(
     text: str,
     protected_spans: list[dict] | None = None,
@@ -252,23 +279,20 @@ def compress_prompt(
     is_log = method == "logs" or result.get("auto", {}).get("route") == "logs"
     result["lost"] = [] if is_log else risk.find_lost(result["compressed"], result["segments"])
 
-    counts, unavailable = {}, {}
-    for tokenizer_id in selected_tokenizers:
-        try:
-            before = tokenizers.tokenize(text, tokenizer_id)["count"]
-            after = tokenizers.tokenize(result["compressed"], tokenizer_id)["count"]
-        except tokenizers.TokenizerUnavailable as exc:
-            unavailable[tokenizer_id] = str(exc)
-            continue
-        except ValueError as exc:
-            raise ServiceInputError(str(exc)) from exc
-        saved = before - after
-        counts[tokenizer_id] = {
-            "before": before,
-            "after": after,
-            "saved": saved,
-            "saved_pct": round(100 * saved / before, 1) if before else 0.0,
-        }
+    counts, unavailable = _token_counts(text, result["compressed"], selected_tokenizers)
+    if result["compressed"] != text and (len(result["compressed"]) > len(text)
+                                         or any(c["saved"] < 0 for c in counts.values())):
+        # Never hand back something longer than what came in (seen once in the 2026-12-14 simulation).
+        route_info = result.get("auto")
+        result = _unchanged(text, spans)
+        result["protected"] = compressor.protected_stats(
+            text, compressor._merge_spans([(s["start"], s["end"]) for s in spans], len(text)), text)
+        result["lost"] = []
+        if route_info is not None:
+            result["auto"] = {**route_info, "route": "skip", "strength_applied": False,
+                              "reason": "Compressing this would not have made it shorter, so it was left "
+                                        "unchanged."}
+        counts, unavailable = _token_counts(text, text, selected_tokenizers)
 
     if unavailable and not counts:
         raise ServiceDependencyError(next(iter(unavailable.values())))
@@ -303,12 +327,29 @@ def compress_prompt(
                                     f"place{'s' if len(changes) != 1 else ''}: {' and '.join(reasons)}. "
                                     "Check below, or use a lighter level.",
                          "examples": [c["text"] for c in changes]})
-    if result["lost"]:
+    lost_for_warning = result["lost"]
+    if (result.get("auto") or {}).get("route") == "query" or method == "query":
+        # Sentence selection drops whole sentences that do not bear on the question, so the names,
+        # numbers and negations in them go with their sentence and change nothing that was kept.
+        # Flagging them warned on 37% of long prompts in the 2026-12-14 simulation; the removed
+        # sentences are shown in full instead (result["sentences_removed"]).
+        lost_for_warning = []
+        result["sentences_removed"] = sum(1 for seg in result["segments"] if seg["kind"] == "removed"
+                                          and seg["text"].strip())
+    if lost_for_warning:
         warnings.append({"code": "risky_items_removed",
-                         "message": f"{len(result['lost'])} risky item(s) were removed (numbers, names, "
+                         "message": f"{len(lost_for_warning)} risky item(s) were removed (numbers, names, "
                                     "negations or constraints). Review them before using the result."})
 
     out = {**result, "tokens": counts, "latency_ms": latency_ms, "warnings": warnings}
+    first = next(iter(counts.values()), None)
+    if first is not None and first["saved_pct"] < LEAN_PCT and (result.get("auto") or {}).get("route") != "skip":
+        # Not a warning: nothing is wrong. Short, direct prompts have little to cut, and saying so
+        # beats a "0%" that looks like the tool is broken.
+        out["note"] = {"code": "already_lean",
+                       "message": "This is already lean: there was little filler or repetition to cut. "
+                                  "Toksnip saves most on logs, long documents with a question, and "
+                                  "chatty prompts."}
     if stable_prefix_chars:
         out["cache"] = {"stable_prefix_chars": stable_prefix_chars,
                         "prefix_intact": result["compressed"].startswith(text[:stable_prefix_chars])}
