@@ -201,7 +201,33 @@ def _terms(s):
     return [w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in _STOP]
 
 
-def select_sentences(text, query, level="medium", protected_spans=()):
+# Reworded questions (docs/evidence.md, "Reworded questions"): when the question shares few words
+# with the text, the best-matching sentence is a weak guess, so cut less. Tuned on SQuAD validation
+# seed 0 and frozen before the test on seeds 1 and 2.
+CAREFUL_CONFIDENCE = 0.4  # below this share of the question's weight matched, the cut shrinks in step
+CAREFUL_NEIGHBOUR = 0.3   # the sentence before a match, and its paragraph's first, inherit this share
+_PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
+_GAP_BEFORE = re.compile(r"\s*$")
+_GAP_AFTER = re.compile(r"\s*")
+_SUFFIXES = ("ational", "ization", "fulness", "iveness", "ations", "ation", "ments", "ment", "ness",
+             "ings", "ing", "ions", "ion", "ers", "er", "ies", "ied", "ed", "es", "ly", "s")
+
+
+def _stem(word):
+    """Crude suffix stripping so "invented" meets "invention"; keeps at least four letters."""
+    for suffix in _SUFFIXES:
+        if len(word) - len(suffix) >= 4 and word.endswith(suffix):
+            return word[: -len(suffix)] + ("y" if suffix in ("ies", "ied") else "")
+    return word
+
+
+def select_sentences(text, query, level="medium", protected_spans=(), careful=True):
+    """Keep the sentences that match `query`, dropping up to LEVELS[level] of the words.
+
+    careful (the product default) stems words, lets the sentence before a match and the first sentence of
+    its paragraph share some of its score, and cuts less when the question matches weakly, which is what a reworded question
+    looks like. careful=False is the earlier word-match ranking, kept so recorded results reproduce.
+    """
     ratio = LEVELS[level]
     spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
     units = [
@@ -211,16 +237,31 @@ def select_sentences(text, query, level="medium", protected_spans=()):
     if len(units) <= 1:
         return _protected_result(text, spans, text)
 
-    sets = [set(_terms(u[2])) for u in units]
+    norm = _stem if careful else (lambda w: w)
+    sets = [{norm(t) for t in _terms(u[2])} for u in units]
     n = len(units)
     df = {}
     for s in sets:
         for t in s:
             df[t] = df.get(t, 0) + 1
-    q_terms = set(_terms(query))
-    scores = [
-        sum(math.log((n + 1) / (df.get(t, 0) + 0.5)) for t in q_terms & s) for s in sets
-    ]
+    q_terms = {norm(t) for t in _terms(query)}
+    idf = lambda t: math.log((n + 1) / (df.get(t, 0) + 0.5))
+    scores = [sum(idf(t) for t in q_terms & s) for s in sets]
+    if careful:
+        own = scores[:]
+        # The sentence before a match and the first sentence of its paragraph: that is where "It"
+        # or "This" in the match usually points back to.
+        lead = 0
+        for i in range(n):
+            if i and _PARAGRAPH_BREAK.search(_GAP_BEFORE.search(units[i - 1][2]).group()
+                                             + _GAP_AFTER.match(units[i][2]).group()):
+                lead = i
+            if i + 1 < n:
+                scores[i] = max(scores[i], CAREFUL_NEIGHBOUR * own[i + 1])
+            scores[lead] = max(scores[lead], CAREFUL_NEIGHBOUR * own[i])
+        confidence = max(own) / (sum(idf(t) for t in q_terms) or 1)
+        if confidence < CAREFUL_CONFIDENCE:
+            ratio *= confidence / CAREFUL_CONFIDENCE
     counts = [len(u[2].split()) for u in units]
     total = sum(counts)
     sentence_count = sum(count > 0 for count in counts)

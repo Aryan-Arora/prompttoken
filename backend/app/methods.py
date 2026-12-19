@@ -35,6 +35,9 @@ def build_methods(with_query=True):
     for lvl in LEVELS:
         if with_query:
             methods[f"query_sentence_{lvl}"] = (
+                lambda t, q, i, s, sp, lvl=lvl: lm_pruner.select_sentences(t, q, lvl, sp, careful=False)["compressed"]
+            )
+            methods[f"query_sentence_careful_{lvl}"] = (
                 lambda t, q, i, s, sp, lvl=lvl: lm_pruner.select_sentences(t, q, lvl, sp)["compressed"]
             )
             methods[f"hybrid_{lvl}"] = (
@@ -74,7 +77,7 @@ def build_methods(with_query=True):
             )
             methods[f"query_sentence_guard_{lvl}"] = (
                 lambda t, q, i, s, sp, lvl=lvl: lm_pruner.select_sentences(
-                    t, q, lvl, list(sp) + improved.rule_spans(t))["compressed"]
+                    t, q, lvl, list(sp) + improved.rule_spans(t), careful=False)["compressed"]
             )
         methods[f"lm_safe_guard_{lvl}"] = (
             lambda t, q, i, s, sp, lvl=lvl: lm_pruner.prune(
