@@ -1,0 +1,60 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.4, pytest-8.3.2, pluggy-1.5.0 -- /app/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /app/backend
+configfile: pytest.ini
+plugins: anyio-4.4.0
+collected 28 items
+
+tests/test_billing.py::test_free_plan_limits PASSED              [  4%]
+tests/test_billing.py::test_pro_price_usd PASSED                 [  7%]
+tests/test_billing.py::test_pro_price_inr FAILED                 [ 11%]
+tests/test_billing.py::test_team_seats PASSED                    [ 14%]
+tests/test_billing.py::test_webhook_signature_valid PASSED       [ 18%]
+tests/test_billing.py::test_webhook_signature_invalid PASSED     [ 21%]
+tests/test_billing.py::test_webhook_replay_rejected PASSED       [ 25%]
+tests/test_billing.py::test_cancel_keeps_access_until_period_end PASSED [ 29%]
+tests/test_billing.py::test_upgrade_prorates PASSED              [ 32%]
+tests/test_billing.py::test_downgrade_at_renewal PASSED          [ 36%]
+tests/test_compress.py::test_rules_removes_pleasantries PASSED   [ 39%]
+tests/test_compress.py::test_rules_keeps_numbers PASSED          [ 43%]
+tests/test_compress.py::test_logs_collapse_repeats PASSED        [ 46%]
+tests/test_compress.py::test_logs_keep_errors PASSED             [ 50%]
+tests/test_compress.py::test_query_keeps_question PASSED         [ 54%]
+tests/test_compress.py::test_auto_routes_math_to_skip PASSED     [ 57%]
+tests/test_compress.py::test_auto_routes_logs PASSED             [ 61%]
+tests/test_compress.py::test_protected_span_intact PASSED        [ 64%]
+tests/test_compress.py::test_never_longer PASSED                 [ 68%]
+tests/test_compress.py::test_unicode_offsets PASSED              [ 71%]
+tests/test_compress.py::test_empty_text_rejected PASSED          [ 75%]
+tests/test_compress.py::test_limit_message PASSED                [ 79%]
+tests/test_usage.py::test_counts_tokens PASSED                   [ 82%]
+tests/test_usage.py::test_month_rollover FAILED                  [ 86%]
+tests/test_usage.py::test_limit_reached_returns_429 PASSED       [ 89%]
+tests/test_usage.py::test_api_key_scoped_usage PASSED            [ 93%]
+tests/test_usage.py::test_team_usage_sums_members PASSED         [ 96%]
+tests/test_usage.py::test_usage_export_csv PASSED                [100%]
+
+=================================== FAILURES ===================================
+______________________________ test_pro_price_inr ______________________________
+
+    def test_pro_price_inr():
+        price = billing.price_for("pro", currency="inr")
+>       assert price == 49900
+E       assert None == 49900
+E        +  where None = <function price_for at 0x7f3a2c1d9e40>('pro', currency='inr')
+
+tests/test_billing.py:31: AssertionError
+_____________________________ test_month_rollover ______________________________
+
+    def test_month_rollover():
+        usage.record(user, 1_900_000, when=datetime(2026, 1, 31, 23, 59))
+        usage.record(user, 200_000, when=datetime(2026, 2, 1, 0, 1))
+>       assert usage.month_total(user, 2026, 2) == 200_000
+E       assert 2100000 == 200000
+
+tests/test_usage.py:22: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_billing.py::test_pro_price_inr - assert None == 49900
+FAILED tests/test_usage.py::test_month_rollover - assert 2100000 == 200000
+========================= 2 failed, 26 passed in 1.84s =========================

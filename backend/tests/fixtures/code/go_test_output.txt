@@ -1,0 +1,28 @@
+=== RUN   TestParseConfig
+--- PASS: TestParseConfig (0.06s)
+=== RUN   TestParseConfigDefaults
+--- PASS: TestParseConfigDefaults (0.05s)
+=== RUN   TestLoadEnv
+--- PASS: TestLoadEnv (0.02s)
+=== RUN   TestRouterMatch
+--- PASS: TestRouterMatch (0.06s)
+=== RUN   TestRouterParams
+--- PASS: TestRouterParams (0.07s)
+=== RUN   TestRateLimitAllows
+--- PASS: TestRateLimitAllows (0.01s)
+=== RUN   TestRateLimitBlocks
+--- PASS: TestRateLimitBlocks (0.01s)
+=== RUN   TestRateLimitResets
+    ratelimit_test.go:88: after window: got allowed=false, want true
+--- FAIL: TestRateLimitResets (1.00s)
+=== RUN   TestCacheHit
+--- PASS: TestCacheHit (0.03s)
+=== RUN   TestCacheMiss
+--- PASS: TestCacheMiss (0.04s)
+=== RUN   TestCacheExpiry
+--- PASS: TestCacheExpiry (0.06s)
+=== RUN   TestShutdownDrains
+--- PASS: TestShutdownDrains (0.00s)
+FAIL
+exit status 1
+FAIL	github.com/acme/gateway/internal/server	1.214s
