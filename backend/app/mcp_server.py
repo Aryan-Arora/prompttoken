@@ -267,7 +267,7 @@ def _plain(f: "FileResult") -> str:
     notes = []
     if f.route:
         notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
-                      "skip": "left unchanged", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+                      "skip": "left unchanged", "code": "code kept exactly", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
     if f.question:
         notes.append(f"question: {f.question}")
     if f.risky_items_removed:
