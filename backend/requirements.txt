@@ -1,4 +1,4 @@
-fastapi>=0.115.0
+fastapi>=0.168.1
 uvicorn[standard]>=0.55.0
 tiktoken>=0.14.0
 transformers>=5.24.1
