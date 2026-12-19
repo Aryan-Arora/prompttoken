@@ -303,6 +303,36 @@ half); pass mark in `app/tiny_prose.py`, written before the held-out run. IFEval
 same prompts: 100% [91.3, 110.3]. Details and the hosting measurement: `docs/small-model.md`.
 Result: `backend/results/prose_ifeval_tiny_n271.json`.
 
+## 6i. Reworded questions (2026-12-19, shipped)
+
+The question route ranks sentences by words they share with the question, so a question that uses
+other words than the passage could lose its answer. Measure: SQuAD v1.1 validation, n=1500 per seed;
+"reworded" means the question shares under a third of its words with the answer's sentence (about 21%
+of questions); "kept" means a gold answer string survives compression. No answering model.
+
+Fix (`lm_pruner.select_sentences`, `careful=True`, now the default everywhere in the product): crude
+suffix stemming; the sentence before a match and the first sentence of its paragraph inherit 0.3 of
+its score (where "It" or "This" points back to); and when the best sentence matches under 0.4 of the
+question's weight, the cut shrinks in proportion (cut less when unsure). Tuned on seed 0 only.
+
+Pass mark, written before the test: on both test seeds, answers kept for reworded questions rise by at
+least 5 points at medium, answers kept overall do not fall, and tokens saved fall by at most 8 points.
+
+| Seed | Level | Reworded kept, before → after | All kept, before → after | Saved, before → after |
+|---|---|---|---|---|
+| 1 | medium | 83.2% → 94.3% | 96.0% → 98.5% | 27.6% → 21.9% |
+| 2 | medium | 89.2% → 96.5% | 97.1% → 99.0% | 27.9% → 22.2% |
+| 1 | aggressive | 72.1% → 88.9% | 92.5% → 96.9% | 45.7% → 37.4% |
+| 2 | aggressive | 77.5% → 88.6% | 93.4% → 96.7% | 46.1% → 38.0% |
+
+Passed. The savings cost falls mostly on reworded questions (27% → 13% saved at medium): the tool now
+saves less exactly when it cannot tell which sentence answers. Limits: "kept" is a string check, not an
+answering model; SQuAD passages are single paragraphs; the meaning ranker (6b) at aggressive is
+unchanged, and the hosted site, which has no ML packages, uses this word route at every level.
+Seed 0 was looked at four times while tuning (stemming, threshold, which neighbours). Run:
+`python backend/scripts/reworded_eval.py --seed 1`. `query_sentence_*` in `app/methods.py` keeps the
+old ranking (`careful=False`) so earlier results reproduce; `query_sentence_careful_*` is the new one.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
