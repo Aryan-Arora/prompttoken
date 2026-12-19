@@ -27,6 +27,7 @@ _LIMITED_PREFIXES = (
     "/cron",
     "/email",
     "/events",
+    "/feedback",
     "/lint",
     "/tokenize",
     "/v1",
