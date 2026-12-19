@@ -18,7 +18,7 @@ license = { text = "Apache-2.0" }
 dependencies = [
     "mcp>=2.3.0,<3.0.0",
     "tiktoken>=0.14.0",
-    "transformers>=5.24.1",
+    "transformers>=5.27.1",
     "pydantic>=2.9.2",
     "pypdf>=6.0.0",
     "fastapi>=0.168.1",
