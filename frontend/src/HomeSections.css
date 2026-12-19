@@ -1,5 +1,5 @@
 .premium-home .home-kicker { color: var(--accent-secondary); font: 700 .73rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.home-sticky-cta { position: sticky; z-index: 4; top: var(--site-header-height); border-block: 1px solid #ffffff16; background: var(--surface-inset); }
+.home-sticky-cta { margin-top: clamp(3rem, 6vw, 6rem); position: sticky; z-index: 4; top: var(--site-header-height); border-block: 1px solid #ffffff16; background: var(--surface-inset); }
 .home-sticky-cta > div { min-height: 3.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: .82rem; }
 .home-sticky-cta strong { color: #fff; }
 .home-sticky-cta > div > div { display: flex; gap: .4rem; }
@@ -31,7 +31,7 @@
 .proof-story-result + .proof-story-result { border-top: 1px solid var(--line); }
 @media (min-width: 961px) and (min-height: 690px) and (prefers-reduced-motion: no-preference) {
   .proof-heading { position: sticky; top: max(10rem, 32svh); }
-  .proof-story-result { display: flex; flex-direction: column; justify-content: center; min-height: 67svh; }
+  .proof-story-result { display: flex; flex-direction: column; justify-content: center; min-height: 26rem; }
 }
 .proof-story-result > span { color: var(--accent-secondary); font: 700 .8rem var(--mono); text-transform: uppercase; }
 .proof-story-result strong { display: block; margin: .6rem 0; color: var(--ink); font-size: clamp(2.7rem, 5.4vw, 5.4rem); letter-spacing: -.03em; line-height: 1.12; }
@@ -39,7 +39,7 @@
 .proof-story-result .proof-story-detail { max-width: 37rem; margin-top: 1.25rem; color: var(--muted); font-size: .9rem; line-height: 1.65; }
 .proof-story-result small { display: block; margin-top: 1rem; color: var(--subtle); font: 600 .69rem/1.4 var(--mono); }
 
-.control-section { min-height: min(100svh, 60rem); display: grid; grid-template-columns: .9fr 1.1fr; align-items: center; gap: clamp(3rem, 8vw, 8rem); padding-block: 8rem; }
+.control-section {  display: grid; grid-template-columns: .9fr 1.1fr; align-items: center; gap: clamp(3rem, 8vw, 8rem); padding-block: 8rem; }
 .control-copy h2, .integration-heading h2, .pricing-heading h2, .final-cta h2 { margin: 1rem 0; font-size: clamp(3.3rem, 5vw, 5rem); }
 .control-copy p, .integration-heading p, .pricing-heading p, .final-cta p { max-width: 38rem; color: var(--muted); font-size: 1.08rem; line-height: 1.65; }
 .control-diff { overflow: hidden; border: 1px solid #ffffff22; border-radius: 1rem; background: var(--surface-inset); box-shadow: 0 35px 90px #0009; }
@@ -83,7 +83,7 @@
 .pricing-plans ul { display: grid; gap: .8rem; margin: 2rem 0; padding: 0; list-style: none; }
 .pricing-plans li { display: flex; gap: .55rem; line-height: 1.5; color: var(--accent-tertiary); font-size: .9rem; }
 .pricing-plans .button { margin-top: auto; }
-.final-cta { padding: 12rem 0; border-top: 1px solid #ffffff10; background: linear-gradient(180deg, var(--canvas), var(--surface)); text-align: center; }
+.final-cta { padding: clamp(6rem, 10vw, 10rem) 0; border-top: 1px solid #ffffff10; background: linear-gradient(180deg, var(--canvas), var(--surface)); text-align: center; }
 .final-cta h2 { max-width: 16ch; margin-inline: auto; }
 .final-cta p { margin-inline: auto; }
 .final-cta .premium-actions { justify-content: center; }
@@ -115,4 +115,9 @@
 }
 .premium-home a, .premium-home button, .premium-home textarea, #pricing {
   scroll-margin-top: calc(var(--site-header-height) + 4.5rem);
+}
+
+@media (max-width: 440px) {
+  .home-sticky-cta a { padding: .65rem .45rem; font-size: .75rem; }
+  .home-sticky-cta > div > div { gap: .18rem; }
 }

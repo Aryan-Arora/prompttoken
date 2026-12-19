@@ -11,16 +11,15 @@
 
 ## System
 
-- **Palette** — Charcoal (#050506), smoky white (#fafaf8) and neutral greys keep the log readable. Pale blue (#b8caff) marks focus and selection. A dotted underline and a highlighted row distinguish the warning and error without relying on hue.
-- **Type** — System UI avoids a font download. The hero uses a fluid 740 weight headline with −0.024em tracking and 1.09 line height. Monospace sets log rows, commands and technical labels. Tabular numbers keep the counters aligned.
-- **Motion** — Desktop scrolling shortens a segmented token meter under the original prompt. The log view uses an SVG trace, discrete row removal and a token counter. Text stays at its native size and opacity. Each benchmark occupies its own space alongside a sticky heading. The result bar and dashboard count settle in about half a second.
-- **Responsive behavior** — Only viewports at least 1024 × 720 with motion enabled pin the hero. Smaller windows and reduced-motion users see both prompt versions together and can switch the log between Raw and Compressed. In the tool guides, the backing plates provide depth and the text faces forward.
-- **Actions** — The main Start free action opens the selected prompt or server log without submitting it. Savings, Plans and Add MCP stay reachable after the hero. The setup pages wrap code visually and copy the original string. Feedback lives in the footer so it cannot obscure an editor or chart.
+- **Palette and type** — Charcoal (#050506), smoky white (#fafaf8) and silver edges echo the Foldcut mark. Focus outlines use pale blue. The system display face is set at weight 690 with −0.059em tracking for the hero. Tabular figures keep totals aligned.
+- **Motion** — Thirty rounded plates carry the Foldcut mark. Each has its own angle and travels a different distance as the hero leaves the viewport. The front stays fixed while the rest close behind it. The page scrolls normally and all copy stays on its native pixel grid.
+- **Responsive behavior** — At 900px and below, with reduced motion, or without CSS view timelines, the complete illustration stays still. At 760px and below the playground stacks input above output. The keyboard path goes from Try it free to the text field.
+- **Actions** — People can inspect three examples, submit their text, review edits and estimate repeat usage on one page. The full editor adds file upload, protected spans, a question field and a choice of counters. The dashboard pairs active-day bars with a keyboard and touch control for exact figures.
 
 ## Evidence and trust
 
-The hero and calculator share the same examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the built-in 56-line log from 1,812 to 751. Both examples open in the compressor so visitors can reproduce the counts. A measured saving on that input says nothing about single-prompt quality. The proof section reports the spread across eight LogHub samples, distinguishes answer presence from answer quality, and gives the IFEval baseline and interval. Unverified testimonials and star counts stay off the page.
+The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 199. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The proof section reports the LogHub range, distinguishes answer presence from answer quality and gives the IFEval baseline and interval.
 
 ## Dependencies and performance
 
-No new dependencies. A ResizeObserver and a single scheduled animation frame keep the scroll calculation aligned with the sticky stage. React lazy-loads workspaces and file readers. The loading state reserves the viewport so the footer stays below it as routes arrive. Lighthouse results are local lab measurements. The account view used synthetic data for visual checks, with checkout, sign-in and key creation excluded.
+No new dependencies. The illustration uses inline SVG and CSS scroll-driven transforms. React lazy-loads workspaces and file readers. Local Lighthouse results are lab measurements. The account view used synthetic data, with checkout, sign-in and key creation excluded.

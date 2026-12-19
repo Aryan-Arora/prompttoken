@@ -1,3 +1,4 @@
+import Activity from "./Activity.jsx";
 import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
@@ -38,7 +39,7 @@ function SavedTokens({ count }) {
   return <dd aria-label={number(count)}><span aria-hidden="true">{number(shown)}</span></dd>;
 }
 
-export function SavingsPanel() {
+export function SavingsPanel({ navigate }) {
   const { apiFetch } = useAuth();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
@@ -50,6 +51,7 @@ export function SavingsPanel() {
   useEffect(() => {
     let live = true;
     setError("");
+    setData(null);
     apiFetch(`/account/usage?days=${days}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(await readError(response, "Could not load your savings."));
@@ -91,7 +93,6 @@ export function SavingsPanel() {
   }
 
   const money = data?.money?.dollars_saved ?? 0;
-  const peak = data ? Math.max(1, ...data.by_day.map((d) => d.tokens_before - d.tokens_after)) : 1;
   const allowance = data?.api_allowance;
   const presets = settings?.price_presets || [];
 
@@ -100,7 +101,7 @@ export function SavingsPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="savings-title">Savings</h2>
-          <p>Includes web and API usage while signed in. Savings use token counts and your selected input price.</p>
+          <p>Your signed-in web and API runs. Dollar estimates use a sample or custom input rate.</p>
         </div>
         <select aria-label="Period" value={days} onChange={(event) => setDays(Number(event.target.value))}>
           <option value={7}>Last 7 days</option>
@@ -109,14 +110,16 @@ export function SavingsPanel() {
         </select>
       </div>
       {error && <p className="account-error" role="alert">{error}</p>}
+      {!data && !error && <div className="account-usage-load" role="status">Loading savings…</div>}
       {data && (
         <>
           <dl className="account-stats">
-            <div><dt>Estimated savings</dt><dd>{dollars(money)}</dd></div>
-            <div><dt>Tokens saved</dt><SavedTokens count={data.tokens_saved} /></div>
-            <div><dt>Shorter by</dt><dd>{data.tokens_before ? `${Math.round(100 * data.tokens_saved / data.tokens_before)}%` : "–"}</dd></div>
+            <div><dt>{data.tokens_saved < 0 ? "Tokens added" : "Tokens saved"}</dt><SavedTokens count={Math.abs(data.tokens_saved)} /></div>
+            <div><dt>{data.tokens_saved < 0 ? "Longer by" : "Shorter by"}</dt><dd>{data.tokens_before ? `${Number((100 * Math.abs(data.tokens_saved) / data.tokens_before).toFixed(1))}%` : "–"}</dd></div>
+            <div><dt>{money < 0 ? "Est. extra cost" : "Est. savings"}</dt><dd>{dollars(Math.abs(money))}</dd></div>
             <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
           </dl>
+          <Activity key={data.days} data={data} navigate={navigate} />
           {settings && (
             <div className="account-price-row">
               <label className="account-price">
@@ -146,20 +149,11 @@ export function SavingsPanel() {
             </div>
           )}
           {settings && <p className="account-muted">Estimates use sample rates from {settings.prices_as_of}. Enter your provider rate for a closer estimate.</p>}
-          {data.by_day.length > 0 ? (
-            <ol className="account-days" aria-label="Tokens saved per day">
-              {data.by_day.map((day) => {
-                const saved = day.tokens_before - day.tokens_after;
-                return (
-                  <li key={day.day} title={`${day.day}: ${number(saved)} tokens saved in ${day.requests} compressions`}>
-                    <span style={{ height: `${Math.max(4, (100 * saved) / peak)}%` }} />
-                  </li>
-                );
-              })}
-            </ol>
-          ) : <p className="account-muted">No compressions in this period yet. Compress something while signed in and it shows up here.</p>}
           {allowance?.monthly_tokens > 0 && (
-            <p className="account-muted">API allowance this month: {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens.</p>
+            <label className="account-muted account-quota">
+              Monthly API allowance · {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens
+              <progress value={allowance.used_this_month} max={allowance.monthly_tokens}/>
+            </label>
           )}
           {settings?.weekly_email_available && (
             <label className="account-weekly">

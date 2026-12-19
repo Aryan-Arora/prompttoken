@@ -182,7 +182,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <a href="#audit-title">Audit log</a>
         <a href="#saved-work-title">Saved work</a>
       </nav>
-      <SavingsPanel />
+      <SavingsPanel navigate={navigate} />
       <ApiKeysPanel />
       <PlanPanel />
       <TeamPanel />

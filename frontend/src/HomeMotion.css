@@ -1,4 +1,4 @@
-/* Keep type on the page's native pixel grid. Only the trace and rules move. */
+/* Keep type on the page's native pixel grid. Keep movement on the illustration and controls. */
 @media (prefers-reduced-motion: no-preference) {
   .premium-home :is(.button, .integration-tabs button, .integration-code button, .home-sticky-cta a) {
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
@@ -7,7 +7,12 @@
     box-shadow: inset 0 0 0 2px var(--line-strong);
   }
   .integration-copy a svg { transition: transform 180ms var(--ease-out); }
-  .integration-copy a:hover svg { transform: translateX(4px); }
+  @media (hover: hover) and (pointer: fine) {
+    .integration-copy a:hover svg { transform: translateX(4px); }
+    .premium-actions .button { transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+    .premium-actions .button:hover { transform: translateY(-2px); }
+    .premium-actions .button:active { transform: scale(.97); }
+  }
   @supports (animation-timeline: view()) {
     .proof-story-result::before {
       content: "";

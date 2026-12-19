@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { promptExample } from "./promptExample.js";
+import outputs from "./sampleOutputs.json";
 import "./HomeSavings.css";
 
 // Recorded with the built-in examples using o200k_base.
-// Keep this a static preview. Only the compressor may submit text for processing.
+// Sample selections are static. The playground only submits on explicit request.
 export const samples = [
   {
     ...promptExample, label: "Prompts", file: "review.txt",
@@ -12,21 +13,21 @@ export const samples = [
     action: "Try this prompt",
   },
   {
-    id: "logs", label: "Server logs", file: "orders.log", before: 1812, after: 751,
+    id: "logs", label: "Server logs", file: "orders.log", ...outputs.logs,
     title: "Find the failed payment.",
     detail: "Fold the routine traffic in a 56-line log. Keep the slow query (2,384 ms) and the payment timeout (502) in view.",
     action: "Try this log",
   },
   {
-    id: "document", label: "Documents", file: "office-policy.txt", before: 333, after: 199,
+    id: "document", label: "Documents", file: "office-policy.txt", ...outputs.document,
     title: "Find the reimbursement limit.",
     detail: "Ask about home office expenses. Keep the €300 allowance and 60-day deadline while trimming unrelated policy details.",
     action: "Try this document",
   },
   {
-    id: "draft", label: "Your text",
+    id: "draft", label: "Your text", file: "Your text", action: "Back to your result",
     title: "Measure your own savings.",
-    detail: "Paste a trace, prompt or document. Pick a tokenizer in Compress to compare counts before and after.",
+    detail: "Compress your own text in the playground, then see what you would save by repeating the same request.",
   },
 ];
 
@@ -35,7 +36,7 @@ const volumes = [1, 100, 1000, 10000];
 
 function Receipt({ sample, calls, setCalls, navigate }) {
   const saved = sample.before - sample.after;
-  const percent = (100 * saved / sample.before).toFixed(1);
+  const percent = sample.before ? Math.abs(100 * saved / sample.before).toFixed(1) : "0";
 
   return (
     <div className="token-receipt">
@@ -46,10 +47,10 @@ function Receipt({ sample, calls, setCalls, navigate }) {
       <dl className="receipt-lines">
         <div><dt>Original</dt><dd>{format.format(sample.before)}</dd></div>
         <div><dt>Compressed</dt><dd>{format.format(sample.after)}</dd></div>
-        <div><dt>Saved per call</dt><dd>{format.format(saved)} · {percent}%</dd></div>
+        <div><dt>{saved < 0 ? "Added" : "Saved"} per call</dt><dd>{format.format(Math.abs(saved))} · {percent}%</dd></div>
       </dl>
       <div className="receipt-meter" aria-hidden="true">
-        <span style={{ transform: `scaleX(${saved / sample.before})` }} />
+        <span style={{ transform: `scaleX(${Math.abs(saved) / Math.max(1, sample.before, sample.after)})` }} />
       </div>
       <div className="receipt-total">
         <span id="volume-label">Calls per month</span>
@@ -60,53 +61,46 @@ function Receipt({ sample, calls, setCalls, navigate }) {
           ))}
         </div>
         <output aria-live="polite" aria-atomic="true">
-          <strong>{format.format(saved * calls)}</strong>
-          <span>fewer input tokens per month</span>
+          <strong>{format.format(Math.abs(saved) * calls)}</strong>
+          <span>{saved < 0 ? "extra" : "fewer"} input tokens per month</span>
         </output>
-        <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this same sample. GPT-4o tokenizer · {sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}.</p>
+        <p>Estimate for {format.format(calls)} {calls === 1 ? "call" : "calls"} using this exact input. GPT-4o tokenizer · {sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}.</p>
       </div>
-      <a className="button" href={`/compress?example=${sample.id}`} onClick={navigate}>
+      <a className="button" href={sample.id === "draft" ? "#playground" : `/compress?example=${sample.id}`} onClick={sample.id === "draft" ? undefined : navigate}>
         {sample.action} <span aria-hidden="true">→</span>
       </a>
     </div>
   );
 }
 
-export default function SavingsPreview({ navigate, openDraft, sampleId, onSampleChange }) {
+export default function SavingsPreview({ navigate, result, sampleId, onSampleChange }) {
   const selected = samples.find(sample => sample.id === sampleId);
   const [calls, setCalls] = useState(1000);
-  const [text, setText] = useState("");
+  const custom = sampleId === "draft";
 
   return (
     <section id="savings" className="savings-preview site-width" aria-labelledby="savings-title">
       <div className="savings-pitch">
         <span className="home-kicker">Savings calculator</span>
-        <h2 id="savings-title">What are you sending?</h2>
+        <h2 id="savings-title">What could you save?</h2>
         <div className="savings-choices" role="group" aria-label="Choose an input">
           {samples.map(sample => (
             <button type="button" key={sample.id} aria-pressed={selected.id === sample.id}
               onClick={() => onSampleChange(sample.id)}>{sample.label}</button>
           ))}
         </div>
-        <h3>{selected.title}</h3>
-        <p>{selected.detail}</p>
+        <h3>{custom && result ? "Scale your last compression." : selected.title}</h3>
+        <p>{custom && result ? "Choose how often you send this exact input. Editing it in the playground clears the estimate until you compress again." : selected.detail}</p>
       </div>
-      {selected.id === "draft" ? (
-        <form className="savings-draft" onSubmit={event => {
-          event.preventDefault();
-          if (text.trim()) openDraft(text);
-        }}>
-          <label htmlFor="home-draft">Paste a prompt or log</label>
-          <textarea id="home-draft" rows={9} spellCheck={false} value={text}
-            aria-describedby="draft-note" onChange={event => setText(event.target.value)}
-            placeholder="Paste text here, then choose what to protect…"/>
-          <p id="draft-note">Opening the editor keeps your draft in this tab. You decide when to send it for compression.</p>
-          <button className="button button-primary" disabled={!text.trim()}>
-            Open in Compress <span aria-hidden="true">→</span>
-          </button>
-        </form>
+      {custom && !result ? (
+        <div className="savings-draft">
+          <img src="/mark.svg" width="42" height="42" alt="" />
+          <h3>Get a personal estimate</h3>
+          <p>Start with a prompt you send often. Your token receipt will appear here after you compress it.</p>
+          <a className="button button-primary" href="#playground">Try your text ↑</a>
+        </div>
       ) : (
-        <Receipt sample={selected} calls={calls} setCalls={setCalls} navigate={navigate} />
+        <Receipt sample={custom ? { ...selected, ...result.count } : selected} calls={calls} setCalls={setCalls} navigate={navigate} />
       )}
     </section>
   );

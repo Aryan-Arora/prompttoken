@@ -124,23 +124,12 @@
 .token-receipt .button, .savings-draft .button { width: 100%; min-height: 3rem; }
 .token-receipt .button:hover { background: #303032; }
 .savings-draft { display: flex; flex-direction: column; border: 1px solid var(--line-strong); background: var(--surface); }
-.savings-draft label { font-weight: 650; }
-.savings-draft textarea {
-  display: block;
-  width: 100%;
-  margin-top: 1rem;
-  padding: 1rem;
-  font: 1rem/1.55 var(--mono);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface-inset);
-  color: var(--ink);
-  flex: 1 0 auto;
-  resize: vertical;
-}
-.savings-draft p, .savings-draft textarea::placeholder { color: var(--muted); }
+.savings-draft { justify-content: center; }
+.savings-draft h3 { margin: 1.5rem 0 0; font-size: 2rem; }
+.savings-draft p { color: var(--muted); }
+.receipt-total strong { overflow-wrap: anywhere; }
 @media (min-width: 961px) {
-  .token-receipt, .savings-draft { min-height: 35rem; }
+  .token-receipt { min-height: 35rem; }
   .savings-pitch p { min-height: 5em; }
 }
 @media (max-width: 960px) {

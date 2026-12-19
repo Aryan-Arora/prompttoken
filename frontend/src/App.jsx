@@ -184,8 +184,8 @@ export default function App() {
             )}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
-              <span className="header-account-dot" aria-hidden="true" />
+            <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+              {user && <span className="header-account-dot" aria-hidden="true" />}
               {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
           )}
