@@ -80,6 +80,13 @@ class AccountSettingsRequest(BaseModel):
     weekly_email: bool | None = None
 
 
+class FeedbackRequest(BaseModel):
+    kind: str = Field(default="other", max_length=20)
+    page: str = Field(default="other", max_length=20)
+    message: str = Field(max_length=4000)
+    contact: str | None = Field(default=None, max_length=400)
+
+
 class EventRequest(BaseModel):
     name: str = Field(max_length=40)
     props: dict = Field(default_factory=dict)

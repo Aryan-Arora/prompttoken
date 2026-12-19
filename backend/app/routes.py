@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import (account_settings, api_keys, benchmark_jobs, billing, events, pricing, result_store, saved_runs,
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, pricing, result_store, saved_runs,
                services, teams, usage, weekly_email)
-from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, LintRequest, RunRequest,
+from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, FeedbackRequest, LintRequest, RunRequest,
                          SavedRunRequest, TeamJoinRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
@@ -122,6 +122,34 @@ def record_event(req: EventRequest):
             events.record(*cleaned)
         except Exception:  # a missing table or a database hiccup must not surface to visitors
             pass
+
+
+@router.post("/feedback", status_code=201, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def send_feedback(req: FeedbackRequest, authorization: str | None = Header(None)):
+    """Store one message from the feedback box (see app/feedback.py)."""
+    try:
+        item = feedback.clean(req.kind, req.page, req.message, req.contact)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Feedback is not configured here. Email us instead.")
+    user_id = None
+    if authorization:
+        try:
+            user_id = verify_access_token(authorization.removeprefix("Bearer ").strip()).get("sub")
+        except Exception:  # an expired sign-in must not lose the message
+            user_id = None
+    feedback.record(item, user_id)
+    return {"ok": True}
+
+
+@router.get("/feedback", include_in_schema=False)
+def list_feedback(limit: int = Query(100, ge=1, le=500), authorization: str | None = Header(None)):
+    events.check_admin(authorization)
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Feedback storage is not configured.")
+    return {"items": feedback.recent(limit)}
 
 
 @router.get("/events/summary", include_in_schema=False)

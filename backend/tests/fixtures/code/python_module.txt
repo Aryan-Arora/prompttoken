@@ -1,0 +1,45 @@
+Can you find the bug? Monthly usage resets one day late for some users.
+
+```python
+"""Monthly usage counting."""
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+
+FREE_LIMIT = 2_000_000
+
+
+@dataclass
+class Usage:
+    user_id: str
+    tokens: int
+    when: datetime
+
+
+def month_start(when):
+    """First instant of the month `when` falls in, in UTC."""
+    when = when.astimezone(timezone.utc)
+    return when.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def next_month_start(when):
+    start = month_start(when)
+    # 32 days always lands in the next month
+    return month_start(start + timedelta(days=32))
+
+
+def month_total(rows, user_id, year, month):
+    start = datetime(year, month, 1, tzinfo=timezone.utc)
+    end = next_month_start(start)
+    return sum(r.tokens for r in rows
+               if r.user_id == user_id and start < r.when <= end)
+
+
+def remaining(rows, user_id, now):
+    used = month_total(rows, user_id, now.year, now.month)
+    return max(0, FREE_LIMIT - used)
+
+
+def over_limit(rows, user_id, now, extra):
+    return remaining(rows, user_id, now) < extra
+```
