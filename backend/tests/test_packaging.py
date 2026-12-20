@@ -17,3 +17,10 @@ def test_pyproject_main_dependencies_cover_requirements_txt():
     declared = _names(project["dependencies"])
     needed = _names((BACKEND / "requirements.txt").read_text().splitlines())
     assert needed <= declared, f"missing from pyproject.toml dependencies: {sorted(needed - declared)}"
+
+
+def test_pypi_description_keeps_mcp_registry_ownership():
+    project = tomllib.loads((BACKEND / "pyproject.toml").read_text())["project"]
+    description = (BACKEND / project["readme"]).read_text(encoding="utf-8")
+    markers = [line for line in description.splitlines() if "mcp-name:" in line]
+    assert markers == ["<!-- mcp-name: io.github.Aryan-Arora/toksnip -->"]

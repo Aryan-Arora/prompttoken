@@ -155,6 +155,9 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the owner decides on Windows and Linux support, and `docs/mcp.md` has setup steps for each supported host.
   Verify: a clean-machine walkthrough for each documented host succeeds.
 
+- [x] **M6 Prepare the MCP Registry ownership marker** (Codex, `feature/backend`)
+  The PyPI description in both local builds includes `io.github.Aryan-Arora/toksnip` with the exact GitHub login. Before submission, align the server version, test the client launch command, release a new package with owner approval and verify the marker on PyPI. Registry verification is still pending.
+
 ## P1-B. Frontend and product
 
 All frontend items use `feature/frontend-<topic>` branches, not `feature/backend`.
