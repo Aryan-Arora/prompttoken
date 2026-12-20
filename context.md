@@ -591,3 +591,9 @@ The question route lost the answer for about 1 in 6 reworded questions at medium
 ## MCP Registry package ownership (2026-12-20)
 
 The PyPI long description comes from `backend/README-package.md`. It now includes the [ownership marker](https://modelcontextprotocol.io/registry/package-types) for `io.github.Aryan-Arora/toksnip`. Preserve the GitHub login's capitalization in the listing. The local wheel and source distribution each contained the marker once. The published 0.2.0 package still lacks it. No version change, release or Registry submission was made.
+
+## MCP Registry installation candidate (2026-12-20)
+
+The 0.2.1 candidate exposes `toksnip` alongside `toksnip-mcp` in the checkout and PyPI builds. The MCP handshake and API receipts use the same version reader. The standalone Mac build includes project metadata and checks the handshake and five default tools.
+
+The published 0.2.0 package could not run `uvx toksnip@0.2.0`. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1` from the updated draft. Tested that command with a fresh uv cache and the locally built wheel, plus the explicit legacy command, all four bundled counters, approval-required compression and an isolated Claude Code connection. This exercised the parser outside the editor. No public package or Registry listing was published. See [reproduction steps](docs/mcp.md#check-a-registry-build-before-release).

@@ -7,11 +7,11 @@ import hashlib
 import os
 import uuid
 from datetime import datetime, timezone
-from functools import lru_cache
 
 import psycopg
 from fastapi import HTTPException
 
+from ._version import engine_version
 from .saved_runs import connection
 
 COUNTER = "gpt-4o"  # usage is measured with the o200k_base tokenizer
@@ -23,23 +23,6 @@ def free_monthly_tokens() -> int:
         return max(0, int(os.getenv("TOKSNIP_FREE_MONTHLY_TOKENS", DEFAULT_FREE_MONTHLY_TOKENS)))
     except ValueError:
         return DEFAULT_FREE_MONTHLY_TOKENS
-
-
-@lru_cache(maxsize=1)
-def engine_version() -> str:
-    try:
-        from importlib.metadata import version
-
-        return version("toksnip")
-    except Exception:
-        pass
-    try:
-        import tomllib
-        from pathlib import Path
-
-        return tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]["version"]
-    except Exception:
-        return "unknown"
 
 
 def sha256(text: str) -> str:

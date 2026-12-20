@@ -24,3 +24,28 @@ def test_pypi_description_keeps_mcp_registry_ownership():
     description = (BACKEND / project["readme"]).read_text(encoding="utf-8")
     markers = [line for line in description.splitlines() if "mcp-name:" in line]
     assert markers == ["<!-- mcp-name: io.github.Aryan-Arora/toksnip -->"]
+
+
+def test_both_install_layouts_expose_package_name_and_legacy_command():
+    import runpy
+
+    build = runpy.run_path(str(BACKEND.parent / "packaging" / "pypi" / "build.py"))
+    checkout = tomllib.loads((BACKEND / "pyproject.toml").read_text())["project"]
+    wheel = tomllib.loads(build["PYPROJECT"].format(version=build["version"]()))["project"]
+    assert wheel["version"] == checkout["version"]
+    for project in (checkout, wheel):
+        scripts = project["scripts"]
+        assert scripts[project["name"]] == scripts["toksnip-mcp"]
+
+
+def test_mcp_handshake_reports_checkout_version():
+    import asyncio
+    from mcp import Client
+    from app.mcp_server import mcp
+
+    async def check():
+        async with Client(mcp) as client:
+            expected = tomllib.loads((BACKEND / "pyproject.toml").read_text())["project"]["version"]
+            assert client.server_info.version == expected
+
+    asyncio.run(check())

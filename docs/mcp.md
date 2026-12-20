@@ -71,6 +71,21 @@ longer than the prompt, so it is only sent with `detail: "full"`.
 byte-for-byte, so a provider's prompt cache, which matches an exact prefix, still hits; the reply's
 `cache.prefix_intact` confirms it.
 
+## Check a Registry build before release
+
+The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in the 0.2.1 candidate. Keep the explicit command above for users of 0.2.0.
+
+From the repository root with the build and MCP dependencies installed, run the following in a POSIX shell. The local wheel supplies the unreleased version. Dependencies can download during installation.
+
+```sh
+python packaging/pypi/build.py
+version=$(python -c 'import tomllib; print(tomllib.load(open("backend/pyproject.toml", "rb"))["project"]["version"])')
+UV_FIND_LINKS="$PWD/packaging/pypi/dist" UV_NO_CACHE=1 python backend/scripts/smoke_mcp.py --all-default-counters uvx "toksnip@$version"
+UV_FIND_LINKS="$PWD/packaging/pypi/dist" UV_NO_CACHE=1 python backend/scripts/smoke_mcp.py uvx --from "toksnip==$version" toksnip-mcp
+```
+
+The checks compare the MCP handshake with the checkout version and require a compression preview awaiting user approval. After publishing, repeat without `UV_FIND_LINKS` to verify the public package in a fresh environment.
+
 ## Consent boundary
 
 MCP does not provide a server with every keystroke typed into a chatbot. A host must choose to call a tool and supply the prompt. Toksnip supports automatic invocation for relevant prompt-analysis workflows, but it does not silently intercept composers.
