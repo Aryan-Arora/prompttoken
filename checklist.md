@@ -225,10 +225,10 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 - [ ] **S4 Final domain and search dashboards** (Owner, then Either)
   Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, llms.txt, discovery scoring URL allowlist, API examples, links, registry listing and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
 
-- [x] **S5 Product use cases and source data** (Codex, `feature/premium-product-experience`, `pending`)
+- [x] **S5 Product use cases and source data** (Codex, `feature/premium-product-experience`, `460906e`)
   Built /log-compressor, /mcp and /research. Added an optional llms.txt index, downloadable aggregate measurements, pinned source files and a negative result. Verify with `cd frontend && node scripts/measurements.mjs && npm run build`. See [the discovery guide](docs/discovery/README.md) for the search sample and query map.
 
-- [x] **S6 Prepare discovery checks and directory listing** (Codex, `feature/premium-product-experience`, `pending`)
+- [x] **S6 Prepare discovery checks and directory listing** (Codex, `feature/premium-product-experience`, `460906e`)
   Verified PyPI 0.2.0 preview behavior, prepared a schema-checked Registry draft, reconciled setup instructions, and tested the local scorer with synthetic observations. The ten questions separate six unbranded queries from four branded queries.
 
 - [ ] **S7 Verify AI search after the production release** (Either with owner access)
