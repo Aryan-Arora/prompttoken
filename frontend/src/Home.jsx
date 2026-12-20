@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND } from "./brand.js";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import useEntrance from "./useEntrance.js";
@@ -26,7 +26,7 @@ function Hero({ navigate, tryText }) {
           <p>Trim prompts, logs and documents before they reach your model. Protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>
-            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>
+            <a className="button button-secondary" href="/mcp" onClick={navigate}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 14 13 4a3 3 0 0 1 4.3 4.3L10 15.5M6 17l10-10a3 3 0 0 1 4.3 4.3L13 18.5a1 1 0 0 0 0 1.5l2 2M1 10 8 3a3 3 0 0 1 4.3 0"/></svg>
               Add to Claude / Cursor
             </a>
@@ -42,7 +42,7 @@ function Hero({ navigate, tryText }) {
 const proof = [
   ["Prompts", [16.4], "Fewer tokens in written instructions",
     "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
-    "IFEval · 271 prompts · LLMLingua-2 light · Qwen2.5 1.5B"],
+    "IFEval · 271 prompts · seed 0 · LLMLingua-2 light · Qwen2.5 1.5B"],
   ["Logs", [1.2, 94.2], "Tokens saved across eight log samples",
     "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
     "LogHub · 2,000 lines per sample · Medium"],
@@ -84,7 +84,7 @@ function Evidence({ navigate }) {
         <p>Check the trade-off on a task like yours. Compare each method with the original input, then decide how much to trim.</p>
         <div className="proof-actions">
           <a className="button button-secondary" href="/benchmarks" onClick={navigate}>Compare methods <Icon name="arrow" size={16} /></a>
-          <a className="home-text-link" href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Read the study</a>
+          <a className="home-text-link" href="/research" onClick={navigate}>Read the study</a>
         </div>
       </div>
       <div>
@@ -114,7 +114,7 @@ const modes = {
     name: "MCP", title: "Skip the copy and paste.",
     description: "Ask Claude Code or Cursor to read a log through Toksnip. The local server compacts the file before the assistant gets the result.",
     snippet: CLAUDE_MCP_COMMAND,
-    action: "Set up Claude or Cursor", href: "/start#start-mcp",
+    action: "Set up Claude or Cursor", href: "/mcp",
   },
 };
 
@@ -218,7 +218,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
             <a href="#playground" onClick={tryText}>Try it free</a>
             <a href="#savings">Savings</a>
             <a href="#pricing">Plans</a>
-            <a href="/start#start-mcp" onClick={navigate}>Add MCP</a>
+            <a href="/mcp" onClick={navigate}>Add MCP</a>
           </div>
         </div>
       </div>
@@ -246,7 +246,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={tryText}>Compress my prompt <Icon name="arrow" size={17} /></a>
             {accounts && <a className="button button-secondary" href="/account" onClick={navigate}>Get API key</a>}
-            <a className="button button-secondary" href="/start#start-mcp" onClick={navigate}>Add to Claude / Cursor</a>
+            <a className="button button-secondary" href="/mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
         </div>
       </section>

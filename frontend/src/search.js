@@ -6,6 +6,18 @@ export const pages = {
     "Prompt & Log Compression for Developers | Toksnip",
     "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
   ],
+  "/log-compressor": [
+    "Log Compressor for LLMs | Compare Server Logs | Toksnip",
+    "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
+  ],
+  "/mcp": [
+    "Local MCP Server for Claude Code, Cursor and VS Code | Toksnip",
+    "Configure local file and prompt compression with uvx or pip. Copy the setup for your MCP host, verify the connection and review what leaves your computer.",
+  ],
+  "/research": [
+    "Prompt, Log and MCP Compression Results | Toksnip Research",
+    "Compare LogHub savings, IFEval instruction following and MCP file-reading costs. Download aggregate data with source code, baselines and limitations.",
+  ],
   "/compress": [
     "Free AI Prompt & Log Compressor | Toksnip",
     "Shorten prompts, collapse repetitive server logs and trim documents around a question. Protect exact text and review the before-and-after diff.",
@@ -63,11 +75,20 @@ export function metadata(path) {
     "@id": canonical + "#page", url: canonical, name: title, description,
     inLanguage: "en", isPartOf: { "@id": website["@id"] },
   }];
+  if (path === "/research") {
+    const id = canonical + "#measurements";
+    graph[1].mainEntity = { "@id": id };
+    graph.push({
+      "@type": "Dataset", "@id": id, name: title, description, url: canonical,
+      variableMeasured: ["Input tokens saved", "Instructions followed", "Conversation tokens"],
+      distribution: { "@type": "DataDownload", contentUrl: origin + "/measurements.json", encodingFormat: "application/json" },
+    });
+  }
   if (path === "/") {
     graph.push({
       "@type": "WebApplication", "@id": origin + "/#app", name: "Toksnip",
       url: canonical, image: shareImage, description, applicationCategory: "DeveloperApplication",
-      operatingSystem: "Web", featureList: ["Token counting", "Prompt compression", "Log compression", "Protected text"],
+      operatingSystem: "Web", sameAs: "https://github.com/Aryan-Arora/prompttoken", featureList: ["Token counting", "Prompt compression", "Log compression", "Protected text"],
     });
   }
   return {

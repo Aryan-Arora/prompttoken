@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./InfoPages.css";
 
@@ -57,12 +58,13 @@ function GetStarted({ navigate }) {
           <div><dt>Good</dt><dd>Logs and command output, long documents when you say what you want from them, prompts with a lot of pasted context, and chatty requests full of “I was wondering if you could please…”.</dd></div>
           <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and code (kept exactly).</dd></div>
           <div><dt>Watch out</dt><dd>With a question, sentences are matched by shared words. Ask with the document's own words (“outage”, not “internet was down”), and glance at the removed text.</dd></div>
-          <div><dt>Always true</dt><dd>Text you lock stays byte for byte, and instructions such as “Answer only from the context” or “Never reveal…” are locked automatically. Nothing is sent anywhere else.</dd></div>
+          <div><dt>Protect instructions</dt><dd>Text you lock stays byte for byte. The web editor sends submitted text to the configured Toksnip API. Use the local MCP server for local processing and check what your host shares with its model.</dd></div>
         </dl>
       </section>
       <section id="start-mcp">
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
-        <p>The biggest saving is letting your coding assistant read long files and command output through Toksnip, so only the short version enters the chat. It runs on your computer.</p>
+        <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
+        <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
           <li>Add Toksnip to your tool.</li>
@@ -99,8 +101,8 @@ function Documentation({ navigate }) {
       <section id="what-is-toksnip">
         <h2>What does Toksnip do?</h2>
         <p>Toksnip reduces the input tokens you send to a language model. It can remove filler from a prompt, group repetitive log lines or keep the parts of a document relevant to a question. You can compare the original and compressed text before using it.</p>
-        <p>For a stack trace, <PageLink href="/compress?example=logs" navigate={navigate}>try a sample log</PageLink> and check the error, timestamps and unusual values. For short instructions or maths, leaving the text intact can be safer. <PageLink href="/benchmarks" navigate={navigate}>See the measurements and limits</PageLink>.</p>
-        <p>Use the web app for a quick check, the <a href="#api">REST API</a> for an application, or the <a href="#mcp-direction">local MCP server</a> for Claude Code and Cursor. The MCP server returns a preview and cannot paste into a chat or send a message.</p>
+        <p>For a stack trace, <PageLink href="/log-compressor" navigate={navigate}>try a sample log</PageLink> and check the error, timestamps and unusual values. For short instructions or maths, leaving the text intact can be safer. <PageLink href="/research" navigate={navigate}>See the measurements and limits</PageLink>.</p>
+        <p>Use the web app for a quick check, the <a href="#api">REST API</a> for an application, or the <a href="/mcp" onClick={navigate}>local MCP server</a> for Claude Code and Cursor. The MCP server returns a preview and cannot paste into a chat or send a message.</p>
       </section>
       <section id="analyze-prompt">
         <h2>Analyze a prompt</h2>
@@ -157,6 +159,7 @@ npm run dev`}</ExampleCode>
       </section>
       <section id="mcp-direction">
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
+        <p><PageLink href="/mcp" navigate={navigate}>Generate your setup commands and verify the connection</PageLink>.</p>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
@@ -188,11 +191,11 @@ npm run dev`}</ExampleCode>
 }`}</ExampleCode>
         <p>If your tool cannot find <code>uvx</code>, use its full path. On macOS and Linux, run <code>which uvx</code> to find it.</p>
         <h3>What it can do</h3>
-        <p>The big saving comes from letting Toksnip read long text itself: ask your assistant to “read app.log with Toksnip” and only the short version enters the chat. Compressing text that is already in the chat cannot save tokens.</p>
+        <p>For long inputs, ask the host to read a file through Toksnip before pasting it. The tool returns a preview to the host. Files that compress poorly may still cost more once tool overhead is included.</p>
         <ul>
           <li><code>read_file_compressed</code> and <code>read_files_compressed</code>: logs, documents (PDF, Word, Markdown) and data files, optionally with a question. Only files in the folder your tool started Toksnip in, or in <code>TOKSNIP_ALLOWED_DIRS</code>, are read, and secret files such as <code>.env</code> never are.</li>
-          <li><code>run_command_compressed</code>: runs a test, build or log command and returns its output compacted. Off unless you add <code>-e TOKSNIP_ENABLE_COMMANDS=1</code> when installing.</li>
-          <li><code>compress_prompt</code>: for text that is not in the chat yet. A short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
+          <li>The PyPI 0.2.0 server exposes five default tools. Command execution requires a compatible build and explicit configuration. Check the tools your host lists before relying on optional features.</li>
+          <li><code>compress_prompt</code>: for a reviewable draft. A short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
           <li><code>analyze_prompt</code> and <code>list_tokenizers</code>: token counts and findings.</li>
           <li>The OpenAI and Llama-style counters are bundled and work offline. Other counters download their vocabulary once; offline, you get a clear message saying so.</li>
         </ul>
@@ -353,6 +356,7 @@ function Terms({ navigate }) {
 }
 
 const pageContent = {
+  ...discovery,
   "/start": {
     title: "Get started",
     description: "Try Toksnip in a minute, then add it to Claude Code or Cursor.",

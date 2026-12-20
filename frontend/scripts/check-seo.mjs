@@ -10,6 +10,8 @@ export async function checkSearchFiles(read, localBuild = false) {
   const paths = Object.keys(pages);
   const sitemap = await read("/sitemap.xml");
   const robots = await read("/robots.txt");
+  const directory = await read("/llms.txt");
+  const documents = new Map();
   assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.match(robots, /^User-agent: \*\s+Allow: \/\s/m);
   assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), paths.map(p => origin + p));
@@ -18,6 +20,7 @@ export async function checkSearchFiles(read, localBuild = false) {
   const links = new Set();
   for (const path of [...paths, "/account", ...(localBuild ? ["/404"] : [])]) {
     const html = await read(path);
+    documents.set(path, html);
     const head = html.split("</head>")[0];
     assert.equal(head.match(/<title>/g)?.length, 1, path);
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, path);
@@ -42,14 +45,33 @@ export async function checkSearchFiles(read, localBuild = false) {
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
     assert.ok(schema["@graph"].some(node => node.url === origin + path && node.description), path);
     if (path === "/benchmarks") assert.match(html, /logs_loghub_2k\.json/);
+    if (path === "/mcp") assert.ok(html.includes("claude mcp add toksnip -- uvx --from toksnip toksnip-mcp"));
+    if (path === "/research") {
+      assert.ok(schema["@graph"].some(node => node["@type"] === "Dataset" && node.distribution.contentUrl === origin + "/measurements.json"));
+      assert.match(html, /prose_ifeval_test_n271\.json/);
+      assert.match(html, /Safe LM pruning/);
+    }
+    if (path === "/log-compressor") assert.ok(html.includes("2384ms") && html.includes("502 upstream timeout"));
     if (path === "/docs") assert.match(html, /What does Toksnip do/);
     for (const [, target] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const link = new URL(target, origin).pathname;
+      if (link === "/measurements.json") continue;
       assert.ok(paths.includes(link) || link === "/account", "Missing route " + link);
       links.add(link);
     }
   }
   for (const path of paths) assert.ok(links.has(path), "No internal links to " + path);
+  assert.ok(directory.startsWith("# Toksnip"));
+  for (const [, href] of directory.matchAll(/\]\((https:\/\/[^)]+)\)/g)) {
+    const { origin: host, pathname, hash } = new URL(href);
+    if (host !== origin || pathname === "/measurements.json") continue;
+    assert.ok(paths.includes(pathname), "Unexpected directory URL " + href);
+    if (hash) assert.ok(documents.get(pathname).includes('id="' + hash.slice(1) + '"'), "Missing anchor " + href);
+  }
+  const measurements = JSON.parse(await read("/measurements.json"));
+  assert.equal(measurements.logs.rows.length, 8);
+  assert.equal(measurements.prompts.n, 271);
+  assert.equal(measurements.mcp.rows.length, 10);
   const image = await read("/toksnip-share.png");
   assert.equal(image.toString("ascii", 1, 4), "PNG");
   assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
@@ -84,7 +106,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         assert.match(type, /image\/png/);
         return Buffer.from(await res.arrayBuffer());
       }
-      assert.match(type, path === "/sitemap.xml" ? /xml/ : path === "/robots.txt" ? /text\/plain/ : /text\/html/);
+      assert.match(type, path === "/measurements.json" ? /json/ : path === "/sitemap.xml" ? /xml/ : path.endsWith(".txt") ? /text\/plain/ : /text\/html/);
       return res.text();
     });
     await get("/missing-toksnip-route", 404);

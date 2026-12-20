@@ -16,6 +16,8 @@ const InfoPages = lazy(() => import("./InfoPages.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
+  { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
+  { path: "/research", label: "Research" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" }, { path: "/security", label: "Security" },

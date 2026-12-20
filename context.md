@@ -618,3 +618,11 @@ Next: skip greetings in the question detector. Then Python function slicing, gat
 ## Reworded questions (2026-12-19)
 
 The question route lost the answer for about 1 in 6 reworded questions at medium (SQuAD: question shares under a third of its words with the answer's sentence). `lm_pruner.select_sentences` now defaults to `careful=True`: stemming, the sentence before a match and its paragraph's first sentence share its score, and it cuts less when the best match is weak. Test seeds 1 and 2: reworded answers kept at medium 83→94% and 89→97%; all answers 96→99%; tokens saved 28→22%. Table: `docs/evidence.md` section 6i; script `backend/scripts/reworded_eval.py`. Open: a real meaning signal that runs without torch (e.g. static embeddings) could win back the savings; measure on real user prompts.
+
+## Generative search and discovery (2026-12-20)
+
+The current review branch includes launch branch e4d052c. Its query changes moved the synthetic policy example from 199 to 202 tokens after compression. The 300 euro allowance and 60-day deadline remain. The log and prompt counts stayed unchanged.
+
+Thirteen public URLs are now prerendered. The log comparison at /log-compressor reuses a synthetic fixture and links to the real editor. The /mcp guide generates uvx and pip settings for four hosts. The /research page includes baseline scores, favorable and unfavorable results, sample limits, evaluation code and aggregate JSON at /measurements.json. The pinned results represent fixed historical experiments. No new model benchmark or quality claim was made. The optional /llms.txt directory indexes these same public pages. The default robots policy is unchanged.
+
+The [discovery guide](docs/discovery/README.md) covers how to refresh the results and measure citations locally. Production, release, registry and measurement tasks remain open in checklist.md S3, S4 and S7–S10. No registry submission or package release was made. A local PyPI 0.2.0 smoke test exposed a server version mismatch and confirmed preview-only responses.

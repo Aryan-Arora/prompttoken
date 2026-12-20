@@ -2,7 +2,7 @@
 
 The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
 
-Updated: 2026-12-19
+Updated: 2026-12-20
 
 ## How to use this file
 
@@ -211,7 +211,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 ## P1-D. Search visibility and generative engine optimization (GEO)
 
 - [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c` and `c7e6ecd`)
-  The web build renders ten public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
+  The web build now renders thirteen public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
   Verify with `cd frontend && npm run build` and `node scripts/check-seo.mjs http://127.0.0.1:4173` while Vite preview is running. The Mac build stays client-only.
 
 - [x] **S2 Make product facts and evidence citable** (Codex, `feature/premium-product-experience`, `c88d63c`)
@@ -223,17 +223,25 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Run `cd frontend && node scripts/check-seo.mjs https://toksnip.vercel.app` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
 
 - [ ] **S4 Final domain and search dashboards** (Owner, then Either)
-  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, API examples, links and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
+  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, llms.txt, discovery scoring URL allowlist, API examples, links, registry listing and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
 
-- [ ] **S5 Keyword research and useful tools** (Either)
-  Validate developer search demand for prompt compression, log compression, LLM token counting, MCP setup and API costs. Match queries to existing pages first. Prioritize a log or stack trace demo, then assess JSON optimization, tokenizer comparison and cost estimation. Give each new URL a distinct working tool, a reproducible example, limitations and an action. Avoid duplicate pages for each client or model.
+- [x] **S5 Product use cases and source data** (Codex, `feature/premium-product-experience`, `pending`)
+  Built /log-compressor, /mcp and /research. Added an optional llms.txt index, downloadable aggregate measurements, pinned source files and a negative result. Verify with `cd frontend && node scripts/measurements.mjs && npm run build`. See [the discovery guide](docs/discovery/README.md) for the search sample and query map.
 
-- [ ] **S6 AI search discovery and accuracy** (Either)
-  Check that the production firewall and robots rules allow Googlebot, Bingbot, OAI-SearchBot and Claude-SearchBot on public pages. Assess training crawlers separately with the owner. Keep integration instructions consistent across the site, GitHub and package listings. Add stable links to new reproducible evidence, including negative results.
-  Each month repeat a fixed set of developer questions about reducing log tokens, protecting instructions, measuring compression quality and using Claude Code or Cursor. Record the engine, date, cited URL and factual errors. Use Bing AI Performance when available. Track citations separately from mentions and referral visits. Never submit customer prompts.
+- [x] **S6 Prepare discovery checks and directory listing** (Codex, `feature/premium-product-experience`, `pending`)
+  Verified PyPI 0.2.0 preview behavior, prepared a schema-checked Registry draft, reconciled setup instructions, and tested the local scorer with synthetic observations. The ten questions separate six unbranded queries from four branded queries.
 
-- [ ] **S7 Search outcomes** (Either, coordinated with L5)
-  Review organic queries, landing pages, clicks and AI referrals monthly. Measure first compression and API onboarding only with privacy-approved aggregate data. Exclude prompt text, account identifiers, keys and raw URLs containing parameters. Record a launch baseline before judging improvements.
+- [ ] **S7 Verify AI search after the production release** (Either with owner access)
+  Run S3 on production. Review real crawler logs and firewall decisions for Googlebot, Bingbot, OAI-SearchBot and Claude-SearchBot. Check /measurements.json, /llms.txt and the three new pages publicly. Verify the dataset in schema validators and inspect canonical URLs in Search Console. Training crawler policy remains a separate owner decision.
+
+- [ ] **S8 Publish the MCP listing** (Claude on feature/backend, then Owner)
+  Follow [the Registry handoff](docs/discovery/README.md#mcp-registry-release-handoff). Fix the server version mismatch (0.1.0 reported by PyPI 0.2.0), add the verified ownership marker to the distribution README and check the executable name in a real registry client. Publish the approved package, update both draft versions, authenticate, submit and verify installation. No release or external listing was made during the GEO pass.
+
+- [ ] **S9 Measure visibility and outcomes** (Either after launch, coordinated with L5)
+  Collect the first real AI answer baseline with [the question set](docs/discovery/questions.json) and repeat monthly using the local scorer. Separate citations, mentions, inaccuracies, Bing AI Performance, organic clicks and referral visits. Validate demand in search dashboards before adding pages for stack traces, JSON, tokenizer comparisons or API costs. Measure first compression and API onboarding only through privacy-approved aggregate data. Exclude customer prompts, keys, account identifiers and query strings.
+
+- [ ] **S10 Independent verification** (Owner approval before outreach)
+  Invite developers to reproduce the comparisons on non-sensitive examples. Confirm listings and links in documentation and package profiles. Track independent reviews, publish corrections and retain unfavorable results. Never invent reviews or citations.
 
 ## P2-A. Custom compression model R&D (Claude, `feature/backend`, gated)
 

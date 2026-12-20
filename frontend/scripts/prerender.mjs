@@ -1,6 +1,6 @@
 import { checkBuild } from "./check-seo.mjs";
 import { build } from "vite";
-import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdtemp, rm, copyFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -28,6 +28,7 @@ export async function prerenderSite(config) {
     const urls = paths.map(path => "  <url><loc>" + origin + path + "</loc></url>").join("\n");
     await writeFile(join(out, "sitemap.xml"),
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "\n</urlset>\n");
+    await copyFile(join(config.root, "src/measurements.json"), join(out, "measurements.json"));
     await checkBuild(out);
     console.log("Prerendered " + paths.length + " public pages, account shell and 404.");
   } finally {

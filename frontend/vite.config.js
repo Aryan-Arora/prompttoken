@@ -1,4 +1,5 @@
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -13,6 +14,18 @@ export default defineConfig(({ mode, isSsrBuild, isPreview }) => {
     appType: isPreview && generate ? "mpa" : "spa",
     build: { manifest: generate },
     plugins: [react(), generate && {
+      name: "toksnip-local-measurements",
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          if (req.url?.split("?")[0] !== "/measurements.json") return next();
+          try {
+            const data = await readFile(path.join(server.config.root, "src/measurements.json"));
+            res.setHeader("Content-Type", "application/json");
+            res.end(data);
+          } catch (error) { next(error); }
+        });
+      },
+    }, generate && {
       name: "toksnip-prerender",
       apply: "build",
       configResolved(resolved) { config = resolved; },

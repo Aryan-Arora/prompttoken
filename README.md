@@ -1,25 +1,29 @@
 # Toksnip
 
-**Shorten the text you send to AI models without losing what matters.** Live at
-**[toksnip.vercel.app](https://toksnip.vercel.app)**.
+**Toksnip compresses prompts, server logs and documents before they reach a language model.** [Try the web editor](https://toksnip.vercel.app/compress) or [set up local MCP](docs/mcp.md).
 
-AI models charge per token, and a lot of what people send is waste: repeated log lines, whole
-documents when one part answers the question, filler. Toksnip cuts it, shows exactly what it removed,
-keeps anything you protect byte-for-byte, and flags any number, name or negation it dropped.
+Inspect token counts, protect exact spans and review the diff before using a shorter prompt. Risk flags can miss changes. Keep a copy of the original, especially when debugging.
 
-## What it does
+## What the measurements show
 
-`auto` picks a method for each input:
-
-| Input | Method | Measured result |
+| Input | Observation | Important limit |
 |---|---|---|
-| Logs and stack traces | Collapse repeated lines; keep every distinct warning/error and unusual values | Up to 90% shorter; no distinct error lost; a planted slow request kept 100% of the time |
-| Document + question (RAG) | Keep the sentences that answer it; the question can be typed inside the text | SQuAD, n=2,000: 46% fewer words with the answer still present 93% of the time (aggressive) |
-| Ordinary prompts | Light LLMLingua-2 pruning with rule sentences locked (local install) | 16% shorter; instruction following unchanged on IFEval (n=271) |
-| Maths problems | Left unchanged | Word pruning broke GSM8K answers, so it is not used |
+| Server logs | Medium saved 1.2% to 94.2% of input tokens on eight fixed 2,000-line LogHub samples. No distinct warning or error message was lost. | These are sample counts. They do not measure debugging success. |
+| Written instructions | Light LLMLingua-2 pruning saved 16.4% of tokens on 271 held-out IFEval prompts (seed 0). Qwen2.5-1.5B-Instruct followed 49.1% of instructions originally and retained 101.4% of that score (95% CI 93.1–111.7%). | The interval allows a loss. Medium safe LM pruning saved 34.6% but retained only 82.3% (95% CI 73.4–92.3%). |
+| Document and question | The aggressive setting removed 46.2% of words across 2,000 SQuAD examples and kept the answer text in 92.8%. | Answer presence alone does not measure answer quality. |
+| Maths | Word pruning hurt performance in GSM8K tests. | Auto can leave quantitative prompts unchanged. |
 
-Every change is tested against a pass mark written down before the run; failures are recorded and
-not shipped. Full numbers, methods and negative results: [docs/evidence.md](docs/evidence.md).
+[Methods, baselines and negative results](docs/evidence.md) · [Downloadable aggregate measurements](frontend/src/measurements.json)
+
+## Use Toksnip with Claude Code
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run this command in the project directory.
+
+```sh
+claude mcp add toksnip -- uvx --from toksnip toksnip-mcp
+```
+
+Ask the host to use `read_file_compressed` on a non-sensitive log before pasting the text. The [PyPI server](https://pypi.org/project/toksnip/) processes it locally and returns a preview. The host can pass that result to its model. The MCP server cannot paste into chat or submit messages.
 
 ## Ways to use it
 
@@ -31,9 +35,7 @@ not shipped. Full numbers, methods and negative results: [docs/evidence.md](docs
 - **Python SDK:** wrap an OpenAI or Anthropic client (sync or async) so long prompts are shortened
   before they are sent. Cache-aware: the cached part of a request is left alone, and the savings
   from compression and from the provider's cache are reported together. [sdk/python](sdk/python)
-- **MCP server for Claude, Cursor and VS Code:** reads files and command output itself, so only the
-  short version enters the chat: 34% fewer conversation tokens across real logs, test output and a
-  document. Works offline; installs on macOS, Linux and Windows (`uvx`, `pip`, Docker). [docs/mcp.md](docs/mcp.md)
+- **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
   and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
 - **Mac app:** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
@@ -71,7 +73,7 @@ npm run dev
 
 Open [Toksnip](http://localhost:5173). The landing page links to three workspaces.
 
-- `/analyze` compares token counts across eight tokenizers and shows prompt lint findings.
+- `/analyze` compares token counts across available tokenizers and shows prompt lint findings.
 - `/compress` trims prompts, protects selected text, and shows the diff and token savings.
 - `/benchmarks` shows saved experiments and runs new comparisons by dataset, answer model, tokenizer, and seed.
 - `/account` optionally stores only results the user explicitly saves. Users can delete individual items or permanently delete every saved prompt and their Neon Auth identity.

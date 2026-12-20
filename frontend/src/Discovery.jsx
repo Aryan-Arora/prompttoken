@@ -1,0 +1,182 @@
+import { useState } from "react";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import { EXAMPLES } from "./examples.js";
+import examples from "./sampleOutputs.json";
+import study from "./measurements.json";
+import CopyButton from "./CopyButton.jsx";
+import "./Discovery.css";
+
+const number = value => value.toLocaleString("en-US");
+const percent = value => (100 * value).toFixed(1) + "%";
+
+function Choice({ label, options, selected, choose }) {
+  return (
+    <div className="study-options" role="group" aria-label={label}>
+      {Object.entries(options).map(([id, text]) =>
+        <button type="button" key={id} aria-pressed={selected === id} onClick={() => choose(id)}>{text}</button>
+      )}
+    </div>
+  );
+}
+
+function Snippet({ text }) {
+  return <div className="info-example"><pre><code>{text}</code></pre><CopyButton key={text} text={text} /></div>;
+}
+
+function LogGuide({ navigate }) {
+  const [view, setView] = useState("compressed");
+  const raw = EXAMPLES.find(example => example.id === "logs").text;
+  const { before, after, compressed } = examples.logs;
+  const events = compressed.split("\n").filter(line => /\b(WARN|ERROR)\b/.test(line)).join("\n");
+  const sample = { original: raw, compressed, events }[view];
+  return (
+    <>
+      <section id="compare-log">
+        <h2>What survives a shorter log?</h2>
+        <p>In this synthetic 56-line server log, Toksnip groups repeated requests and inserts omission markers. The slow query and the failed payment remain visible. Compare the lines before you send the result to a model.</p>
+        <dl className="study-counts">
+          <div><dt>Original</dt><dd>{number(before)}</dd></div>
+          <div><dt>Compressed</dt><dd>{number(after)}</dd></div>
+          <div><dt>Saved</dt><dd>{percent(1 - after / before)}</dd></div>
+        </dl>
+        <p>Input tokens counted with GPT-4o’s o200k_base tokenizer. Auto at Medium.</p>
+        <Choice label="Inspect sample log" options={{ compressed: "Compressed", original: "Original", events: "Warnings & errors" }} selected={view} choose={setView} />
+        <div className="study-log" key={view} role="region" tabIndex={0} aria-label="Sample log lines">
+          <pre><code>{sample.split("\n").map((line, i) =>
+            <span key={i} className={/\b(WARN|ERROR)\b/.test(line) ? "study-alert" : undefined}>{line}{"\n"}</span>
+          )}</code></pre>
+        </div>
+        <p role="status">{view === "events" ? "Filtered view of the compressed result. The totals above cover the entire log." : "Showing the " + view + " log."}</p>
+        <p><a className="study-action" href="/compress?example=logs" onClick={navigate}>Run this log in the editor →</a></p>
+      </section>
+      <section id="review-log">
+        <h2>How do I check a compressed log?</h2>
+        <ol>
+          <li>Search for <code>2384ms</code> and <code>502</code> in both views. Compare the timestamp, endpoint and retry count.</li>
+          <li>Look at the lines around each marker. A change in a routine request can matter even when its log level is INFO.</li>
+          <li>Protect any line that must stay exact in the <a href="/compress" onClick={navigate}>compressor</a>. Keep the raw log for investigation.</li>
+        </ol>
+        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>.</p>
+      </section>
+      <section id="private-logs">
+        <h2>Can I process a log locally?</h2>
+        <p>Yes. Remove secrets and identifiers first. The web compressor sends submitted text to the configured API. The <a href="/mcp" onClick={navigate}>local MCP server</a> can read a file in an allowed folder and return a shorter result to the host. The host may send that result to its model. Compression does not redact secrets.</p>
+      </section>
+    </>
+  );
+}
+
+function SourceLinks({ run }) {
+  return <p className="study-links"><a href={run.results}>Source results</a><a href={run.method}>Evaluation code</a></p>;
+}
+
+function Research({ navigate }) {
+  const { logs, prompts, mcp } = study;
+  return (
+    <>
+      <section id="prompts">
+        <h2>Does shortening a prompt hurt instruction following?</h2>
+        <p>It can. Medium word pruning cut token use by 34.6% but reduced the fraction of instructions followed from 49.1% to 40.4%. With light LLMLingua-2 pruning, the confidence interval includes both a loss and a gain.</p>
+        <p>{prompts.dataset} · {prompts.n} held-out prompts · seed {prompts.seed} · {prompts.answerModel} · {prompts.date}</p>
+        <div className="study-grid" tabIndex={0} role="region" aria-label="Prompt method comparison">
+          <table>
+            <caption>Instruction following with 95% confidence intervals for retention</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Tokens saved</th><th scope="col">Followed</th><th scope="col">Retained [95% CI]</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Original</th><td>0%</td><td>{percent(prompts.baseline)}</td><td>Baseline</td></tr>
+              {prompts.rows.map(row => <tr key={row.id}>
+                <th scope="row">{row.name}</th><td>{row.savedPct.toFixed(1)}%</td><td>{percent(row.score)}</td>
+                <td>{percent(row.retained)} <span>[{row.retainedCI95.map(percent).join("–")}]</span></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p>Retention divides each score by the original score. The intervals use 2,000 paired bootstrap resamples. This selection compares research methods on one small model. It cannot establish quality for a single prompt, another model or the hosted Auto setting.</p>
+        <SourceLinks run={prompts} />
+      </section>
+      <section id="logs">
+        <h2>Why do log savings vary?</h2>
+        <p>Repeated Spark events compress readily. The OpenSSH sample contained less repetition. Each row covers a fixed sample of 2,000 LogHub lines. Medium lost no distinct warning or error messages across these eight samples.</p>
+        <div className="study-grid" tabIndex={0} role="region" aria-label="Log compression by system">
+          <table>
+            <caption>Input tokens saved relative to each original log · {logs.date}</caption>
+            <thead><tr><th scope="col">System</th><th scope="col">Original tokens</th><th scope="col">Light</th><th scope="col">Medium</th></tr></thead>
+            <tbody>{logs.rows.map(row => <tr key={row.name}>
+              <th scope="row">{row.name}</th><td>{number(row.tokens)}</td><td>{row.lightSavedPct}%</td><td>{row.mediumSavedPct}%</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p>These samples informed development. The range describes the observed inputs. No answer model, sampling seed or confidence interval applies to these fixed counts. <a href="/log-compressor" onClick={navigate}>Inspect a synthetic log</a>.</p>
+        <SourceLinks run={logs} />
+      </section>
+      <section id="mcp">
+        <h2>How many tokens did local file reading save?</h2>
+        <p>Across eight logs, one test run and one handbook question, raw file text totaled <strong>{number(mcp.total.without_tool)} tokens</strong>. Tool arguments and replies totaled <strong>{number(mcp.total.with_tool)} tokens</strong>. The difference was {mcp.total.saved_pct}% across the combined inputs, so large files weigh more heavily.</p>
+        <p>This comparison excludes the tool description, about 300 tokens per conversation in the test. Short files may cost more through a tool. These fixed counts have no sampling interval, seed or answer model. <a href="/mcp" onClick={navigate}>Set up the MCP server</a>.</p>
+        <SourceLinks run={mcp} />
+      </section>
+      <section id="data">
+        <h2>Reproduce the comparisons</h2>
+        <p>The experiments use {study.tokenizer}. The links above pin the code and results to a repository revision. The download includes aggregate measurements and source links. It excludes raw prompts and log contents. Obtain LogHub data separately under its terms.</p>
+        <p><a className="study-action" href="/measurements.json" download>Download results as JSON ↓</a></p>
+        <p><a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Read the full evaluation notes</a> or <a href="/benchmarks" onClick={navigate}>explore saved runs and baselines</a>.</p>
+      </section>
+    </>
+  );
+}
+
+function McpGuide({ navigate }) {
+  const [install, setInstall] = useState("uvx");
+  const viaUv = install === "uvx";
+  const command = viaUv ? { command: "uvx", args: ["--from", "toksnip", "toksnip-mcp"] } : { command: "toksnip-mcp" };
+  const json = JSON.stringify({ mcpServers: { toksnip: command } }, null, 2);
+  return (
+    <>
+      <section id="setup">
+        <h2>Where does compression happen?</h2>
+        <p>Claude Code, Cursor or another MCP host starts Toksnip as a local process. Ask it to read a file through <code>read_file_compressed</code> before pasting the file into chat. Compressing a message after you send it cannot recover tokens already spent.</p>
+        <p>Choose how the host starts Toksnip. The commands below update together.</p>
+        <Choice label="Installation method" options={{ uvx: "Run with uvx", pip: "Install with pip" }} selected={install} choose={setInstall} />
+        {viaUv ? <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The first run fetches <a href="https://pypi.org/project/toksnip/">Toksnip from PyPI</a> and its dependencies.</p> : <><p>Use Python 3.11 or later. Make sure your MCP host can find the installed executable.</p><Snippet text="python -m pip install toksnip" /></>}
+      </section>
+      <section id="claude-code">
+        <h2>Claude Code</h2>
+        <p>Run this in your project directory, then check the server with <code>claude mcp get toksnip</code>.</p>
+        <Snippet text={viaUv ? CLAUDE_MCP_COMMAND : "claude mcp add toksnip -- toksnip-mcp"} />
+      </section>
+      <section id="cursor">
+        <h2>Cursor and Claude Desktop</h2>
+        <p>In Cursor, use <code>.cursor/mcp.json</code> for the project or <code>~/.cursor/mcp.json</code> for your account. In Claude Desktop, open Settings → Developer → Edit Config. Merge the Toksnip entry into any existing servers.</p>
+        <Snippet text={json} />
+      </section>
+      <section id="vscode">
+        <h2>VS Code</h2>
+        <p>Add this server to <code>.vscode/mcp.json</code> in the project.</p>
+        <Snippet text={JSON.stringify({ servers: { toksnip: { type: "stdio", ...command } } }, null, 2)} />
+      </section>
+      <section id="verify">
+        <h2>How do I verify it works?</h2>
+        <p>Restart the host if needed. Try this request with a synthetic prompt.</p>
+        <Snippet text="Use Toksnip to preview a shorter version of “Please kindly summarize the report in order to save time.” Show me the original and final token counts. Wait for my approval." />
+        <p>Check that the host lists <code>list_tokenizers</code>, <code>analyze_prompt</code> and <code>compress_prompt</code>. If startup fails, check the executable path and the host’s working directory.</p>
+        <p>Toksnip cannot monitor typing, paste into chat or submit a prompt. Your host controls tool permissions and can send returned text to its model. Use a dedicated project folder, review file access and exclude secrets. Some tokenizers download vocabulary files on first use.</p>
+        <p><a href="/research#mcp" onClick={navigate}>See measured file-reading costs</a> or <a href="/docs#mcp-direction" onClick={navigate}>review the tool reference</a>.</p>
+      </section>
+    </>
+  );
+}
+
+export const discovery = {
+  "/log-compressor": {
+    title: "Compress logs for an LLM", description: "Trace a slow query and a payment failure through a shorter server log.",
+    body: LogGuide, sections: [["compare-log", "Compare the log"], ["review-log", "Check the result"], ["private-logs", "Local processing"]],
+  },
+  "/mcp": {
+    title: "Toksnip MCP server", description: "Set up local prompt analysis and file compression in your coding assistant.",
+    body: McpGuide, sections: [["setup", "Choose an install"], ["claude-code", "Claude Code"], ["cursor", "Cursor & Claude Desktop"], ["vscode", "VS Code"], ["verify", "Verify the connection"]],
+  },
+  "/research": {
+    title: "Prompt compression results", description: "Compare the cost of shorter prompts, repetitive logs and local file reads. Each measurement links to the original experiment.",
+    body: Research, sections: [["prompts", "Instructions"], ["logs", "Server logs"], ["mcp", "MCP file reads"], ["data", "Download data"]],
+  },
+};

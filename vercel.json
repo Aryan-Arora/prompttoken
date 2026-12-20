@@ -6,7 +6,7 @@
       "trailingSlash": false,
       "rewrites": [
         {
-          "source": "/:page(analyze|compress|benchmarks|start|docs|support|privacy|terms|security|account)",
+          "source": "/:page(analyze|compress|benchmarks|log-compressor|research|mcp|start|docs|support|privacy|terms|security|account)",
           "destination": "/:page.html"
         }
       ]
@@ -118,7 +118,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(analyze|compress|benchmarks|start|docs|support|privacy|terms|security|account).html",
+      "source": "/:page(analyze|compress|benchmarks|log-compressor|research|mcp|start|docs|support|privacy|terms|security|account).html",
       "destination": "/:page",
       "permanent": true
     },
