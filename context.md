@@ -632,3 +632,9 @@ Verified the [protected Vercel preview](https://toksnip-2wy2i6kta-aryan-arora-57
 ## MCP Registry submission preflight (2026-12-20)
 
 The draft uses the [production MCP setup section](https://toksnip.vercel.app/start#start-mcp), which exists in both the main and preview builds. The standalone /mcp page is still in preview. Verified name, version and ownership against PyPI 0.2.1 and validated with mcp-publisher 1.8.41. Validation does not create a public listing.
+
+## MCP Registry publication (2026-12-20)
+
+[Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active under `io.github.Aryan-Arora/toksnip`. The [public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched the submitted manifest. Search returned one result. Both the versioned and latest endpoints returned 0.2.1 at publication.
+
+A clean environment used the listing's PyPI identifier and version to run `uvx toksnip@0.2.1`. The MCP handshake reported 0.2.1, the compression preview required user approval, all four bundled tokenizer checks passed and Claude Code connected in a temporary configuration. Discovery in third-party marketplaces was not tested.

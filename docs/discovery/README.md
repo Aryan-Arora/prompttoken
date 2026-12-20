@@ -46,11 +46,9 @@ Report [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing
 
 ## MCP Registry release handoff
 
-The [listing draft](server.draft.json) matches [Toksnip 0.2.1 on PyPI](https://pypi.org/project/toksnip/0.2.1/). The package was published on 2026-12-20. The Registry listing is still pending.
+The [official MCP Registry entry](https://registry.modelcontextprotocol.io/?q=toksnip) was published on 2026-12-20. The [0.2.1 public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched [server.json](server.json). A fresh install from PyPI using the published identifier and version connected in Claude Code.
 
-1. Both public artifacts include `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->`. Preserve that capitalization during publisher authentication.
-2. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1`. That command and the existing explicit entry point passed fresh PyPI checks. Claude Code connected in an isolated configuration.
-3. The listing points to the [live setup guide](https://toksnip.vercel.app/start#start-mcp). Production does not serve the dedicated `/mcp` page yet. The official publisher 1.8.41 accepted this draft with `mcp-publisher validate`. Complete [GitHub authentication](https://modelcontextprotocol.io/registry/authentication), then [publish](https://modelcontextprotocol.io/registry/quickstart) and verify discovery and setup in a fresh client. Keep publisher credentials outside the repository.
+For future releases, keep the exact ownership marker `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->` in the PyPI description. Update the server and package versions together and check the [setup guide](https://toksnip.vercel.app/start#start-mcp). Validate the manifest with `mcp-publisher validate docs/discovery/server.json` before [publishing](https://modelcontextprotocol.io/registry/quickstart). Keep credentials outside the repository. Verify search, the latest version and a clean installation after publication.
 
 Suggested listing copy follows.
 
