@@ -6,6 +6,8 @@ Some tokenizer or model choices download vocabulary or model files from their pr
 
 ## Install and connect (copy and paste)
 
+Find [Toksnip in the official MCP Registry](https://registry.modelcontextprotocol.io/?q=toksnip) under `io.github.Aryan-Arora/toksnip`. Hosts that support the Registry can use the PyPI package listed there.
+
 Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
 first; `uvx` fetches and runs it:
 

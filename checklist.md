@@ -164,8 +164,8 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 - [x] **M8 Publish and verify the PyPI package** (Codex, 2026-12-20)
   [Published 0.2.1](https://pypi.org/project/toksnip/0.2.1/) from tag `v0.2.1`. Verified the ownership marker and both artifact hashes. Fresh installs launched with both commands, reported 0.2.1 and returned approval-required previews. Claude Code connected.
 
-- [ ] **M9 Submit the official MCP Registry listing** (Owner and Codex)
-  Confirm the public setup link, authenticate the publisher for `io.github.Aryan-Arora/toksnip`, submit the approved listing and verify discovery and installation from a fresh client. The PyPI release is already complete.
+- [x] **M9 Submit the official MCP Registry listing** (Owner and Codex, 2026-12-20)
+  [Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active. Verified search, version and latest endpoints, the live setup link, package metadata, a clean install, approval-required preview and isolated Claude Code connection.
 
 ## P1-B. Frontend and product
 

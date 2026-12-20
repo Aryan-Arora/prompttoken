@@ -603,3 +603,9 @@ The published 0.2.0 package could not run `uvx toksnip@0.2.0`. The [VS Code pars
 [PR #63](https://github.com/Aryan-Arora/prompttoken/pull/63) merged to main at `9c10afd`. The [PyPI workflow](https://github.com/Aryan-Arora/prompttoken/actions/runs/50592979659) ran on tag `v0.2.1`. The [published package](https://pypi.org/project/toksnip/0.2.1/) has the ownership marker and both public files matched the workflow SHA-256 digests. The SDK remains 0.2.0. No Docker release or Registry submission.
 
 The first install preceded PyPI index propagation. A clean retry without local wheels passed with `uvx toksnip@0.2.1` and `uvx --from toksnip toksnip-mcp`. Both reported 0.2.1, returned an approval-required compression preview and analyzed text with all four bundled counters. Claude Code connected in a temporary configuration. The published package is ready for Registry authentication and submission.
+
+## MCP Registry publication (2026-12-20)
+
+[Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active under `io.github.Aryan-Arora/toksnip`. The [public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched the submitted manifest. Search returned one result. Both the versioned and latest endpoints returned 0.2.1 at publication.
+
+A clean environment used the listing's PyPI identifier and version to run `uvx toksnip@0.2.1`. The MCP handshake reported 0.2.1, the compression preview required user approval, all four bundled tokenizer checks passed and Claude Code connected in a temporary configuration. Discovery in third-party marketplaces was not tested.
