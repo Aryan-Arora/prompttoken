@@ -10,8 +10,10 @@ Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is 
 first; `uvx` fetches and runs it:
 
 ```bash
-uvx --from toksnip toksnip-mcp
+uvx toksnip@0.2.1
 ```
+
+The existing `uvx --from toksnip toksnip-mcp` command still works. Both start a local stdio process that waits for an MCP host to connect.
 
 or with pip (Python 3.11+): `pip install toksnip`, which adds the `toksnip-mcp` command.
 
@@ -73,7 +75,7 @@ byte-for-byte, so a provider's prompt cache, which matches an exact prefix, stil
 
 ## Check a Registry build before release
 
-The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in the 0.2.1 candidate. Keep the explicit command above for users of 0.2.0.
+The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in [0.2.1](https://pypi.org/project/toksnip/0.2.1/). Keep the explicit command above for users of 0.2.0.
 
 From the repository root with the build and MCP dependencies installed, run the following in a POSIX shell. The local wheel supplies the unreleased version. Dependencies can download during installation.
 

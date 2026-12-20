@@ -597,3 +597,9 @@ The PyPI long description comes from `backend/README-package.md`. It now include
 The 0.2.1 candidate exposes `toksnip` alongside `toksnip-mcp` in the checkout and PyPI builds. The MCP handshake and API receipts use the same version reader. The standalone Mac build includes project metadata and checks the handshake and five default tools.
 
 The published 0.2.0 package could not run `uvx toksnip@0.2.0`. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1` from the updated draft. Tested that command with a fresh uv cache and the locally built wheel, plus the explicit legacy command, all four bundled counters, approval-required compression and an isolated Claude Code connection. This exercised the parser outside the editor. No public package or Registry listing was published. See [reproduction steps](docs/mcp.md#check-a-registry-build-before-release).
+
+## Toksnip 0.2.1 published (2026-12-20)
+
+[PR #63](https://github.com/Aryan-Arora/prompttoken/pull/63) merged to main at `9c10afd`. The [PyPI workflow](https://github.com/Aryan-Arora/prompttoken/actions/runs/50592979659) ran on tag `v0.2.1`. The [published package](https://pypi.org/project/toksnip/0.2.1/) has the ownership marker and both public files matched the workflow SHA-256 digests. The SDK remains 0.2.0. No Docker release or Registry submission.
+
+The first install preceded PyPI index propagation. A clean retry without local wheels passed with `uvx toksnip@0.2.1` and `uvx --from toksnip toksnip-mcp`. Both reported 0.2.1, returned an approval-required compression preview and analyzed text with all four bundled counters. Claude Code connected in a temporary configuration. The published package is ready for Registry authentication and submission.
