@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.aryan-arora/toksnip",
+  "name": "io.github.Aryan-Arora/toksnip",
   "title": "Toksnip",
   "description": "Count tokens, compress prompts and preview shorter logs locally before using them in an AI host.",
   "repository": {
