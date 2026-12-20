@@ -1,5 +1,7 @@
 # Toksnip
 
+<!-- mcp-name: io.github.Aryan-Arora/toksnip -->
+
 Shorten the text you send to AI models without losing what matters: logs, documents with a question,
 tool output. `toksnip-mcp` is a stdio MCP server for Claude, Cursor, VS Code and other MCP hosts.
 Text is processed on your computer and is not sent anywhere.
