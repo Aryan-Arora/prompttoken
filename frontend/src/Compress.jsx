@@ -56,6 +56,7 @@ const ROUTES = {
   lm: "light word pruning",
   rules: "rule-based cleanup",
   logs: "log compaction",
+  code: "code-safe cleanup",
   skip: "no compression",
 };
 const TIMEOUT_MS = 60_000;
@@ -172,7 +173,16 @@ function Results({ result, labels, originalText, method }) {
             <p>{auto.reason}</p>
             {auto.question?.detected && <p>Question found in your text: <q>{auto.question.text}</q> It was kept as written.</p>}
             {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
-            {auto.strength_applied === false && auto.route !== "skip" && <p>Strength does not change this kind of prompt: only light pruning passed our tests.</p>}
+            {auto.code_locked?.total > 0 && (
+              <p>{auto.code_locked.total} {auto.code_locked.total === 1 ? "block" : "blocks"} of code kept exactly as written.</p>
+            )}
+            {auto.code_shrunk?.json_blocks > 0 && (
+              <p>{auto.code_shrunk.json_blocks} JSON {auto.code_shrunk.json_blocks === 1 ? "block" : "blocks"} minified: same data, without the spaces.</p>
+            )}
+            {auto.code_shrunk?.frames_omitted > 0 && (
+              <p>{auto.code_shrunk.frames_omitted} library {auto.code_shrunk.frames_omitted === 1 ? "frame" : "frames"} in stack traces folded. Frames from your own code and every error line are kept.</p>
+            )}
+            {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed our tests.</p>}
             {auto.rules_locked.total > 0 && (
               <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
             )}

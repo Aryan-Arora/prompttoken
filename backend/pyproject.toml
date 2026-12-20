@@ -12,7 +12,7 @@ version = "0.2.0"
 description = "Local prompt token counting and compression previews (MCP server and API)"
 readme = "README-package.md"
 requires-python = ">=3.11"
-license = { text = "See repository" }
+license = { text = "Apache-2.0" }
 # Vercel installs the backend from this file when it exists (not from requirements.txt), so the
 # web API's packages must be here too; tests/test_packaging.py keeps the two lists in step.
 dependencies = [

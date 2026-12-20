@@ -1,0 +1,51 @@
+PASS src/components/Button.test.jsx
+  ✓ renders label (7 ms)
+  ✓ calls onClick (7 ms)
+  ✓ is disabled while busy (7 ms)
+
+PASS src/components/Diff.test.jsx
+  ✓ shows removed text (3 ms)
+  ✓ shows added text (10 ms)
+  ✓ merges neighbours (11 ms)
+  ✓ handles empty input (4 ms)
+
+PASS src/lib/tokens.test.js
+  ✓ counts ascii (6 ms)
+  ✓ counts emoji (6 ms)
+  ✓ counts CJK (4 ms)
+  ✓ matches server count (5 ms)
+
+FAIL src/pages/Compress.test.jsx
+  ✓ submits text (6 ms)
+  ✓ shows savings (7 ms)
+  ✕ shows code note (9 ms)
+  ✓ shows warnings (8 ms)
+  ✓ copies result (7 ms)
+
+PASS src/pages/Account.test.jsx
+  ✓ lists keys (4 ms)
+  ✓ creates key (5 ms)
+  ✓ revokes key (5 ms)
+
+  ● Compress page › shows code note
+
+    expect(received).toHaveTextContent()
+
+    Expected element to have text content:
+      1 block of code kept exactly as written.
+    Received:
+      Auto used code-safe cleanup.
+
+      42 |     await user.click(screen.getByRole("button", { name: /compress/i }));
+      43 |     const note = await screen.findByTestId("route-note");
+    > 44 |     expect(note).toHaveTextContent("1 block of code kept exactly as written.");
+         |                  ^
+      45 |   });
+
+      at Object.<anonymous> (src/pages/Compress.test.jsx:44:18)
+
+Test Suites: 1 failed, 4 passed, 5 total
+Tests:       1 failed, 18 passed, 19 total
+Snapshots:   0 total
+Time:        2.913 s
+Ran all test suites.

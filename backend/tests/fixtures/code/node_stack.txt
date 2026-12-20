@@ -1,0 +1,16 @@
+My Next.js API route throws this when a user signs up with Google. What is wrong?
+
+TypeError: Cannot read properties of undefined (reading 'email')
+    at createUser (/app/src/lib/users.ts:27:31)
+    at handler (/app/src/pages/api/auth/callback.ts:44:18)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async apiResolver (/app/node_modules/next/dist/server/api-utils/node/api-resolver.js:372:9)
+    at async NextNodeServer.runApi (/app/node_modules/next/dist/server/next-server.js:488:9)
+    at async Object.fn (/app/node_modules/next/dist/server/next-server.js:751:37)
+    at async Router.execute (/app/node_modules/next/dist/server/router.js:253:36)
+    at async NextNodeServer.run (/app/node_modules/next/dist/server/base-server.js:422:29)
+    at async NextNodeServer.handleRequest (/app/node_modules/next/dist/server/base-server.js:360:20)
+    at async invokeRender (/app/node_modules/next/dist/server/lib/router-server.js:174:21)
+    at async handleRequest (/app/node_modules/next/dist/server/lib/router-server.js:353:24)
+    at async requestHandlerImpl (/app/node_modules/next/dist/server/lib/router-server.js:377:13)
+    at async Server.requestListener (/app/node_modules/next/dist/server/lib/start-server.js:141:13)

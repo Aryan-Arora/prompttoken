@@ -457,7 +457,19 @@ What this shows: on datasets with a question the router reproduces query-aware s
 4. The product reports token savings, not dollar savings. Do not add cost claims without a published provider/model price and recorded date.
 5. Report negative results honestly (PRD requirement). If model pruning does not beat the rule-based baseline at equal quality, that is a finding, not a failure.
 
+## Launch engine fixes (2026-12-15)
+
+Auto now locks instruction sentences wherever the directive word sits and the whole instruction block before a `Context:`-style header (`improved.instruction_spans`), removes greeting and thank-you sentences whole, never returns text longer than the input, and reports `sentences_removed` rather than a risky-items warning on the question route. Responses may carry `note: {code: "already_lean"}` when under 3% is saved. Measured on a 1,000-customer simulation: instruction drops 147/476 -> 0, risky warnings on long prompts 819/1,328 -> 0, median chat saving 2.0% -> 20.6%.
+
+## Launch operations (2026-12-15)
+
+- Feedback: `POST /feedback` (trusted browser origin, rate limited) stores kind, page, message, optional contact and the account id if signed in; `GET /feedback` needs `TOKSNIP_ADMIN_TOKEN`. Table from migration 008.
+- Migrations: `cd backend && python -m app.migrate` applies files not yet recorded in `schema_migrations` (all files are rerunnable). `.github/workflows/migrate.yml` runs it on main when migrations change; it needs the repository secret `DATABASE_URL`.
+- Uptime: `backend/scripts/smoke_prod.py` (standard library only) checks health, pages, instruction locking, logs, pleasantries and length; `.github/workflows/smoke.yml` runs it every six hours and after production deploys.
+
 ## Known gaps and rough edges
+
+- The question route on the hosted site ranks sentences by shared words: a question phrased differently from the document ("internet was down" vs "outage") can drop the answering sentence. The meaning-based ranker needs the ML model.
 
 - Official Llama 4 and Gemma 3 tokenizer files are gated by provider licence acceptance. Closed models such as Claude and Gemini require provider token-counting APIs and keys.
 - Protected-span selection uses textarea offsets; editing the text clears the spans.
@@ -507,7 +519,7 @@ The follow-up product-led pass replaces the generic Analyze, Compress, and Bench
 
 The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. Only the artwork moves. Direct links to `/#playground`, `/#savings` and `/#pricing` scroll into position on mount.
 
-The playground displays precomputed outputs for the three synthetic editor examples. With the GPT-4o tokenizer, rule cleanup saved 14 tokens on the code review prompt (34 → 20), and Auto at Medium saved 1,061 tokens on the log (1,812 → 751) and 134 on the policy (333 → 199). See `frontend/src/promptExample.js` and `frontend/src/sampleOutputs.json`. Run `cd frontend && node scripts/check-home-samples.mjs http://127.0.0.1:8011` with a running API on that port to check exact output, counts and the removal ranges used for log and document playback. Token savings do not measure answer quality. The IFEval benchmark uses a separate method. The support-bot example still triggers the Auto math skip (284 → 284) and remains in the full editor only.
+The playground displays precomputed outputs for the three synthetic editor examples. With the GPT-4o tokenizer, rule cleanup saved 14 tokens on the code review prompt (34 → 20), and Auto at Medium saved 1,061 tokens on the log (1,812 → 751) and 131 on the policy (333 → 202). See `frontend/src/promptExample.js` and `frontend/src/sampleOutputs.json`. Run `cd frontend && node scripts/check-home-samples.mjs http://127.0.0.1:8011` with a running API on that port to check exact output, counts and the removal ranges used for log and document playback. Token savings do not measure answer quality. The IFEval benchmark uses a separate method. The support-bot example still triggers the Auto math skip (284 → 284) and remains in the full editor only.
 
 Try it free focuses the homepage draft. Pressing Compress posts it to the existing `/compress` API using Auto, Medium, GPT-4o and the optional account token. No submission on paste, tab change or sample selection. Opening the full editor transfers the original via React state. No prompt text in query parameters or browser storage. The receipt projects the selected result over repeated identical calls and clears custom estimates when the draft changes. The playground and full editor show edits, warnings and token deltas.
 
@@ -547,3 +559,62 @@ The build uses only signed-out, fixed inputs. It never fetches session data or b
 Run `cd frontend && npm run build` to verify static output automatically. With `npm run preview -- --host 127.0.0.1 --port 4173`, run `node scripts/check-seo.mjs http://127.0.0.1:4173` in another frontend shell to check HTTP behavior. The local Vite preview serves static files only and needs a separately configured API URL for live data. Local mobile Lighthouse scored 100 SEO, performance, accessibility and best practices with CLS 0. These are local checks. Production approval, index verification and ongoing GEO work are tracked in checklist.md S3–S7.
 
 Verified the [protected Vercel preview](https://toksnip-4euyika8h-aryan-arora-5794s-projects.vercel.app) at `c7e6ecd`. Using service-level cleanUrls alone caused 404s for valid paths. Keep the explicit rewrites in `vercel.json` aligned with the public page list and the account path. All ten public URLs returned distinct HTML. Verified the account noindex tag, example canonical, both legacy and extension redirects, ten sitemap locations, robots file, social image, missing URL 404 and API health response. Preview-wide noindex is expected. No production release or domain change.
+## Code is never cut (2026-12-19, checklist C1)
+
+Bug: with a question and pasted code, Auto took the question route and dropped "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?", it reported 44% saved. The output had a syntax error, the body of the buggy function was gone, and there was no warning (main 1385350 did the same). Rule cleanup also touched unprotected code: it collapsed spaces and removed repeated lines.
+
+Fix: `app/code.py` finds code. It covers fenced blocks (a closing ``` with text after it counts; `~~~` only with a language tag), inline `code`, runs of two or more code-looking lines (statements, braces, tags, decorators, tracebacks, diffs, JSON), and docstrings next to code. Triple quotes used to delimit a document are not code. Auto locks every code span on every route and reports `auto.code_locked`. When at least half the text is code (`CODE_ROUTE_SHARE`), Auto uses the new `code` route: code is kept exactly and rule cleanup runs on the prose around it. Explicitly chosen methods that edit code get a `code_changed` warning.
+
+Results:
+- Five real code prompts (Python, JSX, traceback + file, diff, package.json): every code block comes back byte-identical, and Python still parses. Savings are honest (0–2%) and carry the "already lean" note.
+- In the 1,000-customer simulation with the same seed, all 732 code prompts take the code route, and every non-code prompt (chat, doc, RAG, plain, foreign, logs) gives exactly the same output as before.
+
+Next (C2): code-aware savings that keep syntax. Collapse library frames in tracebacks (81% of a trace), minify JSON (25%), trim diff context (9%), drop docstrings and comments on request (14.5%), and slice functions by question or traceback (59%).
+
+Known gap: the question detector takes the first question, so "Hi, can you please help me? Why does X crash?" locks the greeting rather than the real question.
+
+## Code savings that keep meaning (2026-12-19, checklist C2 first part)
+
+Research (deep-research report, 2026-12-19): general compressors break code. LLMLingua-2 output parses only 0.29% of the time. What works is choosing whole units by kind. No product found protects code automatically, so the honest per-kind numbers are the selling point.
+
+Built:
+- `tests/fixtures/code/`: 11 realistic code prompts written for Toksnip. They cover Python, Node and Java stacks, a chained traceback, JSON, package.json, pytest, Jest and go test output, a module and a diff. `scripts/code_bench.py` re-measures them.
+- Test and build output goes to the logs route via `logs.looks_like_tool_output`. It has no timestamps, so it used to miss the log check and stay whole on the code route.
+  - A passing test is now routine even when its name says "invalid" or "error".
+  - `=== RUN` lines (go) share one shape.
+  - LogHub results are identical before and after (8 samples, all levels, nothing missing).
+- `app/code_shrink.py`:
+  - **JSON:** whitespace outside strings is removed. The result must parse to exactly the same value; key order, duplicates and number literals are all kept. Runs at all levels.
+  - **Stack traces (Python, Node, Java):** runs of library frames are folded into "[N library frames omitted: pkg, ...]". Medium and aggressive only. Always kept:
+    - your own frames;
+    - the innermost frame;
+    - the library frame your code called into;
+    - every error, "Caused by" and "During handling" line;
+    - "... N more".
+  - Edits never touch the caller's spans or locked instructions. The diff is shown against the pasted text.
+  - Folded frames are not counted as "risky items removed".
+- Auto reports `auto.code_shrunk` ({json_blocks, frames_omitted}). The Compress page and MCP notes say what was shrunk.
+
+Results on the code test set (o200k tokens saved, medium; before → after):
+
+| Prompt | Before | After |
+|---|---|---|
+| Python trace | 1% | 61% |
+| Node stack | 0% | 76% |
+| Java stack | 0% | 63% |
+| Chained trace | 0% | 14% |
+| API JSON | 0% | 37% |
+| package.json | 0% | 23% |
+| pytest output | 2% | 26% |
+| Jest output | 1% | 19% |
+| go test output | 0% | 26% |
+| Module | 0% | 0% |
+| Diff | 0% | 0% |
+
+The module and the diff stay byte-identical, as intended.
+
+Next: skip greetings in the question detector. Then Python function slicing, gated by the 30-prompt "is the fix still right?" check. Then diff context, then opt-in docstring removal.
+
+## Reworded questions (2026-12-19)
+
+The question route lost the answer for about 1 in 6 reworded questions at medium (SQuAD: question shares under a third of its words with the answer's sentence). `lm_pruner.select_sentences` now defaults to `careful=True`: stemming, the sentence before a match and its paragraph's first sentence share its score, and it cuts less when the best match is weak. Test seeds 1 and 2: reworded answers kept at medium 83→94% and 89→97%; all answers 96→99%; tokens saved 28→22%. Table: `docs/evidence.md` section 6i; script `backend/scripts/reworded_eval.py`. Open: a real meaning signal that runs without torch (e.g. static embeddings) could win back the savings; measure on real user prompts.

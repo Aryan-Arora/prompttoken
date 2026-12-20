@@ -19,7 +19,7 @@
 
 ## Evidence and trust
 
-The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 199. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The proof section reports the LogHub range, distinguishes answer presence from answer quality and gives the IFEval baseline and interval.
+The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 202. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The proof section reports the LogHub range, distinguishes answer presence from answer quality and gives the IFEval baseline and interval.
 
 ## Dependencies and performance
 

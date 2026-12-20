@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,26 @@ version = "0.2.0"
 description = "Compress prompts with Toksnip before they reach OpenAI or Anthropic"
 readme = "README.md"
 requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["llm", "openai", "anthropic", "prompt-compression", "tokens", "proxy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries",
+]
 dependencies = []
+
+[project.optional-dependencies]
+local = ["toksnip"]  # pip install "toksnip-sdk[local]": compress on your machine, nothing sent to the API
+
+[project.urls]
+Homepage = "https://toksnip.vercel.app"
+Source = "https://github.com/Aryan-Arora/prompttoken"
+Documentation = "https://github.com/Aryan-Arora/prompttoken/blob/main/sdk/python/README.md"
+Issues = "https://github.com/Aryan-Arora/prompttoken/issues"
 
 [project.scripts]
 toksnip-proxy = "toksnip_sdk.proxy:cli"
