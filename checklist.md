@@ -235,7 +235,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Run S3 on production. Review real crawler logs and firewall decisions for Googlebot, Bingbot, OAI-SearchBot and Claude-SearchBot. Check /measurements.json, /llms.txt and the three new pages publicly. Verify the dataset in schema validators and inspect canonical URLs in Search Console. Training crawler policy remains a separate owner decision.
 
 - [ ] **S8 Publish the MCP listing** (Claude on feature/backend, then Owner)
-  Follow [the Registry handoff](docs/discovery/README.md#mcp-registry-release-handoff). The 0.2.1 candidate passed local ownership, version and launch checks (`feature/backend`, `94c4625`). Publish with owner approval, verify metadata and installation directly from PyPI, authenticate, submit and test discovery and installation from the public Registry.
+  Follow [the Registry handoff](docs/discovery/README.md#mcp-registry-release-handoff). [PyPI 0.2.1](https://pypi.org/project/toksnip/0.2.1/) is live and verified. Check the setup URL, authenticate, submit and test discovery and installation from the public Registry.
 
 - [ ] **S9 Measure visibility and outcomes** (Either after launch, coordinated with L5)
   Collect the first real AI answer baseline with [the question set](docs/discovery/questions.json) and repeat monthly using the local scorer. Separate citations, mentions, inaccuracies, Bing AI Performance, organic clicks and referral visits. Validate demand in search dashboards before adding pages for stack traces, JSON, tokenizer comparisons or API costs. Measure first compression and API onboarding only through privacy-approved aggregate data. Exclude customer prompts, keys, account identifiers and query strings.

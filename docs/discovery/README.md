@@ -46,11 +46,11 @@ Report [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing
 
 ## MCP Registry release handoff
 
-The [listing draft](server.draft.json) passed the linked JSON schema check. It describes the local 0.2.1 candidate and has **not** been submitted. On 2026-12-20, the public Registry search returned no Toksnip listing. The [PyPI package](https://pypi.org/project/toksnip/0.2.0/) lacked the [required ownership marker](https://modelcontextprotocol.io/registry/package-types). Its MCP initialization reported 0.1.0. The smoke test listed five default tools and returned a preview requiring user approval.
+The [listing draft](server.draft.json) matches [Toksnip 0.2.1 on PyPI](https://pypi.org/project/toksnip/0.2.1/). The package was published on 2026-12-20. The Registry listing is still pending.
 
-1. Both candidate artifacts contain `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->` in the description. Confirm that exact namespace during publisher authentication.
-2. The [0.2.1 candidate](https://github.com/Aryan-Arora/prompttoken/commit/94c4625) reports its package version. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) produced `uvx toksnip@0.2.1` from this draft. With the local wheel available, that command and the existing explicit entry point passed MCP checks. Claude Code connected in an isolated configuration.
-3. After owner approval, publish the candidate and check the public PyPI metadata and installation without a local wheel. Verify both draft versions match the public release, check the website URL, validate the schema and follow the [official publication instructions](https://modelcontextprotocol.io/registry/quickstart). Verify discovery and setup in a fresh client.
+1. Both public artifacts include `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->`. Preserve that capitalization during publisher authentication.
+2. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1`. That command and the existing explicit entry point passed fresh PyPI checks. Claude Code connected in an isolated configuration.
+3. Before submission, verify that the setup link opens the MCP guide. If the new site is still in preview, use the [public installation guide](https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.md). Validate the schema, authenticate and follow the [official publication instructions](https://modelcontextprotocol.io/registry/quickstart). Verify discovery and setup in a fresh client.
 
 Suggested listing copy follows.
 
