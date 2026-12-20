@@ -50,7 +50,7 @@ The [listing draft](server.draft.json) matches [Toksnip 0.2.1 on PyPI](https://p
 
 1. Both public artifacts include `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->`. Preserve that capitalization during publisher authentication.
 2. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1`. That command and the existing explicit entry point passed fresh PyPI checks. Claude Code connected in an isolated configuration.
-3. Before submission, verify that the setup link opens the MCP guide. If the new site is still in preview, use the [public installation guide](https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.md). Validate the schema, authenticate and follow the [official publication instructions](https://modelcontextprotocol.io/registry/quickstart). Verify discovery and setup in a fresh client.
+3. The listing points to the [live setup guide](https://toksnip.vercel.app/start#start-mcp). Production does not serve the dedicated `/mcp` page yet. The official publisher 1.8.41 accepted this draft with `mcp-publisher validate`. Complete [GitHub authentication](https://modelcontextprotocol.io/registry/authentication), then [publish](https://modelcontextprotocol.io/registry/quickstart) and verify discovery and setup in a fresh client. Keep publisher credentials outside the repository.
 
 Suggested listing copy follows.
 
