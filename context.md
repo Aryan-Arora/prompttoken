@@ -629,6 +629,13 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 - **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
 - **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
 
+## Launch website fixes (2026-12-22)
+
+- The home page opens on the server log sample, and the main button is "Try a sample log".
+- Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
+- Password reset: "Forgot your password?" calls Neon's `requestPasswordReset`; the email returns to `/account?reset=1&token=…`. `resetLink.js` takes the token out of the address bar before page analytics starts. Neon's client reports a used or expired token as `bad_jwt`. The site's address must be in Neon Auth's trusted origins, so add `https://toksnip.com` there when the domain moves.
+- Removed the "Team activity log" plan claim (the audit log is per person). The docs say the Mac app has no download yet.
+
 ## MCP benchmark tools, shared fixtures and smoke tests (2026-12-22, checklist M3, M4, L1)
 
 - **M3:** `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` in `app/mcp_server.py`, listed only with `TOKSNIP_ENABLE_BENCHMARKS=1`. They reuse `result_store` and `benchmark_jobs`, the same code as the website, and every reply states that it is benchmark evidence, not the quality of one prompt.

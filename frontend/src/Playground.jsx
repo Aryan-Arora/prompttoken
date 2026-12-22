@@ -119,7 +119,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           {own ? pending ? "Compressing your text…" : result
             ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens${room && ` · ${room} for this text`} · Auto · GPT-4o tokenizer`
             : "Auto · GPT-4o tokenizer. Your text goes to Toksnip when you press Compress."
-            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}${room && ` · ${room} for this text`} · GPT-4o tokenizer`}
+            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}${room && ` · ${room} for this text`} · GPT-4o tokenizer${sampleId === "logs" ? ". The slow query and the failed payment stay in the output." : ""}`}
         </span>
         <div>
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}

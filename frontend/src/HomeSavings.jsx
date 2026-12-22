@@ -9,16 +9,16 @@ import "./HomeSavings.css";
 // Sample selections are static. The playground only submits on explicit request.
 export const samples = [
   {
-    ...promptExample, label: "Prompts", file: "review.txt",
-    title: "Shorten a code review prompt.",
-    detail: "Cut the polite lead-in and sign-off. Keep the request to find race conditions, suggest a minimal fix and leave the public API unchanged.",
-    action: "Try this prompt",
-  },
-  {
     id: "logs", label: "Server logs", file: "orders.log", ...outputs.logs,
     title: "Find the failed payment.",
     detail: "Fold the routine traffic in a 56-line log. Keep the slow query (2,384 ms) and the payment timeout (502) in view.",
     action: "Try this log",
+  },
+  {
+    ...promptExample, label: "Prompts", file: "review.txt",
+    title: "Shorten a code review prompt.",
+    detail: "Cut the polite lead-in and sign-off. Keep the request to find race conditions, suggest a minimal fix and leave the public API unchanged.",
+    action: "Try this prompt",
   },
   {
     id: "document", label: "Documents", file: "office-policy.txt", ...outputs.document,

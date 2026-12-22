@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { auth, authConfigured } from "./auth.js";
 import { API_URL } from "./api.js";
+import { resetPage } from "./resetLink.js";
 
 const AuthContext = createContext(null);
 
@@ -46,6 +47,20 @@ export function AuthProvider({ children }) {
     if (response?.error) throw new Error(authMessage(response, "Account creation failed."));
     await refresh();
   }, [refresh]);
+
+  const requestReset = useCallback(async (email) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const response = await auth.adapter.requestPasswordReset({ email, redirectTo: resetPage() });
+    if (response?.error) throw new Error(authMessage(response, "Could not send the reset link."));
+  }, []);
+
+  const resetPassword = useCallback(async (token, newPassword) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const response = await auth.adapter.resetPassword({ token, newPassword });
+    if (response?.error) {
+      throw Object.assign(new Error(authMessage(response, "Could not change the password.")), { code: response.error.code });
+    }
+  }, []);
 
   const signOut = useCallback(async () => {
     if (auth) await auth.adapter.signOut();
@@ -105,11 +120,13 @@ export function AuthProvider({ children }) {
     refresh,
     signIn,
     signUp,
+    requestReset,
+    resetPassword,
     signOut,
     deleteAccount,
     apiFetch,
     optionalToken,
-  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, session, signIn, signOut, signUp]);
+  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, requestReset, resetPassword, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

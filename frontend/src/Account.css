@@ -29,6 +29,8 @@
 .account-auth label small { color: var(--muted); font-weight: 500; }
 .account-auth .account-error { color: var(--danger); }
 .account-auth .button { width: 100%; margin-top: .2rem; }
+.account-auth .account-notice { margin: 0; color: var(--ink); }
+.account-text-button { justify-self: center; min-height: 44px; padding: 0 .75rem; border: 0; color: var(--ink); background: none; font-size: .875rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 .account-auth .account-privacy-note { font-size: .72rem; text-align: center; }
 .account-auth .account-privacy-note a { color: var(--ink); }
 .account-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }

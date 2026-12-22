@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
+import { DESKTOP_BUILD } from "./api.js";
 import "./InfoPages.css";
 
 function ExampleCode({ children }) {
@@ -143,7 +144,8 @@ function Documentation({ navigate }) {
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
       </section>
       <section id="mac-shortcut">
-        <h2>Shorten text anywhere on your Mac (⌘⇧K)</h2>
+        <h2>Shorten text anywhere on your Mac (⌘⇧K){!DESKTOP_BUILD && ": coming soon"}</h2>
+        {!DESKTOP_BUILD && <p><strong>There is no Mac app to download yet.</strong> Until there is, you can build it yourself on an Apple Silicon Mac with macOS 14 or later, using the steps in the <a href={REPOSITORY_URL + "#build-the-macos-app"}>project README</a>. This is how the shortcut works.</p>}
         <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press <strong>⌘⇧K</strong>. Toksnip shortens it on your Mac and pastes the shorter version over your selection. ⌘Z undoes it in most apps. A small notice shows how many tokens it saved.</p>
         <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press ⌘⇧K, and paste. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
       </section>
@@ -159,7 +161,7 @@ uvicorn app.main:app --reload --port 8000`}</ExampleCode>
         <ExampleCode>{`cd frontend
 npm install
 npm run dev`}</ExampleCode>
-        <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
+        <p>The Apple Silicon Mac app bundles the backend and launches it automatically. {!DESKTOP_BUILD && "It has no download yet. "}See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
       </section>
       <section id="mcp-direction">
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
@@ -249,7 +251,7 @@ function Security({ navigate }) {
         <ul>
           <li><strong>Not stored by default.</strong> The hosted service processes a prompt to answer the request and keeps it only if you press Save to account.</li>
           <li><strong>Counts and fingerprints, not text.</strong> For compressions counted to your account, Toksnip keeps token counts and a receipt: the method used, the warnings shown, and SHA-256 fingerprints of the text before and after. You can check any text against your receipts under Account → Audit log; the check runs in your browser.</li>
-          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
+          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app (build it from source for now) compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
           <li><strong>Your model keys stay yours.</strong> The proxy forwards your OpenAI or Anthropic key to that provider only, and never stores or logs it. The hosted website never asks for a model key.</li>
         </ul>
       </section>
@@ -302,6 +304,7 @@ function Privacy() {
           <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes saved prompt rows from the active database, then requests deletion of the Neon sign-in identity.</dd></div>
           <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. It also keeps a receipt for the audit log: the warnings shown, how many pieces were removed, and SHA-256 fingerprints of the text before and after. The text itself is not recorded; a fingerprint can only confirm a text someone already has. Counts and receipts remain until you delete your account.</dd></div>
           <div><dt>Savings settings and weekly email</dt><dd>The model or price you pick to show savings in dollars is stored with your account. If you switch on the weekly savings email, Toksnip stores your email address and sends a weekly summary of token counts and estimated savings through its email provider (Resend), never prompt text. Switching it off, or the unsubscribe link in any email, removes the address.</dd></div>
+          <div><dt>Early access list</dt><dd>If you ask to hear when Pro or Team opens, Toksnip stores the email you typed and the plan you picked, and uses them only to tell you. Ask through the contact below to be removed.</dd></div>
           <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
@@ -372,7 +375,7 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut ⌘⇧K"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", DESKTOP_BUILD ? "Mac shortcut ⌘⇧K" : "Mac shortcut (coming soon)"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",

@@ -6,6 +6,7 @@ import Playground from "./Playground.jsx";
 import useEntrance from "./useEntrance.js";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
+import EarlyAccess from "./EarlyAccess.jsx";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -17,16 +18,16 @@ const ICONS = {
 };
 export function Icon({ name, size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>; }
 
-function Hero({ navigate, tryText }) {
+function Hero({ navigate, showLog }) {
   return (
     <section className="premium-hero" aria-labelledby="home-heading">
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
-          <span className="home-kicker"><i /> Prompt and log compression</span>
+          <span className="home-kicker"><i /> Log and prompt compression</span>
           <h1 id="home-heading">Make your Claude Code <span>limit last longer.</span></h1>
-          <p>Fit more into your Claude or ChatGPT limit. Trim prompts, logs and documents before they reach the model, protect critical instructions and review every edit.</p>
+          <p>Fit more into your Claude or ChatGPT limit. Trim logs, prompts and documents before they reach the model, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
-            <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>
+            <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 14 13 4a3 3 0 0 1 4.3 4.3L10 15.5M6 17l10-10a3 3 0 0 1 4.3 4.3L13 18.5a1 1 0 0 0 0 1.5l2 2M1 10 8 3a3 3 0 0 1 4.3 0"/></svg>
               Add to Claude / Cursor
@@ -161,10 +162,18 @@ function Integrations({ navigate, accounts }) {
 const plans = [
   ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
   ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
-  ["Team", "250M", "Shared across 5 seats", ["Everything in Pro", "Individual API keys", "Team activity log"]],
+  ["Team", "250M", "Shared across 5 seats", ["Everything in Pro", "Individual API keys", "Invite people with a link"]],
 ];
 
 function Pricing({ navigate, accounts, signedIn }) {
+  const [plan, setPlan] = useState("Pro");
+
+  function askFor(event, name) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setPlan(name);
+    requestAnimationFrame(() => document.getElementById("early-access-email")?.focus({ preventScroll: true }));
+  }
+
   return (
     <section className="pricing-section site-width" id="pricing" aria-labelledby="pricing-title">
       <div className="pricing-heading">
@@ -178,20 +187,25 @@ function Pricing({ navigate, accounts, signedIn }) {
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
-            <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`}
-              href={accounts ? "/account" : i === 0 ? "/compress?example=prompt" : "/start#start-api"} onClick={navigate}>
-              {i === 0 ? (signedIn ? "Dashboard" : "Start free") : accounts ? "View plans" : "API setup"}
-            </a>
+            {i === 0
+              ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
+              : <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="#early-access" onClick={(event) => askFor(event, name)}>Get early access</a>}
           </article>
         ))}
       </div>
+      <EarlyAccess plan={plan} setPlan={setPlan} />
     </section>
   );
 }
 
 export default function Home({ navigate, accounts, signedIn, openDraft }) {
   const [draft, setDraft] = useState({ text: "", result: null });
-  const [sampleId, setSampleId] = useState("prompt");
+  const [sampleId, setSampleId] = useState("logs");
+
+  function showLog(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setSampleId("logs");
+  }
 
   function tryText(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -202,19 +216,19 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
   useLayoutEffect(() => {
     // The browser may resolve the fragment before React mounts these sections.
     const section = window.location.hash.slice(1);
-    if (["playground", "savings", "pricing"].includes(section)) {
+    if (["playground", "savings", "pricing", "early-access"].includes(section)) {
       document.getElementById(section)?.scrollIntoView({ block: "start" });
     }
   }, []);
 
   return (
     <div className="premium-home">
-      <Hero navigate={navigate} tryText={tryText} />
+      <Hero navigate={navigate} showLog={showLog} />
       <Playground sampleId={sampleId} select={setSampleId} draft={draft} setDraft={setDraft}
         navigate={navigate} openDraft={openDraft} />
       <div className="home-sticky-cta">
         <div className="site-width">
-          <span><strong>Toksnip</strong> / Prompt compression</span>
+          <span><strong>Toksnip</strong> / Log and prompt compression</span>
           <div>
             <a href="#playground" onClick={tryText}>Try it free</a>
             <a href="#savings">Savings</a>
@@ -243,9 +257,9 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
       <section className="final-cta">
         <div className="site-width">
           <span className="home-kicker">Ready to try your own input?</span>
-          <h2>How short can your next prompt be?</h2>
+          <h2>How short can your next log be?</h2>
           <div className="premium-actions">
-            <a className="button button-primary" href="#playground" onClick={tryText}>Compress my prompt <Icon name="arrow" size={17} /></a>
+            <a className="button button-primary" href="#playground" onClick={tryText}>Compress my text <Icon name="arrow" size={17} /></a>
             {accounts && <a className="button button-secondary" href="/account" onClick={navigate}>Get API key</a>}
             <a className="button button-secondary" href="/mcp" onClick={navigate}>Add to Claude / Cursor</a>
           </div>
