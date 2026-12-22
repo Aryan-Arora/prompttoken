@@ -377,6 +377,23 @@ on all 8 logs at all 3 levels. Real ChatGPT coding prompts save little (median 0
 most are a short question plus code that must not change; the large savings are on traces, logs and
 JSON (section 6c and the code test set).
 
+## 6k. Diff context and function shortening (2026-12-22, checklist C2)
+
+Two more edits on the code route (`backend/app/code_shrink.py`), checked on real code without a model:
+`python backend/scripts/realdata/shrink_check.py`, o200k tokens, seed 0, repository at f63ee63.
+
+| Edit | Level | Sample | Correct | Tokens saved (median, range) |
+|---|---|---|---|---|
+| Diff context cut from 3 lines to 1 | medium | the 80 most recent commits of this repository under 60,000 characters | 80 / 80 still apply with `git apply` and give exactly the commit's files | 28.4% (0 to 55.0%); 17.3% of all tokens |
+| Functions the prompt does not name cut to their signature | aggressive | 80 Python 3.13 standard-library files with at least 5 functions, question naming one at random | 80 / 80 parse, and the named function is byte-identical | 40.2% (0 to 74.8%); 40.2% of all tokens |
+
+Limits. The diffs come from one repository whose documents have very long lines, so other repositories
+may save less: the small diff in the code test set saves 9.6%. A module with a traceback through most
+of its functions saves 25.8%. A file pasted with no function named saves nothing, at any level. The check
+shows the edit is well-formed. It does **not** show that a model still finds the bug: that check
+(30 "fix this bug" prompts, with and without) has not been run, so function shortening stays at
+Aggressive and always warns with the names of the functions it cut.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

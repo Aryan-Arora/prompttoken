@@ -1,10 +1,12 @@
-"""Code savings that keep meaning (checklist C2, first part, 2026-12-19).
+"""Code savings that keep meaning (checklist C2).
 
 Test and build output goes to the logs route; JSON is minified; library frames in stack traces are
-folded. Everything else in code stays byte-for-byte (tests/test_code_safety.py).
+folded; diff context is trimmed; aggressive shortens functions nobody asked about. Everything else in code stays byte-for-byte (tests/test_code_safety.py).
 """
 import ast
 import json
+import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -169,8 +171,8 @@ def test_source_code_with_tests_is_not_tool_output():
 # --- Code that must not change ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("level", ["light", "medium", "aggressive"])
-def test_python_module_and_diff_stay_byte_identical(level):
-    for name in ("python_module.txt", "diff.txt"):
+def test_python_module_stays_byte_identical_when_no_function_is_named(level):
+    for name in ("python_module.txt",):
         text = load(name)
         out = auto(text, level=level)
         for sp in code.find_code_spans(text):
@@ -192,3 +194,159 @@ def test_every_fixture_comes_back_no_longer_and_spans_report_cleanly():
             rebuilt = "".join(s["text"] for s in out["segments"] if s["kind"] != "added")
             # the logs route's line diff ends every line with a newline, including the last one
             assert rebuilt.rstrip("\n") == text.rstrip("\n"), f"diff does not cover the original: {path.name} {level}"
+
+
+# --- Diffs ----------------------------------------------------------------------------------------
+
+OLD = "".join(f"line {i} of the settings file\n" for i in range(1, 41))
+
+
+def git_diff(tmp_path, old, new):
+    """A real patch from git, in a repository whose working tree still holds `old`."""
+    run = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    run("init", "-q")
+    (tmp_path / "f.txt").write_text(old)
+    run("add", ".")
+    (tmp_path / "f.txt").write_text(new)
+    patch = run("diff", "--no-color")
+    (tmp_path / "f.txt").write_text(old)
+    return patch
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s.replace("line 20 of", "line twenty of"),
+    lambda s: s.replace("line 20 of", "line twenty of").replace("line 27 of", "line twenty-seven of"),  # one hunk, split
+    lambda s: "new first line\n" + s + "new last line\n",
+    lambda s: s.replace("line 1 of the settings file\n", "").replace("line 40 of the settings file\n", ""),
+    lambda s: s.rstrip("\n"),  # "\\ No newline at end of file"
+    lambda s: s.replace("line 38 of", "changed").rstrip("\n") + "\nextra",
+])
+def test_trimmed_diff_still_applies_and_gives_the_same_file(tmp_path, change):
+    new = change(OLD)
+    patch = git_diff(tmp_path, OLD, new)
+    out = auto("Please review this change.\n\n" + patch)
+    small = out["compressed"][out["compressed"].index("diff --git"):].rstrip("\n") + "\n"
+    assert out["auto"]["code_shrunk"]["diff_lines_omitted"] > 0
+    subprocess.run(["git", "apply", "-"], cwd=tmp_path, input=small, text=True, check=True)
+    assert (tmp_path / "f.txt").read_text() == new
+    changed = [x for x in patch.split("\n") if x[:1] in ("+", "-")]
+    assert [x for x in small.split("\n") if x[:1] in ("+", "-")] == changed
+
+
+def test_diff_whose_counts_do_not_add_up_is_left_alone():
+    text = load("diff.txt").replace("@@ -12,17 +12,22 @@", "@@ -12,16 +12,22 @@")
+    assert auto(text)["auto"]["code_shrunk"]["diff_lines_omitted"] == 0
+
+
+def test_a_protected_context_line_keeps_its_whole_hunk():
+    text = load("diff.txt")
+    start = text.index(" MAX_ITEMS = 512")
+    out = auto(text, protected_spans=[{"start": start, "end": start + 16}])
+    assert out["protected"] == {"total": 1, "intact": 1}
+    assert out["auto"]["code_shrunk"]["diff_lines_omitted"] == 0
+
+
+def test_a_stack_trace_inside_a_diff_is_not_folded():
+    frames = "".join(f"     at handle{i} (/app/node_modules/express/lib/router.js:{i}:7)\n" for i in range(1, 7))
+    text = "Review this.\n\ndiff --git a/t.txt b/t.txt\n--- a/t.txt\n+++ b/t.txt\n@@ -1,6 +1,7 @@\n" + frames + "+    done\n"
+    assert auto(text)["auto"]["code_shrunk"]["frames_omitted"] == 0
+
+
+# --- Functions ------------------------------------------------------------------------------------
+
+def python_block(text):
+    return text.split("```python\n")[1].split("```")[0]
+
+
+def function(source, name):
+    return next(ast.get_source_segment(source, n) for n in ast.walk(ast.parse(source))
+                if isinstance(n, ast.FunctionDef) and n.name == name)
+
+
+def test_aggressive_keeps_named_functions_and_what_they_use():
+    text = load("traceback_and_module.txt")
+    out = auto(text, level="aggressive")
+    before, after = python_block(text), python_block(out["compressed"])
+    for name in ("main", "build_report", "average", "send", "load_orders", "group_by_region"):
+        assert function(after, name) == function(before, name)
+    assert out["auto"]["code_shrunk"]["functions"] == ["export_json", "export_csv", "archive_old_reports"]
+    assert "def archive_old_reports(folder, keep=30):\n    ...  # body omitted" in after
+    warning = next(w for w in out["warnings"] if w["code"] == "functions_shortened")
+    assert "archive_old_reports" in warning["message"] and "Use Medium" in warning["message"]
+    assert out["tokens"]["gpt-4o"]["saved_pct"] >= 20
+
+
+@pytest.mark.parametrize("level", ["light", "medium"])
+def test_functions_are_never_shortened_below_aggressive(level):
+    text = load("traceback_and_module.txt")
+    out = auto(text, level=level)
+    assert python_block(out["compressed"]) == python_block(text)
+    assert not [w for w in out["warnings"] if w["code"] == "functions_shortened"]
+
+
+def test_the_question_box_also_names_functions():
+    text = load("python_module.txt")
+    out = auto(text, level="aggressive", query="Is month_start right?")
+    source = python_block(out["compressed"])
+    assert function(source, "month_start") == function(python_block(text), "month_start")
+
+
+CLASS = '''class Cart:
+    def __init__(self, items):
+        self.items = items
+        self.rate = 0.2
+        self.log = []
+
+    @property
+    def subtotal(self):
+        total = sum(i.price for i in self.items)
+        # naïve rounding
+        return round(total, 2)
+
+    def total(self): return self.subtotal * (1 + self.rate)
+
+    def export(self, path,
+               indent=2): return dump(
+        self.items,
+        path)
+
+    def describe(self):
+        """Résumé of the cart."""
+        lines = [str(i) for i in self.items]
+        return "é".join(lines)  # joined
+
+
+def dump(items, path):
+    rows = list(items)
+    path.write_text(str(rows))
+    return path
+'''
+
+
+def test_methods_keep_their_set_up_and_the_properties_they_read():
+    out = auto(f"Why is Cart total wrong?\n```python\n{CLASS}```\n".replace("Cart total", "total()"), level="aggressive")
+    source = python_block(out["compressed"])
+    ast.parse(source)
+    for name in ("__init__", "subtotal", "total", "export"):  # export's body shares its signature's line
+        assert function(source, name) == function(CLASS, name)
+    assert out["auto"]["code_shrunk"]["functions"] == ["describe", "dump"]
+
+
+def test_code_that_does_not_parse_is_not_shortened():
+    text = load("traceback_and_module.txt").replace("def main():", "def main(:")
+    assert auto(text, level="aggressive")["auto"]["code_shrunk"]["functions_shortened"] == 0
+
+
+def test_an_unfenced_traceback_above_the_file_is_handled():
+    text = load("traceback_and_module.txt").replace("```python\n", "").replace("```\n", "")
+    out = auto(text, level="aggressive")
+    assert out["auto"]["code_shrunk"]["functions_shortened"] == 3
+    assert "ZeroDivisionError: division by zero" in out["compressed"]
+
+
+def test_long_tracebacks_do_not_slow_the_search_down():
+    # An ambiguous pattern once made this exponential in the number of frames.
+    text = "Why?\n\nTraceback (most recent call last):\n" + '  File "/app/a.py", line 1, in f\n        g()\n' * 400
+    started = time.perf_counter()
+    auto(text, level="aggressive")
+    assert time.perf_counter() - started < 10

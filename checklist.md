@@ -2,7 +2,7 @@
 
 The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
 
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 ## How to use this file
 
@@ -84,7 +84,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Verify: a test posts a prompt containing a marker string and asserts the marker never appears in captured logs.
 
 - [ ] **B3 CI** (Either, `feature/backend`)
-  Status: repository work and both verification runs are complete (`5c71f9f`, green run `47331248387`, deliberate-red run `47331489275`). GitHub `main` protection is enabled. BLOCKED: owner must approve merging the workflow to `main`; Vercel cannot import the Production Deployment Check until it exists on the default branch.
+  Status 2026-12-22: the workflow is on `main` and its test, build, audit and secret-scan jobs pass there. Two things are left. The `MCP install on macos-latest` job is cancelled on recent runs, which marks whole runs (and PRs) as failed. BLOCKED: owner must confirm in Vercel that production deploys wait for the checks (Production Deployment Check).
   Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
   Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
 
@@ -160,8 +160,9 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 
 - [x] **M7 Match the MCP version and verify Registry installation locally** (Codex, `feature/backend`)
   Both [installation commands](docs/mcp.md#check-a-registry-build-before-release) report 0.2.1. Tested the VS Code parser output against the local wheel and verified Claude Code connectivity.
-- [ ] **M8 Verify public installation after the approved release** (Owner and Codex)
-  Check the public PyPI description, repeat M7 without local packages, authenticate the publisher, publish the approved listing and verify discovery and installation from a fresh client.
+- [x] **M8 Verify public installation after the approved release** (Owner and Codex) Done 2026-12-20.
+  Toksnip 0.2.1 is on PyPI and in the MCP Registry; a fresh public install, all four bundled counters and a Claude Code connection were checked (ledger, `9c10afd` and `e980342`).
+  Scope: check the public PyPI description, repeat M7 without local packages, authenticate the publisher, publish the approved listing and verify discovery and installation from a fresh client.
 
 ## P1-B. Frontend and product
 
@@ -253,12 +254,16 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 
 ## P1-E. Launch follow-ups (added 2026-12-19)
 
-- [ ] **C1 Never cut inside code** (Claude, `feature/backend`) **Do before inviting anyone.**
+- [x] **C1 Never cut inside code** (Claude, `feature/backend`) Done 2026-12-19, PR 59 (`3ac2596`), extended on real data in PR 62. On `main`.
+  Checked again 2026-12-22 on `main` f63ee63: `app/code.py` locks code on every Auto route and `tests/test_code_safety.py` and `tests/test_code_realdata.py` pass. Median code saving in the 1,000-customer simulation: 0% from C1 alone, 14.2% with the first part of C2.
   Found 2026-12-19: when a prompt has a question plus pasted code, Auto picks the question route and drops "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?" it reported 44% saved, but the output no longer parses (syntax error), it deleted the body of `price_id` (the function with the bug), and it gave no warning. The JSX example lost 14 pieces the same way. Production (main 1385350) behaves the same.
   Done when: fenced code blocks and code-looking text are never sentence-cut or word-pruned. They are locked, and only the prose around them is compressed. Auto reports `route: "code"` with an honest saving (often under 5%) and the "already lean" note.
   Verify: tests with Python, JS/TS, JSX, a diff and JSON pasted under a question. Python output still parses with `ast.parse`, and every non-removed code line is byte-identical. Rerun the 1,000-customer simulation and record the code median.
 
 - [ ] **C2 Code-aware compression** (Claude, `feature/backend`)
+  Status 2026-12-22: stack frames, JSON and test output merged in PR 60. Diff context and Python function shortening built on `feature/code-savings-2`. How it fits C1: Light and Medium never drop code beyond library stack frames and unchanged diff context; only Aggressive shortens functions, only when the question or traceback names one, and it always lists them in a warning.
+  Measured on real code (`backend/scripts/realdata/shrink_check.py`, o200k): 80 of 80 commits' diffs still apply and give the same files, median 28.4% saved; 80 of 80 standard-library files still parse with the asked-about function unchanged, median 40.2% saved at Aggressive. These measure size and correctness of the edit, not answer quality.
+  Still open: the 30-prompt "is the fix still right?" check (needs a model), the opt-in to drop docstrings and comments, and JS/TS function shortening (stays at the safe transforms). Until the check passes, do not move function shortening to Medium.
   Needs: C1.
   Measured on real files (o200k tokens, 2026-12-19). Safe changes first:
   | Change | Saving | Risk |
@@ -341,5 +346,5 @@ This is the process for deciding whether Toksnip should train or fine-tune its o
 4. Privacy and support email (A4). Final domain: toksnip.com, bought 2026-12-19, not yet connected (L4).
 5. Windows and Linux support (M5).
 6. Analytics or no analytics (L5).
-7. Whether scroll motion returns (F5).
+7. (Decided 2026-12-06, F5.) Scroll motion: one-time motion only.
 8. Whether T1's evidence supports training at all, and which consented/licensed data sources T2 may use.

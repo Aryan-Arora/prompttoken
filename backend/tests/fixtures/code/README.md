@@ -16,5 +16,6 @@ Realistic pasted-code prompts, written for Toksnip (no third-party logs or sourc
 | `pytest_output.txt` | pytest -v run: many passes, two failures |
 | `jest_output.txt` | Jest run: passing suites, one failing test |
 | `go_test_output.txt` | go test -v run with one failure |
-| `python_module.txt` | Question + a multi-function Python module (must come back byte-identical) |
-| `diff.txt` | Question + a unified git diff (must come back byte-identical for now) |
+| `python_module.txt` | Question + a multi-function Python module (byte-identical: nothing names a function) |
+| `diff.txt` | Question + a unified git diff (context is trimmed; every change stays) |
+| `traceback_and_module.txt` | Question + a Python traceback + the module it came from (functions are shortened at aggressive) |

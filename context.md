@@ -613,7 +613,15 @@ Results on the code test set (o200k tokens saved, medium; before → after):
 
 The module and the diff stay byte-identical, as intended.
 
-Next: skip greetings in the question detector. Then Python function slicing, gated by the 30-prompt "is the fix still right?" check. Then diff context, then opt-in docstring removal.
+Next: skip greetings in the question detector, then opt-in docstring removal. Diff context and function shortening followed on 2026-12-22 (below).
+
+## Diff context and function shortening (2026-12-22, checklist C2 second part)
+
+`app/code_shrink.py` gained two edits on the code route:
+- **Diffs (medium, aggressive):** context is cut to one line around each change, like `git diff -U1`. Hunks are split when that is shorter, and headers are recomputed so the patch still applies. A hunk whose counts do not add up, or that touches a protected span, is left alone. Stack traces inside a diff are no longer folded (it broke the line counts).
+- **Python functions (aggressive only):** when the question, traceback or question box names a function in a pasted file that parses, that function, everything it uses (repeatedly) and class set-up methods are kept exactly; other bodies of 3 or more lines become `...  # body omitted`. The result must parse or nothing is cut. It always adds the `functions_shortened` warning with the names.
+
+`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. No answer-quality check has been run for function shortening.
 
 ## Reworded questions (2026-12-19)
 
