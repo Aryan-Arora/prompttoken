@@ -41,6 +41,10 @@ function openFeedback() {
 function GetStarted({ navigate }) {
   return (
     <>
+      <section id="start-limit">
+        <h2>Make your Claude Code limit last longer</h2>
+        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>.</p>
+      </section>
       <section id="start-try">
         <h2>1. Try it in your browser (1 minute)</h2>
         <p>Open an example and press <strong>Compress prompt</strong>. You can try it without an account.</p>
@@ -56,7 +60,7 @@ function GetStarted({ navigate }) {
         <h2>What it is good and bad at</h2>
         <dl className="info-details">
           <div><dt>Good</dt><dd>Logs and command output, long documents when you say what you want from them, prompts with a lot of pasted context, and chatty requests full of “I was wondering if you could please…”.</dd></div>
-          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and code (kept exactly).</dd></div>
+          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and source files. Code is kept exactly unless you choose Aggressive and name a function; JSON, stack traces and diffs do get shorter.</dd></div>
           <div><dt>Watch out</dt><dd>With a question, sentences are matched by shared words. Ask with the document's own words (“outage”, not “internet was down”), and glance at the removed text.</dd></div>
           <div><dt>Protect instructions</dt><dd>Text you lock stays byte for byte. The web editor sends submitted text to the configured Toksnip API. Use the local MCP server for local processing and check what your host shares with its model.</dd></div>
         </dl>
@@ -268,7 +272,7 @@ function Security({ navigate }) {
         <ul>
           <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
           <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
-          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are published in the repository.</li>
+          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are <a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>published in the repository</a>.</li>
           <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
         </ul>
       </section>
@@ -301,6 +305,7 @@ function Privacy() {
           <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
+          <div><dt>First-visit tips</dt><dd>Your browser’s local storage remembers that you have seen the short tips in Analyze and Compress, so they appear once. This is never sent to Toksnip, and clearing site data removes it.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
           <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
           <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
@@ -359,9 +364,9 @@ const pageContent = {
   ...discovery,
   "/start": {
     title: "Get started",
-    description: "Try Toksnip in a minute, then add it to Claude Code or Cursor.",
+    description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",
     body: GetStarted,
-    sections: [["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
+    sections: [["start-limit", "Make your limit last"], ["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
   },
   "/docs": {
     title: "Documentation",

@@ -5,6 +5,7 @@ import { EXAMPLES } from "./examples.js";
 import { samples } from "./HomeSavings.jsx";
 import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
 import CopyButton from "./CopyButton.jsx";
+import { extraRoom } from "./room.js";
 import "./Playground.css";
 
 function ReviewNotes({ result }) {
@@ -34,6 +35,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   const result = own ? draft.result : null;
   const output = own ? result?.compressed : sample.compressed;
   const count = own ? result?.count : sample;
+  const room = count ? extraRoom(count.before, count.after) : "";
   useEffect(() => () => request.current?.abort(), []);
 
   function choose(id) {
@@ -115,9 +117,9 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
       <div className="play-footer">
         <span id="play-note" role="status">
           {own ? pending ? "Compressing your text…" : result
-            ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens · Auto · GPT-4o tokenizer`
+            ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens${room && ` · ${room} for this text`} · Auto · GPT-4o tokenizer`
             : "Auto · GPT-4o tokenizer. Your text goes to Toksnip when you press Compress."
-            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"} · GPT-4o tokenizer`}
+            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}${room && ` · ${room} for this text`} · GPT-4o tokenizer`}
         </span>
         <div>
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}

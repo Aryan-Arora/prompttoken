@@ -170,19 +170,19 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
 
 All frontend items use `feature/frontend-<topic>` branches, not `feature/backend`.
 
-- [ ] **F1 First-run guidance** (Either)
+- [x] **F1 First-run guidance** (Either) Done 2026-12-22 on `feature/frontend-usage-limits`.
   Done when: a first-time user sees a short explanation of protected spans and the risk check inside Analyze and Compress.
   Verify: a browser walkthrough with a cleared cache shows it once and it can be dismissed.
 
-- [ ] **F2 No single-prompt quality claims** (Either)
+- [x] **F2 No single-prompt quality claims** (Either) Done 2026-12-22 on `feature/frontend-usage-limits`. Every use was benchmark-scoped already; the home page figures and the risk check now link to their evidence.
   Done when: every screen, tooltip and marketing page is checked and none implies measured quality for a single prompt; benchmark claims link to evidence.
   Verify: a text search for "quality" and "retained" across `frontend/src` and `docs/marketing` finds only benchmark-scoped uses.
 
-- [ ] **F3 Benchmark tab verification** (Either)
+- [x] **F3 Benchmark tab verification** (Either) Done 2026-12-22 on `feature/frontend-usage-limits`. No fault found. HotpotQA is only marked inconclusive on the old weak-baseline run, because E2 is done. Screenshots: `docs/images/benchmarks-check-2026-12-22.jpg`.
   Done when: all five tasks (SQuAD, GSM8K, HotpotQA, BoolQ, security) load in a real browser, the chart scales above 110%, and HotpotQA is labelled inconclusive until E2 is done.
   Verify: screenshots at desktop and phone width are attached to the ledger entry.
 
-- [ ] **F4 Hosted method labelling** (Either)
+- [x] **F4 Hosted method labelling** (Either) Done 2026-12-22 on `feature/frontend-usage-limits`.
   Done when: the UI clearly shows which methods run in the hosted build and which are local-only, and the local-only ones are disabled with an explanation.
   Verify: the hosted selector never offers a method the hosted backend cannot run.
 
@@ -281,6 +281,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Verify: per-language tests (output parses; kept functions byte-identical). A small answer-quality check: 30 real "fix this bug" prompts answered with and without compression by one model, reporting how often the fix is still correct.
 
 - [ ] **G1 Speak in usage limits, not dollars** (Either, `feature/frontend-<topic>`)
+  Status 2026-12-22: built on `feature/frontend-usage-limits` (home, Get started, "about N% more room", guide page `/claude-code-limit`). Left open for the owner's preview review. The share image still says "Cut token costs".
   Why: OpenSEO 2026-12-16. "claude usage limit" gets 5,400 searches a month in the US, and "claude code usage limit" 1,000 (US) and 1,900 (India). "reduce token usage" gets 70 and "llm cost optimization" 30. Chat users and students pay nothing for AI, so dollar savings mean nothing to them. Their pain is hitting the limit.
   Done when: the home page headline and Get started page lead with "fit more into your Claude / ChatGPT limit" and "make your Claude Code limit last longer". Results show "about N% more room in your limit" next to tokens saved. Dollar savings stay on the API, account and pricing pages, where payers look. A guide page "Make your Claude Code limit last longer" uses only measured numbers.
   Verify: no page claims a specific number of extra messages (limits are not published per token). The copy follows invariants and F2. The owner reviews the preview.

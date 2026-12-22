@@ -3,8 +3,12 @@
 export const origin = "https://toksnip.vercel.app";
 export const pages = {
   "/": [
-    "Prompt & Log Compression for Developers | Toksnip",
-    "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
+    "Make Your Claude Code Limit Last Longer | Toksnip",
+    "Fit more into your Claude or ChatGPT limit. Shorten prompts, logs and documents before you send them, protect instructions and review every edit.",
+  ],
+  "/claude-code-limit": [
+    "Claude Code Usage Limit: How to Make It Last | Toksnip",
+    "See what fills a Claude Code usage limit, shorten long logs and files before Claude reads them, and compare measured token counts for ten files.",
   ],
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
@@ -31,8 +35,8 @@ export const pages = {
     "Compare token savings with uncompressed baselines, answer quality and confidence intervals. Explore where compression works and where it hurts.",
   ],
   "/start": [
-    "Try Toksnip & Set Up MCP for Claude Code or Cursor",
-    "Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
+    "Get Started: Stretch Your Claude Code Limit | Toksnip",
+    "Make your Claude Code limit last longer. Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
   ],
   "/docs": [
     "Prompt Compression API & MCP Documentation | Toksnip",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL } from "./api.js";
+import { API_URL, MODEL_METHODS_AVAILABLE } from "./api.js";
 import study from "./measurements.json";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Benchmark.css";
@@ -609,7 +609,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
           Explore evidence <span>Recorded runs</span>
         </button>
         <button type="button" aria-pressed={view === "run"} onClick={() => setView("run")}>
-          Run locally <span>New experiment</span>
+          Run locally <span>{MODEL_METHODS_AVAILABLE ? "New experiment" : "Not on this site"}</span>
         </button>
       </div>
 
@@ -660,8 +660,11 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
         {view === "run" && (
         <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
           <div className="bench-panel-heading"><h2 id="run-benchmark-title" tabIndex={-1}>Run a benchmark</h2></div>
+          {!MODEL_METHODS_AVAILABLE && (
+            <p className="bench-local-note" role="note">Benchmarks download datasets and run language models, so they only run on your own computer. <a href="/docs#local-setup">Run Toksnip locally</a> to use this form. The recorded runs are under Explore evidence.</p>
+          )}
           <form onSubmit={run}>
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || !MODEL_METHODS_AVAILABLE}>
               <label className="bench-field">
                 Dataset
                 <select value={task} onChange={(event) => {
