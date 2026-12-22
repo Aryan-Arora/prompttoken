@@ -588,6 +588,16 @@ Next: skip greetings in the question detector. Then Python function slicing, gat
 
 The question route lost the answer for about 1 in 6 reworded questions at medium (SQuAD: question shares under a third of its words with the answer's sentence). `lm_pruner.select_sentences` now defaults to `careful=True`: stemming, the sentence before a match and its paragraph's first sentence share its score, and it cuts less when the best match is weak. Test seeds 1 and 2: reworded answers kept at medium 83→94% and 89→97%; all answers 96→99%; tokens saved 28→22%. Table: `docs/evidence.md` section 6i; script `backend/scripts/reworded_eval.py`. Open: a real meaning signal that runs without torch (e.g. static embeddings) could win back the savings; measure on real user prompts.
 
+## MCP Registry package ownership (2026-12-20)
+
+The PyPI long description comes from `backend/README-package.md`. It now includes the [ownership marker](https://modelcontextprotocol.io/registry/package-types) for `io.github.Aryan-Arora/toksnip`. Preserve the GitHub login's capitalization in the listing. The local wheel and source distribution each contained the marker once. The published 0.2.0 package still lacks it. No version change, release or Registry submission was made.
+
+## MCP Registry installation candidate (2026-12-20)
+
+The 0.2.1 candidate exposes `toksnip` alongside `toksnip-mcp` in the checkout and PyPI builds. The MCP handshake and API receipts use the same version reader. The standalone Mac build includes project metadata and checks the handshake and five default tools.
+
+The published 0.2.0 package could not run `uvx toksnip@0.2.0`. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1` from the updated draft. Tested that command with a fresh uv cache and the locally built wheel, plus the explicit legacy command, all four bundled counters, approval-required compression and an isolated Claude Code connection. This exercised the parser outside the editor. No public package or Registry listing was published. See [reproduction steps](docs/mcp.md#check-a-registry-build-before-release).
+
 ## Real-data trial of the code routes (2026-12-19)
 
 381 random outside samples (WildChat ChatGPT coding prompts, codeparrot Python files, GitHub PR diffs, failed GitHub Actions logs), checked automatically with `backend/scripts/realdata/`. Found and fixed: diff headers and empty context lines removed, diff-added SQL/Markdown cut, a dotted `if` line and comment spacing changed in Python files, Jupyter/Makefile code missed, pip/coloured/Actions logs merged as duplicate sentences. After: diffs unchanged 17→34 of 34, Python files unchanged 87→109 of 118 (rest: trailing blank lines), CI logs on the logs route 3→9 of 16; LogHub unchanged. Table: `docs/evidence.md` 6j. Open: indentation-stripped Python under 50% code on the question route; "please" removed inside quoted errors.

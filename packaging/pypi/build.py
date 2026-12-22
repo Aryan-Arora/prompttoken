@@ -119,6 +119,7 @@ Documentation = "https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.m
 Issues = "https://github.com/Aryan-Arora/prompttoken/issues"
 
 [project.scripts]
+toksnip = "toksnip.mcp_server:main"
 toksnip-mcp = "toksnip.mcp_server:main"
 toksnip-prefetch = "toksnip.prefetch:cli"
 toksnip-logs = "toksnip.log_sources:cli"
