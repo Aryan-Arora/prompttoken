@@ -24,7 +24,7 @@ Architecture direction is decided: build a developer tool with a stable service 
 - Current working branch: `feature/backend`, shared by Claude and GPT/Codex for all backend work (rules in `AGENTS.md`)
 - The rejected flythrough branch was deleted on 2026-12-04; the static homepage is already on `main`
 - Static preview: `https://toksnip-6gfzjemk1-aryan-arora-5794s-projects.vercel.app`
-- Production: `https://toksnip.vercel.app`
+- Production: `https://toksnip.com` (`https://toksnip.vercel.app` still works; do not redirect it, SDK 0.2.0 calls it)
 
 The 3D flythrough experiments were rejected because the page planes looked like flashcards. The homepage is static again, with the sculpture kept as static hero artwork, and that version is on `main`. The experiment branch and its commits were deleted. Do not restore scroll-driven section transforms as the desired frontend direction.
 

@@ -28,7 +28,7 @@ What was built for it, what the owner still has to do, and a short guide to send
    string), then run the "Database migrations" workflow once. It creates `schema_migrations` and applies
    008. Without the secret the workflow does nothing.
 3. Check `TOKSNIP_ADMIN_TOKEN` is set in Vercel (24+ characters); read feedback with
-   `curl -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" https://toksnip.vercel.app/api/feedback`.
+   `curl -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" https://toksnip.com/api/feedback`.
 4. Give a support email for the privacy and security pages: set `VITE_TOKSNIP_PRIVACY_EMAIL` (and `VITE_TOKSNIP_OPERATOR_NAME`) in Vercel and redeploy; see `docs/legal/launch-review.md`.
 5. Sign up on the live site, compress, save, reopen and delete one result. This is the one flow the
    automated check cannot do.
@@ -46,7 +46,7 @@ What was built for it, what the owner still has to do, and a short guide to send
 ## Message to send friends
 
 > I built Toksnip: it shrinks the long text you send to AI (logs, documents, pasted context) and shows
-> exactly what it removed. Try it in a minute: https://toksnip.vercel.app/start
+> exactly what it removed. Try it in a minute: https://toksnip.com/start
 >
 > If you use Claude Code or Cursor, the "Claude Code and Cursor" step on that page takes five minutes,
 > then ask it to read a log with Toksnip.

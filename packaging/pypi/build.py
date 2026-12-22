@@ -113,7 +113,7 @@ api = [
 ]
 
 [project.urls]
-Homepage = "https://toksnip.vercel.app"
+Homepage = "https://toksnip.com"
 Source = "https://github.com/Aryan-Arora/prompttoken"
 Documentation = "https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.md"
 Issues = "https://github.com/Aryan-Arora/prompttoken/issues"

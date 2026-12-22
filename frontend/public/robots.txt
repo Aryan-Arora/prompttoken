@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://toksnip.vercel.app/sitemap.xml
+Sitemap: https://toksnip.com/sitemap.xml

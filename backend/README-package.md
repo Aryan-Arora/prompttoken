@@ -19,4 +19,4 @@ The GPT-4o/GPT-5, GPT-3.5/4, gpt-oss and Llama-style token counters work offline
 their vocabularies are inside the package. Other counters download once; `toksnip-prefetch` fetches
 them all while you are online.
 
-Website and docs: https://toksnip.vercel.app
+Website and docs: https://toksnip.com

@@ -22,4 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Run smoke checks against production
+        run: python3 backend/scripts/smoke_prod.py https://toksnip.com
+      # Published SDK versions call this address, so it has to keep answering without a redirect.
+      - name: Run smoke checks against the original address
+        if: ${{ !cancelled() }}
         run: python3 backend/scripts/smoke_prod.py https://toksnip.vercel.app

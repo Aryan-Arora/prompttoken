@@ -4,23 +4,23 @@
 
 ## Use the product
 
-- [Prompt compressor](https://toksnip.vercel.app/compress) — Protect exact text and inspect edits before copying.
-- [Log comparison](https://toksnip.vercel.app/log-compressor) — Compare an original log, compressed log and warning/error lines.
-- [Token analyzer](https://toksnip.vercel.app/analyze) — Compare tokenizer counts.
-- [Local MCP setup](https://toksnip.vercel.app/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
-- [API reference](https://toksnip.vercel.app/docs#api) — REST requests, protected spans and response fields.
+- [Prompt compressor](https://toksnip.com/compress) — Protect exact text and inspect edits before copying.
+- [Log comparison](https://toksnip.com/log-compressor) — Compare an original log, compressed log and warning/error lines.
+- [Token analyzer](https://toksnip.com/analyze) — Compare tokenizer counts.
+- [Local MCP setup](https://toksnip.com/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
+- [API reference](https://toksnip.com/docs#api) — REST requests, protected spans and response fields.
 
 ## Evidence
 
-- [Prompt quality](https://toksnip.vercel.app/research#prompts) — IFEval baseline, paired intervals and negative results.
-- [Log measurements](https://toksnip.vercel.app/research#logs) — Fixed LogHub samples and limitations.
-- [MCP file-reading costs](https://toksnip.vercel.app/research#mcp) — Tool inputs and replies, excluding the tool description.
-- [Aggregate data](https://toksnip.vercel.app/measurements.json) — Machine-readable results with links to source code and measurements.
-- [Benchmark explorer](https://toksnip.vercel.app/benchmarks) — Review saved experiments.
+- [Prompt quality](https://toksnip.com/research#prompts) — IFEval baseline, paired intervals and negative results.
+- [Log measurements](https://toksnip.com/research#logs) — Fixed LogHub samples and limitations.
+- [MCP file-reading costs](https://toksnip.com/research#mcp) — Tool inputs and replies, excluding the tool description.
+- [Aggregate data](https://toksnip.com/measurements.json) — Machine-readable results with links to source code and measurements.
+- [Benchmark explorer](https://toksnip.com/benchmarks) — Review saved experiments.
 
 ## Source and boundaries
 
 - [Repository](https://github.com/Aryan-Arora/prompttoken) — Source, evaluation notes and installation.
 - [PyPI](https://pypi.org/project/toksnip/) — Local server package.
-- [Privacy](https://toksnip.vercel.app/privacy) — Processing, storage and retention.
-- [Security](https://toksnip.vercel.app/security) — Security and issue reporting.
+- [Privacy](https://toksnip.com/privacy) — Processing, storage and retention.
+- [Security](https://toksnip.com/security) — Security and issue reporting.
