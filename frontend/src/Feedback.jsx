@@ -65,7 +65,7 @@ export default function Feedback({ path }) {
 
   return (
     <>
-      <button type="button" className="feedback-launcher" onClick={() => dialogRef.current?.showModal()}>
+      <button type="button" className="site-footer-link feedback-launcher" onClick={() => dialogRef.current?.showModal()}>
         Feedback
       </button>
       <dialog ref={dialogRef} className="feedback-dialog" aria-labelledby="feedback-title" onClose={close}>
@@ -74,7 +74,7 @@ export default function Feedback({ path }) {
             <h2 id="feedback-title">Thank you</h2>
             <p>Your message reached the person building Toksnip. {contact ? "They may reply to the contact you left." : ""}</p>
             <div className="feedback-actions">
-              <button type="button" className="button" onClick={close}>Close</button>
+              <button type="button" className="button button-primary" onClick={close}>Close</button>
             </div>
           </div>
         ) : (
@@ -99,7 +99,7 @@ export default function Feedback({ path }) {
             {state.error && <p className="feedback-error" role="alert">{state.error}</p>}
             <div className="feedback-actions">
               <button type="button" className="button button-secondary" onClick={close}>Cancel</button>
-              <button type="submit" className="button" disabled={state.sending || !message.trim()}>
+              <button type="submit" className="button button-primary" disabled={state.sending || !message.trim()}>
                 {state.sending ? "Sending…" : "Send"}
               </button>
             </div>

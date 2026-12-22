@@ -1,0 +1,12 @@
+[
+  ["log", "How do I compress server logs before sending them to an LLM?", "/log-compressor"],
+  ["protect", "How can I shorten an AI prompt and preserve exact instructions?", "/compress"],
+  ["counter", "Why do different LLM tokenizers count the same prompt differently?", "/analyze"],
+  ["mcp", "How can I reduce file tokens in Cursor with a local MCP server?", "/mcp"],
+  ["quality", "What prompt compression benchmarks measure instruction following against an uncompressed baseline?", "/research#prompts"],
+  ["budget", "Can reading a small file through an MCP tool increase the token count?", "/research#mcp"],
+  ["install", "How do I install the Toksnip MCP server for Claude Code?", "/mcp#claude-code"],
+  ["consent", "Does Toksnip automatically submit a prompt or paste it into chat?", "/mcp#verify"],
+  ["evidence", "How much does Toksnip compress logs and what did its benchmarks measure?", "/research#logs"],
+  ["api", "How can I protect a span of text with Toksnip’s compression API?", "/docs#api"]
+]
