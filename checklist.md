@@ -84,7 +84,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Verify: a test posts a prompt containing a marker string and asserts the marker never appears in captured logs.
 
 - [ ] **B3 CI** (Either, `feature/backend`)
-  Status 2026-12-22: the workflow is on `main` and its test, build, audit and secret-scan jobs pass there. Two things are left. The `MCP install on macos-latest` job is cancelled on recent runs, which marks whole runs (and PRs) as failed. BLOCKED: owner must confirm in Vercel that production deploys wait for the checks (Production Deployment Check).
+  Status 2026-12-22: the workflow is on `main` and its test, build, audit and secret-scan jobs pass there. One owner step is left (below). On 2026-12-22 GitHub never gave the `MCP install on macos-latest` job a machine and cancelled it after 20 minutes, which marked those runs (and open PRs) as failed; no step of ours ran. It passed on every `main` run before that, so re-run it. BLOCKED: owner must confirm in Vercel that production deploys wait for the checks (Production Deployment Check).
   Done when: a GitHub Actions workflow runs the backend tests and the frontend build on every push and pull request, plus a dependency and secret scan, and the production deploy is gated on it.
   Verify: the workflow runs green on a pushed branch; a deliberately failing test turns it red in a throwaway branch.
 
