@@ -30,6 +30,42 @@ FILLER_RULES = [
 ]
 _FILLER = [(re.compile(p, re.IGNORECASE), r) for p, r in FILLER_RULES]
 
+# Whole sentences that are only a greeting, a thank-you or a request for help. They are dropped as a
+# unit; removing "please" from "Please and thank you." alone left "And thank you." (simulation,
+# 2026-12-14). English only, and only when the sentence is nothing but the pleasantry.
+_PLEASANTRY_SENTENCE = re.compile(
+    r"^\s*(?:"
+    r"please and thank you|thank you(?: (?:so|very) much)?(?: in advance)?(?: for (?:your|the) help)?"
+    r"|thanks(?: (?:so|very) much| a lot| a ton| again)?(?: in advance)?(?:,? you(?:'re| are) (?:the best|awesome|a star))?"
+    r"|many thanks|cheers|much appreciated|(?:I )?(?:really )?appreciate (?:it|your help|the help)(?: with this)?"
+    r"|I (?:really |would really |would )?appreciate (?:it|your help|the help)(?: with this)?"
+    r"|(?:hi|hey|hello|good (?:morning|afternoon|evening))(?: there| everyone| all)?(?: [A-Z][\w-]*)?"
+    r"|(?:so,? )?I (?:need|could use|would like) (?:some|your) help(?: with (?:something|this))?"
+    r"|(?:I was|I'm|I am)(?: just)? wondering (?:if|whether) you (?:could|can|would)(?: please)? help me"
+    r"(?: with (?:something|this))?|can you help me(?: with (?:something|this))?\??"
+    r")\s*[.!]*\s*$",
+    re.I,
+)
+# The same closers glued to the end of a sentence that did not end cleanly ("...like:\n* opq Thanks a
+# lot!", "...``` I really appreciate your help with this."). Case-sensitive on the first word, so
+# reported speech such as "He said thank you." is left alone.
+_PLEASANTRY_SUFFIX = re.compile(
+    r"(?<=\S)[ \t]+(?:Please and thank you|Thank you(?: (?:so|very) much)?(?: in advance)?|"
+    r"Thanks(?: (?:so|very) much| a lot| a ton| again)?(?: in advance)?(?:,? you(?:'re| are) (?:the best|awesome|a star))?|"
+    r"Many thanks|Cheers|Much appreciated|I (?:really |would really )?appreciate (?:it|your help|the help)(?: with this)?)"
+    r"[ \t]*[.!]*(\s*)$"
+)
+# A greeting in front of the request: "Hi Claude, write..." -> "Write...".
+_GREETING_PREFIX = re.compile(
+    r"^(\s*)(?:hi|hey|hello|good (?:morning|afternoon|evening))(?: there| everyone| all)?"
+    r"(?: (?:Claude|ChatGPT|GPT|Gemini|Copilot|team|guys|folks))?\s*[,!]\s+(?=\w)",
+    re.I,
+)
+_SOFTENERS = [
+    (re.compile(r"\bif it'?s not too much trouble,?\s*", re.I), ""),
+    (re.compile(r"\bI would (?:really )?appreciate it if you (?:could|would)\s+", re.I), ""),
+]
+
 # Politeness words in other languages: the same kind of words as English "please" and "thanks in
 # advance", which passed the English tests. Applied only to text detected as that language
 # (app/language.py), and case-sensitive where a word is also a noun (German "die Bitte").
@@ -143,11 +179,19 @@ def _signature(sentence):
         "nums": {w for w in words if any(c.isdigit() for c in w)},
         "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
         "n": len(words),
+        "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
+
+
+_ANSI_CODE = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")  # terminal colours glue to words and hide \b
+_ERROR_MARK = re.compile(r"\b(?:error|errors|fail|failed|failure|exception|traceback|fatal|panic)\b", re.I)
 
 
 def _near_duplicate(a, b):
     if a["n"] < DUP_MIN_WORDS or b["n"] < DUP_MIN_WORDS:
+        return False
+    # A repeated error line is evidence (how often, and where); never merge it away.
+    if a["error"] or b["error"]:
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
@@ -158,8 +202,11 @@ def _near_duplicate(a, b):
 
 
 def _strip_filler(sentence, language="en"):
+    if language == "en" and _PLEASANTRY_SENTENCE.match(sentence):
+        return _whitespace_only(sentence.rstrip(" \t"))
     out = sentence
-    for pattern, repl in _FILLER + _LANGUAGE_FILLER.get(language, []):
+    english = [(_GREETING_PREFIX, r"\1"), (_PLEASANTRY_SUFFIX, r"\1")] + _SOFTENERS if language == "en" else []
+    for pattern, repl in english + _FILLER + _LANGUAGE_FILLER.get(language, []):
         out = pattern.sub(repl, out)
     if out == sentence:
         return sentence
@@ -173,8 +220,9 @@ def _strip_filler(sentence, language="en"):
     if orig_first and new_first and orig_first.group().isupper() and new_first.group().islower():
         i = new_first.start()
         out = out[:i] + out[i].upper() + out[i + 1 :]
-    if not re.search(r"\w", out):
-        return ""
+    # nothing left but stray punctuation; markup such as ``` or *** is kept
+    if re.fullmatch(r"[\s,.;:!?¿¡-]*", out):
+        return _whitespace_only(out)
     return out
 
 

@@ -14,6 +14,7 @@ import subprocess
 import time
 
 from . import file_reader, log_sources, logs, services, tokenizers
+from ._version import engine_version
 
 
 class ProtectedSpan(BaseModel):
@@ -91,7 +92,7 @@ READ_ONLY_PROMPT = ToolAnnotations(
 
 mcp = MCPServer(
     "Toksnip",
-    version="0.1.0",
+    version=engine_version(),
     instructions=(
         "Toksnip analyzes and compresses prompts locally. Analysis and compression "
         "results are previews only. Never replace, paste, forward, submit, or send a "
@@ -246,6 +247,7 @@ class FileResult(BaseModel):
     question: str | None = None
     risky_items_removed: int = 0
     warnings: list[str] = []
+    code_shrunk: dict[str, int] = {}
 
 
 def _compress_read(text: str, is_log: bool, query: str, level: str) -> dict:
@@ -267,7 +269,11 @@ def _plain(f: "FileResult") -> str:
     notes = []
     if f.route:
         notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
-                      "skip": "left unchanged", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+                      "skip": "left unchanged", "code": "code kept exactly", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+    if f.code_shrunk.get("json_blocks"):
+        notes.append("JSON minified (same data)")
+    if f.code_shrunk.get("frames_omitted"):
+        notes.append(f"{f.code_shrunk['frames_omitted']} library stack frames folded")
     if f.question:
         notes.append(f"question: {f.question}")
     if f.risky_items_removed:
@@ -285,6 +291,7 @@ def _lean(path: str, result: dict) -> FileResult:
         question=(auto.get("question") or {}).get("text"),
         risky_items_removed=len(result["lost"]),
         warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
+        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v},
     )
 
 

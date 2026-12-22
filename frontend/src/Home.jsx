@@ -299,8 +299,8 @@ export default function Home({ navigate }) {
           <h1 id="home-heading">Make every token <span>earn its place.</span></h1>
           <p>Toksnip shrinks the long text you send to AI models: logs, documents with a question, tool output. It shows exactly what it removed, keeps what you protect, and never sends anything on for you.</p>
           <div className="home-hero-actions">
-            <a href="/compress" onClick={navigate} className="button button-primary">Compress something</a>
-            <a href="/docs#api" onClick={navigate} className="button button-secondary">Use the API</a>
+            <a href="/compress?example=logs" onClick={navigate} className="button button-primary">Try it on a log</a>
+            <a href="/start" onClick={navigate} className="button button-secondary">Get started</a>
           </div>
           <p className="home-hero-trust">No automatic forwarding · No single-prompt quality claims · Protected text stays intact</p>
         </div>

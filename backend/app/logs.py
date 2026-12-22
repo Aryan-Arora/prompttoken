@@ -69,6 +69,9 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)*")
 
 
 def is_important(line):
+    if _PASSING.search(line) and not _FAILING.search(line):
+        # a passing test is routine whatever its name says ("test_rejects_invalid_token PASSED")
+        return False
     return bool(_IMPORTANT.search(line))
 
 
@@ -81,12 +84,16 @@ def message_key(line):
 # they all mean the same thing, so they share one shape and collapse like routine lines. Failures
 # match _IMPORTANT and are always kept.
 _PASSING = re.compile(r"\bPASS(?:ED)?\b|[✓✔]|^\s*ok\s+\S|\.\.\. ok$|\btest \S+ \.\.\. ok\b")
+_TEST_START = re.compile(r"=== (?:RUN|PAUSE|CONT) ")  # go test -v
+_FAILING = re.compile(r"\b(?:FAIL(?:ED|URE)?|ERROR|ERRORED)\b|[✕✗×]")
 
 
 def shape(line):
     """The message key with every number masked too, for routine lines."""
     if _PASSING.search(line) and not is_important(line):
         return "<passing test>"
+    if _TEST_START.match(line):
+        return "<test started>"
     return _NUMBER.sub("<n>", message_key(line))
 
 
@@ -273,8 +280,11 @@ _LOG_LINE = re.compile(
 )
 
 
+_ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")
+
+
 def looks_like_log(text):
-    lines = [x for x in text.split("\n") if x.strip()]
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
     return len(lines) >= 8 and sum(bool(_LOG_LINE.search(x)) for x in lines) >= 0.5 * len(lines)
 
 
@@ -282,3 +292,32 @@ def missing_messages(original, compacted):
     """Distinct warning or error messages present before and absent after (should be none)."""
     kept = {message_key(x) for x in compacted.split("\n")}
     return sorted({message_key(x) for x in original.split("\n") if is_important(x)} - kept)
+
+
+# Test runners and build tools print no timestamps, so their output misses looks_like_log; these are
+# the lines that give them away. Source code that defines tests ("def test_x():") does not match.
+_TOOL_LINE = re.compile(
+    r"::\S+ (?:PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b"                     # pytest -v
+    r"|^={3,} .*(?:test session starts|passed|failed|error|no tests ran).* ={3,}$"
+    r"|^\s*(?:PASS|FAIL) +(?:\S+ +)*?\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b"        # jest / vitest suites
+    r"|^\s*[✓✔✕✗×]\s+\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b|^\s+[✓✔✕✗×] \S"                                                          # jest / vitest / mocha
+    r"|^=== (?:RUN|PAUSE|CONT) |^--- (?:PASS|FAIL|SKIP): |^(?:ok|FAIL)\s+\S+\s+[\d.]+s$"  # go test
+    r"|^test \S+ \.\.\. (?:ok|FAILED|ignored)$|^running \d+ tests?$"             # cargo test
+    r"|^npm (?:WARN|ERR!|error|warn) |^\[(?:INFO|WARNING|ERROR)\] |^> Task :"   # npm, maven, gradle
+    r"|\berror TS\d+:|^\S+\.\w+:\d+:\d+: (?:error|warning|note):"                # tsc, gcc / clang
+    r"|^(?:warning|error)(?:\[\w+\])?: |^\s+--> \S+:\d+:\d+$"                   # rustc / cargo
+    r"|^\s*(?:Collecting \S|Downloading \S|Using cached \S|Requirement already satisfied:|Successfully"
+    r" (?:installed|built) |Building wheels? for |Installing (?:build|backend|collected)|Getting requirements"
+    r" to build|Preparing metadata|ERROR: |error: subprocess-exited-with-error)"              # pip
+    r"|^CMake (?:Error|Warning)\b|^-- (?:The \w+ compiler|Detecting|Check|Looking for|Configuring|"
+    r"Generating|Build files)"                                                                # cmake
+    r"|^\s*(?:Tests|Test Suites|Snapshots|Time):\s+\d"                                      # jest summary
+    r"|^##\[(?:group|endgroup|error|warning|notice|debug)\]|^\[command\]|^shell: \S|^env:$"  # GitHub Actions
+    r"|^\S+ (?:build|test|lint|typecheck|dev)(?:\$ |: )"                                    # pnpm -r workspaces
+)
+
+
+def looks_like_tool_output(text):
+    """Test-runner or build output: at least 8 lines, at least 30% of them tool lines."""
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
+    return len(lines) >= 8 and sum(bool(_TOOL_LINE.search(x)) for x in lines) >= 0.3 * len(lines)

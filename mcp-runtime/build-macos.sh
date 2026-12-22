@@ -21,6 +21,7 @@ for tool in uv tar shasum; do
     command -v "$tool" >/dev/null || fail "Install $tool to build the MCP runtime."
 done
 for source in \
+    backend/pyproject.toml \
     backend/requirements-mcp-runtime.txt \
     backend/app/mcp_server.py \
     plugin/toksnip/plugin.json \
@@ -73,6 +74,7 @@ MACOSX_DEPLOYMENT_TARGET=14.0 uv pip install --no-config --python "$bundled_pyth
     --target "$site_packages" --link-mode copy \
     -r "$repo_dir/backend/requirements-mcp-runtime.txt"
 
+/usr/bin/install -m 0644 "$repo_dir/backend/pyproject.toml" "$stage_package/backend/"
 /usr/bin/install -m 0644 "$repo_dir"/backend/app/*.py "$stage_package/backend/app/"
 /usr/bin/install -m 0755 "$repo_dir/mcp-runtime/install.sh" "$stage_package/install.sh"
 /usr/bin/install -m 0644 "$repo_dir/mcp-runtime/README.md" "$stage_package/README.md"
@@ -138,6 +140,7 @@ printf '\nChecking the bundled MCP process\n'
 PACKAGE_ROOT="$stage_package" "$bundled_python" -BEs - <<'PY'
 import asyncio
 import os
+import tomllib
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters
@@ -146,13 +149,15 @@ async def main():
     package = Path(os.environ["PACKAGE_ROOT"])
     params = StdioServerParameters(command=str(package / "bin/toksnip-mcp"))
     async with Client(params) as client:
+        metadata = tomllib.loads((package / "backend/pyproject.toml").read_text(encoding="utf-8"))
+        assert client.server_info.version == metadata["project"]["version"]
         tools = await client.list_tools()
         result = await client.call_tool(
             "compress_prompt",
             {"text": "Please summarize the report.", "tokenizers": ["gpt-4o"]},
         )
     assert {tool.name for tool in tools.tools} == {
-        "list_tokenizers", "analyze_prompt", "compress_prompt"
+        "list_tokenizers", "analyze_prompt", "compress_prompt", "read_file_compressed", "read_files_compressed"
     }
     assert result.is_error is False
     assert result.structured_content["approval"]["approved_for_use"] is False

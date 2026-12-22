@@ -303,6 +303,80 @@ half); pass mark in `app/tiny_prose.py`, written before the held-out run. IFEval
 same prompts: 100% [91.3, 110.3]. Details and the hosting measurement: `docs/small-model.md`.
 Result: `backend/results/prose_ifeval_tiny_n271.json`.
 
+## 6i. Reworded questions (2026-12-19, shipped)
+
+The question route ranks sentences by words they share with the question, so a question that uses
+other words than the passage could lose its answer. Measure: SQuAD v1.1 validation, n=1500 per seed;
+"reworded" means the question shares under a third of its words with the answer's sentence (about 21%
+of questions); "kept" means a gold answer string survives compression. No answering model.
+
+Fix (`lm_pruner.select_sentences`, `careful=True`, now the default everywhere in the product): crude
+suffix stemming; the sentence before a match and the first sentence of its paragraph inherit 0.3 of
+its score (where "It" or "This" points back to); and when the best sentence matches under 0.4 of the
+question's weight, the cut shrinks in proportion (cut less when unsure). Tuned on seed 0 only.
+
+Pass mark, written before the test: on both test seeds, answers kept for reworded questions rise by at
+least 5 points at medium, answers kept overall do not fall, and tokens saved fall by at most 8 points.
+
+| Seed | Level | Reworded kept, before → after | All kept, before → after | Saved, before → after |
+|---|---|---|---|---|
+| 1 | medium | 83.2% → 94.3% | 96.0% → 98.5% | 27.6% → 21.9% |
+| 2 | medium | 89.2% → 96.5% | 97.1% → 99.0% | 27.9% → 22.2% |
+| 1 | aggressive | 72.1% → 88.9% | 92.5% → 96.9% | 45.7% → 37.4% |
+| 2 | aggressive | 77.5% → 88.6% | 93.4% → 96.7% | 46.1% → 38.0% |
+
+Passed. The savings cost falls mostly on reworded questions (27% → 13% saved at medium): the tool now
+saves less exactly when it cannot tell which sentence answers. Limits: "kept" is a string check, not an
+answering model; SQuAD passages are single paragraphs; the meaning ranker (6b) at aggressive is
+unchanged, and the hosted site, which has no ML packages, uses this word route at every level.
+Seed 0 was looked at four times while tuning (stemming, threshold, which neighbours). Run:
+`python backend/scripts/reworded_eval.py --seed 1`. `query_sentence_*` in `app/methods.py` keeps the
+old ranking (`careful=False`) so earlier results reproduce; `query_sentence_careful_*` is the new one.
+
+## 6j. Real-data trial of the code routes (2026-12-19, fixes shipped)
+
+Until now the code routes were measured on prompts written for Toksnip. This trial used 381 samples
+drawn at random (fixed seed) from outside data, checked automatically, no model:
+213 first turns of real ChatGPT coding conversations (WildChat-1M, matched on words such as
+"Traceback", "npm ERR", "pytest", "fix this code"), 118 Python files (codeparrot-clean-valid), 34
+merged public GitHub PR diffs, 16 failed GitHub Actions logs. Checks per sample: no crash, same output
+twice, detected code untouched unless a JSON or stack-frame edit applied, JSON edits keep the same
+data, error lines survive (spacing and colour codes ignored), Python files parse to the same AST.
+Scripts: `backend/scripts/realdata/` (the data is third-party and stays local).
+
+Found on main (#45–#61 merged): diff header lines (`new file mode`) and the single space of an empty
+context line removed, and SQL or Markdown added in a diff cut as prose; `if os.getenv('X'):` and
+licence-header spacing changed in Python files; Jupyter tracebacks and Makefile recipes not seen as
+code; pip, coloured test output and GitHub Actions logs not seen as logs, so repeated error lines were
+merged as duplicate sentences (a pip error kept 1 of 6 times).
+
+Fixes: whole diffs are code; comment lines above code join it; text that is at least 90% code is
+locked from its first to its last code line; Jupyter, Makefile, `raise X(` and tab-indented lines
+are code; colour codes (real or written as `^[`) are ignored when spotting logs and errors; pip,
+CMake, pnpm, jest summary and GitHub Actions lines count as tool output; a sentence with an error word
+is never dropped as a near-duplicate.
+
+| Medium, same 381 samples | Main before | After |
+|---|---|---|
+| PR diffs returned unchanged | 17 / 34 | 34 / 34 |
+| Python files returned unchanged | 87 / 118 | 109 / 118 (the rest differ only in trailing blank lines) |
+| Python files whose code changed (AST) | 0 | 0 |
+| Detected code changed outside JSON/frame edits (ChatGPT prompts) | 0 | 0 |
+| Samples with an error line missing | 22 | 17 |
+| CI logs sent to the logs route | 3 / 16 | 9 / 16 |
+| JSON data changed, crashes, non-deterministic | 0 | 0 |
+| Mean tokens saved: ChatGPT prompts / CI logs | 3.7% / 31.7% | 3.9% / 13.5% |
+
+The CI saving fell because the rule route had been deleting log lines it took for repeats; the logs
+route keeps every distinct error. The 17 remaining "error line missing" are by design on inspection:
+library frames folded, passing tests collapsed, JSON minified, greetings removed, or the question
+route cutting story text that happens to contain "fail" or "error". Two real gaps remain: Python
+pasted with its indentation lost and under 50% code can still lose a line to the question route, and
+"please" is removed from inside a quoted error message. LogHub: Auto output identical before and after
+on all 8 logs at all 3 levels. Real ChatGPT coding prompts save little (median 0%, mean about 4%):
+most are a short question plus code that must not change; the large savings are on traces, logs and
+JSON (section 6c and the code test set).
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
