@@ -280,8 +280,11 @@ _LOG_LINE = re.compile(
 )
 
 
+_ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")
+
+
 def looks_like_log(text):
-    lines = [x for x in text.split("\n") if x.strip()]
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
     return len(lines) >= 8 and sum(bool(_LOG_LINE.search(x)) for x in lines) >= 0.5 * len(lines)
 
 
@@ -296,17 +299,25 @@ def missing_messages(original, compacted):
 _TOOL_LINE = re.compile(
     r"::\S+ (?:PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b"                     # pytest -v
     r"|^={3,} .*(?:test session starts|passed|failed|error|no tests ran).* ={3,}$"
-    r"|^(?:PASS|FAIL) +\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b"                       # jest / vitest suites
-    r"|^\s+[✓✔✕✗×] \S"                                                          # jest / vitest / mocha
+    r"|^\s*(?:PASS|FAIL) +(?:\S+ +)*?\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b"        # jest / vitest suites
+    r"|^\s*[✓✔✕✗×]\s+\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b|^\s+[✓✔✕✗×] \S"                                                          # jest / vitest / mocha
     r"|^=== (?:RUN|PAUSE|CONT) |^--- (?:PASS|FAIL|SKIP): |^(?:ok|FAIL)\s+\S+\s+[\d.]+s$"  # go test
     r"|^test \S+ \.\.\. (?:ok|FAILED|ignored)$|^running \d+ tests?$"             # cargo test
     r"|^npm (?:WARN|ERR!|error|warn) |^\[(?:INFO|WARNING|ERROR)\] |^> Task :"   # npm, maven, gradle
     r"|\berror TS\d+:|^\S+\.\w+:\d+:\d+: (?:error|warning|note):"                # tsc, gcc / clang
     r"|^(?:warning|error)(?:\[\w+\])?: |^\s+--> \S+:\d+:\d+$"                   # rustc / cargo
+    r"|^\s*(?:Collecting \S|Downloading \S|Using cached \S|Requirement already satisfied:|Successfully"
+    r" (?:installed|built) |Building wheels? for |Installing (?:build|backend|collected)|Getting requirements"
+    r" to build|Preparing metadata|ERROR: |error: subprocess-exited-with-error)"              # pip
+    r"|^CMake (?:Error|Warning)\b|^-- (?:The \w+ compiler|Detecting|Check|Looking for|Configuring|"
+    r"Generating|Build files)"                                                                # cmake
+    r"|^\s*(?:Tests|Test Suites|Snapshots|Time):\s+\d"                                      # jest summary
+    r"|^##\[(?:group|endgroup|error|warning|notice|debug)\]|^\[command\]|^shell: \S|^env:$"  # GitHub Actions
+    r"|^\S+ (?:build|test|lint|typecheck|dev)(?:\$ |: )"                                    # pnpm -r workspaces
 )
 
 
 def looks_like_tool_output(text):
     """Test-runner or build output: at least 8 lines, at least 30% of them tool lines."""
-    lines = [x for x in text.split("\n") if x.strip()]
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
     return len(lines) >= 8 and sum(bool(_TOOL_LINE.search(x)) for x in lines) >= 0.3 * len(lines)

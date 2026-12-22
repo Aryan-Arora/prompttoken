@@ -333,6 +333,50 @@ Seed 0 was looked at four times while tuning (stemming, threshold, which neighbo
 `python backend/scripts/reworded_eval.py --seed 1`. `query_sentence_*` in `app/methods.py` keeps the
 old ranking (`careful=False`) so earlier results reproduce; `query_sentence_careful_*` is the new one.
 
+## 6j. Real-data trial of the code routes (2026-12-19, fixes shipped)
+
+Until now the code routes were measured on prompts written for Toksnip. This trial used 381 samples
+drawn at random (fixed seed) from outside data, checked automatically, no model:
+213 first turns of real ChatGPT coding conversations (WildChat-1M, matched on words such as
+"Traceback", "npm ERR", "pytest", "fix this code"), 118 Python files (codeparrot-clean-valid), 34
+merged public GitHub PR diffs, 16 failed GitHub Actions logs. Checks per sample: no crash, same output
+twice, detected code untouched unless a JSON or stack-frame edit applied, JSON edits keep the same
+data, error lines survive (spacing and colour codes ignored), Python files parse to the same AST.
+Scripts: `backend/scripts/realdata/` (the data is third-party and stays local).
+
+Found on main (#45–#61 merged): diff header lines (`new file mode`) and the single space of an empty
+context line removed, and SQL or Markdown added in a diff cut as prose; `if os.getenv('X'):` and
+licence-header spacing changed in Python files; Jupyter tracebacks and Makefile recipes not seen as
+code; pip, coloured test output and GitHub Actions logs not seen as logs, so repeated error lines were
+merged as duplicate sentences (a pip error kept 1 of 6 times).
+
+Fixes: whole diffs are code; comment lines above code join it; text that is at least 90% code is
+locked from its first to its last code line; Jupyter, Makefile, `raise X(` and tab-indented lines
+are code; colour codes (real or written as `^[`) are ignored when spotting logs and errors; pip,
+CMake, pnpm, jest summary and GitHub Actions lines count as tool output; a sentence with an error word
+is never dropped as a near-duplicate.
+
+| Medium, same 381 samples | Main before | After |
+|---|---|---|
+| PR diffs returned unchanged | 17 / 34 | 34 / 34 |
+| Python files returned unchanged | 87 / 118 | 109 / 118 (the rest differ only in trailing blank lines) |
+| Python files whose code changed (AST) | 0 | 0 |
+| Detected code changed outside JSON/frame edits (ChatGPT prompts) | 0 | 0 |
+| Samples with an error line missing | 22 | 17 |
+| CI logs sent to the logs route | 3 / 16 | 9 / 16 |
+| JSON data changed, crashes, non-deterministic | 0 | 0 |
+| Mean tokens saved: ChatGPT prompts / CI logs | 3.7% / 31.7% | 3.9% / 13.5% |
+
+The CI saving fell because the rule route had been deleting log lines it took for repeats; the logs
+route keeps every distinct error. The 17 remaining "error line missing" are by design on inspection:
+library frames folded, passing tests collapsed, JSON minified, greetings removed, or the question
+route cutting story text that happens to contain "fail" or "error". Two real gaps remain: Python
+pasted with its indentation lost and under 50% code can still lose a line to the question route, and
+"please" is removed from inside a quoted error message. LogHub: Auto output identical before and after
+on all 8 logs at all 3 levels. Real ChatGPT coding prompts save little (median 0%, mean about 4%):
+most are a short question plus code that must not change; the large savings are on traces, logs and
+JSON (section 6c and the code test set).
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

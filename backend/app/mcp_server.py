@@ -14,6 +14,7 @@ import subprocess
 import time
 
 from . import file_reader, log_sources, logs, services, tokenizers
+from ._version import engine_version
 
 
 class ProtectedSpan(BaseModel):
@@ -91,7 +92,7 @@ READ_ONLY_PROMPT = ToolAnnotations(
 
 mcp = MCPServer(
     "Toksnip",
-    version="0.1.0",
+    version=engine_version(),
     instructions=(
         "Toksnip analyzes and compresses prompts locally. Analysis and compression "
         "results are previews only. Never replace, paste, forward, submit, or send a "

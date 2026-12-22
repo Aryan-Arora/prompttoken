@@ -155,6 +155,14 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the owner decides on Windows and Linux support, and `docs/mcp.md` has setup steps for each supported host.
   Verify: a clean-machine walkthrough for each documented host succeeds.
 
+- [x] **M6 Prepare the MCP Registry ownership marker** (Codex, `feature/backend`)
+  The PyPI description in both local builds includes `io.github.Aryan-Arora/toksnip` with the exact GitHub login. Before submission, release a new package with owner approval and verify the marker on PyPI. Registry verification is still pending.
+
+- [x] **M7 Match the MCP version and verify Registry installation locally** (Codex, `feature/backend`)
+  Both [installation commands](docs/mcp.md#check-a-registry-build-before-release) report 0.2.1. Tested the VS Code parser output against the local wheel and verified Claude Code connectivity.
+- [ ] **M8 Verify public installation after the approved release** (Owner and Codex)
+  Check the public PyPI description, repeat M7 without local packages, authenticate the publisher, publish the approved listing and verify discovery and installation from a fresh client.
+
 ## P1-B. Frontend and product
 
 All frontend items use `feature/frontend-<topic>` branches, not `feature/backend`.
@@ -243,6 +251,37 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 - [ ] **S10 Independent verification** (Owner approval before outreach)
   Invite developers to reproduce the comparisons on non-sensitive examples. Confirm listings and links in documentation and package profiles. Track independent reviews, publish corrections and retain unfavorable results. Never invent reviews or citations.
 
+## P1-E. Launch follow-ups (added 2026-12-19)
+
+- [ ] **C1 Never cut inside code** (Claude, `feature/backend`) **Do before inviting anyone.**
+  Found 2026-12-19: when a prompt has a question plus pasted code, Auto picks the question route and drops "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?" it reported 44% saved, but the output no longer parses (syntax error), it deleted the body of `price_id` (the function with the bug), and it gave no warning. The JSX example lost 14 pieces the same way. Production (main 1385350) behaves the same.
+  Done when: fenced code blocks and code-looking text are never sentence-cut or word-pruned. They are locked, and only the prose around them is compressed. Auto reports `route: "code"` with an honest saving (often under 5%) and the "already lean" note.
+  Verify: tests with Python, JS/TS, JSX, a diff and JSON pasted under a question. Python output still parses with `ast.parse`, and every non-removed code line is byte-identical. Rerun the 1,000-customer simulation and record the code median.
+
+- [ ] **C2 Code-aware compression** (Claude, `feature/backend`)
+  Needs: C1.
+  Measured on real files (o200k tokens, 2026-12-19). Safe changes first:
+  | Change | Saving | Risk |
+  |---|---|---|
+  | Stack traces: collapse library frames (`site-packages`, `node_modules`) to "... N library frames ...", keep the user's own frames and the error line | 81% of the trace | low |
+  | JSON: minify whitespace | 25% | none for meaning |
+  | Diffs: keep 1 line of context instead of 3 | 9% | low |
+  | Python: drop docstrings and `#` comments (opt-in, off by default) | 14.5% | medium: the user may be asking about them |
+  | Function slicing: keep functions named in the question or traceback plus what they call; others become `def name(args): ...` | 59% | medium: shown as a clear "N functions shortened" note, available at aggressive or when a traceback names functions |
+  | Whitespace or indentation | 0–1.4% | not worth doing |
+  Done when: the transforms above exist behind the code route. Python uses `ast` (structure-aware, never breaks syntax). JS/TS uses a parser such as tree-sitter, or stays at the safe transforms. Each change is listed in the diff with the reason.
+  Verify: per-language tests (output parses; kept functions byte-identical). A small answer-quality check: 30 real "fix this bug" prompts answered with and without compression by one model, reporting how often the fix is still correct.
+
+- [ ] **G1 Speak in usage limits, not dollars** (Either, `feature/frontend-<topic>`)
+  Why: OpenSEO 2026-12-16. "claude usage limit" gets 5,400 searches a month in the US, and "claude code usage limit" 1,000 (US) and 1,900 (India). "reduce token usage" gets 70 and "llm cost optimization" 30. Chat users and students pay nothing for AI, so dollar savings mean nothing to them. Their pain is hitting the limit.
+  Done when: the home page headline and Get started page lead with "fit more into your Claude / ChatGPT limit" and "make your Claude Code limit last longer". Results show "about N% more room in your limit" next to tokens saved. Dollar savings stay on the API, account and pricing pages, where payers look. A guide page "Make your Claude Code limit last longer" uses only measured numbers.
+  Verify: no page claims a specific number of extra messages (limits are not published per token). The copy follows invariants and F2. The owner reviews the preview.
+
+- [ ] **X1 Browser extension: Shrink inside ChatGPT, Claude and Gemini** (Claude, `feature/extension`, after launch)
+  Why: in the simulation, 380 of 1,000 people (students, ChatGPT users, non-English users) mostly don't stay and none pay, because copying text between Toksnip and the chat site is too much effort. "chatgpt extension" gets 4,400 searches a month in India.
+  Done when: a Manifest V3 extension for Chrome, Edge and Brave (Firefox later) adds a Shrink button next to the composer on chatgpt.com, claude.ai and gemini.google.com. It compresses only when clicked, shows before/after tokens and a diff, and the user chooses Replace or Undo. It never sends or submits the message. Rules cleanup runs inside the browser (no prompt leaves the machine). Bigger compression calls the Toksnip API only after the user turns it on. Site layouts are handled by one small adapter per site, with a plain "copy and paste" fallback when the composer cannot be found.
+  Verify: tests on all three sites, plus a privacy section in the store listing that matches the code. The Chrome Web Store listing is submitted by the owner (developer account, one-time fee).
+
 ## P2-A. Custom compression model R&D (Claude, `feature/backend`, gated)
 
 This is the process for deciding whether Toksnip should train or fine-tune its own model. It does not change the research-v1 non-goal: do not spend compute on training until the evidence and data gates below are satisfied. The first target should be a small compression scorer/ranker, not a model that rewrites or submits prompts autonomously.
@@ -299,7 +338,7 @@ This is the process for deciding whether Toksnip should train or fine-tune its o
 1. Target answer model and sample sizes for E2 and E3.
 2. Whether hosted benchmark runs and hosted model inference are product requirements (B7, L3).
 3. Email verification policy, deletion timing and retention period (A2, A3, A4).
-4. Privacy and support email, final domain (A4, L4).
+4. Privacy and support email (A4). Final domain: toksnip.com, bought 2026-12-19, not yet connected (L4).
 5. Windows and Linux support (M5).
 6. Analytics or no analytics (L5).
 7. Whether scroll motion returns (F5).
