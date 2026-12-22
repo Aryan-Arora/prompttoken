@@ -1,5 +1,6 @@
-// One-click examples for the Compress page. All made up; they show the three cases where Toksnip
-// saves the most: logs, a long document with a question, and a support-bot prompt with rules.
+import { promptExample } from "./promptExample.js";
+
+// Synthetic examples for the Compress page.
 
 function logExample() {
   const lines = [];
@@ -37,7 +38,8 @@ Brightline offers three home plans: Basic (100 Mbps, 25 euros a month), Plus (50
 Customer question: The outage in my area has lasted since Monday and it is now Thursday. Do I get any credit on my bill?`;
 
 export const EXAMPLES = [
+  promptExample,
   { id: "logs", label: "Server log", hint: "Repeated lines collapse; every warning and error stays.", text: logExample() },
   { id: "document", label: "Document + question", hint: "Keeps the sentences that answer the question.", text: DOCUMENT },
-  { id: "support", label: "Support-bot prompt", hint: "Rules are locked; only unrelated context goes.", text: SUPPORT_BOT },
+  { id: "support", label: "Support-bot prompt", hint: "Check how Auto handles a prompt with multiple constraints.", text: SUPPORT_BOT },
 ];

@@ -7,7 +7,9 @@ const footerGroups = [
     links: [
       { href: "/analyze", label: "Analyze" },
       { href: "/compress", label: "Compress" },
+      { href: "/log-compressor", label: "Log compressor" },
       { href: "/benchmarks", label: "Benchmarks" },
+      { href: "/research", label: "Research" },
     ],
   },
   {
@@ -15,6 +17,7 @@ const footerGroups = [
     links: [
       { href: "/start", label: "Get started" },
       { href: "/docs", label: "Documentation" },
+      { href: "/mcp", label: "MCP setup" },
       { href: "/support", label: "Support" },
       { href: REPOSITORY_URL, label: "GitHub" },
     ],
@@ -29,7 +32,7 @@ const footerGroups = [
   },
 ];
 
-export default function SiteFooter({ brand, desktop, navigate, path }) {
+export default function SiteFooter({ brand, desktop, navigate, path, feedback }) {
   const groups = desktop ? footerGroups.slice(1) : footerGroups;
 
   return (
@@ -46,7 +49,7 @@ export default function SiteFooter({ brand, desktop, navigate, path }) {
             <div className="site-footer-group" key={title}>
               {!desktop && <h2>{title}</h2>}
               <ul aria-label={desktop ? title : undefined}>
-                {links.map(({ href, label }) => (
+                {links.filter(link => !desktop || link.href !== "/mcp").map(({ href, label }) => (
                   <li key={href}>
                     <a
                       className="site-footer-link"
@@ -58,6 +61,7 @@ export default function SiteFooter({ brand, desktop, navigate, path }) {
                     </a>
                   </li>
                 ))}
+                {title === "Resources" && <li>{feedback}</li>}
               </ul>
             </div>
           ))}

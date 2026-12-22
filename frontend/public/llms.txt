@@ -1,0 +1,26 @@
+# Toksnip
+
+> Toksnip counts tokens and shortens prompts, logs and documents. Inspect changes before using the output. Savings on a prompt do not measure its answer quality.
+
+## Use the product
+
+- [Prompt compressor](https://toksnip.vercel.app/compress) — Protect exact text and inspect edits before copying.
+- [Log comparison](https://toksnip.vercel.app/log-compressor) — Compare an original log, compressed log and warning/error lines.
+- [Token analyzer](https://toksnip.vercel.app/analyze) — Compare tokenizer counts.
+- [Local MCP setup](https://toksnip.vercel.app/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
+- [API reference](https://toksnip.vercel.app/docs#api) — REST requests, protected spans and response fields.
+
+## Evidence
+
+- [Prompt quality](https://toksnip.vercel.app/research#prompts) — IFEval baseline, paired intervals and negative results.
+- [Log measurements](https://toksnip.vercel.app/research#logs) — Fixed LogHub samples and limitations.
+- [MCP file-reading costs](https://toksnip.vercel.app/research#mcp) — Tool inputs and replies, excluding the tool description.
+- [Aggregate data](https://toksnip.vercel.app/measurements.json) — Machine-readable results with links to source code and measurements.
+- [Benchmark explorer](https://toksnip.vercel.app/benchmarks) — Review saved experiments.
+
+## Source and boundaries
+
+- [Repository](https://github.com/Aryan-Arora/prompttoken) — Source, evaluation notes and installation.
+- [PyPI](https://pypi.org/project/toksnip/) — Local server package.
+- [Privacy](https://toksnip.vercel.app/privacy) — Processing, storage and retention.
+- [Security](https://toksnip.vercel.app/security) — Security and issue reporting.

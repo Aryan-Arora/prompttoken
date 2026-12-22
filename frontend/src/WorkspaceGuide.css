@@ -6,12 +6,14 @@
 }
 
 .workspace-guide > summary {
+  position: relative;
+  padding-right: 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   min-height: 5rem;
-  padding: 1rem 0;
+  padding-block: 1rem;
   cursor: pointer;
   list-style: none;
 }
@@ -274,7 +276,7 @@
 
 @media (max-width: 760px) {
   .workspace-guide > summary { align-items: flex-start; flex-direction: column; gap: .3rem; }
-  .workspace-guide > summary::after { position: absolute; right: 0; margin-top: .55rem; }
+  .workspace-guide > summary::after { position: absolute; right: .4rem; margin-top: .55rem; }
   .guide-floor { display: none; }
   .guide-layout { --guide-height: clamp(12rem, 34dvh, 18.5rem); display: block; padding-bottom: 1.5rem; }
   .guide-theater { top: 0; z-index: 1; border-radius: var(--radius-panel); }
@@ -298,3 +300,13 @@
   .guide-steps [data-current] .guide-step { border-left-color: var(--line); }
   .guide-progress { display: none; }
 }
+/* Keep the foreground type upright. The offset backing plates carry the depth. */
+.workspace-guide .guide-camera { perspective: none; }
+.workspace-guide .guide-layout .guide-object { width: min(79%, 23rem); transform: none; transform-style: flat; }
+.workspace-guide .guide-layout .guide-plate--base { transform: translate(-5%, 10%) rotate(-5deg); }
+.workspace-guide .guide-layout .guide-plate--input { transform: translate(4%, 7%) rotate(4deg); }
+.workspace-guide .guide-layout .guide-plate--split { transform: translate(-2%, 4%) rotate(-2deg); }
+.workspace-guide .guide-layout .guide-plate--output { transform: none; }
+.workspace-guide .guide-plate:not(.guide-plate--output) > * { visibility: hidden; }
+.workspace-guide .guide-layout .guide-offcut { display: none; }
+.workspace-guide .guide-step h3 { letter-spacing: -.02em; line-height: 1.25; }
