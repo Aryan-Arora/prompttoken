@@ -139,6 +139,11 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
             locked.append({"start": found["start"], "end": found["end"]})
         # JSON is minified and library stack frames folded (app/code_shrink.py); everything else in
         # the code is kept exactly. Edits never touch the caller's spans or locked instructions.
+        if code.code_share(text, code_spans) >= ALL_CODE_SHARE:
+            # Nearly all code (a pasted file): lines the detector missed sit between code lines and
+            # are code too, so lock from the first code line to the last. Prose before and after is
+            # still cleaned; JSON and stack-frame edits still apply.
+            locked.append({"start": code_spans[0]["start"], "end": code_spans[-1]["end"]})
         avoid = _span_pairs(list(spans) + rules + ([found] if found else []))
         edits = code_shrink.plan(text, level, code_spans, avoid=avoid)
         shrunk = code_shrink.apply(text, edits)
@@ -241,6 +246,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
 
 
 CODE_ROUTE_SHARE = 0.5  # at least this share of the text in code -> the code route
+ALL_CODE_SHARE = 0.9    # at least this share -> the whole text is locked (real pasted files, 2026-12-19)
 
 
 def _span_pairs(items):

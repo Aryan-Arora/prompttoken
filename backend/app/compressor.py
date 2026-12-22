@@ -179,11 +179,19 @@ def _signature(sentence):
         "nums": {w for w in words if any(c.isdigit() for c in w)},
         "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
         "n": len(words),
+        "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
+
+
+_ANSI_CODE = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")  # terminal colours glue to words and hide \b
+_ERROR_MARK = re.compile(r"\b(?:error|errors|fail|failed|failure|exception|traceback|fatal|panic)\b", re.I)
 
 
 def _near_duplicate(a, b):
     if a["n"] < DUP_MIN_WORDS or b["n"] < DUP_MIN_WORDS:
+        return False
+    # A repeated error line is evidence (how often, and where); never merge it away.
+    if a["error"] or b["error"]:
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
