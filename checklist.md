@@ -143,7 +143,7 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Verify: `spctl --assess` accepts the build; checksums are published beside the download.
 
 - [x] **M3 Benchmark tools in MCP** (Either, `feature/backend`) Done 2026-12-22 on `feature/mcp-benchmarks-smoke`, commit `d21f8ed`.
-  The four tools are listed only with `TOKSNIP_ENABLE_d21f8edMARKS=1`: their descriptions cost about 590 tokens in every conversation, and the PyPI package has no recorded results or benchmark dependencies.
+  The four tools are listed only with `TOKSNIP_ENABLE_BENCHMARKS=1`: their descriptions cost about 590 tokens in every conversation, and the PyPI package has no recorded results or benchmark dependencies.
   Needs: B4 or an extracted benchmark service.
   Done when: `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` exist per `docs/product-direction.md`, each declaring that results are benchmark evidence and never per-prompt quality.
   Verify: MCP tests cover each tool, and protected-span and preview-only tests still pass.
