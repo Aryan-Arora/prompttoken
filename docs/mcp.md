@@ -145,6 +145,20 @@ The generated archive is a development build. Before public release, complete De
 - `analyze_prompt`: return token boundaries and lint findings without changing the prompt.
 - `compress_prompt`: return a protected compression preview, diff, risk findings, and token savings.
 
+With `TOKSNIP_ENABLE_BENCHMARKS=1` in the server's environment (off by default, because four more tool
+descriptions cost about 590 tokens in every conversation), and a repository checkout, which has the
+recorded results:
+
+- `list_benchmark_results(task?)`: recorded runs with dataset, sample size, seed, answer model and date.
+- `get_benchmark_result(name, examples?)`: baseline, scores, tokens saved, quality retained and 95%
+  confidence intervals for each method; `examples` adds affected examples.
+- `start_benchmark(task, n, seed, model?, tokenizer?)`: run one on this computer. Needs
+  `requirements-ml.txt`, downloads a dataset and models, and writes a result file.
+- `get_benchmark_run(run_id)`: progress, then the result's name.
+
+Every reply carries `evidence_scope`: the figures describe a benchmark dataset, never the quality of a
+single prompt.
+
 The local plugin manifest is in `plugin/toksnip/`. Its `mcp.json` targets this repository checkout and uses `uv` to resolve the base and MCP dependencies on first launch. The initial startup can therefore take longer. Model-based methods remain optional and require the ML dependencies separately.
 
 The repository-backed local plugin is suitable for development installs. A public release still needs a packaged runtime or installer so users do not need a source checkout or a preinstalled Python toolchain.

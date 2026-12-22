@@ -623,6 +623,12 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 
 `auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. No answer-quality check has been run for function shortening.
 
+## MCP benchmark tools, shared fixtures and smoke tests (2026-12-22, checklist M3, M4, L1)
+
+- **M3:** `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` in `app/mcp_server.py`, listed only with `TOKSNIP_ENABLE_BENCHMARKS=1`. They reuse `result_store` and `benchmark_jobs`, the same code as the website, and every reply states that it is benchmark evidence, not the quality of one prompt.
+- **M4:** `tests/fixtures/shared/cases.json` holds one set of requests and full answers for both transports. After an intended change to compression run `python -m tests.shared_fixtures` in `backend/` and review the diff. API v1 addition: warning `protected_span_out_of_range` when a protected range does not fit the text (it used to be ignored silently). MCP replies now also carry `note`, `sentences_removed`, `meaning_changes` and `unavailable_tokenizers`.
+- **L1, anonymous half:** `scripts/smoke_prod.py` also covers analyze, rules and query compress, protected spans (with an emoji before them, so offsets are really checked) and unchanged code. `tests/test_smoke_script.py` runs the same checks against the checkout.
+
 ## Reworded questions (2026-12-19)
 
 The question route lost the answer for about 1 in 6 reworded questions at medium (SQuAD: question shares under a third of its words with the answer's sentence). `lm_pruner.select_sentences` now defaults to `careful=True`: stemming, the sentence before a match and its paragraph's first sentence share its score, and it cuts less when the best match is weak. Test seeds 1 and 2: reworded answers kept at medium 83→94% and 89→97%; all answers 96→99%; tokens saved 28→22%. Table: `docs/evidence.md` section 6i; script `backend/scripts/reworded_eval.py`. Open: a real meaning signal that runs without torch (e.g. static embeddings) could win back the savings; measure on real user prompts.
