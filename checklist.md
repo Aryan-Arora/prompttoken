@@ -2,7 +2,7 @@
 
 The single list of what remains to make Toksnip a finished product. Claude and GPT/Codex both work from it. Read `AGENTS.md` first (workflow, branches, ledger), then this file, then `context.md` and `handoff.md`.
 
-Updated: 2026-12-06
+Updated: 2026-12-20
 
 ## How to use this file
 
@@ -216,7 +216,42 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Done when: every item above is ticked or marked deferred with a reason, claims are frozen to verified evidence, and the owner signs off.
   Verify: this file has no unchecked P0 item.
 
-## P1-D. Launch follow-ups (added 2026-12-19)
+## P1-D. Search visibility and generative engine optimization (GEO)
+
+- [x] **S1 Technical SEO build** (Codex, `feature/premium-product-experience`, `c88d63c` and `c7e6ecd`)
+  The web build now renders thirteen public pages with unique metadata, canonical URLs, JSON-LD and a social preview. The sitemap lists only public pages. The account shell and 404 use noindex. Vercel serves clean URLs and marks API responses noindex.
+  Verify with `cd frontend && npm run build` and `node scripts/check-seo.mjs http://127.0.0.1:4173` while Vite preview is running. The Mac build stays client-only.
+
+- [x] **S2 Make product facts and evidence citable** (Codex, `feature/premium-product-experience`, `c88d63c`)
+  The documentation explains the product, the local MCP approval boundary and when to avoid compression. The benchmark page links to LogHub and IFEval results, including the limits of each test. Both are readable without JavaScript.
+  Verify the links against the published result files. Confirm the browser still loads interactive runs after hydration.
+
+- [ ] **S3 Production routing and indexing checks** (Either, after release approval)
+  Preview passed at `c7e6ecd` on 2026-12-19. A protected preview always returns noindex headers, so production still needs a separate check.
+  Run `cd frontend && node scripts/check-seo.mjs https://toksnip.vercel.app` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
+
+- [ ] **S4 Final domain and search dashboards** (Owner, then Either)
+  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, llms.txt, discovery scoring URL allowlist, API examples, links, registry listing and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
+
+- [x] **S5 Product use cases and source data** (Codex, `feature/premium-product-experience`, `460906e`)
+  Built /log-compressor, /mcp and /research. Added an optional llms.txt index, downloadable aggregate measurements, pinned source files and a negative result. Verify with `cd frontend && node scripts/measurements.mjs && npm run build`. See [the discovery guide](docs/discovery/README.md) for the search sample and query map.
+
+- [x] **S6 Prepare discovery checks and directory listing** (Codex, `feature/premium-product-experience`, `460906e`)
+  Verified PyPI 0.2.0 preview behavior, prepared a schema-checked Registry draft, reconciled setup instructions, and tested the local scorer with synthetic observations. The ten questions separate six unbranded queries from four branded queries.
+
+- [ ] **S7 Verify AI search after the production release** (Either with owner access)
+  Run S3 on production. Review real crawler logs and firewall decisions for Googlebot, Bingbot, OAI-SearchBot and Claude-SearchBot. Check /measurements.json, /llms.txt and the three new pages publicly. Verify the dataset in schema validators and inspect canonical URLs in Search Console. Training crawler policy remains a separate owner decision.
+
+- [x] **S8 Publish the MCP listing** (Codex and Owner, 2026-12-20)
+  [Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active. Verified search, the exact [manifest](docs/discovery/server.json), latest version, fresh PyPI install and Claude Code connection. See [future release checks](docs/discovery/README.md#mcp-registry-release-handoff).
+
+- [ ] **S9 Measure visibility and outcomes** (Either after launch, coordinated with L5)
+  Collect the first real AI answer baseline with [the question set](docs/discovery/questions.json) and repeat monthly using the local scorer. Separate citations, mentions, inaccuracies, Bing AI Performance, organic clicks and referral visits. Validate demand in search dashboards before adding pages for stack traces, JSON, tokenizer comparisons or API costs. Measure first compression and API onboarding only through privacy-approved aggregate data. Exclude customer prompts, keys, account identifiers and query strings.
+
+- [ ] **S10 Independent verification** (Owner approval before outreach)
+  Invite developers to reproduce the comparisons on non-sensitive examples. Confirm listings and links in documentation and package profiles. Track independent reviews, publish corrections and retain unfavorable results. Never invent reviews or citations.
+
+## P1-E. Launch follow-ups (added 2026-12-19)
 
 - [ ] **C1 Never cut inside code** (Claude, `feature/backend`) **Do before inviting anyone.**
   Found 2026-12-19: when a prompt has a question plus pasted code, Auto picks the question route and drops "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?" it reported 44% saved, but the output no longer parses (syntax error), it deleted the body of `price_id` (the function with the bug), and it gave no warning. The JSX example lost 14 pieces the same way. Production (main 1385350) behaves the same.

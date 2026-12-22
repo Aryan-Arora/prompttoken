@@ -198,13 +198,22 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
     }
   }
 
+  useEffect(() => {
+    if (!analysis || editor.current?.closest("[hidden]")) return;
+    if (document.activeElement?.closest(".an-workbench") || document.activeElement === document.body) {
+      const heading = document.getElementById("an-result-title");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    }
+  }, [analysis]);
+
   const activeResult = analysis?.results[activeTokenizer];
   const [activeName, activeEncoding] = tokenizerName(tokenizerLabels[activeTokenizer] || activeTokenizer);
 
   return (
     <div className="analyze-page">
       <ToolIntro title="Analyze a prompt"
-        description="Compare token counts across models and find patterns that make a prompt longer."
+        description="Compare token counts and find unnecessary wording."
         link="How tokenization works" href="#analyze-guide" />
 
       <form className="panel an-workbench" onSubmit={analyze}>
