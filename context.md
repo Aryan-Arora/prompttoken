@@ -652,3 +652,7 @@ The draft uses the [production MCP setup section](https://toksnip.vercel.app/sta
 [Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active under `io.github.Aryan-Arora/toksnip`. The [public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched the submitted manifest. Search returned one result. Both the versioned and latest endpoints returned 0.2.1 at publication.
 
 A clean environment used the listing's PyPI identifier and version to run `uvx toksnip@0.2.1`. The MCP handshake reported 0.2.1, the compression preview required user approval, all four bundled tokenizer checks passed and Claude Code connected in a temporary configuration. Discovery in third-party marketplaces was not tested.
+
+## Legal and policy pages (2026-12-22)
+
+Razorpay and Stripe review the website before live payments, so the site now has Terms and conditions, Cancellation and refunds, Shipping and delivery, and Contact, all in `frontend/src/InfoPages.jsx` and linked from the footer. Contact details come only from build variables (no personal data in the repo); until the operator name and support email are set, the legal pages show the existing draft note. The refund window (7 days on a first payment), refund time (5–7 business days), reply time (2 business days), liability cap (3 months of fees) and jurisdiction are defaults for the owner to confirm. See `docs/legal/README.md`.
