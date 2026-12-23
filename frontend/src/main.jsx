@@ -1,3 +1,4 @@
+import "./resetLink.js";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import Root from "./Root.jsx";
 import "./App.css";
