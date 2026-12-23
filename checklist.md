@@ -191,6 +191,9 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Decision: use one-time explanatory motion on the marketing page and user-triggered motion in the product workspaces. The hero stages in once, sections reveal once on entry, evidence bars draw once, and the decorative sculpture drifts slowly. The landing product theater changes mode only when the visitor selects Analyze, Compress, or Benchmark. The optional 3D workspace guide remains collapsed by default, reduced-motion is respected, and the rejected long scroll-chapter flythrough does not return.
   Verify: preview link reviewed by the owner before any merge.
 
+- [x] **F6 Homepage walkthrough and workspace guides** (2026-12-23, `feature/frontend-professional-polish`)
+  Switch between Analyze, Compress and Benchmarks with a keyboard. Check that the preview keeps its height, the saved SQuAD run matches the displayed seed, and the guides show one readable example at a time. Verified locally in Chrome with reduced motion and regular motion.
+
 ## P1-C. Launch
 
 - [ ] **L1 Production smoke tests** (Either, `feature/backend`)
@@ -281,9 +284,9 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Verify: per-language tests (output parses; kept functions byte-identical). A small answer-quality check: 30 real "fix this bug" prompts answered with and without compression by one model, reporting how often the fix is still correct.
 
 - [ ] **G1 Speak in usage limits, not dollars** (Either, `feature/frontend-<topic>`)
-  Status 2026-12-22: built on `feature/frontend-usage-limits` (home, Get started, "about N% more room", guide page `/claude-code-limit`). Left open for the owner's preview review. The share image still says "Cut token costs".
+  Status 2026-12-22: built on `feature/frontend-usage-limits` (home, Get started, "about N% more room", guide page `/claude-code-limit`). The owner chose to retain the original homepage headline on 2026-12-23. Review the remaining guidance in the preview.
   Why: OpenSEO 2026-12-16. "claude usage limit" gets 5,400 searches a month in the US, and "claude code usage limit" 1,000 (US) and 1,900 (India). "reduce token usage" gets 70 and "llm cost optimization" 30. Chat users and students pay nothing for AI, so dollar savings mean nothing to them. Their pain is hitting the limit.
-  Done when: the home page headline and Get started page lead with "fit more into your Claude / ChatGPT limit" and "make your Claude Code limit last longer". Results show "about N% more room in your limit" next to tokens saved. Dollar savings stay on the API, account and pricing pages, where payers look. A guide page "Make your Claude Code limit last longer" uses only measured numbers.
+  Done when: the homepage keeps "Compress prompts. Cut token costs." and Get started explains how to make a Claude Code limit last longer. Results show "about N% more room in your limit" next to tokens saved. Dollar savings stay on the API, account and pricing pages, where payers look. A guide page "Make your Claude Code limit last longer" uses only measured numbers.
   Verify: no page claims a specific number of extra messages (limits are not published per token). The copy follows invariants and F2. The owner reviews the preview.
 
 - [ ] **X1 Browser extension: Shrink inside ChatGPT, Claude and Gemini** (Claude, `feature/extension`, after launch)
