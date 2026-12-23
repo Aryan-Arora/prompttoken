@@ -36,6 +36,7 @@ change plus moving existing subscribers.
 ## Setup with Razorpay, for rupees and UPI (owner)
 
 Razorpay is for an Indian business receiving rupees; it needs KYC (PAN, bank account) before live mode.
+An individual can onboard without GST or a current account (savings account route). Razorpay reviews the website first: set the contact variables in `docs/legal/README.md` so the Terms, Refunds, Shipping and Contact pages show real details.
 
 1. In the Razorpay dashboard, enable Subscriptions and create two monthly plans in INR (for example
    ₹499 Pro and ₹2,999 Team). Copy their plan ids (`plan_...`).

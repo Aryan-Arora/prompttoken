@@ -24,3 +24,6 @@
 - [PyPI](https://pypi.org/project/toksnip/) — Local server package.
 - [Privacy](https://toksnip.vercel.app/privacy) — Processing, storage and retention.
 - [Security](https://toksnip.vercel.app/security) — Security and issue reporting.
+- [Terms](https://toksnip.vercel.app/terms) — Terms and conditions for the service and paid plans.
+- [Refunds](https://toksnip.vercel.app/refunds) — Cancellation and refund policy.
+- [Contact](https://toksnip.vercel.app/contact) — Billing, privacy, security and support contact.
