@@ -653,3 +653,5 @@
 .bench-study p { max-width: 78ch; line-height: 1.65; color: var(--muted); scroll-margin-top: 7rem; }
 .bench-study strong, .bench-study a { color: var(--ink); }
 .bench-study a { text-decoration: underline; text-underline-offset: .18em; }
+.bench-local-note { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.bench-local-note a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }

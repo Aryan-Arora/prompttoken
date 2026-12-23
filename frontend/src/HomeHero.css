@@ -54,7 +54,6 @@
   font-weight: 520;
   color: var(--muted);
 }
-.hero-estimate svg { transform: rotate(90deg); }
 .hero-estimate:hover { color: var(--ink); }
 .fold-art {
   position: absolute;

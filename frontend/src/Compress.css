@@ -649,6 +649,9 @@
 }
 .cp-result-actions { display: flex; align-items: center; gap: .8rem; }
 @media (max-width: 620px) { .cp-result-actions { align-items: flex-end; flex-direction: column; } }
+.cp-room-note { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.cp-risk a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+
 .cp-hosted-note {
   color: var(--muted);
   font-size: .84rem;

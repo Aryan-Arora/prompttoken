@@ -2,6 +2,7 @@ import { useState } from "react";
 import { promptExample } from "./promptExample.js";
 import useEntrance from "./useEntrance.js";
 import outputs from "./sampleOutputs.json";
+import { extraRoom } from "./room.js";
 import "./HomeSavings.css";
 
 // Recorded with the built-in examples using o200k_base.
@@ -38,6 +39,7 @@ const volumes = [1, 100, 1000, 10000];
 function Receipt({ sample, calls, setCalls, navigate }) {
   const [receipt, phase] = useEntrance();
   const saved = sample.before - sample.after;
+  const room = extraRoom(sample.before, sample.after);
   const percent = sample.before ? Math.abs(100 * saved / sample.before).toFixed(1) : "0";
 
   return (
@@ -51,6 +53,7 @@ function Receipt({ sample, calls, setCalls, navigate }) {
           <div><dt>Original</dt><dd>{format.format(sample.before)}</dd></div>
           <div><dt>Compressed</dt><dd>{format.format(sample.after)}</dd></div>
           <div><dt>{saved < 0 ? "Added" : "Saved"} per call</dt><dd>{format.format(Math.abs(saved))} · {percent}%</dd></div>
+          {room && <div><dt>In a usage limit</dt><dd>{room}</dd></div>}
         </dl>
         <div className="receipt-meter" aria-hidden="true">
           <span style={{ transform: `scaleX(${Math.abs(saved) / Math.max(1, sample.before, sample.after)})` }} />

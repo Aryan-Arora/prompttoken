@@ -6,6 +6,8 @@ import { useAuth } from "./AuthContext.jsx";
 import { ACCEPTED_FILES, readDocument } from "./readFile.js";
 import { fileType, track } from "./analytics.js";
 import { EXAMPLES } from "./examples.js";
+import { extraRoom } from "./room.js";
+import FirstRunTip from "./FirstRunTip.jsx";
 import "./Compress.css";
 
 const METHODS = {
@@ -81,6 +83,7 @@ function Results({ result, labels, originalText, method }) {
   const sentenceRoute = method === "query" || auto?.route === "query";
   const lostShown = sentenceRoute ? [] : result.lost;
   const dropped = lostShown.length;
+  const roomier = Object.values(result.tokens).some(({ before, after }) => extraRoom(before, after));
   const longWithoutQuestion = auto && auto.route === "rules" && !auto.question && originalText.length > 1500;
 
   const download = () => {
@@ -151,7 +154,7 @@ function Results({ result, labels, originalText, method }) {
             )}
             <span className={count.saved > 0 ? "cp-saving" : ""}>
               {count.saved >= 0
-                ? `${count.saved.toLocaleString()} tokens saved`
+                ? `${count.saved.toLocaleString()} tokens saved${extraRoom(count.before, count.after) && ` · ${extraRoom(count.before, count.after)}`}`
                 : `${(-count.saved).toLocaleString()} tokens added`}
             </span>
           </div>
@@ -166,6 +169,9 @@ function Results({ result, labels, originalText, method }) {
           </div>
         )}
       </div>
+      {roomier && (
+        <p className="cp-room-note">Room is for this text in a Claude or ChatGPT usage limit. The rest of the conversation and the replies count towards the limit too.</p>
+      )}
       {auto && (
         <div className="cp-risk" role="note">
           <div>
@@ -182,7 +188,13 @@ function Results({ result, labels, originalText, method }) {
             {auto.code_shrunk?.frames_omitted > 0 && (
               <p>{auto.code_shrunk.frames_omitted} library {auto.code_shrunk.frames_omitted === 1 ? "frame" : "frames"} in stack traces folded. Frames from your own code and every error line are kept.</p>
             )}
-            {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed our tests.</p>}
+            {auto.code_shrunk?.diff_lines_omitted > 0 && (
+              <p>{auto.code_shrunk.diff_lines_omitted} unchanged {auto.code_shrunk.diff_lines_omitted === 1 ? "line" : "lines"} around diff edits left out. Every added and removed line is kept.</p>
+            )}
+            {auto.code_shrunk?.functions_shortened > 0 && (
+              <p>{auto.code_shrunk.functions_shortened} {auto.code_shrunk.functions_shortened === 1 ? "function" : "functions"} your text does not name cut to the signature.</p>
+            )}
+            {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed <a href="/research#prompts">our benchmark</a>.</p>}
             {auto.rules_locked.total > 0 && (
               <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
             )}
@@ -242,7 +254,7 @@ function Results({ result, labels, originalText, method }) {
       <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
         <div>
           <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
-          <p>The risk check uses patterns such as names, numbers, and negations. Benchmarks measure answer quality across datasets.</p>
+          <p>The risk check looks for removed names, numbers and negations. It does not measure how well a model will answer this prompt. <a href="/benchmarks">Benchmarks</a> measure answer quality across whole datasets.</p>
           {dropped > 0 && (
             <ul>
               {lostShown.map((item, index) => (
@@ -476,6 +488,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
       <ToolIntro title="Compress prompts and logs"
         description="Lock important text, compare token counts and review every edit."
         link="How compression works" href="#compress-guide" />
+      <FirstRunTip page="compress" />
       <form className="panel cp-form" onSubmit={compress}>
         <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
@@ -611,17 +624,22 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                 setMethod(event.target.value);
                 clearResult();
               }} aria-describedby="compress-method-help">
-                {Object.entries(METHODS).map(([id, { label, modelBacked }]) => (
-                  <option value={id} key={id} disabled={modelBacked && !MODEL_METHODS_AVAILABLE}>
-                    {label}{modelBacked && !MODEL_METHODS_AVAILABLE ? " · local only" : ""}
-                  </option>
+                {MODEL_METHODS_AVAILABLE ? Object.entries(METHODS).map(([id, { label }]) => (
+                  <option value={id} key={id}>{label}</option>
+                )) : [["Runs on this site", false], ["Local only", true]].map(([group, local]) => (
+                  <optgroup label={group} key={group}>
+                    {Object.entries(METHODS).filter(([, { modelBacked }]) => Boolean(modelBacked) === local).map(([id, { label }]) => (
+                      <option value={id} key={id} disabled={local}>{label}{local && " · local only"}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <p id="compress-method-help" className="cp-field-help">{config.description}</p>
             </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
-                Hosted beta · <a href="/docs#local-setup">Run model methods locally</a>
+                Methods marked “local only” need a language model that this site does not run. <a href="/docs#local-setup">Run Toksnip locally</a> to use them.
+                {method === "auto" && " Without that model, Auto gives ordinary prompts rule-based cleanup only."}
               </div>
             )}
             {method !== "rules" && (
@@ -635,7 +653,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
                     <option value={id} key={id}>{label}</option>
                   ))}
                 </select>
-                {method === "auto" && <p className="cp-field-help">Applies to logs and documents with a question.</p>}
+                {method === "auto" && <p className="cp-field-help">Applies to logs, code, and documents with a question.</p>}
               </div>
             )}
             {method === "lm" && (

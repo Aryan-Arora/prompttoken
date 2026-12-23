@@ -17,7 +17,7 @@ const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
-  { path: "/research", label: "Research" },
+  { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" }, { path: "/refunds", label: "Cancellation and refunds" },

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
-import { CLAUDE_MCP_COMMAND } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import useEntrance from "./useEntrance.js";
@@ -21,9 +22,9 @@ function Hero({ navigate, tryText }) {
     <section className="premium-hero" aria-labelledby="home-heading">
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
-          <span className="home-kicker"><i /> Prompt compression for developers</span>
+          <span className="home-kicker"><i /> Prompt and log compression</span>
           <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
-          <p>Trim prompts, logs and documents before they reach your model. Protect critical instructions and review every edit.</p>
+          <p>Fit more into your Claude or ChatGPT limit. Trim prompts, logs and documents before they reach the model, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>
@@ -31,7 +32,7 @@ function Hero({ navigate, tryText }) {
               Add to Claude / Cursor
             </a>
           </div>
-          <a href="#savings" className="hero-estimate">Estimate monthly savings <Icon name="arrow" size={16} /></a>
+          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up your limit <Icon name="arrow" size={16} /></a>
         </div>
         <Fold />
       </div>
@@ -42,17 +43,17 @@ function Hero({ navigate, tryText }) {
 const proof = [
   ["Prompts", [16.4], "Fewer tokens in written instructions",
     "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
-    "IFEval · 271 prompts · seed 0 · LLMLingua-2 light · Qwen2.5 1.5B"],
+    "IFEval · 271 prompts · seed 0 · LLMLingua-2 light · Qwen2.5 1.5B", study.prompts.results],
   ["Logs", [1.2, 94.2], "Tokens saved across eight log samples",
     "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
-    "LogHub · 2,000 lines per sample · Medium"],
+    "LogHub · 2,000 lines per sample · Medium", study.logs.results],
   ["RAG context", [46.2], "Fewer words in retrieved passages",
     "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
-    "SQuAD · 2,000 questions · Aggressive"],
+    "SQuAD · 2,000 questions · seed 0 · Aggressive", REPOSITORY_URL + "/blob/main/backend/results/selection_ceiling_squad_n2000.json"],
 ];
 
 function BenchmarkResult({ entry }) {
-  const [label, values, title, detail, source] = entry;
+  const [label, values, title, detail, source, results] = entry;
   const [ref, phase] = useEntrance();
   const low = values.length === 2 ? values[0] : 0;
   const high = values.at(-1);
@@ -70,7 +71,7 @@ function BenchmarkResult({ entry }) {
         <div className="proof-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
       </div>
       <p className="proof-story-detail">{detail}</p>
-      <small>{source}</small>
+      <small>{source} · <a href={results}>Results file</a></small>
     </article>
   );
 }
