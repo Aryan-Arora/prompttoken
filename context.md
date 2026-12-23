@@ -643,6 +643,10 @@ The [discovery guide](docs/discovery/README.md) covers how to refresh the result
 
 Verified the [protected Vercel preview](https://toksnip-2wy2i6kta-aryan-arora-5794s-projects.vercel.app) at commit 460906e. The three public guides, 13-entry sitemap, llms.txt and the measurements download returned HTTP 200. Preview noindex is intentional.
 
+## Frontend production audit (2026-12-23)
+
+The auth dependency tree pulls in htmlparser2 8. The frontend pins its domutils dependency to 4.1.2 to pass the production audit. Use Node 22.19 or later as tested locally. Recheck the override when upgrading the parent packages.
+
 ## Playground and MCP shortcuts (2026-12-23)
 
 The web navigation links to MCP setup and the integrations section links to the official Registry. The playground can load a sample into an empty draft and send edited text to the full editor without submitting it. The log example identifies the two diagnostic events and links to the inspection view. The shared install command stays aligned with the current setup guide and build check.
