@@ -41,7 +41,7 @@ An individual can onboard without GST or a current account (savings account rout
 1. In the Razorpay dashboard, enable Subscriptions and create two monthly plans in INR (for example
    ₹499 Pro and ₹2,999 Team). Copy their plan ids (`plan_...`).
 2. Settings → API keys: create a key pair.
-3. Settings → Webhooks: add `https://toksnip.com/api/billing/webhook/razorpay` with a secret,
+3. Settings → Webhooks: add `https://toksnip.vercel.app/api/billing/webhook/razorpay` with a secret,
    and tick the `subscription.*` events (authenticated, activated, charged, pending, halted,
    cancelled, completed, paused, resumed).
 4. In Vercel set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
@@ -57,7 +57,7 @@ For dollars, also create a Team price in Stripe (`STRIPE_PRICE_TEAM`) or Lemon S
 1. Create a store; create a product "Toksnip Pro" with a monthly subscription variant. Use test mode
    first.
 2. Settings → API: create an API key. Note the store id and the variant id.
-3. Settings → Webhooks: URL `https://toksnip.com/api/billing/webhook/lemonsqueezy`, a signing
+3. Settings → Webhooks: URL `https://toksnip.vercel.app/api/billing/webhook/lemonsqueezy`, a signing
    secret of your choice, events `subscription_created`, `subscription_updated`,
    `subscription_cancelled`, `subscription_resumed`, `subscription_expired`, `subscription_paused`,
    `subscription_unpaused`.
@@ -68,7 +68,7 @@ For dollars, also create a Team price in Stripe (`STRIPE_PRICE_TEAM`) or Lemon S
 ## Setup with Stripe (owner)
 
 1. Product "Toksnip Pro" with a recurring monthly price; note the price id (`price_…`). Test mode first.
-2. Developers → Webhooks: endpoint `https://toksnip.com/api/billing/webhook/stripe`, events
+2. Developers → Webhooks: endpoint `https://toksnip.vercel.app/api/billing/webhook/stripe`, events
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`; note the signing secret (`whsec_…`).
 3. Settings → Billing → Customer portal: switch it on (cancel, update card, invoices).

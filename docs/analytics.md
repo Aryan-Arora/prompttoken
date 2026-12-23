@@ -34,7 +34,7 @@ Not Track or Global Privacy Control on.
 ## Reading the numbers
 
 ```bash
-curl -s -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" "https://toksnip.com/api/events/summary?days=30"
+curl -s -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" "https://toksnip.vercel.app/api/events/summary?days=30"
 ```
 
 Returns totals per event, a breakdown by properties, and daily counts. Set `TOKSNIP_EVENTS=0` to stop

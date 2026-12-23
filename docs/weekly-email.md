@@ -22,7 +22,7 @@ Prices are third-party listings as of December 2026, labelled as estimates every
    - `TOKSNIP_EMAIL_FROM`, e.g. `Toksnip <hello@yourdomain>` (on the verified domain)
    - `CRON_SECRET`: a random string of 16+ characters. Vercel sends it to the cron job.
 4. Deploy. `vercel.json` runs `GET /api/cron/weekly-email` every Monday at 09:00 UTC. To send by
-   hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://toksnip.com/api/cron/weekly-email`.
+   hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://toksnip.vercel.app/api/cron/weekly-email`.
    The reply gives counts only: `{"sent": n, "skipped": n, "failed": n}`.
 
 Until `RESEND_API_KEY` and `TOKSNIP_EMAIL_FROM` are set, the checkbox is hidden and the job sends nothing.

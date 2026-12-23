@@ -106,7 +106,7 @@ const modes = {
   api: {
     name: "REST API", title: "Trim every request.",
     description: "Run Toksnip before your model call. Check the warnings, pass the compressed text to your model and track token savings in your dashboard.",
-    snippet: `curl https://toksnip.com/api/v1/compress \\
+    snippet: `curl https://toksnip.vercel.app/api/v1/compress \\
   -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"text":"Please summarize this report in order to explain the outage.","method":"auto"}'`,

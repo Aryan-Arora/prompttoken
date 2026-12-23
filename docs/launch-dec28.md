@@ -28,7 +28,7 @@ What was built for it, what the owner still has to do, and a short guide to send
    string), then run the "Database migrations" workflow once. It creates `schema_migrations` and applies
    008. Without the secret the workflow does nothing.
 3. Check `TOKSNIP_ADMIN_TOKEN` is set in Vercel (24+ characters); read feedback with
-   `curl -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" https://toksnip.com/api/feedback`.
+   `curl -H "Authorization: Bearer $TOKSNIP_ADMIN_TOKEN" https://toksnip.vercel.app/api/feedback`.
 4. Give the contact details for the legal pages (Terms, Refunds, Shipping, Contact, Privacy): set `VITE_TOKSNIP_OPERATOR_NAME`, `VITE_TOKSNIP_SUPPORT_EMAIL`, `VITE_TOKSNIP_PRIVACY_EMAIL` and `VITE_TOKSNIP_OPERATOR_ADDRESS` in Vercel and redeploy; see `docs/legal/README.md`.
 5. Sign up on the live site, compress, save, reopen and delete one result. This is the one flow the
    automated check cannot do.

@@ -140,7 +140,7 @@ function Documentation({ navigate }) {
       <section id="api">
         <h2>Use the API</h2>
         <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, keep it in an environment variable such as <code>TOKSNIP_API_KEY</code>, and send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
-        <ExampleCode>{`curl https://toksnip.com/api/v1/compress \\
+        <ExampleCode>{`curl https://toksnip.vercel.app/api/v1/compress \\
   -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"text": "Your long prompt", "method": "auto"}'`}</ExampleCode>
