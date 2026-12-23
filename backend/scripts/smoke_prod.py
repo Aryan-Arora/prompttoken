@@ -52,8 +52,61 @@ def check(name, ok):
 
 
 def compress(text, **extra):
-    return call("POST", "/api/compress", {"text": text, "method": "auto", "level": "medium",
-                                          "tokenizers": ["gpt-4o"], **extra})
+    """One anonymous compression. Every reply must keep all protected spans, whatever is being checked."""
+    out = call("POST", "/api/compress", {"text": text, "method": "auto", "level": "medium",
+                                         "tokenizers": ["gpt-4o"], **extra})
+    if out and out["protected"]["intact"] != out["protected"]["total"]:
+        failures.append("a protected span was changed (protected.intact != protected.total)")
+    return out
+
+
+def span(text, phrase):
+    """Offsets count Unicode characters, as the website sends them."""
+    start = text.index(phrase)
+    return {"start": start, "end": start + len(phrase)}
+
+
+def anonymous_analyze():
+    text = "Please review order 88421 in order to explain the delay \U0001f642. Do not contact the customer."
+    out = call("POST", "/api/tokenize", {"text": text, "tokenizers": ["gpt-4o"]})
+    counted = (out or {}).get("results", {}).get("gpt-4o", {})
+    check("analyze counts tokens", counted.get("count", 0) > 10 and len(counted["tokens"]) == counted["count"])
+    lint = call("POST", "/api/lint", {"text": text})
+    check("analyze returns findings", isinstance(lint, dict) and bool(lint))
+
+
+def protected_spans():
+    text = ("Hi there! \U0001f642 Please kindly review  order 88421 , in order to explain the delay. "
+            "Quote this exactly: \"in order to  help\". Thank you so much!")
+    phrases = ["review  order 88421 ,", "\"in order to  help\""]
+    spans = [span(text, p) for p in phrases]
+    for method in ("rules", "auto"):
+        out = compress(text, method=method, protected_spans=spans)
+        if out:
+            check(f"{method}: protected text is byte for byte the same", all(p in out["compressed"] for p in phrases))
+            check(f"{method}: both protected spans reported intact", out["protected"] == {"total": 2, "intact": 2})
+            check(f"{method}: text around protected spans gets shorter", out["tokens"]["gpt-4o"]["saved"] > 0)
+
+
+def query_compress():
+    fact = "Refunds are paid within 9 days of a return."
+    aside = "The office kitchen is cleaned on Fridays."
+    text = " ".join(f"Paragraph {i} describes meeting room {i}." for i in range(20)) + f" {fact} {aside}"
+    out = compress(text, method="query", query="When are refunds paid?", protected_spans=[span(text, aside)])
+    if out:
+        check("query: the answering sentence is kept", fact in out["compressed"])
+        check("query: an unrelated protected sentence is kept", aside in out["compressed"]
+              and out["protected"] == {"total": 1, "intact": 1})
+        check("query: the text gets shorter", out["tokens"]["gpt-4o"]["saved_pct"] >= 20)
+
+
+def code_is_kept():
+    code = ("def total(items):\n    # sum, then round\n    value = sum(i.price  for i in items)\n"
+            "    return round(value, 2)\n\n\ndef label(item):\n    return item.name.title()\n")
+    out = compress(f"Hi! Can you please tell me why total is wrong?\n```python\n{code}```\nThank you!")
+    if out:
+        check("code route", (out.get("auto") or {}).get("route") == "code")
+        check("code comes back unchanged", code in out["compressed"])
 
 
 def main():
@@ -68,7 +121,6 @@ def main():
         kept = out["compressed"]
         check("support-bot instructions survive", all(s in kept for s in (
             "Answer only from the context.", "say you don't know", "Never reveal internal ticket IDs.")))
-        check("protected spans intact", out["protected"]["intact"] == out["protected"]["total"])
         check("document with a question gets shorter", out["tokens"]["gpt-4o"]["saved"] > 0)
 
     out = compress(LOG)
@@ -85,6 +137,11 @@ def main():
     if out:
         check("lean prompt is not made longer",
               out["tokens"]["gpt-4o"]["after"] <= out["tokens"]["gpt-4o"]["before"])
+
+    anonymous_analyze()
+    protected_spans()
+    query_compress()
+    code_is_kept()
 
     call("POST", "/api/events", {"name": "docs_copy", "props": {"what": "other"}}, ORIGIN, expect=204)
 

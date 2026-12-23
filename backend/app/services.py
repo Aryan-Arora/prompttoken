@@ -137,15 +137,16 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         found = question_detect.find_question(text) if not query.strip() else None
         if found:
             locked.append({"start": found["start"], "end": found["end"]})
-        # JSON is minified and library stack frames folded (app/code_shrink.py); everything else in
-        # the code is kept exactly. Edits never touch the caller's spans or locked instructions.
+        # app/code_shrink.py minifies JSON, folds library stack frames, trims diff context and, at
+        # aggressive, shortens functions the prompt does not mention; everything else in the code is
+        # kept exactly. Edits never touch the caller's spans or locked instructions.
         if code.code_share(text, code_spans) >= ALL_CODE_SHARE:
             # Nearly all code (a pasted file): lines the detector missed sit between code lines and
             # are code too, so lock from the first code line to the last. Prose before and after is
             # still cleaned; JSON and stack-frame edits still apply.
             locked.append({"start": code_spans[0]["start"], "end": code_spans[-1]["end"]})
         avoid = _span_pairs(list(spans) + rules + ([found] if found else []))
-        edits = code_shrink.plan(text, level, code_spans, avoid=avoid)
+        edits = code_shrink.plan(text, level, code_spans, avoid=avoid, hint=query)
         shrunk = code_shrink.apply(text, edits)
         moved = [dict(zip(("start", "end"), code_shrink.map_span(s["start"], s["end"], edits))) for s in locked]
         result = _rebase(text, compressor.compress(shrunk, moved), edits, spans) if edits else \
@@ -156,7 +157,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
             text, compressor._merge_spans([(i["start"], i["end"]) for i in spans], len(text)), result["compressed"])
         shrunk_info = code_shrink.summary(edits)
         result["auto"] = {
-            "route": "code", "strength_applied": level != "light" and bool(code_shrink.trace_edits(text)),
+            "route": "code", "strength_applied": any(e[3] != "json" for e in edits),
             "language": language.detect(text),
             "rules_locked": compressor.protected_stats(
                 text, compressor._merge_spans([(i["start"], i["end"]) for i in rules], len(text)),
@@ -166,7 +167,11 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
             "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it)"
                       + (", except " + " and ".join(
                           (["JSON spacing was removed"] if shrunk_info["json_blocks"] else [])
-                          + (["library stack frames were folded"] if shrunk_info["frames_omitted"] else []))
+                          + (["library stack frames were folded"] if shrunk_info["frames_omitted"] else [])
+                          + (["unchanged lines around each diff change were trimmed"]
+                             if shrunk_info["diff_lines_omitted"] else [])
+                          + (["functions you did not mention were cut to their signature"]
+                             if shrunk_info["functions_shortened"] else []))
                          if edits else "")
                       + ". The text around it was cleaned up.",
         }
@@ -282,11 +287,15 @@ def _splice(text, segments, edits):
             add("kept", body[:s - lo])
             start, end, new, _ = edits[k]
             out.append({"kind": "removed", "text": text[start:end], "code_shrink": True})
-            out.append({"kind": "added", "text": new, "code_shrink": True})
+            if new:
+                out.append({"kind": "added", "text": new, "code_shrink": True})
             body, lo = body[e - lo:], e
             k += 1
         add(seg["kind"], body)
         pos = hi
+    while k < len(spots) and spots[k] == (pos, pos):  # a deletion at the very end of the text
+        out.append({"kind": "removed", "text": text[edits[k][0]:edits[k][1]], "code_shrink": True})
+        k += 1
     return out if k == len(spots) else None
 
 
@@ -426,6 +435,12 @@ def compress_prompt(
         raise RuntimeError("protected-span invariant failed")
 
     warnings = []
+    invalid = sum(1 for s in spans if s["start"] < 0 or s["end"] <= s["start"] or s["end"] > len(text))
+    if invalid:
+        # The v1 API has always accepted these; saying nothing would let a caller think text is locked.
+        warnings.append({"code": "protected_span_out_of_range",
+                         "message": f"{invalid} protected range{'s' if invalid != 1 else ''} did not fit the text "
+                                    "and may protect less than you meant. Offsets count Unicode characters."})
     if method not in ("auto", "logs") and result["compressed"] != text:
         found_code = code.find_code_spans(text)
         if found_code:
@@ -438,6 +453,13 @@ def compress_prompt(
                                             f"{'were' if changed != 1 else 'was'} edited, which can break it. "
                                             "Use Auto, which keeps code exactly as written, or protect the "
                                             "code before compressing."})
+    shortened = ((result.get("auto") or {}).get("code_shrunk") or {}).get("functions") or []
+    if shortened and result["compressed"] != text:
+        names = ", ".join(shortened[:5]) + (f" and {len(shortened) - 5} more" if len(shortened) > 5 else "")
+        warnings.append({"code": "functions_shortened",
+                         "message": f"{len(shortened)} function{'s' if len(shortened) != 1 else ''} not named in "
+                                    f"your question or traceback {'were' if len(shortened) != 1 else 'was'} cut to "
+                                    f"the signature: {names}. Use Medium to keep all the code."})
     word_level = method in ("lm", "question_lm", "hybrid")
     lang = (result.get("auto") or {}).get("language") or (None if is_log else language.detect(text))
     if word_level and lang and lang not in ENGLISH_TESTED:

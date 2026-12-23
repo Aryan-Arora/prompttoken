@@ -17,6 +17,7 @@ const footerGroups = [
     links: [
       { href: "/start", label: "Get started" },
       { href: "/docs", label: "Documentation" },
+      { href: "/claude-code-limit", label: "Claude Code limit" },
       { href: "/mcp", label: "MCP setup" },
       { href: "/support", label: "Support" },
       { href: REPOSITORY_URL, label: "GitHub" },
@@ -27,6 +28,9 @@ const footerGroups = [
     links: [
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
+      { href: "/refunds", label: "Refunds" },
+      { href: "/shipping", label: "Shipping" },
+      { href: "/contact", label: "Contact" },
       { href: "/security", label: "Security" },
     ],
   },
@@ -49,7 +53,7 @@ export default function SiteFooter({ brand, desktop, navigate, path, feedback })
             <div className="site-footer-group" key={title}>
               {!desktop && <h2>{title}</h2>}
               <ul aria-label={desktop ? title : undefined}>
-                {links.filter(link => !desktop || link.href !== "/mcp").map(({ href, label }) => (
+                {links.filter(link => !desktop || !["/mcp", "/claude-code-limit"].includes(link.href)).map(({ href, label }) => (
                   <li key={href}>
                     <a
                       className="site-footer-link"

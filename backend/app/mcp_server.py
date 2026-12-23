@@ -66,6 +66,10 @@ class CompressionPreviewOutput(BaseModel):
     auto: dict | None = None
     warnings: list[dict] = []
     cache: dict | None = None
+    note: dict | None = None
+    sentences_removed: int | None = None
+    meaning_changes: list[dict] = []
+    unavailable_tokenizers: dict[str, str] | None = None
 
 
 def _expected_errors(fn):
@@ -270,10 +274,14 @@ def _plain(f: "FileResult") -> str:
     if f.route:
         notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
                       "skip": "left unchanged", "code": "code kept exactly", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+    if f.code_shrunk.get("functions_shortened"):
+        notes[0] = "code"  # not "kept exactly": the warning below names what was cut
     if f.code_shrunk.get("json_blocks"):
         notes.append("JSON minified (same data)")
     if f.code_shrunk.get("frames_omitted"):
         notes.append(f"{f.code_shrunk['frames_omitted']} library stack frames folded")
+    if f.code_shrunk.get("diff_lines_omitted"):
+        notes.append(f"{f.code_shrunk['diff_lines_omitted']} unchanged diff lines trimmed")
     if f.question:
         notes.append(f"question: {f.question}")
     if f.risky_items_removed:
@@ -291,7 +299,7 @@ def _lean(path: str, result: dict) -> FileResult:
         question=(auto.get("question") or {}).get("text"),
         risky_items_removed=len(result["lost"]),
         warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
-        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v},
+        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v and k != "functions"},
     )
 
 
@@ -432,6 +440,136 @@ if _commands_enabled():
         title="Run a command, output compressed",
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=True),
     )(_expected_errors(run_command_compressed))
+
+
+def _benchmarks_enabled() -> bool:
+    return os.getenv("TOKSNIP_ENABLE_BENCHMARKS", "").strip().lower() in ("1", "true", "yes")
+
+
+BENCHMARK_SCOPE = ("Benchmark evidence for the dataset, sample, seed and answer model recorded here. It is not a "
+                   "quality measurement of any single prompt, and other prompts or models can behave differently.")
+
+
+class BenchmarkListOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    results: list[dict]
+
+
+class BenchmarkResultOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    name: str
+    kind: str | None
+    meta: dict
+    methods: dict[str, dict]
+
+
+class BenchmarkRunOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    id: str
+    status: str
+    stage: str | None = None
+    done: int | None = None
+    total: int | None = None
+    task: str | None = None
+    n: int | None = None
+    result_name: str | None = None
+    error: str | None = None
+
+
+def list_benchmark_results(
+    task: Annotated[str, Field(description="Only this task, e.g. squad, gsm8k, hotpotqa, boolq or security")] = "",
+) -> BenchmarkListOutput:
+    """List recorded compression benchmarks: name, dataset, sample size, seed, answer model and date.
+    These are averages over benchmark datasets, never the quality of one prompt."""
+    from . import result_store
+
+    items = result_store.list_results()
+    if task:
+        items = [i for i in items if task in (i["meta"].get("task"), i["kind"])]
+    # The method notes are long and repeat in every file; get_benchmark_result has them.
+    shown = ("task", "dataset", "n", "seed", "metric", "answer_model", "date")
+    return BenchmarkListOutput(results=[
+        {"name": i["name"], "kind": i["kind"], **{k: i["meta"][k] for k in shown if k in i["meta"]}} for i in items])
+
+
+def get_benchmark_result(
+    name: Annotated[str, Field(description="A name from list_benchmark_results")],
+    examples: Annotated[int, Field(ge=0, le=5, description="Affected examples to include per method (long)")] = 0,
+) -> BenchmarkResultOutput:
+    """Read one recorded benchmark: uncompressed baseline, score, tokens saved, quality retained and its
+    95% confidence interval for each method. Report the baseline, sample size, seed and interval with
+    any figure, and never present it as the measured quality of the user's own prompt."""
+    from . import result_store
+
+    data = result_store.get_result(name)
+    if data is None:
+        raise services.ServiceInputError(f"No benchmark result named {name}. Use list_benchmark_results.")
+    methods = {}
+    for method, row in data.get("methods", {}).items():
+        row = {**row}
+        if "worst_examples" in row:
+            row["worst_examples"] = row["worst_examples"][:examples]
+        if "lost_rule_examples" in (row.get("guardrails") or {}):
+            row["guardrails"] = {**row["guardrails"],
+                                 "lost_rule_examples": row["guardrails"]["lost_rule_examples"][:examples]}
+        methods[method] = row
+    return BenchmarkResultOutput(name=name, kind=result_store.result_kind(data), meta=data.get("meta", {}),
+                                 methods=methods)
+
+
+def start_benchmark(
+    task: Literal["squad", "gsm8k", "hotpotqa", "boolq", "security"] = "squad",
+    n: Annotated[int, Field(ge=5, le=500, description="Number of examples")] = 50,
+    seed: int = 0,
+    model: Annotated[str | None, Field(description="Answer model; leave out for the task's default")] = None,
+    tokenizer: Annotated[str, Field(description="Tokenizer ID used to count tokens")] = "gpt-4o",
+) -> BenchmarkRunOutput:
+    """Start a benchmark on this computer, only when the user asks for one. It downloads a dataset and
+    models, can take many minutes, and writes a result file. One run at a time; follow it with
+    get_benchmark_run. The result describes the dataset, never one prompt."""
+    import importlib.util
+
+    from . import benchmark_jobs
+    from .api_models import RunRequest
+
+    missing = [m for m in ("torch", "datasets") if importlib.util.find_spec(m) is None]
+    if missing:
+        raise services.ServiceDependencyError(
+            f"Benchmarks need {' and '.join(missing)}: pip install -r requirements-ml.txt in a Toksnip checkout.")
+    try:
+        job_id = benchmark_jobs.start(RunRequest(task=task, n=n, seed=seed, model=model, tokenizer=tokenizer))
+    except benchmark_jobs.JobRejected as exc:
+        raise services.ServiceInputError(exc.detail) from exc
+    return get_benchmark_run(job_id)
+
+
+def get_benchmark_run(
+    run_id: Annotated[str, Field(description="The id returned by start_benchmark")],
+) -> BenchmarkRunOutput:
+    """Progress of a benchmark started here. When status is done, read result_name with
+    get_benchmark_result; it is evidence about a dataset, never the quality of one prompt."""
+    from . import benchmark_jobs
+
+    job = benchmark_jobs.get(run_id)
+    if job is None:
+        raise services.ServiceInputError(f"No benchmark run with id {run_id} since this server started.")
+    return BenchmarkRunOutput(id=run_id, **job)
+
+
+def add_benchmark_tools(server: MCPServer) -> None:
+    for tool, title in ((list_benchmark_results, "List recorded benchmarks"),
+                        (get_benchmark_result, "Read a recorded benchmark"),
+                        (get_benchmark_run, "Check a benchmark run")):
+        server.tool(title=title, annotations=READ_ONLY_LOCAL)(_expected_errors(tool))
+    server.tool(title="Start a benchmark on this computer",
+                annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True),
+                )(_expected_errors(start_benchmark))
+
+
+if _benchmarks_enabled():
+    # Off unless asked for: four more tool descriptions cost tokens in every conversation, and the PyPI
+    # package ships neither the recorded results nor the benchmark dependencies.
+    add_benchmark_tools(mcp)
 
 
 def main() -> None:

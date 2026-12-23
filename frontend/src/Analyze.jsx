@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
 import { API_URL, DEFAULT_TOKENIZERS, friendlyError } from "./api.js";
 import SaveRunButton from "./SaveRunButton.jsx";
+import FirstRunTip from "./FirstRunTip.jsx";
 import "./Analyze.css";
 import { track } from "./analytics.js";
 
@@ -216,6 +217,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         description="Compare token counts and find unnecessary wording."
         link="How tokenization works" href="#analyze-guide" />
 
+      <FirstRunTip page="analyze" />
       <form className="panel an-workbench" onSubmit={analyze}>
         <section className="an-panel an-editor" aria-labelledby="an-prompt-heading">
           <div className="an-panel-heading">

@@ -40,9 +40,9 @@ Quality-retained figures belong only to benchmark results. `compress_prompt` mus
 1. **Done:** extract framework-independent Analyze and Compress services from `backend/app/main.py`.
 2. **Done:** keep the current prompt API contracts while routing them through those services.
 3. **Done:** add the initial MCP adapter, structured tool schemas, protected-span tests, and preview-only consent fields.
-4. Extract the Benchmark service and add the recorded-result and long-running benchmark tools.
+4. **Done:** extract the Benchmark service and add the recorded-result and long-running benchmark tools.
 5. Package a runtime or installer so a public plugin does not require a repository checkout or Python toolchain.
-6. Test FastAPI and MCP responses against shared fixtures so they cannot drift.
+6. **Done:** test FastAPI and MCP responses against shared fixtures so they cannot drift.
 
 ## Non-negotiable behavior
 

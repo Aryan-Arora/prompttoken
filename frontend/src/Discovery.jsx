@@ -4,6 +4,7 @@ import { EXAMPLES } from "./examples.js";
 import examples from "./sampleOutputs.json";
 import study from "./measurements.json";
 import CopyButton from "./CopyButton.jsx";
+import { extraRoom } from "./room.js";
 import "./Discovery.css";
 
 const number = value => value.toLocaleString("en-US");
@@ -125,6 +126,58 @@ function Research({ navigate }) {
   );
 }
 
+function LimitGuide({ navigate }) {
+  const { rows, total } = study.mcp;
+  return (
+    <>
+      <section id="what-counts">
+        <h2>What uses up a Claude Code limit?</h2>
+        <p>Mostly context. Claude Code sends the full conversation with every request, including the files and logs it has read. Earlier text is re-read from a cache at a lower rate, but <a href="https://code.claude.com/docs/en/costs">it still counts</a>. A long log read early in a session is paid for again on each later turn.</p>
+        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it.</p>
+      </section>
+      <section id="shorter-files">
+        <h2>Read long files through Toksnip</h2>
+        <p>Toksnip’s local MCP server reads a file on your computer and gives Claude Code a shorter version. Repeated log lines are grouped, and every distinct warning and error stays.</p>
+        <Snippet text={CLAUDE_MCP_COMMAND} />
+        <p>Then ask, for example, “Read logs/app.log with Toksnip and tell me why the payments failed.” For Cursor and other tools, see <a href="/mcp" onClick={navigate}>MCP setup</a>.</p>
+      </section>
+      <section id="measured-room">
+        <h2>How much more room did it make?</h2>
+        <p>Across these ten files, {number(total.without_tool)} tokens became {number(total.with_tool)}: {total.saved_pct}% fewer, or {extraRoom(total.without_tool, total.with_tool)} for the same files.</p>
+        <div className="study-grid" tabIndex={0} role="region" aria-label="Tokens per file with and without Toksnip">
+          <table>
+            <caption>Tokens to read each file · {study.tokenizer}</caption>
+            <thead><tr><th scope="col">File</th><th scope="col">Direct</th><th scope="col">With Toksnip</th><th scope="col">More room</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={row.input}>
+              <th scope="row">{row.input}</th><td>{number(row.without_tool)}</td><td>{number(row.with_tool)}</td>
+              <td>{extraRoom(row.without_tool, row.with_tool).replace(" more room", "")}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p>“More room” is for the file itself. Your plan also counts the rest of the conversation, Claude’s replies and about 300 tokens for the tool descriptions, so your whole limit stretches by less. Claude’s own tokenizer counts differently. Anthropic does not publish limits in tokens, so we can’t say how many extra messages you would get.</p>
+        <p>These are fixed counts of ten files. They do not measure how well a model answers from the shorter version. <a href="/research#mcp" onClick={navigate}>Read the method</a>.</p>
+        <SourceLinks run={study.mcp} />
+      </section>
+      <section id="other-habits">
+        <h2>What helps without Toksnip</h2>
+        <p>Anthropic’s own advice costs nothing and may save you more:</p>
+        <ul>
+          <li>Use <code>/clear</code> when you switch to unrelated work.</li>
+          <li>Pick a lighter model with <code>/model</code> for simple tasks.</li>
+          <li>Keep <code>CLAUDE.md</code> short. It loads at the start of every session.</li>
+          <li>Name the file or function you mean, so Claude reads less.</li>
+        </ul>
+        <p>See <a href="https://code.claude.com/docs/en/costs#reduce-token-usage">Reduce token usage</a> in the Claude Code documentation.</p>
+      </section>
+      <section id="limit-caveats">
+        <h2>When Toksnip will not help</h2>
+        <p>Short prompts have little to cut. Source files stay as they are unless you ask for Aggressive and name a function. Logs with few repeated lines barely shrink: the OpenSSH log above is an example. Pasting a chat message into Claude Code first and compressing it afterwards saves nothing, because the original was already sent.</p>
+        <p>Toksnip is independent and not affiliated with Anthropic.</p>
+      </section>
+    </>
+  );
+}
+
 function McpGuide({ navigate }) {
   const [install, setInstall] = useState("uvx");
   const viaUv = install === "uvx";
@@ -167,6 +220,10 @@ function McpGuide({ navigate }) {
 }
 
 export const discovery = {
+  "/claude-code-limit": {
+    title: "Make your Claude Code limit last longer", description: "See what fills your limit, shorten long files before Claude reads them, and check the measured difference.",
+    body: LimitGuide, sections: [["what-counts", "What uses it up"], ["shorter-files", "Read files through Toksnip"], ["measured-room", "Measured difference"], ["other-habits", "Other habits"], ["limit-caveats", "When it won’t help"]],
+  },
   "/log-compressor": {
     title: "Compress logs for an LLM", description: "Trace a slow query and a payment failure through a shorter server log.",
     body: LogGuide, sections: [["compare-log", "Compare the log"], ["review-log", "Check the result"], ["private-logs", "Local processing"]],
