@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://toksnip.vercel.app/start#start-mcp",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "toksnip",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "runtimeHint": "uvx",
       "transport": { "type": "stdio" }
     }
