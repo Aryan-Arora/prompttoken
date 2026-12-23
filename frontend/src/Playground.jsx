@@ -41,6 +41,13 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
     if (id === "draft") requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }));
   }
 
+  function editDraft() {
+    if (draft.text.trim()) return openDraft(draft.text);
+    setError("");
+    setDraft({ text: EXAMPLES.find(example => example.id === "prompt").text, result: null });
+    editor.current?.focus({ preventScroll: true });
+  }
+
   async function compress() {
     if (!draft.text.trim() || request.current) return;
     const controller = new AbortController();
@@ -86,9 +93,16 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
             </button>
           ))}
         </div>
-        {own && draft.text.trim()
-          ? <button className="play-open" onClick={() => openDraft(draft.text)}>Open full editor <span>↗</span></button>
-          : <a className="play-open" href={own ? "/compress" : "/compress?example=" + sampleId} onClick={navigate}>Open full editor <span>↗</span></a>}
+        {own ? (
+          <button type="button" className="play-open" onClick={editDraft}>
+            {draft.text.trim() ? "Open full editor" : "Load a sample prompt"}
+            <span aria-hidden="true">{draft.text.trim() ? "↗" : "↙"}</span>
+          </button>
+        ) : (
+          <a className="play-open" href={"/compress?example=" + sampleId} onClick={navigate}>
+            Open full editor <span aria-hidden="true">↗</span>
+          </a>
+        )}
       </div>
       <div className="play-columns">
         <div>
@@ -110,13 +124,21 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
         <CompressionOutput key={sampleId + Boolean(result)} sample={sample} input={input?.text}
           result={result} showEdits={showEdits} pending={pending} />
       </div>
+      {sampleId === "logs" && (
+        <div className="play-findings">
+          <span>Kept in this sample</span>
+          <strong>2,384 ms slow query</strong>
+          <strong>502 payment timeout</strong>
+          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log ↗</a>
+        </div>
+      )}
       {own && <ReviewNotes result={result} />}
       {own && error && <p className="play-error" role="alert">{error}</p>}
       <div className="play-footer">
         <span id="play-note" role="status">
           {own ? pending ? "Compressing your text…" : result
             ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens · Auto · GPT-4o tokenizer`
-            : "Auto · GPT-4o tokenizer. Your text goes to Toksnip when you press Compress."
+            : "Remove secrets first. Pressing Compress sends this text to the Toksnip API."
             : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"} · GPT-4o tokenizer`}
         </span>
         <div>

@@ -28,6 +28,7 @@ const pages = [
   { path: "/analyze", label: "Analyze" },
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
+  ...(DESKTOP_BUILD ? [] : [{ path: "/mcp", label: "MCP" }]),
 ];
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
@@ -87,8 +88,14 @@ export default function App({ initialPath }) {
     const outside = (event) => {
       if (!event.target.closest(".site-header-inner")) setMenuOpen(false);
     };
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const closeMenu = () => setMenuOpen(false);
+    mobile.addEventListener("change", closeMenu);
     document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    return () => {
+      mobile.removeEventListener("change", closeMenu);
+      document.removeEventListener("pointerdown", outside);
+    };
   }, [menuOpen]);
 
   useEffect(() => {

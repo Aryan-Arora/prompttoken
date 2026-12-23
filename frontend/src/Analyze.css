@@ -83,6 +83,7 @@
 }
 
 .an-editor-field textarea {
+  scroll-margin-top: calc(var(--site-header-height) + 1rem);
   display: block;
   flex: 1;
   min-height: 14rem;
@@ -498,6 +499,7 @@ button.an-comparison {
 
 @media (max-width: 520px) {
   .an-editor-field textarea {
+    font-size: max(1rem, 16px);
     height: 12rem;
     min-height: 12rem;
   }
