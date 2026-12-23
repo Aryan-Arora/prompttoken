@@ -2,21 +2,35 @@ import { track } from "./analytics.js";
 import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
+import { clearResetLink, resetLink } from "./resetLink.js";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Account.css";
 
-function AuthForm({ navigate }) {
-  const { configured, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState("signin");
+const EXPIRED = "That reset link has expired or was already used. Enter your email to get a new one.";
+const HEADINGS = {
+  signin: ["Your saved workspace", "Welcome back"],
+  signup: ["Private by default", "Create your workspace"],
+  forgot: ["Password reset", "Get a reset link"],
+  reset: ["Password reset", "Choose a new password"],
+};
+const ACTIONS = { signin: "Sign in", signup: "Create account", forgot: "Email me a link", reset: "Change password" };
+
+function AuthForm({ navigate, link, onLinkUsed }) {
+  const { configured, signIn, signUp, requestReset, resetPassword } = useAuth();
+  const [mode, setMode] = useState(!link ? "signin" : link.token ? "reset" : "forgot");
+  const [notice, setNotice] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(link && !link.token ? EXPIRED : "");
   const [busy, setBusy] = useState(false);
 
   function chooseMode(nextMode) {
     setMode(nextMode);
+    setPassword("");
+    setNotice("");
     setError("");
+    onLinkUsed();
   }
 
   if (!configured) {
@@ -36,17 +50,33 @@ function AuthForm({ navigate }) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     try {
+      if (mode === "forgot") {
+        await requestReset(email.trim());
+        setNotice("If an account uses that email, a reset link is on its way. It works for one hour. Check your spam folder too.");
+        return;
+      }
+      if (mode === "reset") {
+        await resetPassword(link.token, password);
+        chooseMode("signin");
+        setNotice("Your password is changed. Sign in with the new one.");
+        return;
+      }
       track("sign_in_started");
       if (mode === "signup") await signUp(name.trim(), email.trim(), password);
       else await signIn(email.trim(), password);
     } catch (issue) {
-      setError(issue.message);
+      if (mode === "reset" && ["INVALID_TOKEN", "bad_jwt"].includes(issue.code)) {
+        chooseMode("forgot");
+        setError(EXPIRED);
+      } else setError(issue.message);
     } finally {
       setBusy(false);
     }
   }
 
+  const tab = mode === "signup" ? "signup" : "signin";
   return (
     <div className="account-auth-layout">
       <aside className="account-value" aria-label="Why create an account">
@@ -66,20 +96,24 @@ function AuthForm({ navigate }) {
       </aside>
       <section className="panel account-auth" aria-labelledby="account-auth-title">
         <div className="account-mode" role="group" aria-label="Account action">
-          <button type="button" id="signin-tab" aria-controls="account-auth-panel" aria-pressed={mode === "signin"} onClick={() => chooseMode("signin")}>Sign in</button>
-          <button type="button" id="signup-tab" aria-controls="account-auth-panel" aria-pressed={mode === "signup"} onClick={() => chooseMode("signup")}>Create account</button>
+          <button type="button" id="signin-tab" aria-controls="account-auth-panel" aria-pressed={tab === "signin"} onClick={() => chooseMode("signin")}>Sign in</button>
+          <button type="button" id="signup-tab" aria-controls="account-auth-panel" aria-pressed={tab === "signup"} onClick={() => chooseMode("signup")}>Create account</button>
         </div>
-        <form id="account-auth-panel" aria-labelledby={`${mode}-tab`} onSubmit={submit}>
+        <form id="account-auth-panel" aria-labelledby="account-auth-title" onSubmit={submit}>
           <div className="account-form-heading">
-            <span>{mode === "signin" ? "Your saved workspace" : "Private by default"}</span>
-            <h2 id="account-auth-title">{mode === "signin" ? "Welcome back" : "Create your workspace"}</h2>
-            <p>Your prompts remain unsaved until you choose <strong>Save to account</strong>.</p>
+            <span>{HEADINGS[mode][0]}</span>
+            <h2 id="account-auth-title">{HEADINGS[mode][1]}</h2>
+            {mode === "forgot" ? <p>Enter the email you signed up with.</p>
+              : tab === mode && <p>Your prompts remain unsaved until you choose <strong>Save to account</strong>.</p>}
           </div>
           {mode === "signup" && <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="name" /></label>}
-          <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
-          <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} /><small>At least 8 characters.</small></label>
+          {mode !== "reset" && <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>}
+          {mode !== "forgot" && <label>{mode === "reset" ? "New password" : "Password"}<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} /><small>At least 8 characters.</small></label>}
+          {notice && <p className="account-notice" role="status">{notice}</p>}
           {error && <p className="account-error" role="alert">{error}</p>}
-          <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Working…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+          <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Working…" : ACTIONS[mode]}</button>
+          {mode === "signin" && <button className="account-text-button" type="button" onClick={() => chooseMode("forgot")}>Forgot your password?</button>}
+          {tab !== mode && <button className="account-text-button" type="button" onClick={() => chooseMode("signin")}>Back to sign in</button>}
           <p className="account-privacy-note">Account authentication is provided by Neon. Read the <a href="/privacy" onClick={navigate}>privacy notice</a>.</p>
         </form>
       </section>
@@ -237,10 +271,12 @@ function SavedWorkspace({ navigate, restoreText }) {
 
 export default function Account({ navigate, restoreText }) {
   const { user, loading } = useAuth();
+  const [link, setLink] = useState(resetLink);
+  const onLinkUsed = () => { clearResetLink(); setLink(null); };
   return (
     <div className="account-page">
       <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />
-      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} />}
+      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
     </div>
   );
 }
