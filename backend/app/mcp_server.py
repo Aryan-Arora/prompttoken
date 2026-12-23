@@ -270,10 +270,14 @@ def _plain(f: "FileResult") -> str:
     if f.route:
         notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
                       "skip": "left unchanged", "code": "code kept exactly", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+    if f.code_shrunk.get("functions_shortened"):
+        notes[0] = "code"  # not "kept exactly": the warning below names what was cut
     if f.code_shrunk.get("json_blocks"):
         notes.append("JSON minified (same data)")
     if f.code_shrunk.get("frames_omitted"):
         notes.append(f"{f.code_shrunk['frames_omitted']} library stack frames folded")
+    if f.code_shrunk.get("diff_lines_omitted"):
+        notes.append(f"{f.code_shrunk['diff_lines_omitted']} unchanged diff lines trimmed")
     if f.question:
         notes.append(f"question: {f.question}")
     if f.risky_items_removed:
@@ -291,7 +295,7 @@ def _lean(path: str, result: dict) -> FileResult:
         question=(auto.get("question") or {}).get("text"),
         risky_items_removed=len(result["lost"]),
         warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
-        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v},
+        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v and k != "functions"},
     )
 
 

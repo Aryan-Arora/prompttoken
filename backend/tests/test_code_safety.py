@@ -71,7 +71,7 @@ DIFF = '''diff --git a/app/billing.py b/app/billing.py
 index 1a2b3c4..5d6e7f8 100644
 --- a/app/billing.py
 +++ b/app/billing.py
-@@ -5,7 +5,7 @@ PRICE_ENV = {"stripe": {"pro": "STRIPE_PRICE_PRO"}}
+@@ -5,6 +5,6 @@ PRICE_ENV = {"stripe": {"pro": "STRIPE_PRICE_PRO"}}
 
  def price_id(provider_name, plan):
 -    return os.getenv(PRICE_ENV.get(provider_name, {}).get(plan, ""), "") or None
@@ -80,6 +80,11 @@ index 1a2b3c4..5d6e7f8 100644
 
  def plans():
 '''
+
+# The blank and `def plans():` context lines that are not next to the change are gone.
+TRIMMED_DIFF = DIFF.replace('@@ -5,6 +5,6 @@ PRICE_ENV = {"stripe": {"pro": "STRIPE_PRICE_PRO"}}\n\n',
+                            '@@ -6,3 +6,3 @@ PRICE_ENV = {"stripe": {"pro": "STRIPE_PRICE_PRO"}}\n').replace(
+    "\n\n\n def plans():\n", "\n\n")
 
 PKG = json.dumps({"name": "app", "scripts": {"dev": "vite", "build": "vite build"},
                   "dependencies": {"react": "^19.0.0"}}, indent=2)
@@ -109,6 +114,13 @@ CASES = {
 def test_fenced_code_comes_back_unchanged(name, level):
     prompt, body = CASES[name]
     result = auto(prompt, level)
+    # The two stated exceptions: diffs lose context lines above light, and aggressive shortens
+    # functions the traceback does not name (tests/test_code_savings.py).
+    if name == "diff" and level != "light":
+        body = TRIMMED_DIFF
+    if name == "trace" and level == "aggressive":
+        assert result["auto"]["code_shrunk"]["functions"] == ["plans"]
+        body = body[body.index("def checkout_url"):]
     assert body in result["compressed"], f"{name}: code was edited"
     assert result["auto"]["route"] == "code"
     assert result["auto"]["code_locked"]["intact"] == result["auto"]["code_locked"]["total"]
@@ -125,7 +137,7 @@ def test_python_still_parses_and_keeps_the_buggy_function():
 @pytest.mark.parametrize("body", [PY, JS, TRACE, DIFF])
 def test_unfenced_code_is_detected_and_kept(body):
     prompt = "Why does this break when the currency is inr?\n\n" + body
-    result = auto(prompt)
+    result = auto(prompt, "light" if body is DIFF else "medium")
     assert body.strip() in result["compressed"]
     assert result["auto"]["route"] == "code"
 
