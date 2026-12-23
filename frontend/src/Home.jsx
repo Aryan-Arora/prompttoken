@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
-import { CLAUDE_MCP_COMMAND } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import useEntrance from "./useEntrance.js";
@@ -21,9 +22,9 @@ function Hero({ navigate, tryText }) {
     <section className="premium-hero" aria-labelledby="home-heading">
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
-          <span className="home-kicker"><i /> Prompt compression for developers</span>
+          <span className="home-kicker"><i /> Prompt and log compression</span>
           <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
-          <p>Trim prompts, logs and documents before they reach your model. Protect critical instructions and review every edit.</p>
+          <p>Fit more into your Claude or ChatGPT limit. Trim prompts, logs and documents before they reach the model, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>
@@ -31,7 +32,7 @@ function Hero({ navigate, tryText }) {
               Add to Claude / Cursor
             </a>
           </div>
-          <a href="#savings" className="hero-estimate">Estimate monthly savings <Icon name="arrow" size={16} /></a>
+          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up your limit <Icon name="arrow" size={16} /></a>
         </div>
         <Fold />
       </div>
@@ -42,17 +43,17 @@ function Hero({ navigate, tryText }) {
 const proof = [
   ["Prompts", [16.4], "Fewer tokens in written instructions",
     "On the original prompts, the model followed 49% of instructions. Light pruning retained 101% of that score (95% interval 93–112%). The test couldn’t establish a gain or rule out a loss.",
-    "IFEval · 271 prompts · seed 0 · LLMLingua-2 light · Qwen2.5 1.5B"],
+    "IFEval · 271 prompts · seed 0 · LLMLingua-2 light · Qwen2.5 1.5B", study.prompts.results],
   ["Logs", [1.2, 94.2], "Tokens saved across eight log samples",
     "Repeated Spark events shrank the most. OpenSSH barely changed. Every distinct warning and error message survived in these tests.",
-    "LogHub · 2,000 lines per sample · Medium"],
+    "LogHub · 2,000 lines per sample · Medium", study.logs.results],
   ["RAG context", [46.2], "Fewer words in retrieved passages",
     "The reference answer was still in the text for 92.8% of questions. This checks whether the words survived. It doesn’t measure the model’s answer quality.",
-    "SQuAD · 2,000 questions · Aggressive"],
+    "SQuAD · 2,000 questions · seed 0 · Aggressive", REPOSITORY_URL + "/blob/main/backend/results/selection_ceiling_squad_n2000.json"],
 ];
 
 function BenchmarkResult({ entry }) {
-  const [label, values, title, detail, source] = entry;
+  const [label, values, title, detail, source, results] = entry;
   const [ref, phase] = useEntrance();
   const low = values.length === 2 ? values[0] : 0;
   const high = values.at(-1);
@@ -70,7 +71,7 @@ function BenchmarkResult({ entry }) {
         <div className="proof-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
       </div>
       <p className="proof-story-detail">{detail}</p>
-      <small>{source}</small>
+      <small>{source} · <a href={results}>Results file</a></small>
     </article>
   );
 }
@@ -118,6 +119,100 @@ const modes = {
   },
 };
 
+const promptPieces = ["Please", ",", " kindly", " summarize", " the", " report", " in", " order", " to", " save", " time", "."];
+
+function AnalyzeStage() {
+  return (
+    <>
+      <div className="stage-prompt-line">
+        <span className="stage-label">Token boundaries · o200k_base</span>
+        <p>{promptPieces.map((piece, index) => <span key={index}>{piece}</span>)}</p>
+      </div>
+      <dl className="stage-tokenizers">
+        {[["GPT-4o", 12], ["Qwen 3", 12], ["BERT WordPiece", 14]].map(([name, count]) => (
+          <div key={name}><dt>{name}</dt><dd>{count} tokens</dd></div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+function CompressStage() {
+  return (
+    <>
+      <div className="stage-copy-block">
+        <span className="stage-label">Original · 12 tokens</span>
+        <p><del>Please, kindly</del> summarize <mark>the report</mark> <del>in order</del> to save time.</p>
+      </div>
+      <div className="stage-copy-block">
+        <span className="stage-label">Compressed · 9 tokens</span>
+        <p>Summarize <mark>the report</mark> to save time.</p>
+      </div>
+      <span className="stage-protection"><Icon name="lock" size={15} /> Protected text unchanged · 25% saved</span>
+    </>
+  );
+}
+
+// Medium settings from backend/results/squad_n200_seed0_distilbert-base-cased-distilled-squad.json.
+const squadResults = [
+  { method: "Query-aware", saved: 30.8, retained: 92.7, interval: "88.0–97.3%" },
+  { method: "Safe LM", saved: 30.5, retained: 80.4, interval: "75.4–85.7%" },
+  { method: "Random drop", saved: 36.9, retained: 55.5, interval: "49.3–62.0%" },
+];
+
+function BenchmarkStage() {
+  return (
+    <>
+      <span className="stage-label">SQuAD · Baseline F1 0.888</span>
+      {squadResults.map(({ method, saved, retained, interval }) => (
+        <div className="stage-result" key={method}>
+          <div><strong>{method}</strong><span>{retained}% F1 retained</span></div>
+          <div className="stage-meter"><i style={{ width: retained + "%" }} /></div>
+          <div><span>{saved}% tokens saved</span><span>95% CI {interval}</span></div>
+        </div>
+      ))}
+      <small>DistilBERT · 200 examples · seed 0</small>
+    </>
+  );
+}
+
+const workflows = [
+  { label: "Analyze", path: "/analyze", title: "Where do the tokens go?", detail: "Compare token counts for the same sentence. Spaces and punctuation count, too.", view: AnalyzeStage },
+  { label: "Compress", path: "/compress", title: "What stays word for word?", detail: "Select a phrase and choose Protect selection in the editor. Check the cuts around it before you copy.", view: CompressStage },
+  { label: "Benchmarks", path: "/benchmarks", title: "What did the cuts cost?", detail: "Compare each method with the original prompts. The 95% confidence intervals show uncertainty in F1 retained.", view: BenchmarkStage },
+];
+
+function ProductTheater({ navigate }) {
+  const [selected, setSelected] = useState(workflows[0]);
+  return (
+    <section className="home-product-theater site-width" aria-labelledby="walkthrough-title">
+      <div className="control-copy">
+        <span className="home-kicker">Inside Toksnip</span>
+        <h2 id="walkthrough-title">See what changes.</h2>
+        <div className="home-product-nav" role="group" aria-label="Product preview">
+          {workflows.map((tool, index) => (
+            <button type="button" key={tool.path} aria-pressed={selected === tool} onClick={() => setSelected(tool)}>
+              <span aria-hidden="true">0{index + 1}</span>{tool.label}<Icon name="arrow" size={16} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="home-product-screen" aria-live="polite">
+        {workflows.map(({ path, title, detail, view: Stage, label }) => (
+          <div className="stage-view" key={path} aria-hidden={selected.path !== path}>
+            <h3>{title}</h3>
+            <p>{detail}</p>
+            <div className="stage-demo"><Stage /></div>
+            <a className="button button-primary" href={path} onClick={navigate}>
+              Open {label} <Icon name="arrow" size={16} />
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Snippet({ mode }) {
   return (
     <div className="integration-code">
@@ -129,7 +224,7 @@ function Snippet({ mode }) {
 }
 
 function Integrations({ navigate, accounts }) {
-  const [mode, setMode] = useState("web");
+  const [mode, setMode] = useState("mcp");
   const current = modes[mode];
   const showSetup = !accounts && mode === "api";
   return (
@@ -145,6 +240,11 @@ function Integrations({ navigate, accounts }) {
           ))}
         </div>
         <div className="integration-copy">
+          {mode === "mcp" && (
+            <a className="registry-link" href="https://registry.modelcontextprotocol.io/?q=toksnip">
+              Listed in the official MCP Registry <span aria-hidden="true">↗</span>
+            </a>
+          )}
           <h3>{current.title}</h3>
           <p>{current.description}</p>
           <a href={showSetup ? "/start#start-api" : current.href} onClick={navigate}>
@@ -224,19 +324,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
       </div>
       <SavingsPreview navigate={navigate} result={draft.result} sampleId={sampleId} onSampleChange={setSampleId} />
       <Evidence navigate={navigate} />
-      <section className="control-section site-width">
-        <div className="control-copy">
-          <span className="home-kicker">Protected text</span>
-          <h2>Keep critical text exactly as written.</h2>
-          <p>Highlight an order ID, a quote or a system rule in the full editor. Choose Protect selection to keep those characters byte for byte, then check the changes around them.</p>
-          <a className="button button-primary" href="/compress" onClick={navigate}>Protect a selection</a>
-        </div>
-        <div className="control-diff">
-          <div><span>Original</span><p><del>Please carefully </del>review <mark>order 88421</mark> <del>in order </del>to explain the timeout.</p></div>
-          <div><span>Compressed</span><p>review <mark>order 88421</mark> to explain the timeout.</p></div>
-          <small><Icon name="lock" size={14}/>Protected text copied exactly</small>
-        </div>
-      </section>
+      <ProductTheater navigate={navigate} />
       <Integrations navigate={navigate} accounts={accounts} />
       <Pricing navigate={navigate} accounts={accounts} signedIn={signedIn} />
       <section className="final-cta">

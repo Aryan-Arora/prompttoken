@@ -6,7 +6,7 @@
       "trailingSlash": false,
       "rewrites": [
         {
-          "source": "/:page(analyze|compress|benchmarks|log-compressor|research|mcp|start|docs|support|privacy|terms|security|account)",
+          "source": "/:page(analyze|compress|benchmarks|log-compressor|research|claude-code-limit|mcp|start|docs|support|privacy|terms|security|account)",
           "destination": "/:page.html"
         }
       ]

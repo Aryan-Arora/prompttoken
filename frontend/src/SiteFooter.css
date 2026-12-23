@@ -61,6 +61,7 @@
 @media (max-width: 710px) {
   .site-footer-layout { grid-template-columns: minmax(0, 1fr); }
   .site-footer-nav { gap: 1rem .7rem; }
+  .site-footer-link { min-height: 2.75rem; overflow-wrap: anywhere; }
 }
 
 @media (max-width: 520px) {

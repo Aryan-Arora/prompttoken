@@ -36,8 +36,11 @@ def test_diff_headers_and_blank_context_lines_survive():
         " Prices change often, so check before you buy.\n"
         " \n"
     )
-    for level in ("light", "medium", "aggressive"):
-        assert auto(diff, level) == diff
+    assert auto(diff, "light") == diff
+    # Above light, only context lines go, and the header counts follow (app/code_shrink.py).
+    trimmed = diff.replace("@@ -1,4 +1,5 @@\n # Guide\n \n", "@@ -2,2 +2,3 @@\n \n").replace("you buy.\n \n", "you buy.\n")
+    for level in ("medium", "aggressive"):
+        assert auto(diff, level).rstrip("\n") == trimmed.rstrip("\n")
 
 
 def test_python_file_with_licence_header_and_dotted_if_is_byte_identical():

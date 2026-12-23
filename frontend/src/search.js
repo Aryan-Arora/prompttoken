@@ -6,6 +6,10 @@ export const pages = {
     "Prompt & Log Compression for Developers | Toksnip",
     "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
   ],
+  "/claude-code-limit": [
+    "Claude Code Usage Limit: How to Make It Last | Toksnip",
+    "See what fills a Claude Code usage limit, shorten long logs and files before Claude reads them, and compare measured token counts for ten files.",
+  ],
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
     "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
@@ -31,8 +35,8 @@ export const pages = {
     "Compare token savings with uncompressed baselines, answer quality and confidence intervals. Explore where compression works and where it hurts.",
   ],
   "/start": [
-    "Try Toksnip & Set Up MCP for Claude Code or Cursor",
-    "Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
+    "Get Started: Stretch Your Claude Code Limit | Toksnip",
+    "Make your Claude Code limit last longer. Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
   ],
   "/docs": [
     "Prompt Compression API & MCP Documentation | Toksnip",
@@ -51,8 +55,20 @@ export const pages = {
     "Read how Toksnip processes prompt text, handles storage and retention, and responds to privacy requests.",
   ],
   "/terms": [
-    "Terms of Use | Toksnip",
-    "Read the terms for using Toksnip, including responsibility for inputs, reviewing compressed prompts and service availability.",
+    "Terms and Conditions | Toksnip",
+    "Read the terms for using Toksnip and buying a paid plan, including billing, renewal, acceptable use, liability and governing law.",
+  ],
+  "/refunds": [
+    "Cancellation & Refund Policy | Toksnip",
+    "Cancel a Toksnip plan any time. Full refund within 7 days of a first payment or for charges in error, paid back in 5–7 business days.",
+  ],
+  "/shipping": [
+    "Shipping & Delivery Policy | Toksnip",
+    "Toksnip is a digital service with nothing shipped. A paid plan is applied to your account automatically after payment, usually within a minute.",
+  ],
+  "/contact": [
+    "Contact Us | Toksnip",
+    "Contact Toksnip about billing, cancellations, refunds, privacy requests, security reports and setup help.",
   ],
 };
 

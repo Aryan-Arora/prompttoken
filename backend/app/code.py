@@ -141,7 +141,7 @@ _DIFF_BODY = re.compile(
     r"similarity index |dissimilarity index |rename from |rename to |copy from |copy to |Binary files )")
 
 
-def _diff_blocks(text):
+def diff_blocks(text):
     """Whole unified diffs, from `diff --git` (or a ---/+++ pair) to the last line that fits diff
     syntax. Every line in a patch matters to `git apply`, whatever language the changed file is in,
     so prose added to a Markdown file or SQL in a migration is code here."""
@@ -192,7 +192,7 @@ def _merge(spans):
 def find_code_spans(text):
     """Character spans of code in `text`, merged and sorted, as [{"start", "end"}]."""
     spans = [(m.start(), m.end()) for m in _FENCE.finditer(text)]
-    spans += [d for d in _diff_blocks(text) if not any(s <= d[0] < e for s, e in spans)]
+    spans += [d for d in diff_blocks(text) if not any(s <= d[0] < e for s, e in spans)]
     blank = list(text)
     for s, e in spans:
         blank[s:e] = " " * (e - s)

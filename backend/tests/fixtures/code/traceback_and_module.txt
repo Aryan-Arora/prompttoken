@@ -1,0 +1,99 @@
+The nightly report job crashes with this. What is wrong?
+
+```
+Traceback (most recent call last):
+  File "/app/reports/nightly.py", line 98, in <module>
+    main()
+  File "/app/reports/nightly.py", line 92, in main
+    send(build_report(load_orders(ORDERS_PATH)))
+  File "/app/reports/nightly.py", line 58, in build_report
+    rows.append((region, total, average(totals)))
+  File "/app/reports/nightly.py", line 41, in average
+    return sum(values) / len(values)
+ZeroDivisionError: division by zero
+```
+
+```python
+"""Nightly sales report."""
+import csv
+import json
+import smtplib
+from collections import defaultdict
+from email.message import EmailMessage
+from pathlib import Path
+
+ORDERS_PATH = Path("/data/orders.csv")
+RECIPIENTS = ["sales@example.com"]
+
+
+def load_orders(path):
+    """Read orders, skipping cancelled ones."""
+    with open(path, newline="") as handle:
+        return [row for row in csv.DictReader(handle) if row["status"] != "cancelled"]
+
+
+def average(values):
+    return sum(values) / len(values)
+
+
+def group_by_region(orders):
+    regions = defaultdict(list)
+    for order in orders:
+        regions[order["region"]].append(float(order["total"]))
+    return regions
+
+
+def build_report(orders):
+    rows = []
+    for region, totals in group_by_region(orders).items():
+        paid = [value for value in totals if value > 0]
+        rows.append((region, sum(paid), average(paid)))
+    return sorted(rows, key=lambda row: -row[1])
+
+
+def export_json(rows, path):
+    """Write the same rows for the dashboard."""
+    payload = {
+        "generated_by": "nightly",
+        "regions": [
+            {"region": region, "total": round(total, 2), "average": round(mean, 2)}
+            for region, total, mean in rows
+        ],
+    }
+    Path(path).write_text(json.dumps(payload, indent=2))
+
+
+def export_csv(rows, path):
+    """Write the rows for finance."""
+    with open(path, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["region", "total", "average"])
+        for region, total, mean in rows:
+            writer.writerow([region, f"{total:.2f}", f"{mean:.2f}"])
+
+
+def archive_old_reports(folder, keep=30):
+    """Delete all but the newest reports."""
+    reports = sorted(Path(folder).glob("report-*.json"), key=lambda p: p.stat().st_mtime)
+    for old in reports[:-keep]:
+        old.unlink()
+    return len(reports) - keep
+
+
+def send(rows):
+    message = EmailMessage()
+    message["Subject"] = "Nightly sales report"
+    message["From"] = "reports@example.com"
+    message["To"] = ", ".join(RECIPIENTS)
+    message.set_content("\n".join(f"{r}: {t:.2f} (average {a:.2f})" for r, t, a in rows))
+    with smtplib.SMTP("localhost") as server:
+        server.send_message(message)
+
+
+def main():
+    send(build_report(load_orders(ORDERS_PATH)))
+
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CLAUDE_MCP_COMMAND, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
 import "./InfoPages.css";
@@ -19,6 +19,9 @@ export const infoPages = [
   { path: "/support", label: "Support" },
   { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" },
+  { path: "/refunds", label: "Cancellation and refunds" },
+  { path: "/shipping", label: "Shipping and delivery" },
+  { path: "/contact", label: "Contact" },
   { path: "/security", label: "Security" },
 ];
 
@@ -41,6 +44,10 @@ function openFeedback() {
 function GetStarted({ navigate }) {
   return (
     <>
+      <section id="start-limit">
+        <h2>Make your Claude Code limit last longer</h2>
+        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>.</p>
+      </section>
       <section id="start-try">
         <h2>1. Try it in your browser (1 minute)</h2>
         <p>Open an example and press <strong>Compress prompt</strong>. You can try it without an account.</p>
@@ -56,7 +63,7 @@ function GetStarted({ navigate }) {
         <h2>What it is good and bad at</h2>
         <dl className="info-details">
           <div><dt>Good</dt><dd>Logs and command output, long documents when you say what you want from them, prompts with a lot of pasted context, and chatty requests full of “I was wondering if you could please…”.</dd></div>
-          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and code (kept exactly).</dd></div>
+          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and source files. Code is kept exactly unless you choose Aggressive and name a function; JSON, stack traces and diffs do get shorter.</dd></div>
           <div><dt>Watch out</dt><dd>With a question, sentences are matched by shared words. Ask with the document's own words (“outage”, not “internet was down”), and glance at the removed text.</dd></div>
           <div><dt>Protect instructions</dt><dd>Text you lock stays byte for byte. The web editor sends submitted text to the configured Toksnip API. Use the local MCP server for local processing and check what your host shares with its model.</dd></div>
         </dl>
@@ -268,7 +275,7 @@ function Security({ navigate }) {
         <ul>
           <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
           <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
-          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are published in the repository.</li>
+          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are <a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>published in the repository</a>.</li>
           <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
         </ul>
       </section>
@@ -301,6 +308,7 @@ function Privacy() {
           <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
+          <div><dt>First-visit tips</dt><dd>Your browser’s local storage remembers that you have seen the short tips in Analyze and Compress, so they appear once. This is never sent to Toksnip, and clearing site data removes it.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
           <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
           <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
@@ -327,29 +335,166 @@ function Privacy() {
   );
 }
 
+function Operator() {
+  return OPERATOR_NAME ? <strong>{OPERATOR_NAME}</strong> : <>the operator named on the <a href="/contact">Contact</a> page</>;
+}
+
+function SupportContact() {
+  return SUPPORT_EMAIL
+    ? <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+    : <>the address on the <a href="/contact">Contact</a> page</>;
+}
+
+function Updated() {
+  return <p className="info-updated">Last updated: {LEGAL_UPDATED}</p>;
+}
+
 function Terms({ navigate }) {
   return (
     <>
-      <section id="preview-use">
-        <h2>Using the preview</h2>
-        <p>Toksnip is a developer preview for inspecting, editing, and evaluating prompts.{OPERATOR_NAME && ` The project is operated by ${OPERATOR_NAME}.`} Use it in accordance with applicable law and your organization’s rules for handling data.</p>
+      <Updated />
+      <section id="terms-about">
+        <h2>About these terms</h2>
+        <p>These terms and conditions apply to the Toksnip website, web app, API, Mac app and local MCP server (together, “Toksnip” or “the service”). Toksnip is operated by <Operator />{OPERATOR_ADDRESS && `, ${OPERATOR_ADDRESS}`}. By creating an account, buying a plan or using the service you agree to these terms. If you do not agree, do not use the service.</p>
+        <p>The source code is published in the <a href={REPOSITORY_URL}>project repository</a> under its own license. That license, not these terms, governs copies of the code you run yourself. These terms govern the hosted service and paid plans.</p>
+      </section>
+      <section id="terms-eligibility">
+        <h2>Accounts and eligibility</h2>
+        <p>You must be at least 18 years old, or have the consent of a parent or guardian, to create an account or buy a plan. Give accurate account details and keep your password and API keys secret. You are responsible for activity under your account and keys. Tell us promptly at <SupportContact /> if you think a key or your account has been misused, and revoke the key on the Account page.</p>
+      </section>
+      <section id="terms-service">
+        <h2>The service</h2>
+        <p>Toksnip counts tokens and shortens prompts, logs and documents before they are sent to a language model. Using the website without an account is free. An account gives you an API key and a monthly allowance of API input tokens; the Free plan’s allowance is free every month.</p>
+      </section>
+      <section id="terms-plans">
+        <h2>Paid plans, prices and renewal</h2>
+        <ul>
+          <li>Paid plans (such as Pro and Team) are monthly subscriptions. The price, currency, allowance and any taxes are shown on the Account page before you pay.</li>
+          <li>Payments are processed by our payment providers: Razorpay for payments in Indian rupees (UPI Autopay, cards, netbanking), and Stripe or Lemon Squeezy for other currencies. Their own terms apply to the payment. Toksnip never receives or stores your card, bank or UPI details.</li>
+          <li>A subscription renews automatically each month and is charged to the payment method you authorised, until you cancel. You can cancel at any time; see the <PageLink href="/refunds" navigate={navigate}>cancellation and refund policy</PageLink>.</li>
+          <li>If a renewal payment fails, the provider retries it for a short period. If it still fails, the account returns to the Free plan.</li>
+          <li>We may change prices for future billing periods. We will tell you by email or on the Account page before the change applies to you, and you can cancel before it does.</li>
+          <li>Access is delivered online. See <PageLink href="/shipping" navigate={navigate}>shipping and delivery</PageLink>.</li>
+        </ul>
+      </section>
+      <section id="terms-use">
+        <h2>Acceptable use</h2>
+        <p>Do not use Toksnip to break the law or anyone’s rights; to process data you have no right to process; to attack, overload, probe or reverse-engineer the hosted service or get around its limits; to share or resell API keys outside your plan; or to send malware or abusive content. We may suspend or close an account that breaks these rules, and will tell you why unless the law or security prevents it.</p>
       </section>
       <section id="terms-content">
-        <h2>Content and permissions</h2>
-        <p>You retain any rights you hold in your prompts. Use text and datasets you have permission to process. Review the settings of the backend you choose and keep credentials and restricted content out of shared installations and public support reports.</p>
-        <p>Third-party models, tokenizers, datasets, and software are subject to their own licenses and terms. The <a href={REPOSITORY_URL}>project repository</a> documents the build and dependencies.</p>
+        <h2>Your content</h2>
+        <p>You keep all rights in the text you send. You give Toksnip permission to process it only to provide the service to you. Prompts are not stored unless you choose Save to account; the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink> explains what is stored and for how long. Use only text you have permission to process, and keep secrets and credentials out of prompts where you can.</p>
+        <p>Third-party models, tokenizers, datasets and software are subject to their own licenses and terms.</p>
       </section>
       <section id="terms-results">
-        <h2>Review results before use</h2>
-        <p>Token counts depend on the tokenizer and request format. Compression can change meaning or remove instructions, and the risk check can miss important changes. Verify the output, protected text, and downstream behavior before relying on it. Benchmark figures apply to their recorded settings.</p>
+        <h2>Check results before you rely on them</h2>
+        <p>Token counts depend on the tokenizer and request format. Compression can change meaning or remove instructions, and the risk check can miss important changes. Review the output, protected text and the model’s answers before relying on them. Published benchmark figures apply to their recorded settings and are not a promise of savings on your text.</p>
       </section>
       <section id="terms-availability">
         <h2>Availability and changes</h2>
-        <p>The preview is provided as available. Features, supported models, and compatibility can change. Keep copies of prompts and reports you need. Rights and protections that apply under mandatory law still apply.</p>
+        <p>We work to keep the hosted service available but do not guarantee uninterrupted service. Features, supported models and allowances can change. If we stop offering a paid plan, we will give reasonable notice and refund any unused prepaid period as described in the refund policy.</p>
       </section>
-      <section id="terms-help">
+      <section id="terms-liability">
+        <h2>Liability</h2>
+        <p>The service is provided “as is” and “as available”. To the extent the law allows, Toksnip is not liable for indirect or consequential losses, lost profits or lost data, and its total liability for any claim is limited to the amount you paid Toksnip in the three months before the claim. Nothing in these terms limits rights that cannot be limited under applicable consumer protection law.</p>
+      </section>
+      <section id="terms-ending">
+        <h2>Ending your use</h2>
+        <p>You can stop using Toksnip and delete your account at any time on the Account page. Cancel any paid plan first. We may end or suspend access for a serious or repeated breach of these terms.</p>
+      </section>
+      <section id="terms-law">
+        <h2>Governing law and disputes</h2>
+        <p>These terms are governed by the laws of India. Courts {LEGAL_JURISDICTION ? `at ${LEGAL_JURISDICTION}` : "in India"} have jurisdiction, without removing any right you have to bring a claim where you live. Please contact us first; most problems can be solved by email.</p>
+      </section>
+      <section id="terms-changes">
+        <h2>Changes to these terms</h2>
+        <p>We may update these terms. The date at the top shows the latest version. For significant changes that affect paid plans, we will tell you in advance by email or on the Account page.</p>
+      </section>
+      <section id="terms-contact">
+        <h2>Contact</h2>
+        <p>Questions about these terms: <SupportContact />. See also <PageLink href="/contact" navigate={navigate}>Contact</PageLink> and <PageLink href="/support" navigate={navigate}>Support</PageLink>.</p>
+      </section>
+    </>
+  );
+}
+
+function Refunds({ navigate }) {
+  return (
+    <>
+      <Updated />
+      <section id="refunds-cancel">
+        <h2>Cancelling a plan</h2>
+        <p>You can cancel a paid plan at any time from the Account page: <strong>Cancel plan</strong> for Razorpay (₹) subscriptions, or <strong>Manage billing</strong> for Stripe and Lemon Squeezy ($). Cancelling stops future renewals. Your plan stays active until the end of the period you have already paid for, then the account returns to the Free plan. No cancellation fee is charged.</p>
+      </section>
+      <section id="refunds-eligible">
+        <h2>When you get a refund</h2>
+        <ul>
+          <li><strong>First payment, within 7 days:</strong> if you are not satisfied with a new paid plan, ask for a refund within 7 days of your first payment for it and we will refund that payment in full.</li>
+          <li><strong>Charged in error:</strong> duplicate charges, a charge after you cancelled, or a charge for the wrong plan are refunded in full.</li>
+          <li><strong>Service not delivered:</strong> if the paid plan was not applied to your account and we cannot fix it, the payment is refunded in full.</li>
+          <li><strong>Plan discontinued:</strong> if we stop a paid plan during a period you paid for, the unused part is refunded.</li>
+        </ul>
+        <p>Other renewals are not refunded for a partly used month, but cancelling stops the next one. This does not affect any refund rights you have under applicable law.</p>
+      </section>
+      <section id="refunds-how">
+        <h2>How to ask for a refund</h2>
+        <p>Email <SupportContact /> from your account’s email address with the payment date, the amount and, if you have it, the payment or subscription ID from your receipt. We reply within 2 business days.</p>
+      </section>
+      <section id="refunds-timing">
+        <h2>When the money arrives</h2>
+        <p>Approved refunds are issued to the original payment method within 5–7 business days of approval. Your bank, card issuer or UPI app may take a few more days to show it. Toksnip does not refund in cash or to a different account.</p>
+      </section>
+      <section id="refunds-questions">
         <h2>Questions</h2>
-        <p>See <PageLink href="/support" navigate={navigate}>Support</PageLink> for technical help and the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink> for data handling and private requests.</p>
+        <p>See the <PageLink href="/terms" navigate={navigate}>terms and conditions</PageLink> or <PageLink href="/contact" navigate={navigate}>contact us</PageLink>.</p>
+      </section>
+    </>
+  );
+}
+
+function Shipping({ navigate }) {
+  return (
+    <>
+      <Updated />
+      <section id="shipping-digital">
+        <h2>Digital service, nothing shipped</h2>
+        <p>Toksnip is an online software service. No physical goods are shipped, and there are no shipping or delivery charges.</p>
+      </section>
+      <section id="shipping-delivery">
+        <h2>How you receive what you buy</h2>
+        <p>After a successful payment, the paid plan is applied to your Toksnip account automatically, usually within a minute and at most within 24 hours. You can see the plan, its monthly allowance and renewal date on the Account page, and use it through the website and with your API keys straight away. The payment provider emails a receipt to the address you used at checkout.</p>
+      </section>
+      <section id="shipping-problems">
+        <h2>If your plan does not appear</h2>
+        <p>If your plan is not active 24 hours after payment, email <SupportContact /> with the payment date and receipt. We will apply the plan or refund the payment under the <PageLink href="/refunds" navigate={navigate}>refund policy</PageLink>.</p>
+      </section>
+    </>
+  );
+}
+
+function Contact({ navigate }) {
+  const pending = !OPERATOR_NAME || !SUPPORT_EMAIL;
+  return (
+    <>
+      <section id="contact-details">
+        <h2>Contact details</h2>
+        <dl className="info-details">
+          <div><dt>Operator</dt><dd>{OPERATOR_NAME || "Pending"}</dd></div>
+          <div><dt>Email</dt><dd>{SUPPORT_EMAIL ? <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> : "Pending"}</dd></div>
+          {OPERATOR_ADDRESS && <div><dt>Address</dt><dd>{OPERATOR_ADDRESS}</dd></div>}
+          {CONTACT_PHONE && <div><dt>Phone</dt><dd><a href={`tel:${CONTACT_PHONE.replace(/[^+\d]/g, "")}`}>{CONTACT_PHONE}</a></dd></div>}
+        </dl>
+        {pending && <p>Contact details for the hosted service are being finalised. Until then, use the <a href={`${REPOSITORY_URL}/issues`}>GitHub issue tracker</a> for technical questions, and never post personal or payment details there.</p>}
+        <p>We reply within 2 business days.</p>
+      </section>
+      <section id="contact-topics">
+        <h2>What to contact us about</h2>
+        <ul>
+          <li><strong>Billing, cancellations and refunds:</strong> include the payment date and receipt. See the <PageLink href="/refunds" navigate={navigate}>refund policy</PageLink>.</li>
+          <li><strong>Privacy requests:</strong> see the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink>.</li>
+          <li><strong>Security issues:</strong> report them privately as described on the <PageLink href="/security" navigate={navigate}>Security</PageLink> page.</li>
+          <li><strong>Setup help and bugs:</strong> see <PageLink href="/support" navigate={navigate}>Support</PageLink>. Never include API keys or private prompts.</li>
+        </ul>
       </section>
     </>
   );
@@ -359,9 +504,9 @@ const pageContent = {
   ...discovery,
   "/start": {
     title: "Get started",
-    description: "Try Toksnip in a minute, then add it to Claude Code or Cursor.",
+    description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",
     body: GetStarted,
-    sections: [["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
+    sections: [["start-limit", "Make your limit last"], ["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
   },
   "/docs": {
     title: "Documentation",
@@ -389,11 +534,31 @@ const pageContent = {
     sections: [["security-prompts", "Your prompts"], ["security-accounts", "Accounts and keys"], ["security-payments", "Payments"], ["security-engineering", "How it is built"], ["security-report", "Report a vulnerability"]],
   },
   "/terms": {
-    title: "Preview terms",
-    description: "Conditions for using Toksnip’s local and self-hosted preview.",
+    title: "Terms and conditions",
+    description: "The terms for using Toksnip and buying a paid plan: accounts, billing, acceptable use, liability and governing law.",
     body: Terms,
     legal: true,
-    sections: [["preview-use", "Using the preview"], ["terms-content", "Content and permissions"], ["terms-results", "Review results"], ["terms-availability", "Availability and changes"], ["terms-help", "Questions"]],
+    sections: [["terms-about", "About these terms"], ["terms-eligibility", "Accounts"], ["terms-service", "The service"], ["terms-plans", "Plans and renewal"], ["terms-use", "Acceptable use"], ["terms-content", "Your content"], ["terms-results", "Check results"], ["terms-availability", "Availability"], ["terms-liability", "Liability"], ["terms-ending", "Ending your use"], ["terms-law", "Governing law"], ["terms-changes", "Changes"], ["terms-contact", "Contact"]],
+  },
+  "/refunds": {
+    title: "Cancellation and refund policy",
+    description: "How to cancel a Toksnip plan, when you get a refund, and how long a refund takes.",
+    body: Refunds,
+    legal: true,
+    sections: [["refunds-cancel", "Cancelling"], ["refunds-eligible", "When you get a refund"], ["refunds-how", "How to ask"], ["refunds-timing", "Timing"], ["refunds-questions", "Questions"]],
+  },
+  "/shipping": {
+    title: "Shipping and delivery",
+    description: "Toksnip is delivered online: how a paid plan reaches your account after payment.",
+    body: Shipping,
+    legal: true,
+    sections: [["shipping-digital", "Digital service"], ["shipping-delivery", "Delivery"], ["shipping-problems", "If it does not appear"]],
+  },
+  "/contact": {
+    title: "Contact us",
+    description: "How to reach Toksnip about billing, refunds, privacy, security and support.",
+    body: Contact,
+    sections: [["contact-details", "Contact details"], ["contact-topics", "What to contact us about"]],
   },
 };
 
@@ -414,7 +579,7 @@ export default function InfoPages({ path, navigate }) {
         <h1 id="info-title">{page.title}</h1>
         <p>{page.description}</p>
       </header>
-      {page.legal && (!OPERATOR_NAME || !PRIVACY_EMAIL) && (
+      {page.legal && (!OPERATOR_NAME || !SUPPORT_EMAIL) && (
         <p className="info-draft">Draft for local preview. Operator contact details are pending.</p>
       )}
       <div className="info-layout">

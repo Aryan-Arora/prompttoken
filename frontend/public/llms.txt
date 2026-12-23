@@ -8,6 +8,7 @@
 - [Log comparison](https://toksnip.vercel.app/log-compressor) — Compare an original log, compressed log and warning/error lines.
 - [Token analyzer](https://toksnip.vercel.app/analyze) — Compare tokenizer counts.
 - [Local MCP setup](https://toksnip.vercel.app/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
+- [Make a Claude Code limit last longer](https://toksnip.vercel.app/claude-code-limit) — What uses the limit, measured file-reading savings and when compression does not help.
 - [API reference](https://toksnip.vercel.app/docs#api) — REST requests, protected spans and response fields.
 
 ## Evidence
@@ -24,3 +25,6 @@
 - [PyPI](https://pypi.org/project/toksnip/) — Local server package.
 - [Privacy](https://toksnip.vercel.app/privacy) — Processing, storage and retention.
 - [Security](https://toksnip.vercel.app/security) — Security and issue reporting.
+- [Terms](https://toksnip.vercel.app/terms) — Terms and conditions for the service and paid plans.
+- [Refunds](https://toksnip.vercel.app/refunds) — Cancellation and refund policy.
+- [Contact](https://toksnip.vercel.app/contact) — Billing, privacy, security and support contact.
