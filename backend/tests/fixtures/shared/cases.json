@@ -1,0 +1,1308 @@
+[
+ {
+  "name": "rules_with_protected_span",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "method": "rules",
+   "protected_spans": [
+    {
+     "start": 25,
+     "end": 36
+    }
+   ]
+  },
+  "expected": {
+   "compressed": "Review order 88421 to explain why it wasn’t shipped to Zoë.",
+   "segments": [
+    {
+     "kind": "removed",
+     "text": "Hi! Please kindly review"
+    },
+    {
+     "kind": "added",
+     "text": "Review"
+    },
+    {
+     "kind": "kept",
+     "text": " order 88421"
+    },
+    {
+     "kind": "removed",
+     "text": " in order"
+    },
+    {
+     "kind": "kept",
+     "text": " to explain why it wasn’t shipped to Zoë."
+    },
+    {
+     "kind": "removed",
+     "text": " Thank you!"
+    }
+   ],
+   "removed": [
+    "Hi! Please kindly review",
+    "in order",
+    "Thank you!"
+   ],
+   "protected": {
+    "total": 1,
+    "intact": 1
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 25,
+     "after": 16,
+     "saved": 9,
+     "saved_pct": 36.0
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "auto_chat_prompt",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "Review order 88421 to explain why it wasn’t shipped to Zoë.",
+   "segments": [
+    {
+     "kind": "removed",
+     "text": "Hi! Please kindly review"
+    },
+    {
+     "kind": "added",
+     "text": "Review"
+    },
+    {
+     "kind": "kept",
+     "text": " order 88421"
+    },
+    {
+     "kind": "removed",
+     "text": " in order"
+    },
+    {
+     "kind": "kept",
+     "text": " to explain why it wasn’t shipped to Zoë."
+    },
+    {
+     "kind": "removed",
+     "text": " Thank you!"
+    }
+   ],
+   "removed": [
+    "Hi! Please kindly review",
+    "in order",
+    "Thank you!"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "rules",
+    "reason": "The word-pruning route needs the ML model, which is not available here right now, so only rule cleanup was applied.",
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "language": "en",
+    "code_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "strength_applied": false
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 25,
+     "after": 16,
+     "saved": 9,
+     "saved_pct": 36.0
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "auto_log",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25\n2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n[25 similar lines omitted]\n2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n"
+    },
+    {
+     "kind": "added",
+     "text": "[25 similar lines omitted]\n"
+    },
+    {
+     "kind": "removed",
+     "text": "2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25\n"
+    },
+    {
+     "kind": "kept",
+     "text": "2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full\n"
+    }
+   ],
+   "removed": [
+    "2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "logs",
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "strength_applied": true,
+    "reason": "This looks like a log: repeated lines were collapsed; every distinct warning and error message is kept.",
+    "code_shrunk": {
+     "json_blocks": 0,
+     "frames_omitted": 0,
+     "diff_lines_omitted": 0,
+     "functions_shortened": 0,
+     "functions": []
+    }
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 687,
+     "after": 143,
+     "saved": 544,
+     "saved_pct": 79.2
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "logs_method_aggressive",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25\n2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full",
+   "method": "logs",
+   "level": "aggressive"
+  },
+  "expected": {
+   "compressed": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n[25 similar lines omitted]\n2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "2026-12-14 10:00:00 INFO worker-3 heartbeat ok seq=0\n"
+    },
+    {
+     "kind": "added",
+     "text": "[25 similar lines omitted]\n"
+    },
+    {
+     "kind": "removed",
+     "text": "2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25\n"
+    },
+    {
+     "kind": "kept",
+     "text": "2026-12-14 10:00:26 INFO worker-3 heartbeat ok seq=26\n2026-12-14 10:00:27 INFO worker-3 heartbeat ok seq=27\n2026-12-14 10:00:28 INFO worker-3 heartbeat ok seq=28\n2026-12-14 10:00:29 INFO worker-3 heartbeat ok seq=29\n2026-12-14 10:03:20 ERROR worker-3 disk /dev/sda1 is 97% full\n"
+    }
+   ],
+   "removed": [
+    "2026-12-14 10:00:01 INFO worker-3 heartbeat ok seq=1\n2026-12-14 10:00:02 INFO worker-3 heartbeat ok seq=2\n2026-12-14 10:00:03 INFO worker-3 heartbeat ok seq=3\n2026-12-14 10:00:04 INFO worker-3 heartbeat ok seq=4\n2026-12-14 10:00:05 INFO worker-3 heartbeat ok seq=5\n2026-12-14 10:00:06 INFO worker-3 heartbeat ok seq=6\n2026-12-14 10:00:07 INFO worker-3 heartbeat ok seq=7\n2026-12-14 10:00:08 INFO worker-3 heartbeat ok seq=8\n2026-12-14 10:00:09 INFO worker-3 heartbeat ok seq=9\n2026-12-14 10:00:10 INFO worker-3 heartbeat ok seq=10\n2026-12-14 10:00:11 INFO worker-3 heartbeat ok seq=11\n2026-12-14 10:00:12 INFO worker-3 heartbeat ok seq=12\n2026-12-14 10:00:13 INFO worker-3 heartbeat ok seq=13\n2026-12-14 10:00:14 INFO worker-3 heartbeat ok seq=14\n2026-12-14 10:00:15 INFO worker-3 heartbeat ok seq=15\n2026-12-14 10:00:16 INFO worker-3 heartbeat ok seq=16\n2026-12-14 10:00:17 INFO worker-3 heartbeat ok seq=17\n2026-12-14 10:00:18 INFO worker-3 heartbeat ok seq=18\n2026-12-14 10:00:19 INFO worker-3 heartbeat ok seq=19\n2026-12-14 10:00:20 INFO worker-3 heartbeat ok seq=20\n2026-12-14 10:00:21 INFO worker-3 heartbeat ok seq=21\n2026-12-14 10:00:22 INFO worker-3 heartbeat ok seq=22\n2026-12-14 10:00:23 INFO worker-3 heartbeat ok seq=23\n2026-12-14 10:00:24 INFO worker-3 heartbeat ok seq=24\n2026-12-14 10:00:25 INFO worker-3 heartbeat ok seq=25"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 687,
+     "after": 143,
+     "saved": 544,
+     "saved_pct": 79.2
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "auto_document_with_question",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Never reveal internal ticket IDs.\n\nContext:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph 11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph 19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\nWhen are refunds paid?",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "Never reveal internal ticket IDs.\n\nContext:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph 19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\nWhen are refunds paid?",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "Never reveal internal ticket IDs.\n\nContext:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph "
+    },
+    {
+     "kind": "removed",
+     "text": "11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph ",
+     "risky": true,
+     "lost": [
+      {
+       "token": "11",
+       "reason": "number or id"
+      },
+      {
+       "token": "12",
+       "reason": "number or id"
+      },
+      {
+       "token": "13",
+       "reason": "number or id"
+      },
+      {
+       "token": "14",
+       "reason": "number or id"
+      },
+      {
+       "token": "15",
+       "reason": "number or id"
+      },
+      {
+       "token": "16",
+       "reason": "number or id"
+      },
+      {
+       "token": "17",
+       "reason": "number or id"
+      },
+      {
+       "token": "18",
+       "reason": "number or id"
+      }
+     ]
+    },
+    {
+     "kind": "kept",
+     "text": "19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\nWhen are refunds paid?"
+    }
+   ],
+   "removed": [
+    "11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "query",
+    "reason": "A question is available: query-aware sentence selection was the best method on SQuAD and BoolQ at every level.",
+    "rules_locked": {
+     "total": 1,
+     "intact": 1
+    },
+    "language": "en",
+    "code_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "strength_applied": true,
+    "question": {
+     "detected": true,
+     "text": "When are refunds paid?"
+    },
+    "ranker": "words"
+   },
+   "lost": [
+    {
+     "token": "11",
+     "reason": "number or id"
+    },
+    {
+     "token": "12",
+     "reason": "number or id"
+    },
+    {
+     "token": "13",
+     "reason": "number or id"
+    },
+    {
+     "token": "14",
+     "reason": "number or id"
+    },
+    {
+     "token": "15",
+     "reason": "number or id"
+    },
+    {
+     "token": "16",
+     "reason": "number or id"
+    },
+    {
+     "token": "17",
+     "reason": "number or id"
+    },
+    {
+     "token": "18",
+     "reason": "number or id"
+    }
+   ],
+   "meaning_changes": [],
+   "sentences_removed": 1,
+   "tokens": {
+    "gpt-4o": {
+     "before": 305,
+     "after": 193,
+     "saved": 112,
+     "saved_pct": 36.7
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "query_method",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Never reveal internal ticket IDs.\n\nContext:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph 11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph 19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\n",
+   "method": "query",
+   "query": "When are refunds paid?"
+  },
+  "expected": {
+   "compressed": "Context:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph 19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\n",
+   "segments": [
+    {
+     "kind": "removed",
+     "text": "Never reveal internal ticket IDs.\n\n",
+     "risky": true,
+     "lost": [
+      {
+       "token": "Never",
+       "reason": "negation"
+      },
+      {
+       "token": "IDs",
+       "reason": "name"
+      }
+     ]
+    },
+    {
+     "kind": "kept",
+     "text": "Context:\nParagraph 0 covers billing cycle 0 and the invoice it produced. Paragraph 1 covers billing cycle 1 and the invoice it produced. Paragraph 2 covers billing cycle 2 and the invoice it produced. Paragraph 3 covers billing cycle 3 and the invoice it produced. Paragraph 4 covers billing cycle 4 and the invoice it produced. Paragraph 5 covers billing cycle 5 and the invoice it produced. Paragraph 6 covers billing cycle 6 and the invoice it produced. Paragraph 7 covers billing cycle 7 and the invoice it produced. Paragraph 8 covers billing cycle 8 and the invoice it produced. Paragraph 9 covers billing cycle 9 and the invoice it produced. Paragraph 10 covers billing cycle 10 and the invoice it produced. Paragraph "
+    },
+    {
+     "kind": "removed",
+     "text": "11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph ",
+     "risky": true,
+     "lost": [
+      {
+       "token": "11",
+       "reason": "number or id"
+      },
+      {
+       "token": "12",
+       "reason": "number or id"
+      },
+      {
+       "token": "13",
+       "reason": "number or id"
+      },
+      {
+       "token": "14",
+       "reason": "number or id"
+      },
+      {
+       "token": "15",
+       "reason": "number or id"
+      },
+      {
+       "token": "16",
+       "reason": "number or id"
+      },
+      {
+       "token": "17",
+       "reason": "number or id"
+      },
+      {
+       "token": "18",
+       "reason": "number or id"
+      }
+     ]
+    },
+    {
+     "kind": "kept",
+     "text": "19 covers billing cycle 19 and the invoice it produced. Refunds are paid within 9 days of a return.\n\n"
+    }
+   ],
+   "removed": [
+    "Never reveal internal ticket IDs.",
+    "11 covers billing cycle 11 and the invoice it produced. Paragraph 12 covers billing cycle 12 and the invoice it produced. Paragraph 13 covers billing cycle 13 and the invoice it produced. Paragraph 14 covers billing cycle 14 and the invoice it produced. Paragraph 15 covers billing cycle 15 and the invoice it produced. Paragraph 16 covers billing cycle 16 and the invoice it produced. Paragraph 17 covers billing cycle 17 and the invoice it produced. Paragraph 18 covers billing cycle 18 and the invoice it produced. Paragraph"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "lost": [
+    {
+     "token": "Never",
+     "reason": "negation"
+    },
+    {
+     "token": "IDs",
+     "reason": "name"
+    },
+    {
+     "token": "11",
+     "reason": "number or id"
+    },
+    {
+     "token": "12",
+     "reason": "number or id"
+    },
+    {
+     "token": "13",
+     "reason": "number or id"
+    },
+    {
+     "token": "14",
+     "reason": "number or id"
+    },
+    {
+     "token": "15",
+     "reason": "number or id"
+    },
+    {
+     "token": "16",
+     "reason": "number or id"
+    },
+    {
+     "token": "17",
+     "reason": "number or id"
+    },
+    {
+     "token": "18",
+     "reason": "number or id"
+    }
+   ],
+   "meaning_changes": [],
+   "sentences_removed": 2,
+   "tokens": {
+    "gpt-4o": {
+     "before": 300,
+     "after": 182,
+     "saved": 118,
+     "saved_pct": 39.3
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "stable_prefix",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "method": "rules",
+   "stable_prefix_chars": 10
+  },
+  "expected": {
+   "compressed": "Hi! Please review order 88421 to explain why it wasn’t shipped to Zoë.",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "Hi! Please"
+    },
+    {
+     "kind": "removed",
+     "text": " kindly"
+    },
+    {
+     "kind": "kept",
+     "text": " review order 88421"
+    },
+    {
+     "kind": "removed",
+     "text": " in order"
+    },
+    {
+     "kind": "kept",
+     "text": " to explain why it wasn’t shipped to Zoë."
+    },
+    {
+     "kind": "removed",
+     "text": " Thank you!"
+    }
+   ],
+   "removed": [
+    "kindly",
+    "in order",
+    "Thank you!"
+   ],
+   "protected": {
+    "total": 1,
+    "intact": 1
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 25,
+     "after": 19,
+     "saved": 6,
+     "saved_pct": 24.0
+    }
+   },
+   "warnings": [],
+   "cache": {
+    "stable_prefix_chars": 10,
+    "prefix_intact": true
+   }
+  }
+ },
+ {
+  "name": "auto_json",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Why does this fail?\n\n```json\n{\n  \"name\": \"app\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.0.0\"\n  }\n}\n```\n",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "Why does this fail?\n\n```json\n{\"name\":\"app\",\"scripts\":{\"dev\":\"vite\",\"build\":\"vite build\"},\"dependencies\":{\"react\":\"^19.0.0\"}}\n```\n",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "Why does this fail?\n\n```json\n"
+    },
+    {
+     "kind": "removed",
+     "text": "{\n  \"name\": \"app\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.0.0\"\n  }\n}",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "{\"name\":\"app\",\"scripts\":{\"dev\":\"vite\",\"build\":\"vite build\"},\"dependencies\":{\"react\":\"^19.0.0\"}}",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n```\n"
+    }
+   ],
+   "removed": [
+    "{\n  \"name\": \"app\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.0.0\"\n  }\n}"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "code",
+    "strength_applied": false,
+    "language": "en",
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "code_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "code_shrunk": {
+     "json_blocks": 1,
+     "frames_omitted": 0,
+     "diff_lines_omitted": 0,
+     "functions_shortened": 0,
+     "functions": []
+    },
+    "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it), except JSON spacing was removed. The text around it was cleaned up."
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 59,
+     "after": 39,
+     "saved": 20,
+     "saved_pct": 33.9
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "auto_diff",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Review this change please. Is the cache key right?\n\ndiff --git a/backend/app/cache.py b/backend/app/cache.py\nindex 3f2a1c9..8b7d0e4 100644\n--- a/backend/app/cache.py\n+++ b/backend/app/cache.py\n@@ -12,17 +12,22 @@ from . import tokenizers\n \n _CACHE = {}\n MAX_ITEMS = 512\n \n \n-def key(text, method):\n-    return (method, text)\n+def key(text, method, level=\"medium\"):\n+    digest = hashlib.sha256(text.encode()).hexdigest()\n+    return (method, level, digest)\n \n \n def get(text, method, level=\"medium\"):\n-    return _CACHE.get(key(text, method))\n+    return _CACHE.get(key(text, method, level))\n \n \n def put(text, method, result, level=\"medium\"):\n     if len(_CACHE) >= MAX_ITEMS:\n         _CACHE.pop(next(iter(_CACHE)))\n-    _CACHE[key(text, method)] = result\n+    _CACHE[key(text, method, level)] = result\n+\n+\n+def clear():\n+    _CACHE.clear()\n",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "Review this change. Is the cache key right?\n\ndiff --git a/backend/app/cache.py b/backend/app/cache.py\nindex 3f2a1c9..8b7d0e4 100644\n--- a/backend/app/cache.py\n+++ b/backend/app/cache.py\n@@ -16,8 +16,9 @@ from . import tokenizers\n \n-def key(text, method):\n-    return (method, text)\n+def key(text, method, level=\"medium\"):\n+    digest = hashlib.sha256(text.encode()).hexdigest()\n+    return (method, level, digest)\n \n \n def get(text, method, level=\"medium\"):\n-    return _CACHE.get(key(text, method))\n+    return _CACHE.get(key(text, method, level))\n \n@@ -27,2 +28,6 @@\n         _CACHE.pop(next(iter(_CACHE)))\n-    _CACHE[key(text, method)] = result\n+    _CACHE[key(text, method, level)] = result\n+\n+\n+def clear():\n+    _CACHE.clear()\n",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "Review this change"
+    },
+    {
+     "kind": "removed",
+     "text": " please"
+    },
+    {
+     "kind": "kept",
+     "text": ". Is the cache key right?\n\ndiff --git a/backend/app/cache.py b/backend/app/cache.py\nindex 3f2a1c9..8b7d0e4 100644\n--- a/backend/app/cache.py\n+++ b/backend/app/cache.py\n"
+    },
+    {
+     "kind": "removed",
+     "text": "@@ -12,17 +12,22 @@ from . import tokenizers\n \n _CACHE = {}\n MAX_ITEMS = 512\n ",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "@@ -16,8 +16,9 @@ from . import tokenizers",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n \n-def key(text, method):\n-    return (method, text)\n+def key(text, method, level=\"medium\"):\n+    digest = hashlib.sha256(text.encode()).hexdigest()\n+    return (method, level, digest)\n \n \n def get(text, method, level=\"medium\"):\n-    return _CACHE.get(key(text, method))\n+    return _CACHE.get(key(text, method, level))\n \n"
+    },
+    {
+     "kind": "removed",
+     "text": " \n def put(text, method, result, level=\"medium\"):\n     if len(_CACHE) >= MAX_ITEMS:",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "@@ -27,2 +28,6 @@",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n         _CACHE.pop(next(iter(_CACHE)))\n-    _CACHE[key(text, method)] = result\n+    _CACHE[key(text, method, level)] = result\n+\n+\n+def clear():\n+    _CACHE.clear()\n"
+    }
+   ],
+   "removed": [
+    "please",
+    "@@ -12,17 +12,22 @@ from . import tokenizers\n \n _CACHE = {}\n MAX_ITEMS = 512",
+    "def put(text, method, result, level=\"medium\"):\n     if len(_CACHE) >= MAX_ITEMS:"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "code",
+    "strength_applied": true,
+    "language": "en",
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "code_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "code_shrunk": {
+     "json_blocks": 0,
+     "frames_omitted": 0,
+     "diff_lines_omitted": 7,
+     "functions_shortened": 0,
+     "functions": []
+    },
+    "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it), except unchanged lines around each diff change were trimmed. The text around it was cleaned up.",
+    "question": {
+     "detected": true,
+     "text": "Is the cache key right?"
+    }
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 240,
+     "after": 217,
+     "saved": 23,
+     "saved_pct": 9.6
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "auto_functions_aggressive",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "The nightly report job crashes with this. What is wrong?\n\n```\nTraceback (most recent call last):\n  File \"/app/reports/nightly.py\", line 98, in <module>\n    main()\n  File \"/app/reports/nightly.py\", line 92, in main\n    send(build_report(load_orders(ORDERS_PATH)))\n  File \"/app/reports/nightly.py\", line 58, in build_report\n    rows.append((region, total, average(totals)))\n  File \"/app/reports/nightly.py\", line 41, in average\n    return sum(values) / len(values)\nZeroDivisionError: division by zero\n```\n\n```python\n\"\"\"Nightly sales report.\"\"\"\nimport csv\nimport json\nimport smtplib\nfrom collections import defaultdict\nfrom email.message import EmailMessage\nfrom pathlib import Path\n\nORDERS_PATH = Path(\"/data/orders.csv\")\nRECIPIENTS = [\"sales@example.com\"]\n\n\ndef load_orders(path):\n    \"\"\"Read orders, skipping cancelled ones.\"\"\"\n    with open(path, newline=\"\") as handle:\n        return [row for row in csv.DictReader(handle) if row[\"status\"] != \"cancelled\"]\n\n\ndef average(values):\n    return sum(values) / len(values)\n\n\ndef group_by_region(orders):\n    regions = defaultdict(list)\n    for order in orders:\n        regions[order[\"region\"]].append(float(order[\"total\"]))\n    return regions\n\n\ndef build_report(orders):\n    rows = []\n    for region, totals in group_by_region(orders).items():\n        paid = [value for value in totals if value > 0]\n        rows.append((region, sum(paid), average(paid)))\n    return sorted(rows, key=lambda row: -row[1])\n\n\ndef export_json(rows, path):\n    \"\"\"Write the same rows for the dashboard.\"\"\"\n    payload = {\n        \"generated_by\": \"nightly\",\n        \"regions\": [\n            {\"region\": region, \"total\": round(total, 2), \"average\": round(mean, 2)}\n            for region, total, mean in rows\n        ],\n    }\n    Path(path).write_text(json.dumps(payload, indent=2))\n\n\ndef export_csv(rows, path):\n    \"\"\"Write the rows for finance.\"\"\"\n    with open(path, \"w\", newline=\"\") as handle:\n        writer = csv.writer(handle)\n        writer.writerow([\"region\", \"total\", \"average\"])\n        for region, total, mean in rows:\n            writer.writerow([region, f\"{total:.2f}\", f\"{mean:.2f}\"])\n\n\ndef archive_old_reports(folder, keep=30):\n    \"\"\"Delete all but the newest reports.\"\"\"\n    reports = sorted(Path(folder).glob(\"report-*.json\"), key=lambda p: p.stat().st_mtime)\n    for old in reports[:-keep]:\n        old.unlink()\n    return len(reports) - keep\n\n\ndef send(rows):\n    message = EmailMessage()\n    message[\"Subject\"] = \"Nightly sales report\"\n    message[\"From\"] = \"reports@example.com\"\n    message[\"To\"] = \", \".join(RECIPIENTS)\n    message.set_content(\"\\n\".join(f\"{r}: {t:.2f} (average {a:.2f})\" for r, t, a in rows))\n    with smtplib.SMTP(\"localhost\") as server:\n        server.send_message(message)\n\n\ndef main():\n    send(build_report(load_orders(ORDERS_PATH)))\n\n\nif __name__ == \"__main__\":\n    main()\n```\n",
+   "method": "auto",
+   "level": "aggressive"
+  },
+  "expected": {
+   "compressed": "The nightly report job crashes with this. What is wrong?\n\n```\nTraceback (most recent call last):\n  File \"/app/reports/nightly.py\", line 98, in <module>\n    main()\n  File \"/app/reports/nightly.py\", line 92, in main\n    send(build_report(load_orders(ORDERS_PATH)))\n  File \"/app/reports/nightly.py\", line 58, in build_report\n    rows.append((region, total, average(totals)))\n  File \"/app/reports/nightly.py\", line 41, in average\n    return sum(values) / len(values)\nZeroDivisionError: division by zero\n```\n\n```python\n\"\"\"Nightly sales report.\"\"\"\nimport csv\nimport json\nimport smtplib\nfrom collections import defaultdict\nfrom email.message import EmailMessage\nfrom pathlib import Path\n\nORDERS_PATH = Path(\"/data/orders.csv\")\nRECIPIENTS = [\"sales@example.com\"]\n\n\ndef load_orders(path):\n    \"\"\"Read orders, skipping cancelled ones.\"\"\"\n    with open(path, newline=\"\") as handle:\n        return [row for row in csv.DictReader(handle) if row[\"status\"] != \"cancelled\"]\n\n\ndef average(values):\n    return sum(values) / len(values)\n\n\ndef group_by_region(orders):\n    regions = defaultdict(list)\n    for order in orders:\n        regions[order[\"region\"]].append(float(order[\"total\"]))\n    return regions\n\n\ndef build_report(orders):\n    rows = []\n    for region, totals in group_by_region(orders).items():\n        paid = [value for value in totals if value > 0]\n        rows.append((region, sum(paid), average(paid)))\n    return sorted(rows, key=lambda row: -row[1])\n\n\ndef export_json(rows, path):\n    ...  # body omitted\n\n\ndef export_csv(rows, path):\n    ...  # body omitted\n\n\ndef archive_old_reports(folder, keep=30):\n    ...  # body omitted\n\n\ndef send(rows):\n    message = EmailMessage()\n    message[\"Subject\"] = \"Nightly sales report\"\n    message[\"From\"] = \"reports@example.com\"\n    message[\"To\"] = \", \".join(RECIPIENTS)\n    message.set_content(\"\\n\".join(f\"{r}: {t:.2f} (average {a:.2f})\" for r, t, a in rows))\n    with smtplib.SMTP(\"localhost\") as server:\n        server.send_message(message)\n\n\ndef main():\n    send(build_report(load_orders(ORDERS_PATH)))\n\n\nif __name__ == \"__main__\":\n    main()\n```\n",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "The nightly report job crashes with this. What is wrong?\n\n```\nTraceback (most recent call last):\n  File \"/app/reports/nightly.py\", line 98, in <module>\n    main()\n  File \"/app/reports/nightly.py\", line 92, in main\n    send(build_report(load_orders(ORDERS_PATH)))\n  File \"/app/reports/nightly.py\", line 58, in build_report\n    rows.append((region, total, average(totals)))\n  File \"/app/reports/nightly.py\", line 41, in average\n    return sum(values) / len(values)\nZeroDivisionError: division by zero\n```\n\n```python\n\"\"\"Nightly sales report.\"\"\"\nimport csv\nimport json\nimport smtplib\nfrom collections import defaultdict\nfrom email.message import EmailMessage\nfrom pathlib import Path\n\nORDERS_PATH = Path(\"/data/orders.csv\")\nRECIPIENTS = [\"sales@example.com\"]\n\n\ndef load_orders(path):\n    \"\"\"Read orders, skipping cancelled ones.\"\"\"\n    with open(path, newline=\"\") as handle:\n        return [row for row in csv.DictReader(handle) if row[\"status\"] != \"cancelled\"]\n\n\ndef average(values):\n    return sum(values) / len(values)\n\n\ndef group_by_region(orders):\n    regions = defaultdict(list)\n    for order in orders:\n        regions[order[\"region\"]].append(float(order[\"total\"]))\n    return regions\n\n\ndef build_report(orders):\n    rows = []\n    for region, totals in group_by_region(orders).items():\n        paid = [value for value in totals if value > 0]\n        rows.append((region, sum(paid), average(paid)))\n    return sorted(rows, key=lambda row: -row[1])\n\n\ndef export_json(rows, path):\n    "
+    },
+    {
+     "kind": "removed",
+     "text": "\"\"\"Write the same rows for the dashboard.\"\"\"\n    payload = {\n        \"generated_by\": \"nightly\",\n        \"regions\": [\n            {\"region\": region, \"total\": round(total, 2), \"average\": round(mean, 2)}\n            for region, total, mean in rows\n        ],\n    }\n    Path(path).write_text(json.dumps(payload, indent=2))",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "...  # body omitted",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n\n\ndef export_csv(rows, path):\n    "
+    },
+    {
+     "kind": "removed",
+     "text": "\"\"\"Write the rows for finance.\"\"\"\n    with open(path, \"w\", newline=\"\") as handle:\n        writer = csv.writer(handle)\n        writer.writerow([\"region\", \"total\", \"average\"])\n        for region, total, mean in rows:\n            writer.writerow([region, f\"{total:.2f}\", f\"{mean:.2f}\"])",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "...  # body omitted",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n\n\ndef archive_old_reports(folder, keep=30):\n    "
+    },
+    {
+     "kind": "removed",
+     "text": "\"\"\"Delete all but the newest reports.\"\"\"\n    reports = sorted(Path(folder).glob(\"report-*.json\"), key=lambda p: p.stat().st_mtime)\n    for old in reports[:-keep]:\n        old.unlink()\n    return len(reports) - keep",
+     "code_shrink": true
+    },
+    {
+     "kind": "added",
+     "text": "...  # body omitted",
+     "code_shrink": true
+    },
+    {
+     "kind": "kept",
+     "text": "\n\n\ndef send(rows):\n    message = EmailMessage()\n    message[\"Subject\"] = \"Nightly sales report\"\n    message[\"From\"] = \"reports@example.com\"\n    message[\"To\"] = \", \".join(RECIPIENTS)\n    message.set_content(\"\\n\".join(f\"{r}: {t:.2f} (average {a:.2f})\" for r, t, a in rows))\n    with smtplib.SMTP(\"localhost\") as server:\n        server.send_message(message)\n\n\ndef main():\n    send(build_report(load_orders(ORDERS_PATH)))\n\n\nif __name__ == \"__main__\":\n    main()\n```\n"
+    }
+   ],
+   "removed": [
+    "\"\"\"Write the same rows for the dashboard.\"\"\"\n    payload = {\n        \"generated_by\": \"nightly\",\n        \"regions\": [\n            {\"region\": region, \"total\": round(total, 2), \"average\": round(mean, 2)}\n            for region, total, mean in rows\n        ],\n    }\n    Path(path).write_text(json.dumps(payload, indent=2))",
+    "\"\"\"Write the rows for finance.\"\"\"\n    with open(path, \"w\", newline=\"\") as handle:\n        writer = csv.writer(handle)\n        writer.writerow([\"region\", \"total\", \"average\"])\n        for region, total, mean in rows:\n            writer.writerow([region, f\"{total:.2f}\", f\"{mean:.2f}\"])",
+    "\"\"\"Delete all but the newest reports.\"\"\"\n    reports = sorted(Path(folder).glob(\"report-*.json\"), key=lambda p: p.stat().st_mtime)\n    for old in reports[:-keep]:\n        old.unlink()\n    return len(reports) - keep"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "code",
+    "strength_applied": true,
+    "language": "en",
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "code_locked": {
+     "total": 1,
+     "intact": 1
+    },
+    "code_shrunk": {
+     "json_blocks": 0,
+     "frames_omitted": 0,
+     "diff_lines_omitted": 0,
+     "functions_shortened": 3,
+     "functions": [
+      "export_json",
+      "export_csv",
+      "archive_old_reports"
+     ]
+    },
+    "reason": "This is mostly code. Code is kept exactly as written (cutting it breaks it), except functions you did not mention were cut to their signature. The text around it was cleaned up.",
+    "question": {
+     "detected": true,
+     "text": "What is wrong?"
+    }
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 724,
+     "after": 537,
+     "saved": 187,
+     "saved_pct": 25.8
+    }
+   },
+   "warnings": [
+    {
+     "code": "functions_shortened",
+     "message": "3 functions not named in your question or traceback were cut to the signature: export_json, export_csv, archive_old_reports. Use Medium to keep all the code."
+    }
+   ]
+  }
+ },
+ {
+  "name": "auto_maths_left_alone",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Solve 3x + 7 = 31 and then 2y - 4 = 10.",
+   "method": "auto"
+  },
+  "expected": {
+   "compressed": "Solve 3x + 7 = 31 and then 2y - 4 = 10.",
+   "segments": [
+    {
+     "kind": "kept",
+     "text": "Solve 3x + 7 = 31 and then 2y - 4 = 10."
+    }
+   ],
+   "removed": [],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "auto": {
+    "route": "skip",
+    "strength_applied": false,
+    "rules_locked": {
+     "total": 0,
+     "intact": 0
+    },
+    "reason": "This looks like a maths problem. Compression saved almost nothing on maths in testing and word pruning broke answers, so it was left unchanged."
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 22,
+     "after": 22,
+     "saved": 0,
+     "saved_pct": 0.0
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "two_counters",
+  "kind": "compress",
+  "request": {
+   "tokenizers": [
+    "gpt-4o",
+    "gpt-3.5-4"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "method": "rules"
+  },
+  "expected": {
+   "compressed": "Review order 88421 to explain why it wasn’t shipped to Zoë.",
+   "segments": [
+    {
+     "kind": "removed",
+     "text": "Hi! Please kindly review"
+    },
+    {
+     "kind": "added",
+     "text": "Review"
+    },
+    {
+     "kind": "kept",
+     "text": " order 88421"
+    },
+    {
+     "kind": "removed",
+     "text": " in order"
+    },
+    {
+     "kind": "kept",
+     "text": " to explain why it wasn’t shipped to Zoë."
+    },
+    {
+     "kind": "removed",
+     "text": " Thank you!"
+    }
+   ],
+   "removed": [
+    "Hi! Please kindly review",
+    "in order",
+    "Thank you!"
+   ],
+   "protected": {
+    "total": 0,
+    "intact": 0
+   },
+   "lost": [],
+   "meaning_changes": [],
+   "tokens": {
+    "gpt-4o": {
+     "before": 25,
+     "after": 16,
+     "saved": 9,
+     "saved_pct": 36.0
+    },
+    "gpt-3.5-4": {
+     "before": 25,
+     "after": 16,
+     "saved": 9,
+     "saved_pct": 36.0
+    }
+   },
+   "warnings": []
+  }
+ },
+ {
+  "name": "empty_text",
+  "kind": "error",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "",
+   "method": "auto"
+  },
+  "status": 400,
+  "message": "text must not be empty",
+  "mcp_message": "at least 1 character"
+ },
+ {
+  "name": "query_missing",
+  "kind": "error",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "method": "query"
+  },
+  "status": 400,
+  "message": "query is required for method 'query'",
+  "mcp_message": "query is required for method 'query'"
+ },
+ {
+  "name": "unknown_tokenizer",
+  "kind": "error",
+  "request": {
+   "tokenizers": [
+    "nope"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!"
+  },
+  "status": 400,
+  "message": "unknown tokenizer 'nope'",
+  "mcp_message": "unknown tokenizer 'nope'"
+ },
+ {
+  "name": "prefix_too_long",
+  "kind": "error",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "short",
+   "stable_prefix_chars": 99
+  },
+  "status": 400,
+  "message": "stable_prefix_chars must be between 0 and the length of the text",
+  "mcp_message": "stable_prefix_chars must be between 0 and the length of the text"
+ },
+ {
+  "name": "span_out_of_range",
+  "kind": "bad_span",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "short",
+   "protected_spans": [
+    {
+     "start": 0,
+     "end": 99
+    }
+   ]
+  },
+  "mcp_message": "invalid protected span"
+ },
+ {
+  "name": "span_backwards",
+  "kind": "bad_span",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "short text",
+   "protected_spans": [
+    {
+     "start": 4,
+     "end": 2
+    }
+   ]
+  },
+  "mcp_message": "invalid protected span"
+ },
+ {
+  "name": "unknown_level",
+  "kind": "error",
+  "request": {
+   "tokenizers": [
+    "gpt-4o"
+   ],
+   "text": "Hi! Please kindly review order 88421 in order to explain why it wasn’t shipped to Zoë. Thank you!",
+   "level": "extreme"
+  },
+  "status": 422,
+  "message": "Input should be 'light', 'medium' or 'aggressive'",
+  "mcp_message": "Input should be 'light', 'medium' or 'aggressive'"
+ },
+ {
+  "name": "analyze_two_counters",
+  "kind": "analyze",
+  "request": {
+   "text": "Please summarise Zoë’s report 🙂 in order to save time. Never share it.",
+   "tokenizers": [
+    "gpt-4o",
+    "gpt-3.5-4"
+   ]
+  },
+  "expected": {
+   "results": {
+    "gpt-4o": {
+     "tokens": [
+      {
+       "id": 8256,
+       "text": "Please"
+      },
+      {
+       "id": 43991,
+       "text": " summar"
+      },
+      {
+       "id": 1096,
+       "text": "ise"
+      },
+      {
+       "id": 20358,
+       "text": " Zo"
+      },
+      {
+       "id": 1730,
+       "text": "ë"
+      },
+      {
+       "id": 802,
+       "text": "’s"
+      },
+      {
+       "id": 3019,
+       "text": " report"
+      },
+      {
+       "id": 26192,
+       "text": " 🙂"
+      },
+      {
+       "id": 306,
+       "text": " in"
+      },
+      {
+       "id": 2569,
+       "text": " order"
+      },
+      {
+       "id": 316,
+       "text": " to"
+      },
+      {
+       "id": 5093,
+       "text": " save"
+      },
+      {
+       "id": 1058,
+       "text": " time"
+      },
+      {
+       "id": 13,
+       "text": "."
+      },
+      {
+       "id": 28741,
+       "text": " Never"
+      },
+      {
+       "id": 5143,
+       "text": " share"
+      },
+      {
+       "id": 480,
+       "text": " it"
+      },
+      {
+       "id": 13,
+       "text": "."
+      }
+     ],
+     "count": 18
+    },
+    "gpt-3.5-4": {
+     "tokens": [
+      {
+       "id": 5618,
+       "text": "Please"
+      },
+      {
+       "id": 29385,
+       "text": " summar"
+      },
+      {
+       "id": 1082,
+       "text": "ise"
+      },
+      {
+       "id": 45903,
+       "text": " Zo"
+      },
+      {
+       "id": 12456,
+       "text": "ë"
+      },
+      {
+       "id": 753,
+       "text": "’s"
+      },
+      {
+       "id": 1934,
+       "text": " report"
+      },
+      {
+       "id": 28584,
+       "text": " 🙂"
+      },
+      {
+       "id": 304,
+       "text": " in"
+      },
+      {
+       "id": 2015,
+       "text": " order"
+      },
+      {
+       "id": 311,
+       "text": " to"
+      },
+      {
+       "id": 3665,
+       "text": " save"
+      },
+      {
+       "id": 892,
+       "text": " time"
+      },
+      {
+       "id": 13,
+       "text": "."
+      },
+      {
+       "id": 15037,
+       "text": " Never"
+      },
+      {
+       "id": 4430,
+       "text": " share"
+      },
+      {
+       "id": 433,
+       "text": " it"
+      },
+      {
+       "id": 13,
+       "text": "."
+      }
+     ],
+     "count": 18
+    }
+   },
+   "lint": {
+    "flags": [
+     {
+      "kind": "filler",
+      "start": 0,
+      "end": 7,
+      "text": "Please ",
+      "message": "Filler phrase. The rule-based compressor removes it.",
+      "tokens": 2,
+      "wasted": 0
+     },
+     {
+      "kind": "emoji",
+      "start": 30,
+      "end": 31,
+      "text": "🙂",
+      "message": "Emoji can cost several tokens each.",
+      "tokens": 1,
+      "wasted": null
+     },
+     {
+      "kind": "filler",
+      "start": 32,
+      "end": 43,
+      "text": "in order to",
+      "message": "Filler phrase. The rule-based compressor removes it.",
+      "tokens": 3,
+      "wasted": 2
+     }
+    ],
+    "flag_count": 3,
+    "truncated": false,
+    "tokens_wasted_estimate": 2,
+    "tokenizer": "gpt-4o"
+   }
+  }
+ }
+]

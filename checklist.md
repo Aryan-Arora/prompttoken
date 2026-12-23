@@ -142,12 +142,14 @@ Owner tags: **Claude**, **GPT**, **Either**, **Owner** (needs the human).
   Done when: the Mac builds are signed and notarized and open without Gatekeeper warnings, with licence notices and checksums shipped.
   Verify: `spctl --assess` accepts the build; checksums are published beside the download.
 
-- [ ] **M3 Benchmark tools in MCP** (Either, `feature/backend`)
+- [x] **M3 Benchmark tools in MCP** (Either, `feature/backend`) Done 2026-12-22 on `feature/mcp-benchmarks-smoke`, commit `d21f8ed`.
+  The four tools are listed only with `TOKSNIP_ENABLE_BENCHMARKS=1`: their descriptions cost about 590 tokens in every conversation, and the PyPI package has no recorded results or benchmark dependencies.
   Needs: B4 or an extracted benchmark service.
   Done when: `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` exist per `docs/product-direction.md`, each declaring that results are benchmark evidence and never per-prompt quality.
   Verify: MCP tests cover each tool, and protected-span and preview-only tests still pass.
 
-- [ ] **M4 Shared fixtures for API and MCP** (Either, `feature/backend`)
+- [x] **M4 Shared fixtures for API and MCP** (Either, `feature/backend`) Done 2026-12-22 on `feature/mcp-benchmarks-smoke`, commit `d21f8ed`.
+  `tests/fixtures/shared/cases.json` drives `test_shared_http.py` and `test_shared_mcp.py`. It found two differences: MCP dropped the "already lean" note and three other fields (fixed), and the API silently accepted protected ranges that do not fit the text (now a warning; MCP refuses them).
   Done when: FastAPI and MCP responses are tested against the same fixtures so they cannot drift.
   Verify: one fixture set drives both test suites and both pass.
 
@@ -195,6 +197,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 ## P1-C. Launch
 
 - [ ] **L1 Production smoke tests** (Either, `feature/backend`)
+  Status 2026-12-22: the anonymous half is automated in `backend/scripts/smoke_prod.py`: analyze, rules, query and Auto compress, protected spans on every reply, and code left unchanged. It runs against production every six hours and after deploys, and against the checkout in every backend test run. Still open: sign-in, save, reopen and delete, which need a test account (A1, owner).
   Done when: automated tests cover anonymous analyze, rule and query compress, protected spans (`protected.intact` equals `protected.total`), sign-in, save, reopen and delete against production or a staging copy.
   Verify: the suite runs from CI and passes.
 

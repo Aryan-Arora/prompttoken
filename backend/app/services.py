@@ -435,6 +435,12 @@ def compress_prompt(
         raise RuntimeError("protected-span invariant failed")
 
     warnings = []
+    invalid = sum(1 for s in spans if s["start"] < 0 or s["end"] <= s["start"] or s["end"] > len(text))
+    if invalid:
+        # The v1 API has always accepted these; saying nothing would let a caller think text is locked.
+        warnings.append({"code": "protected_span_out_of_range",
+                         "message": f"{invalid} protected range{'s' if invalid != 1 else ''} did not fit the text "
+                                    "and may protect less than you meant. Offsets count Unicode characters."})
     if method not in ("auto", "logs") and result["compressed"] != text:
         found_code = code.find_code_spans(text)
         if found_code:
