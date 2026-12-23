@@ -105,3 +105,12 @@
 @media (max-width: 370px) {
   .premium-actions .button { width: 100%; white-space: normal; }
 }
+
+.premium-home .integration-copy .registry-link {
+  display: inline-flex;
+  gap: .45rem;
+  margin: 0 0 1rem;
+  color: var(--accent-tertiary);
+  font: 500 .8rem/1.5 var(--mono);
+}
+.premium-home .integration-copy .registry-link:hover { color: var(--ink); }
