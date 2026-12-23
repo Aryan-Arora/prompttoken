@@ -191,6 +191,9 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Decision: use one-time explanatory motion on the marketing page and user-triggered motion in the product workspaces. The hero stages in once, sections reveal once on entry, evidence bars draw once, and the decorative sculpture drifts slowly. The landing product theater changes mode only when the visitor selects Analyze, Compress, or Benchmark. The optional 3D workspace guide remains collapsed by default, reduced-motion is respected, and the rejected long scroll-chapter flythrough does not return.
   Verify: preview link reviewed by the owner before any merge.
 
+- [x] **F6 Homepage walkthrough and workspace guides** (2026-12-23, `feature/frontend-professional-polish`)
+  Switch between Analyze, Compress and Benchmarks with a keyboard. Check that the preview keeps its height, the saved SQuAD run matches the displayed seed, and the guides show one readable example at a time. Verified locally in Chrome with reduced motion and regular motion.
+
 ## P1-C. Launch
 
 - [ ] **L1 Production smoke tests** (Either, `feature/backend`)

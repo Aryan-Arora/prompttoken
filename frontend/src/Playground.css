@@ -125,3 +125,24 @@
   .play-label { gap: .35rem; }
   .play-label b { padding: .3rem .4rem; }
 }
+
+.play-findings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1.4rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: #ffffff04;
+  color: var(--muted);
+  font-size: .83rem;
+}
+.play-findings strong { color: var(--accent-secondary); font: 500 .82rem/1.5 var(--mono); }
+.play-findings a { margin-left: auto; color: var(--ink); font-weight: 620; }
+.play-findings a:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  .play-findings { display: grid; gap: .35rem; padding: 1rem; }
+  .play-findings a { margin: .4rem 0 0; }
+  .play-tabs button { min-height: 2.75rem; }
+  .play-open { min-height: 2.5rem; }
+}

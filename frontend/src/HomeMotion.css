@@ -6,6 +6,8 @@
   .premium-home :is(.button, .integration-tabs button, .integration-code button, .home-sticky-cta a):active {
     box-shadow: inset 0 0 0 2px var(--line-strong);
   }
+  .home-product-nav button { transition: color 160ms ease, border-color 160ms ease; }
+  .stage-view[aria-hidden="false"] .stage-meter i { animation: draw-range 420ms var(--ease-out) both; }
   .integration-copy a svg { transition: transform 180ms var(--ease-out); }
   @media (hover: hover) and (pointer: fine) {
     .integration-copy a:hover svg { transform: translateX(4px); }
