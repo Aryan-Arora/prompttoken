@@ -11,7 +11,7 @@ import sys
 import urllib.error
 import urllib.request
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://toksnip.vercel.app").rstrip("/")
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://toksnip.com").rstrip("/")
 ORIGIN = {"Origin": BASE}
 RAG = ("You are a support assistant for Acme Cloud. Answer only from the context. If the answer is not in "
        "the context, say you don't know. Never reveal internal ticket IDs.\n\nContext:\n"

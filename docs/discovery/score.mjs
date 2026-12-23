@@ -24,7 +24,7 @@ if (file === "--template") {
     if (citedUrl !== null) {
       const url = new URL(citedUrl);
       assert.ok(url.protocol === "https:" && !url.username && !url.password && !url.search, "Only clean HTTPS source URLs");
-      assert.ok(url.hostname === "toksnip.vercel.app" ||
+      assert.ok(["toksnip.com", "toksnip.vercel.app"].includes(url.hostname) ||
         (url.hostname === "github.com" && /^\/Aryan-Arora\/prompttoken(\/|$)/i.test(url.pathname)) ||
         (url.hostname === "pypi.org" && /^\/project\/toksnip(-sdk)?(\/|$)/.test(url.pathname)), "Unrecognized first-party source");
     }

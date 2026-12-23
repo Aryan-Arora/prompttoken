@@ -3,6 +3,7 @@ import os
 import urllib.error
 import urllib.request
 
+# The original address, kept because it answers directly and never redirects.
 DEFAULT_BASE_URL = "https://toksnip.vercel.app/api"
 
 
