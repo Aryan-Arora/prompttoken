@@ -1,0 +1,4 @@
+Contact: https://github.com/Aryan-Arora/prompttoken/security/advisories/new
+Expires: 2027-12-17T00:00:00.000Z
+Policy: https://toksnip.vercel.app/security
+Preferred-Languages: en

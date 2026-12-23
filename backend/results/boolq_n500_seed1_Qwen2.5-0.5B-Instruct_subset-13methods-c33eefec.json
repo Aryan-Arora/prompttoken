@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "task": "boolq",
+    "dataset": "google/boolq",
+    "n": 500,
+    "seed": 1,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 532.8,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.67,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.04,
+      "score": 0.67,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": [
+        1.0,
+        1.0
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 10.94,
+      "score": 0.658,
+      "exact_match": null,
+      "quality_retained": 0.9821,
+      "quality_retained_ci95": [
+        0.947,
+        1.0155
+      ],
+      "examples_hurt": 22,
+      "worst_examples": [
+        {
+          "question": "is multithreading useful even on a single processor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "In computer architecture, multithreading is the ability of a central processing unit (CPU) (or a single core in a multi-core processor) to execute multiple processes or threads concurrently, supported by the operating system. In a multithreaded application, the processes and threads share the resources of a single or multiple cores, which include the computing units, the CPU caches, and the translation lookaside buffer (TLB).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever been awarded two medal of honors",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "In 2011, Department of Defense instructions in regard to the Medal of Honor were amended to read ``for each succeeding act that would otherwise justify award of the Medal of Honor, the individual receiving the subsequent award is authorized to wear an additional Medal of Honor ribbon and/or a 'V' device on the Medal of Honor suspension ribbon'' (the ``V'' device is a \u2044-inch-high (6.4 mm) bronze miniature letter ``V'' with serifs that denotes valor). The Medal of Honor was the only decoration authorized the use of the ``V'' device (none were ever issued) to designate subsequent awards in such f",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can lead dust be absorbed through the eyes",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Lead may be taken in through direct contact with mouth, nose, and eyes (mucous membranes), and through breaks in the skin. Tetraethyllead, which was a gasoline additive and is still used in fuels such as aviation fuel, passes through the skin; however inorganic lead found in paint, food, and most lead-containing consumer products is only minimally absorbed through the skin. The main sources of absorption of inorganic lead are from ingestion and inhalation. In adults, about 35--40% of inhaled lead dust is deposited in the lungs, and about 95% of that goes into the bloodstream. Of ingested inorg",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.3,
+      "score": 0.612,
+      "exact_match": null,
+      "quality_retained": 0.9134,
+      "quality_retained_ci95": [
+        0.8727,
+        0.9571
+      ],
+      "examples_hurt": 45,
+      "worst_examples": [
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The newspaper has won 47 Pulitzer Prizes. This includes six separate Pulitzers awarded in 2008, second only The New Times' seven awards in 2002 for the highest number ever awarded to a single newspaper in one Post journalists have also received 18 Nieman Fellowships and 368 White News Photographers Association awards. In the early 1970s, in the best-known episode in newspaper's reporters Bob Woodward Carl led the American press' investigation what became known scandal; reporting in newspaper greatly contributed resignation President In years since, its investigations led increased review Walte",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Metal Rising: Revengeance is an action hack and video developed PlatinumGames and published Konami Digital Released for the 3, Xbox and Microsoft Windows, it is a spin-off in Metal series, and is set four events Metal Solid 4: Guns In the game, players control Raiden, a cyborg who confronts the private military company Desperado Enforcement, with the gameplay focusing fighting enemies using a sword and other to perform combos and counterattacks. Through use Blade Mode, Raiden can dismember cyborgs in slow and steal parts stored their bodies. The series' usual stealth elements are also optional",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there any original members of lynyrd skynyrd",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Lynyrd is Southern rock from Jacksonville, Formed 1964, group originally included vocalist Ronnie Van Zant, guitarists Gary Rossington Allen Collins, bassist Larry Junstrom Bob Burns. The current lineup features Rossington, guitarist and vocalist Rickey Medlocke (from 1971 1972, and since 1996), lead Johnny Van (since 1987), drummer Michael Cartellone (since 1999), guitarist Mark Matejka 2006), keyboardist Peter Keys (since 2009) Keith Christopher 2017). The also tours with two backing vocalists, currently Dale Krantz-Rossington (since 1987) Carol Chase 1996).",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.82,
+      "score": 0.638,
+      "exact_match": null,
+      "quality_retained": 0.9522,
+      "quality_retained_ci95": [
+        0.914,
+        0.9904
+      ],
+      "examples_hurt": 30,
+      "worst_examples": [
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The newspaper has won 47 Pulitzer Prizes. This includes six separate Pulitzers awarded in 2008, second only The New York Times' seven awards 2002 for the highest ever to single newspaper one Post journalists 18 Nieman Fellowships 368 White House News Photographers Association In the early 1970s, in the best-known episode in the newspaper's reporters Bob Woodward Carl Bernstein led the American press' investigation what became the Watergate scandal; reporting in the newspaper greatly contributed the resignation President Richard Nixon. years since, its investigations led increased review the Wa",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are there any nuclear power plants being built in the us",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "As of September 2017, there are two new reactors under with a gross electrical 2,500 MW, while 34 reactors have permanently down. The United States is the world's producer commercial power, and in 2013 generated 33% world's nuclear electricity.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is selection sort more efficient than insertion sort",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "yes",
+          "compressed_text": "In computer selection sort a sorting algorithm, specifically an in-place comparison sort. It has O(n) time complexity, making inefficient on large lists, generally performs worse the similar insertion sort. Selection noted its simplicity, has performance advantages more complicated algorithms in certain situations, particularly where auxiliary memory limited.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.41,
+      "score": 0.608,
+      "exact_match": null,
+      "quality_retained": 0.9075,
+      "quality_retained_ci95": [
+        0.8614,
+        0.9543
+      ],
+      "examples_hurt": 56,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Borderlands: The Handsome is a of first-person shooter video games developed Gearbox Software published by 2K The consists both Borderlands 2 and Borderlands: The Pre-Sequel for PlayStation 4 and Xbox One, along with of their accompanying downloadable enhanced local multiplayer, the ability to transfer save data from their respective PlayStation and Xbox versions. Borderlands 2 ported Iron Galaxy Studios Borderlands: The by Armature Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The newspaper has won 47 Pulitzer Prizes. This includes six separate Pulitzers awarded in 2008, second only to The New York Times' seven for the highest number awarded to a single newspaper in one year. Post have also 18 Nieman Fellowships and 368 White House Photographers awards. In the early 1970s, in the episode in the newspaper's reporters Bob and Bernstein the press' into what became known as the Watergate scandal; reporting in the contributed the resignation of Nixon. In years since, its investigations have led to increased review the Walter Army Center.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the tour de france different every year",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Traditionally, the race held in the month of July. the route changes each year, the format of race stays the same with appearance trials, the through the mountain chains the and Alps, and the finish on the in Paris. The modern of the Tour France consist of 21 day-long (stages) over 23-day period and cover around 3,500 kilometres (2,200 mi). The race alternates clockwise and counterclockwise circuits of France.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 27.89,
+      "score": 0.622,
+      "exact_match": null,
+      "quality_retained": 0.9284,
+      "quality_retained_ci95": [
+        0.8844,
+        0.9731
+      ],
+      "examples_hurt": 45,
+      "worst_examples": [
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This includes six separate Pulitzers awarded in 2008, second only to The New York Times' seven awards in 2002 for the highest number ever awarded to a single newspaper in one year. In the early 1970s, in the best-known episode in the newspaper's history, reporters Bob Woodward and Carl Bernstein led the American press' investigation into what became known as the Watergate scandal; reporting in the newspaper greatly contributed to the resignation of President Richard Nixon.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the jaws ride at universal orlando closed",
+          "gold": "no",
+          "original_answer": "no",
+          "method_answer": "Yes",
+          "compressed_text": "On December 2, 2011, Universal Orlando Resort announced that the Jaws attraction along with the entire Amity area of Universal Studios Florida would close permanently on January 2, 2012 to ``make room for an exciting, NEW, experience.'' (the second phase of The Wizarding World Of Harry Potter.) severe backlash followed after the announcement. The attraction officially closed on January 2, 2012 at 9:00 pm with Michael Skipper aka ``Skip'' giving the final voyage to the last lucky group of 48 guests. The hanging shark statue from the town square remains as a tribute to the ride and can be found ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Metal Gear Rising: Revengeance is an action hack and slash video game developed by PlatinumGames and published by Konami Digital Entertainment. Released for the PlayStation 3, Xbox 360 and Microsoft Windows, it is a spin-off in the Metal Gear series, and is set four years after the events of Metal Gear Solid 4: Guns of the Patriots. In the game, players control Raiden, a cyborg who confronts the private military company Desperado Enforcement, with the gameplay focusing on fighting enemies using a sword and other weapons to perform combos and counterattacks.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.41,
+      "score": 0.596,
+      "exact_match": null,
+      "quality_retained": 0.8896,
+      "quality_retained_ci95": [
+        0.8388,
+        0.9417
+      ],
+      "examples_hurt": 65,
+      "worst_examples": [
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The newspaper has won 47 Pulitzer Prizes. This includes six separate Pulitzers awarded 2008, second The Times' seven awards 2002 for highest ever single one Post journalists 18 Nieman Fellowships 368 White News Photographers Association In early 1970s, in best-known episode in newspaper's reporters Bob Woodward Carl led American press' investigation what became scandal; reporting in newspaper greatly contributed resignation years since, its investigations led increased review Walter Reed Army",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Metal Rising: an hack and video developed PlatinumGames published Konami Digital Released for the 3, Xbox Microsoft it spin-off in Metal series, set four 4: Guns In control Raiden, cyborg confronts private military company Desperado Enforcement, with gameplay focusing fighting enemies using a sword other to perform combos and counterattacks. Through use Blade Mode, Raiden dismember cyborgs in slow steal parts stored their bodies. series' usual stealth elements also optional to reduce combat.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has the world cup been won on penalties",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This list all penalty shoot-outs that have Finals tournament of FIFA Penalty were introduced as tie-breakers 1978 World but did before 1982. The first time World title by penalty shoot-out 1994. only other was 2006. By 2018 edition, 30 shoot-outs taken World Of these, only two reached sudden death stage after still tied at ``best of five kicks''.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 30.1,
+      "score": 0.608,
+      "exact_match": null,
+      "quality_retained": 0.9075,
+      "quality_retained_ci95": [
+        0.8542,
+        0.9524
+      ],
+      "examples_hurt": 56,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Borderlands: Handsome Collection compilation first-person video games Gearbox Software 2K Games. collection both Borderlands 2 Borderlands: Pre-Sequel for PlayStation 4 Xbox One, all their accompanying enhanced local transfer save their respective PlayStation 3/Vita and Xbox 360 versions. Borderlands 2 ported Iron Galaxy Studios Borderlands: Pre-Sequel by Armature Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The newspaper won 47 Pulitzer Prizes. separate Pulitzers 2008, second only The New York Times' seven 2002 the highest one Post journalists 18 Nieman Fellowships 368 White House News Photographers Association the early 1970s, the best-known episode the reporters Bob Woodward Carl Bernstein led the American press' investigation the Watergate scandal; reporting the greatly the resignation President Richard Nixon. years its investigations increased review the Walter Reed Army Medical Center.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is cabin in the woods a horror movie",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Cabin Woods 2012 American comedy film Drew Goddard in his directorial produced Joss Whedon, written Whedon Goddard. Kristen Connolly, Chris Hemsworth, Anna Hutchison, Fran Kranz, Jesse Williams, Richard Jenkins, Bradley Whitford. plot college retreat forest cabin fall backwoods zombies the two technicians manipulate ongoing events from an underground facility.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 36.99,
+      "score": 0.544,
+      "exact_match": null,
+      "quality_retained": 0.8119,
+      "quality_retained_ci95": [
+        0.7493,
+        0.8765
+      ],
+      "examples_hurt": 99,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Borderlands: Collection a of video games developed and by The consists both and The Pre-Sequel for PlayStation 4 and Xbox One, with of their local multiplayer, the to transfer save their respective PlayStation 3/Vita and Xbox 360 Borderlands 2 was ported Studios Borderlands: The Pre-Sequel by Armature Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "has won 47 Prizes. This includes separate awarded New York in for highest ever awarded to a single newspaper in one year. Post have also 18 Fellowships 368 House News Association awards. In the best-known in history, reporters Bob Woodward and Bernstein led American press' investigation into as Watergate reporting in newspaper greatly contributed to the resignation of Nixon. In years since, have to increased review of the Medical Center.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Gear Rising: is an action game developed by PlatinumGames and published by Entertainment. for 3, Xbox and Microsoft a spin-off in the Metal Gear and is four years after the events Metal Gear Solid 4: of the In game, a cyborg confronts military company Enforcement, with gameplay on fighting enemies using sword other to perform and counterattacks. the use of Raiden dismember in slow motion and their bodies. The usual stealth reduce combat.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 44.52,
+      "score": 0.602,
+      "exact_match": null,
+      "quality_retained": 0.8985,
+      "quality_retained_ci95": [
+        0.8468,
+        0.9514
+      ],
+      "examples_hurt": 61,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The collection consists of both Borderlands 2 and Borderlands: The Pre-Sequel for PlayStation 4 and Xbox One, along with all of their accompanying downloadable content, enhanced local multiplayer, and the ability to transfer save data from their respective PlayStation 3/Vita and Xbox 360 versions.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This includes six separate Pulitzers awarded in 2008, second only to The New York Times' seven awards in 2002 for the highest number ever awarded to a single newspaper in one year. Post journalists have also received 18 Nieman Fellowships and 368 White House News Photographers Association awards.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Metal Gear Rising: Revengeance is an action hack and slash video game developed by PlatinumGames and published by Konami Digital Entertainment. Released for the PlayStation 3, Xbox 360 and Microsoft Windows, it is a spin-off in the Metal Gear series, and is set four years after the events of Metal Gear Solid 4: Guns of the Patriots.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.53,
+      "score": 0.534,
+      "exact_match": null,
+      "quality_retained": 0.797,
+      "quality_retained_ci95": [
+        0.7361,
+        0.8576
+      ],
+      "examples_hurt": 103,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Borderlands: Handsome compilation first-person video Gearbox Software 2K collection both Borderlands for all their accompanying enhanced local transfer save their respective PlayStation 3/Vita and versions. ported Iron Galaxy Borderlands: by Armature Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "newspaper won 47 Pulitzer separate Pulitzers awarded 2008, second seven for highest ever one Post journalists 18 Nieman Fellowships 368 White News Photographers Association early in best-known episode reporters Bob led American press' investigation what scandal; reporting greatly resignation years its investigations increased review Walter Reed",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is metal gear rising related to metal gear solid",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Metal Rising: hack video PlatinumGames Digital Released Microsoft spin-off in four 4: Guns Raiden, cyborg confronts private military company Desperado Enforcement, with gameplay focusing fighting enemies using sword other perform combos counterattacks. Through Blade Mode, dismember cyborgs slow steal parts stored series' usual stealth also optional to reduce combat.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 45.82,
+      "score": 0.542,
+      "exact_match": null,
+      "quality_retained": 0.809,
+      "quality_retained_ci95": [
+        0.75,
+        0.8693
+      ],
+      "examples_hurt": 96,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Borderlands: Handsome Collection games Gearbox Software 2K Games. collection Borderlands 2 Borderlands: Pre-Sequel PlayStation 4 Xbox One, enhanced local PlayStation 3/Vita Xbox 360 Borderlands 2 Iron Galaxy Studios Borderlands: Pre-Sequel Armature Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The 47 Pulitzer Prizes. Pulitzers 2008, only The New York Times' 2002 the 18 Nieman Fellowships 368 White House News Photographers Association the 1970s, the the Bob Woodward Carl Bernstein the American press' the Watergate the the President Richard Nixon. the Walter Reed Army Medical Center.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does april get married in grey's anatomy",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "In seasons 13 14, April faces crisis believe good get punished bad good goes uses partying mask deep-rooted pain. However, mid-Season 14, terminal patient helps April reaffirm April starts Matthew their made involved car April almost April Matthew",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.07,
+      "score": 0.498,
+      "exact_match": null,
+      "quality_retained": 0.7433,
+      "quality_retained_ci95": [
+        0.6762,
+        0.8048
+      ],
+      "examples_hurt": 128,
+      "worst_examples": [
+        {
+          "question": "does the handsome collection come with all dlc",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Collection of shooter games developed and published by Games. collection of Borderlands and Borderlands: Pre-Sequel with all of accompanying content, enhanced local multiplayer, PlayStation and Borderlands 2 was by The Studio.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Pulitzer This six separate Pulitzers only The New York awards 2002 the ever single newspaper one year. 18 Nieman Fellowships and News the the in the Carl Bernstein the press' investigation as Watergate in newspaper contributed In since, its investigations to increased Walter Medical Center.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are there tolls on i-70 in kansas",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "I-70 child route, twice. The Turnpike into a road. This one of only sections of I-70 that are is along the Turnpike), with the maximum distance as 2016. from Topeka is the 18th extending eastern border,",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

@@ -156,23 +156,44 @@ def prune(text, level="medium", protected_spans=(), keep_risky=True, scorer=toke
     return _protected_result(text, spans, _render_words(text, words, dropped, spans))
 
 
+_END_PUNCT = re.compile(r"[.!?]+[\"')\]]*$")
+
+
 def _render_words(text, words, dropped, spans):
+    """Join the kept words. When a dropped word ended a sentence, its full stop moves to the last kept
+    word, so "It was fine. Next" pruned to "It was Next" becomes "It was. Next" rather than one run-on
+    sentence."""
     out, prev_end, prev_kept = [], 0, True
+    ending = ""  # sentence-ending punctuation carried by dropped words since the last kept word
+
+    def close_sentence():
+        if ending and out and not _END_PUNCT.search(out[-1]) and out[-1][-1:].isalnum():
+            out[-1] += ending
+
     for i, w in enumerate(words):
         sep = text[prev_end:w["start"]]
         locked_sep = _overlaps(prev_end, w["start"], spans)
         if i not in dropped:
+            if not prev_kept:
+                close_sentence()
             if not out and not locked_sep:
                 sep = sep if i == 0 else ""
             elif not prev_kept and not locked_sep:
                 sep = "\n" if "\n" in sep else " "
             out.append(sep + w["text"])
-        elif locked_sep:
-            out.append(sep)
+            ending = ""
+        else:
+            if locked_sep:
+                out.append(sep)
+            m = _END_PUNCT.search(w["text"])
+            if m and not compressor._ends_mid_sentence(w["text"] + " ", False):
+                ending = m.group().rstrip("\"')]")
         prev_kept = i not in dropped
         prev_end = w["end"]
     if prev_kept or _overlaps(prev_end, len(text), spans):
         out.append(text[prev_end:])
+    else:
+        close_sentence()
     return "".join(out)
 
 
@@ -180,43 +201,88 @@ def _terms(s):
     return [w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in _STOP]
 
 
-def select_sentences(text, query, level="medium", protected_spans=()):
+# Reworded questions (docs/evidence.md, "Reworded questions"): when the question shares few words
+# with the text, the best-matching sentence is a weak guess, so cut less. Tuned on SQuAD validation
+# seed 0 and frozen before the test on seeds 1 and 2.
+CAREFUL_CONFIDENCE = 0.4  # below this share of the question's weight matched, the cut shrinks in step
+CAREFUL_NEIGHBOUR = 0.3   # the sentence before a match, and its paragraph's first, inherit this share
+_PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
+_GAP_BEFORE = re.compile(r"\s*$")
+_GAP_AFTER = re.compile(r"\s*")
+_SUFFIXES = ("ational", "ization", "fulness", "iveness", "ations", "ation", "ments", "ment", "ness",
+             "ings", "ing", "ions", "ion", "ers", "er", "ies", "ied", "ed", "es", "ly", "s")
+
+
+def _stem(word):
+    """Crude suffix stripping so "invented" meets "invention"; keeps at least four letters."""
+    for suffix in _SUFFIXES:
+        if len(word) - len(suffix) >= 4 and word.endswith(suffix):
+            return word[: -len(suffix)] + ("y" if suffix in ("ies", "ied") else "")
+    return word
+
+
+def select_sentences(text, query, level="medium", protected_spans=(), careful=True):
+    """Keep the sentences that match `query`, dropping up to LEVELS[level] of the words.
+
+    careful (the product default) stems words, lets the sentence before a match and the first sentence of
+    its paragraph share some of its score, and cuts less when the question matches weakly, which is what a reworded question
+    looks like. careful=False is the earlier word-match ranking, kept so recorded results reproduce.
+    """
     ratio = LEVELS[level]
     spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
     units = [
-        (m.start(), m.end(), m.group())
-        for m in compressor._SENTENCE.finditer(text)
-        if m.group().strip() or _overlaps(m.start(), m.end(), spans)
+        u for u in compressor.sentence_units(text)
+        if u[2].strip() or _overlaps(u[0], u[1], spans)
     ]
     if len(units) <= 1:
         return _protected_result(text, spans, text)
 
-    sets = [set(_terms(u[2])) for u in units]
+    norm = _stem if careful else (lambda w: w)
+    sets = [{norm(t) for t in _terms(u[2])} for u in units]
     n = len(units)
     df = {}
     for s in sets:
         for t in s:
             df[t] = df.get(t, 0) + 1
-    q_terms = set(_terms(query))
-    scores = [
-        sum(math.log((n + 1) / (df.get(t, 0) + 0.5)) for t in q_terms & s) for s in sets
-    ]
+    q_terms = {norm(t) for t in _terms(query)}
+    idf = lambda t: math.log((n + 1) / (df.get(t, 0) + 0.5))
+    scores = [sum(idf(t) for t in q_terms & s) for s in sets]
+    if careful:
+        own = scores[:]
+        # The sentence before a match and the first sentence of its paragraph: that is where "It"
+        # or "This" in the match usually points back to.
+        lead = 0
+        for i in range(n):
+            if i and _PARAGRAPH_BREAK.search(_GAP_BEFORE.search(units[i - 1][2]).group()
+                                             + _GAP_AFTER.match(units[i][2]).group()):
+                lead = i
+            if i + 1 < n:
+                scores[i] = max(scores[i], CAREFUL_NEIGHBOUR * own[i + 1])
+            scores[lead] = max(scores[lead], CAREFUL_NEIGHBOUR * own[i])
+        confidence = max(own) / (sum(idf(t) for t in q_terms) or 1)
+        if confidence < CAREFUL_CONFIDENCE:
+            ratio *= confidence / CAREFUL_CONFIDENCE
     counts = [len(u[2].split()) for u in units]
     total = sum(counts)
     sentence_count = sum(count > 0 for count in counts)
     locked = [_overlaps(u[0], u[1], spans) for u in units]
 
-    dropped, dropped_words = set(), 0
+    dropped, dropped_words, ceiling = set(), 0, None
     for i in sorted(range(n), key=lambda i: (scores[i], -i)):
         if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
             continue
+        # Once a sentence is kept only because it did not fit the budget, never drop a sentence that
+        # scored higher: that is how a short answer sentence used to be cut while filler stayed.
+        if ceiling is not None and scores[i] > ceiling:
+            break
         if dropped_words + counts[i] > ratio * total:
+            ceiling = scores[i]
             continue
         dropped.add(i)
         dropped_words += counts[i]
 
     retained = [unit for i, unit in enumerate(units) if i not in dropped]
-    kept = "".join(unit[2] for unit in retained)
+    kept = compressor.join_kept(units, [i not in dropped for i in range(n)])
     if not _overlaps(retained[-1][0], retained[-1][1], spans):
         kept = re.sub(r"[ \t]+$", "", kept)
     return _protected_result(text, spans, kept)
@@ -237,11 +303,7 @@ def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surpris
     if not words:
         return _protected_result(text, spans, text)
 
-    units = [
-        (m.start(), m.end(), m.group())
-        for m in compressor._SENTENCE.finditer(text)
-        if m.group().strip()
-    ]
+    units = [u for u in compressor.sentence_units(text) if u[2].strip()]
     sets = [set(_terms(unit[2])) for unit in units]
     df = {}
     for terms in sets:
@@ -261,12 +323,15 @@ def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surpris
     sentence_budget = target // 2
     locked_sentences = [_overlaps(unit[0], unit[1], spans) for unit in units]
     dropped_sentences = set()
-    sentence_drop_count = 0
+    sentence_drop_count, ceiling = 0, None
     for i in sorted(range(len(units)), key=lambda i: (sentence_scores[i], -i)):
         count = len(sentence_words[i])
         if locked_sentences[i] or len(dropped_sentences) >= len(units) - 1:
             continue
+        if ceiling is not None and sentence_scores[i] > ceiling:
+            break
         if sentence_drop_count + count > sentence_budget:
+            ceiling = sentence_scores[i]
             continue
         dropped_sentences.add(i)
         sentence_drop_count += count

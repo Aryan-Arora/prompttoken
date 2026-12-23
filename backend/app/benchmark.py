@@ -259,6 +259,18 @@ def score_one(task, pred, golds):
     return correct, correct
 
 
+def _subset_suffix(only):
+    """Filename tag for a method subset; long lists collapse to a short stable hash (names are in meta)."""
+    if only is None:
+        return ""
+    joined = "-".join(sorted(only)) or "original"
+    if len(joined) <= 60:
+        return "_subset-" + joined
+    import hashlib
+
+    return f"_subset-{len(only)}methods-{hashlib.sha1(joined.encode()).hexdigest()[:8]}"
+
+
 def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o",
         progress=None, answerer=None, only=None):
     progress = progress or (lambda done, total, stage: None)
@@ -318,6 +330,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
             "quality_retained": round(mean / base_score, 4) if base_score else None,
             "quality_retained_ci95": bootstrap_ratio(r["score"], base["score"], seed) if name != "original" else None,
             "examples_hurt": len(drops),
+            "per_example_scores": [round(x, 4) for x in r["score"]],
             "worst_examples": [
                 {
                     "question": examples[i]["question"] or examples[i]["text"][:200],
@@ -341,6 +354,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
             "tokenizer_id": tokenizer_id,
             "token_counter": tokenizers.SUPPORTED[tokenizer_id]["label"]
             + (", question + context" if task in HAS_QUESTION else ", problem text"),
+            "methods_run": sorted(methods),
             "date": date.today().isoformat(), "runtime_s": round(time.time() - started, 1),
             "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and "
                      "hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and "
@@ -349,7 +363,7 @@ def run(task="squad", n=200, seed=0, out=None, model=None, tokenizer_id="gpt-4o"
         "methods": report,
     }
     tokenizer_suffix = "" if tokenizer_id == "gpt-4o" else f"_{tokenizer_id}"
-    subset_suffix = "_subset-" + ("-".join(sorted(only)) or "original") if only is not None else ""
+    subset_suffix = _subset_suffix(only)
     out = Path(out) if out else RESULTS_DIR / (
         f"{task}_n{n}_seed{seed}_{model.split('/')[-1]}{tokenizer_suffix}{subset_suffix}.json"
     )

@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "task": "squad",
+    "dataset": "rajpurkar/squad",
+    "n": 500,
+    "seed": 1,
+    "metric": "F1",
+    "answer_model": "distilbert-base-cased-distilled-squad",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 155.1,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.866,
+      "exact_match": 0.786,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.05,
+      "score": 0.866,
+      "exact_match": 0.786,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": [
+        1.0,
+        1.0
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 13.31,
+      "score": 0.8179,
+      "exact_match": 0.73,
+      "quality_retained": 0.9445,
+      "quality_retained_ci95": [
+        0.9189,
+        0.9682
+      ],
+      "examples_hurt": 40,
+      "worst_examples": [
+        {
+          "question": "What does refusing to preach the Ten Commandments not do?",
+          "gold": "eliminate the accusing law",
+          "original_answer": "eliminate the accusing law",
+          "method_answer": "asserting that Christians are no longer sinners in themselves",
+          "compressed_text": "In his theses and disputations against the antinomians, Luther reviews and reaffirms, on the one hand, what has been called the \"second use of the law,\" that is, the law as the Holy Spirit's tool to work sorrow over sin in man's heart, thus preparing him for Christ's fulfillment of the law offered in the gospel. Luther states that everything that is used to work sorrow over sin is called the law, even if it is Christ's life, Christ's death for sin, or God's goodness experienced in creation. Claiming that the law \u2013 in any form \u2013 should not be preached to Christians anymore would be tantamount t",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What enables the Scottish Parliament to scrutinize the government?",
+          "gold": "Several procedures",
+          "original_answer": "Several procedures",
+          "method_answer": "The First Minister or members of the cabinet can deliver statements to Parliament",
+          "compressed_text": "The First Minister or members of the cabinet can deliver statements to Parliament upon which MSPs are invited to question. For example, at the beginning of each parliamentary year, the First Minister delivers a statement to the chamber setting out the Government's legislative programme for the forthcoming year. After the statement has been delivered, the leaders of the opposition parties and other MSPs question the First Minister on issues related to the substance of the statement.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What was the base rate for a 30-second ad during Super Bowl 50?",
+          "gold": "$5,000,000",
+          "original_answer": "$5,000,000",
+          "method_answer": "steep discount",
+          "compressed_text": "CBS mandated that all advertisers purchase a package covering time on both the television and digital broadcasts of the game, meaning that for the first time, digital streams of the game would carry all national advertising in pattern with the television broadcast. This would be the final year in a multi-year contract with Anheuser-Busch InBev that allowed the beer manufacturer to air multiple advertisements during the game at a steep discount. It was also the final year that Doritos, a longtime sponsor of the game, held its \"Crash the Super Bowl\" contest that allowed viewers to create their o",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.28,
+      "score": 0.809,
+      "exact_match": 0.606,
+      "quality_retained": 0.9342,
+      "quality_retained_ci95": [
+        0.9119,
+        0.9576
+      ],
+      "examples_hurt": 124,
+      "worst_examples": [
+        {
+          "question": "Which new subdivision of ABC films produced programming for U.S. syndication?",
+          "gold": "Worldvision Enterprises",
+          "original_answer": "Worldvision Enterprises",
+          "method_answer": "ABC Circle Films",
+          "compressed_text": "In 1970, the FCC voted pass Financial Interest and Syndication Rules, a set regulations aimed preventing the major networks monopolizing the broadcast landscape by barring them owning any of prime time programming that they broadcast. In 1972, new resulted company's decision split ABC Films into separate companies: the existing Worldvision Enterprises, would produce and programming for U.S. syndication, ABC Circle Films as production unit. Worldvision was sold a consortium ABC executives for nearly $10 million.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What conditions must be met for a prescription for a controlled substance to be valid?",
+          "gold": "it must be issued for a legitimate medical purpose by a licensed practitioner acting in the course of legitimate doctor-patient relationship",
+          "original_answer": "it must be issued for a legitimate medical purpose by a licensed practitioner acting in the course of legitimate doctor-patient relationship",
+          "method_answer": "s/he has never met",
+          "compressed_text": "Of particular concern with Internet pharmacies is ease people, youth in particular, can obtain controlled (e.g., Vicodin, generically known hydrocodone) via the Internet without a issued a doctor/practitioner who has an established doctor-patient relationship. There many instances a practitioner issues a prescription, brokered by an Internet server, for a controlled to a \"patient\" s/he has never met.[citation In the United in order for a prescription for valid, it issued for a legitimate medical by licensed practitioner acting in the course legitimate doctor-patient relationship. The filling p",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Some of the income went to the purchase of arms which exacerbated political tension especially in which area?",
+          "gold": "Middle East",
+          "original_answer": "Middle East",
+          "method_answer": "Saudi",
+          "compressed_text": "Some of income was dispensed in the form aid other underdeveloped nations whose economies had been caught between higher oil lower prices for their own export commodities, amid shrinking Western demand. Much went for arms purchases that exacerbated political tensions, particularly Saudi spent over 100 in the ensuing decades for helping spread its fundamentalist interpretation Islam, known Wahhabism, throughout world, via religious charities such al-Haramain Foundation, which often also distributed funds violent Sunni extremist such Al-Qaeda the Taliban.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.89,
+      "score": 0.8331,
+      "exact_match": 0.662,
+      "quality_retained": 0.9619,
+      "quality_retained_ci95": [
+        0.9407,
+        0.9835
+      ],
+      "examples_hurt": 91,
+      "worst_examples": [
+        {
+          "question": "What two member nations of the Holy Roman Empire received Huguenot refugees?",
+          "gold": "Electorate of Brandenburg and Electorate of the Palatinate",
+          "original_answer": "Electorate of Brandenburg and Electorate of the Palatinate",
+          "method_answer": "England, Wales, Scotland, Denmark, Sweden, Switzerland, the Dutch Republic",
+          "compressed_text": "The bulk Huguenot \u00e9migr\u00e9s relocated Protestant European nations such England, Wales, Scotland, Denmark, Sweden, Switzerland, the Dutch Republic, the Electorate Brandenburg Electorate the Palatinate in Holy Roman Empire, the Duchy Prussia, Channel Islands, Ireland. They also spread beyond Europe the Dutch Cape Colony in South Africa, the Dutch East Indies, Caribbean, several of English of North America, and Quebec, where were accepted and allowed worship freely.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Imperialism and colonialism both assert a states dominance over what?",
+          "gold": "person or group of people",
+          "original_answer": "a person or group of people",
+          "method_answer": "metropolitan center ruling a distant territory",
+          "compressed_text": "The term \"imperialism\" often conflated \"colonialism\", however many scholars argued each have their distinct definition. Imperialism and colonialism have used in order describe one's superiority, domination influence upon a person or of Robert Young writes that while imperialism operates from center, is a state policy and is developed for ideological as financial reasons, colonialism simply the development for settlement or commercial intentions. Colonialism in modern usage also tends imply a degree geographic separation colony imperial power. Particularly, Edward Said distinguishes the differe",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is ATP synthase similar to?",
+          "gold": "a dam turbine",
+          "original_answer": "dam turbine",
+          "method_answer": "large protein complex",
+          "compressed_text": "Embedded in thylakoid membranes are important protein complexes which carry out the light reactions of photosynthesis. Photosystem II and photosystem I contain light-harvesting complexes with chlorophyll and carotenoids that absorb energy and use energize electrons. Molecules in the thylakoid use the energized electrons pump hydrogen ions thylakoid space, decreasing pH and turning it acidic. ATP synthase is large protein complex harnesses concentration gradient the hydrogen space to generate ATP energy as the hydrogen flow back out into stroma\u2014much a dam turbine.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.46,
+      "score": 0.7117,
+      "exact_match": 0.476,
+      "quality_retained": 0.8218,
+      "quality_retained_ci95": [
+        0.7893,
+        0.8567
+      ],
+      "examples_hurt": 186,
+      "worst_examples": [
+        {
+          "question": "What year was Jamukha surrendered to Tem\u00fcjin?",
+          "gold": "1206",
+          "original_answer": "1206",
+          "method_answer": "1201",
+          "compressed_text": "The next threat to Tem\u00fcjin was the Naimans with whom Jamukha and his followers took refuge. The surrender, although sectors again voluntarily sided with Tem\u00fcjin. In 1201, a khuruldai elected Jamukha as G\u00fcr \"universal ruler\", a title used by the rulers of the Qara Khitai. of this title was final breach with and Jamukha formed a coalition of tribes to oppose him. Before the conflict, however, several generals abandoned younger brother. After several was finally turned over Tem\u00fcjin his own men in 1206.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many biomolecules contain no oxygen?",
+          "gold": "Only a few",
+          "original_answer": "a few",
+          "method_answer": "common",
+          "compressed_text": "The element found in all biomolecules are to (or generated life. Only a common biomolecules, such as and the contain no Of the organic compounds biological relevance, carbohydrates the largest proportion of All fats, fatty acids, amino acids, and contain oxygen (due to the presence of carbonyl groups in these acids their ester Oxygen also occurs phosphate (PO3\u2212\n4) groups the important energy-carrying molecules ATP and ADP, in the backbone and purines (except adenine) and pyrimidines of RNA and DNA, and in bones as calcium phosphate and hydroxylapatite.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Time and space are both examples of what type of resource?",
+          "gold": "complexity resources",
+          "original_answer": "complexity",
+          "method_answer": "computational",
+          "compressed_text": "Analogous definitions can be made for space requirements. Although time and space are the most well-known complexity be viewed as computational resource. Complexity measures are very generally defined by the Blum complexity complexity measures used in complexity theory include complexity, complexity, and decision complexity.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 30.28,
+      "score": 0.7992,
+      "exact_match": 0.716,
+      "quality_retained": 0.9229,
+      "quality_retained_ci95": [
+        0.8927,
+        0.9527
+      ],
+      "examples_hurt": 59,
+      "worst_examples": [
+        {
+          "question": "Where was Dyrrachium located?",
+          "gold": "the Adriatic",
+          "original_answer": "Adriatic",
+          "method_answer": "Norman",
+          "compressed_text": "The further decline of Byzantine state-of-affairs paved the road to a third attack in 1185, when a large Norman army invaded Dyrrachium, owing to the betrayal of high Byzantine officials.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When is the suspended team scheduled to return?",
+          "gold": "2018",
+          "original_answer": "2018",
+          "method_answer": "2014",
+          "compressed_text": "From 2005 to 2014, there were two Major League Soccer teams in Los Angeles \u2014 the LA Galaxy and Chivas USA \u2014 that both played at the StubHub Center and were local rivals.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What year did the Denver Broncos secure a Super Bowl title for the third time?",
+          "gold": "2015",
+          "original_answer": "2016",
+          "method_answer": "third Super Bowl title. As this was the 50th Super Bowl",
+          "compressed_text": "The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of naming each Super Bowl game with Roman numerals (under which the game would have been known as \"Super Bowl L\"), so that the logo could prominently feature the Arabic numerals 50.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.31,
+      "score": 0.7085,
+      "exact_match": 0.484,
+      "quality_retained": 0.8181,
+      "quality_retained_ci95": [
+        0.7845,
+        0.8514
+      ],
+      "examples_hurt": 197,
+      "worst_examples": [
+        {
+          "question": "What does the replacement of the ticket machines and introduction of ticket gates herald the transition to?",
+          "gold": "smart ticketing",
+          "original_answer": "smart ticketing",
+          "method_answer": "Metro: All Change.' programme replaced all ticket machines introduced ticket gates at busiest - part transition",
+          "compressed_text": "The system currently undergoing period refurbishment modernization, entitled 'Metro: All Change.' programme replaced all ticket machines introduced ticket gates at busiest - part transition smart All Metro being completely most undergoing improvement works (or in complete reconstruction, for North Shields). In addition; tracks, signalling overhead wires overhauled. Longer plans the procurement an entirely fleet further extensions system. Proposed routes to Newcastle's west Cobalt business park North Tyneside, Metrocentre Gateshead additional locations Gateshead, South Sunderland. Several would",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Where does the Amazon region rate among the entire earth for its amount of biodiversity?",
+          "gold": "highest on Earth",
+          "original_answer": "highest",
+          "method_answer": "247",
+          "compressed_text": "The biodiversity plant the highest on with one 2001 finding a quarter square (62 acres) Ecuadorian rainforest supports more 1,100 tree A in 1999 one square (247 Amazon can contain about 90,790 tonnes living plants. average plant biomass estimated 356 \u00b1 47 To an 438,000 plants of economic and interest registered region with many more remaining to discovered or catalogued. total tree 16,000.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What level of economic mobility does the U.S. economy have compared to European countries?",
+          "gold": "lower",
+          "original_answer": "lower",
+          "method_answer": "social exclusion",
+          "compressed_text": "John Schmitt and Ben Zipperer (2006) of CEPR point to economic liberalism reduction business regulation along decline union as one causes inequality. an effects intensive Anglo-American liberal policies comparison continental liberalism, where unions remained strong, they concluded \"The U.S. economic and model associated substantial levels social exclusion, including high income relative and absolute rates, poor and unequal educational outcomes, poor health rates crime incarceration. At available provides little U.S.-style labor-market flexibility dramatically improves labor-market outcomes. D",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 30.28,
+      "score": 0.7066,
+      "exact_match": 0.492,
+      "quality_retained": 0.8159,
+      "quality_retained_ci95": [
+        0.7839,
+        0.8489
+      ],
+      "examples_hurt": 192,
+      "worst_examples": [
+        {
+          "question": "Some elements of the Brotherhood directed what action against the government?",
+          "gold": "violence",
+          "original_answer": "violence",
+          "method_answer": "repression",
+          "compressed_text": "Some elements Brotherhood, though perhaps against orders, did engage government, its founder Al-Banna 1949 in retaliation Egypt's premier Mahmud Fami Naqrashi three Brotherhood suffered periodic repression Egypt banned several in 1948 several following confrontations Egyptian president Gamal Abdul Nasser, jailed thousands members for several",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is the largest item from Italy that is part of the sculpture collection?",
+          "gold": "Chancel Chapel",
+          "original_answer": "Chancel Chapel",
+          "method_answer": "The Three Graces",
+          "compressed_text": "The collection Italian, Medieval, Renaissance, Baroque Neoclassical (both cast unequalled Italy. Canova's The Three Graces, the jointly National Galleries Scotland. Italian the Bartolomeo Bon, Bartolomeo Bellano, Luca Robbia, Giovanni Pisano, Donatello, Agostino Duccio, Andrea Riccio, Antonio Rossellino, Andrea Verrocchio, Antonio Lombardo, Pier Jacopo Alari Bonacolsi, Andrea Robbia, Michelozzo Bartolomeo, Michelangelo (represented freehand wax casts Jacopo Sansovino, Alessandro Algardi, Antonio Calcagni, Benvenuto Cellini (Medusa's dated 1547), Agostino Busti, Bartolomeo Ammannati, Giacomo Po",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When was Luther  called by von Staupitz to Wittenberg?",
+          "gold": "1508",
+          "original_answer": "1508",
+          "method_answer": "1507",
+          "compressed_text": "In 1507, he ordained priesthood, 1508, von Staupitz, first dean newly University Wittenberg, sent for Luther, to theology. received bachelor's Biblical on 9 March 1508, another Sentences by Peter Lombard 1509.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 37.09,
+      "score": 0.5429,
+      "exact_match": 0.318,
+      "quality_retained": 0.6268,
+      "quality_retained_ci95": [
+        0.5879,
+        0.668
+      ],
+      "examples_hurt": 278,
+      "worst_examples": [
+        {
+          "question": "What year was Jamukha surrendered to Tem\u00fcjin?",
+          "gold": "1206",
+          "original_answer": "1206",
+          "method_answer": "1201",
+          "compressed_text": "next direct to Tem\u00fcjin was with whom Jamukha and his followers took Naimans not enough sectors voluntarily sided 1201, a elected Jamukha as Khan, \"universal a title used by the of the Qara Khitai. assumption of title the Tem\u00fcjin, and formed of tribes the however, several generals abandoned including Jelme's younger brother. several battles, was finally turned Tem\u00fcjin his men in 1206.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many biomolecules contain no oxygen?",
+          "gold": "Only a few",
+          "original_answer": "a few",
+          "method_answer": "almost all",
+          "compressed_text": "is found in almost all biomolecules that are important to (or generated by) Only few such and carotenes, contain no oxygen. Of organic compounds contain proportion oxygen. fats, fatty acids, and proteins oxygen (due carbonyl groups in and their ester Oxygen also in phosphate (PO3\u2212\n4) groups in the biologically important ATP and in the backbone and the adenine) and of and DNA, and bones and",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Time and space are both examples of what type of resource?",
+          "gold": "complexity resources",
+          "original_answer": "complexity",
+          "method_answer": "computational",
+          "compressed_text": "definitions be made for Although space are most well-known complexity any measure be viewed computational resource. Complexity are very generally defined the Blum axioms. Other complexity in complexity theory complexity, circuit tree complexity.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 47.36,
+      "score": 0.7515,
+      "exact_match": 0.676,
+      "quality_retained": 0.8677,
+      "quality_retained_ci95": [
+        0.829,
+        0.9036
+      ],
+      "examples_hurt": 89,
+      "worst_examples": [
+        {
+          "question": "Who appoints the board of the European Central Bank?",
+          "gold": "European Council",
+          "original_answer": "European Council",
+          "method_answer": "Commissioner giving her dentist a job, for which he was clearly unqualified, did in fact not break any law. Beyond the Commission",
+          "compressed_text": "Commissioners have various privileges, such as being exempt from member state taxes (but not EU taxes), and having immunity from prosecution for doing official acts. This resulted in one main case, Commission v Edith Cresson where the European Court of Justice held that a Commissioner giving her dentist a job, for which he was clearly unqualified, did in fact not break any law. Beyond the Commission, the European Central Bank has relative executive autonomy in its conduct of monetary policy for the purpose of managing the euro.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is the United Methodist Church?",
+          "gold": "mainline Protestant Methodist denomination",
+          "original_answer": "a mainline Protestant Methodist denomination",
+          "method_answer": "Evangelical United Brethren Church",
+          "compressed_text": "Founded in 1968 by the union of the Methodist Church (USA) and the Evangelical United Brethren Church, the UMC traces its roots back to the revival movement of John and Charles Wesley in England as well as the Great Awakening in the United States.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who wrote \"The Hidden Prosperity of the Poor\"?",
+          "gold": "Thomas B. Edsall",
+          "original_answer": "Thomas B. Edsall",
+          "method_answer": "Will Wilkinson",
+          "compressed_text": "Conservative researchers have argued that income inequality is not significant because consumption, rather than income should be the measure of inequality, and inequality of consumption is less extreme than inequality of income in the US. Will Wilkinson of the libertarian Cato Institute states that \"the weight of the evidence shows that the run-up in consumption inequality has been considerably less dramatic than the rise in income inequality,\" and consumption is more important than income.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.54,
+      "score": 0.542,
+      "exact_match": 0.332,
+      "quality_retained": 0.6259,
+      "quality_retained_ci95": [
+        0.5868,
+        0.6692
+      ],
+      "examples_hurt": 288,
+      "worst_examples": [
+        {
+          "question": "Which group benefited from the funds distributed by the religious charity, al-Haramain Foundation?",
+          "gold": "Al-Qaeda and the Taliban",
+          "original_answer": "Al-Qaeda and the Taliban",
+          "method_answer": "Saudi",
+          "compressed_text": "Some income was dispensed aid underdeveloped whose caught higher oil commodities, amid shrinking Western Much went arms exacerbated political Saudi spent 100 ensuing for helping spread fundamentalist interpretation known throughout via religious charities al-Haramain Foundation, often also distributed violent",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What year was Jamukha surrendered to Tem\u00fcjin?",
+          "gold": "1206",
+          "original_answer": "1206",
+          "method_answer": "1201",
+          "compressed_text": "next direct Tem\u00fcjin Naimans (Naiman Mongols), Jamukha did surrender, enough sectors again voluntarily sided Tem\u00fcjin. 1201, khuruldai elected G\u00fcr Khan, \"universal ruler\", title used rulers Qara Khitai. assumption final breach formed Before several generals abandoned Subutai, Jelme's well-known younger several turned 1206.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What story was the first Doctor Who audio release based on?",
+          "gold": "The Chase",
+          "original_answer": "The Chase",
+          "method_answer": "abridgement",
+          "compressed_text": "earliest Doctor Who-related audio release 21-minute narrated abridgement First television Chase released Ten original LP record; Doctor Pescatons featuring Fourth commercially abridged reading Fourth State during hiatus show, Slipback, radio drama, transmitted.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 46.33,
+      "score": 0.5827,
+      "exact_match": 0.386,
+      "quality_retained": 0.6728,
+      "quality_retained_ci95": [
+        0.6338,
+        0.7127
+      ],
+      "examples_hurt": 251,
+      "worst_examples": [
+        {
+          "question": "What did a survey of North American Lutherans find that Lutherans felt about Jews compared to other minority groups?",
+          "gold": "least prejudiced",
+          "original_answer": "least prejudiced",
+          "method_answer": "Strommen et 1970 4,745 North American Lutherans aged 15\u201365",
+          "compressed_text": "Since 1980s, Lutheran Church denominations repudiated Martin Luther's Jews Lutherans. Strommen et 1970 4,745 North American Lutherans aged 15\u201365 minority Lutherans Jews. Professor Richard (Dick) Geary, Professor Modern History University Nottingham, England, Hitler Nazism (Routledge 1993), History Today an who voted Nazis 1928-1933, Nazis disproportionately Protestant Catholic areas Germany.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which group benefited from the funds distributed by the religious charity, al-Haramain Foundation?",
+          "gold": "Al-Qaeda and the Taliban",
+          "original_answer": "Al-Qaeda and the Taliban",
+          "method_answer": "Saudi Arabia 100",
+          "compressed_text": "Some income dispensed aid underdeveloped whose caught higher commodities, amid shrinking Western Much went arms exacerbated political Middle East. Saudi Arabia 100 ensuing helping spread fundamentalist Islam, known Wahhabism, throughout via religious al-Haramain Foundation, also violent Sunni Al-Qaeda Taliban.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many biomolecules contain no oxygen?",
+          "gold": "Only a few",
+          "original_answer": "a few",
+          "method_answer": "almost",
+          "compressed_text": "element found almost biomolecules important (or generated Only common complex squalene carotenes, no Of organic biological carbohydrates by All fats, (due carbonyl ester residues). Oxygen phosphate (PO3\u2212\n4) groups biologically energy-carrying ATP ADP, backbone purines (except adenine) pyrimidines of RNA DNA, bones calcium hydroxylapatite.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.68,
+      "score": 0.3525,
+      "exact_match": 0.182,
+      "quality_retained": 0.407,
+      "quality_retained_ci95": [
+        0.3714,
+        0.4484
+      ],
+      "examples_hurt": 364,
+      "worst_examples": [
+        {
+          "question": "What did a survey of North American Lutherans find that Lutherans felt about Jews compared to other minority groups?",
+          "gold": "least prejudiced",
+          "original_answer": "least prejudiced",
+          "method_answer": "Nazis disproportionately more votes",
+          "compressed_text": "the Lutheran repudiated Luther's against the rejected the use them incite against al.'s 1970 of that, compared to other groups under consideration, Lutherans Geary, Professor at the University Nottingham, Hitler 1993), an for the elections from 1928-1933, that from his research he Nazis disproportionately more votes from than areas",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many days does the Council have to override the mayor's veto?",
+          "gold": "30 days",
+          "original_answer": "30",
+          "method_answer": "60",
+          "compressed_text": "Legislative vested a Warsaw City Council 60 Council members are every years. most the itself into which have of the city government. a to President who may If mayor vetoes bill, Council has the by majority",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What does refusing to preach the Ten Commandments not do?",
+          "gold": "eliminate the accusing law",
+          "original_answer": "eliminate the accusing law",
+          "method_answer": "essentially holy people",
+          "compressed_text": "In and disputations against the antinomians, Luther reviews on one has the \"second the as Spirit's to sorrow sin heart, thus him for the offered in gospel. Luther that that used to work sorrow if is Christ's life, God's goodness the Ten three l-a-w not the law in \u2013 be preached anymore asserting that are no that only of essentially holy people.",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

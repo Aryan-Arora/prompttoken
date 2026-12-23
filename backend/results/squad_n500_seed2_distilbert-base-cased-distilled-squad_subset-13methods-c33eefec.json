@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "task": "squad",
+    "dataset": "rajpurkar/squad",
+    "n": 500,
+    "seed": 2,
+    "metric": "F1",
+    "answer_model": "distilbert-base-cased-distilled-squad",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 145.6,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.8649,
+      "exact_match": 0.786,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.04,
+      "score": 0.8652,
+      "exact_match": 0.786,
+      "quality_retained": 1.0003,
+      "quality_retained_ci95": [
+        1.0,
+        1.001
+      ],
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 13.26,
+      "score": 0.8353,
+      "exact_match": 0.752,
+      "quality_retained": 0.9658,
+      "quality_retained_ci95": [
+        0.9464,
+        0.9846
+      ],
+      "examples_hurt": 27,
+      "worst_examples": [
+        {
+          "question": "What type of train would some of the proposed new routes require?",
+          "gold": "trams",
+          "original_answer": "trams",
+          "method_answer": "an entirely new fleet of trains",
+          "compressed_text": "The system is currently undergoing a period of refurbishment and modernization, entitled 'Metro: All Change.' The programme has replaced all ticket machines and introduced ticket gates at the busiest stations - part of the transition to smart ticketing. All Metro trains are being completely refurbished and most stations are undergoing improvement works (or in some cases complete reconstruction, for example North Shields). Longer term plans include the procurement of an entirely new fleet of trains and further extensions to the system. Proposed routes include to Newcastle's west end, to the Cob",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many seasons did the BBC produce Doctor Who?",
+          "gold": "26",
+          "original_answer": "26",
+          "method_answer": "27th",
+          "compressed_text": "Falling viewing numbers, a decline in the public perception of the show and a less-prominent transmission slot saw production suspended in 1989 by Jonathan Powell, controller of BBC 1. Although (as series co-star Sophie Aldred reported in the documentary Doctor Who: More Than 30 Years in the TARDIS) it was effectively, if not formally, cancelled with the decision not to commission a planned 27th series of the show for transmission in 1990, the BBC repeatedly affirmed that the series would return.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many graduate students does Harvard have?",
+          "gold": "14,000",
+          "original_answer": "14,000",
+          "method_answer": "21st",
+          "compressed_text": "The school color is crimson, which is also the name of the Harvard sports teams and the daily newspaper, The Harvard Crimson. The color was unofficially adopted (in preference to magenta) by an 1875 vote of the student body, although the association with some form of red can be traced back to 1858, when Charles William Eliot, a young graduate student who would later become Harvard's 21st and longest-serving president (1869\u20131909), bought red bandanas for his crew so they could more easily be distinguished by spectators at a regatta.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.26,
+      "score": 0.7859,
+      "exact_match": 0.574,
+      "quality_retained": 0.9086,
+      "quality_retained_ci95": [
+        0.8828,
+        0.9325
+      ],
+      "examples_hurt": 138,
+      "worst_examples": [
+        {
+          "question": "Along with electric motors, what power sources overtook steam engines in the 20th century?",
+          "gold": "internal combustion engines",
+          "original_answer": "internal combustion engines",
+          "method_answer": "steam turbine",
+          "compressed_text": "Near 19th compound engines came into widespread use. Compound exhausted steam in to successively larger cylinders to accommodate the higher volumes at reduced pressures, giving improved efficiency. These stages were called expansions, with double and expansion engines being common, especially shipping where efficiency important to reduce the weight coal carried. Steam remained the dominant source power until early when advances the design electric motors and internal gradually resulted the replacement reciprocating (piston) steam engines, with shipping in the 20th-century relying upon the stea",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who sets the agenda for the EU's work?",
+          "gold": "The Commission's President",
+          "original_answer": "The Commission's President",
+          "method_answer": "Jean-Claude",
+          "compressed_text": "The European Commission is the main executive Union. Article 17(1) Treaty European states the Commission should \"promote general interest Union\" while Article 17(3) adds that Commissioners be \"completely independent\" and not \"take instructions any Government\". Under article 17(2), \"Union legislative acts may only adopted on a Commission proposal, except where the Treaties provide otherwise.\" This means the has a monopoly initiating the legislative procedure, although the Council is the \"de catalyst of many legislative initiatives\". The Parliament can also formally request the submit a legislat",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What type of Lord is Doctor Who?",
+          "gold": "Time Lord",
+          "original_answer": "Time Lord",
+          "method_answer": "humans",
+          "compressed_text": "The Doctor rarely travels alone and often brings one or companions share these adventures. His companions are usually humans, as he has found a fascination planet Earth. He often finds events that pique curiosity as he tries prevent evil forces harming innocent or changing history, using only his ingenuity and minimal resources, such his versatile sonic screwdriver. As Time the has the regenerate when his body mortally damaged, taking on a new appearance and personality. The has gained numerous reoccurring enemies during travels, Daleks, Cybermen, Master, another renegade Time",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.89,
+      "score": 0.8069,
+      "exact_match": 0.634,
+      "quality_retained": 0.9329,
+      "quality_retained_ci95": [
+        0.9065,
+        0.9577
+      ],
+      "examples_hurt": 108,
+      "worst_examples": [
+        {
+          "question": "Who was the Denver head coach for Super Bowl 50?",
+          "gold": "Gary Kubiak",
+          "original_answer": "Gary Kubiak",
+          "method_answer": "John Fox",
+          "compressed_text": "Following their loss in divisional previous season's playoffs, Denver Broncos underwent numerous coaching changes, a mutual parting head John Fox (who had won four divisional championships in his four years as Broncos coach), and the hiring Gary Kubiak as the new Under Kubiak, Broncos planned install a run-oriented offense with zone blocking to blend quarterback Peyton Manning's shotgun passing skills, but struggled with numerous changes and injuries to the offensive line, as Manning having his worst statistical since his rookie year with Indianapolis Colts in 1998, due a plantar fasciitis inj",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is a main tributary to the Rhine that goes through Northeastern France and part of Belgium?",
+          "gold": "Moselle",
+          "original_answer": "the Moselle",
+          "method_answer": "Neckar",
+          "compressed_text": "The Rhine is the longest river Germany. It is here that Rhine encounters some more of its main tributaries, such Neckar, the Main and, later, Moselle, which contributes an average discharge more 300 m3/s (11,000 cu ft/s). Northeastern France drains to Rhine via Moselle; smaller rivers drain the Vosges and Jura Mountains uplands. Most Luxembourg and a very part Belgium also drain to Rhine via Moselle. As it approaches Dutch border, Rhine has an annual mean 2,290 m3/s (81,000 ft/s) and an width 400 (1,300 ft).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Besides fats, fatty acids, and amino acids,what other organic compounds contain oxygen?",
+          "gold": "proteins",
+          "original_answer": "proteins",
+          "method_answer": "ester residues",
+          "compressed_text": "The element is found almost biomolecules that important (or generated life. Only a common complex biomolecules, squalene and the carotenes, contain no oxygen. Of organic compounds with biological relevance, carbohydrates contain the largest proportion by mass of oxygen. All fats, fatty amino proteins oxygen (due presence carbonyl groups in these acids and their ester residues). Oxygen also occurs phosphate (PO3\u2212\n4) groups in the biologically important energy-carrying molecules ATP ADP, in backbone and the purines (except adenine) and pyrimidines of RNA and DNA, bones as calcium phosphate hydro",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.4,
+      "score": 0.6963,
+      "exact_match": 0.486,
+      "quality_retained": 0.805,
+      "quality_retained_ci95": [
+        0.7701,
+        0.8408
+      ],
+      "examples_hurt": 195,
+      "worst_examples": [
+        {
+          "question": "What is the name of the trophy given to anyone who plays on the winning team in a Super Bowl?",
+          "gold": "Vince Lombardi Trophy",
+          "original_answer": "Vince Lombardi Trophy",
+          "method_answer": "Super Bowl 50",
+          "compressed_text": "In addition to the Trophy all Super Bowl champions receive, the winner Super Bowl 50 will also receive large, 18-karat gold-plated Each digit will weigh 33 lb (15 kg) for a total of 66 lb (30 the Lombardi Trophy, the \"50\" will Tiffany & Co.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did Setanta Sports say it would launch as a subscription service?",
+          "gold": "March",
+          "original_answer": "March",
+          "method_answer": "a day",
+          "compressed_text": "8 February BSkyB announced its intention to its three digital terrestrial channels with channels. It was proposed that these channels would offer a of content from the BSkyB portfolio including sport English Premier League Football), films, entertainment and news. The announcement a day after Setanta Sports confirmed it would in a subscription service on the digital terrestrial platform, and the same day that services re-branded Virgin However, industry sources believe BSkyB will forced to shelve plans withdraw its channels and replace them with subscription channels, due to possible lost reve",
+          "score_drop": 1.0
+        },
+        {
+          "question": "After what year was compounding frequently used in marine engines?",
+          "gold": "1880",
+          "original_answer": "1880",
+          "method_answer": "1930",
+          "compressed_text": "The adoption of compounding was common for industrial units, for road and almost universal engines it not popular in railway locomotives it was often perceived as complicated. This is partly due to the harsh railway operating and space afforded by loading gauge (particularly Britain, where compounding and not employed after 1930). However, never in the majority, it was popular in many other countries.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 30.45,
+      "score": 0.8032,
+      "exact_match": 0.718,
+      "quality_retained": 0.9286,
+      "quality_retained_ci95": [
+        0.8981,
+        0.9579
+      ],
+      "examples_hurt": 54,
+      "worst_examples": [
+        {
+          "question": "Who was the Most Valuable Player of Super Bowl 50?",
+          "gold": "Von Miller",
+          "original_answer": "Von Miller",
+          "method_answer": "Newton",
+          "compressed_text": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Along with electric motors, what power sources overtook steam engines in the 20th century?",
+          "gold": "internal combustion engines",
+          "original_answer": "internal combustion engines",
+          "method_answer": "steam turbine",
+          "compressed_text": "Compound engines exhausted steam in to successively larger cylinders to accommodate the higher volumes at reduced pressures, giving improved efficiency. Steam engines remained the dominant source of power until the early 20th century, when advances in the design of electric motors and internal combustion engines gradually resulted in the replacement of reciprocating (piston) steam engines, with shipping in the 20th-century relying upon the steam turbine.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What town is surrounded by Jacksonville?",
+          "gold": "Baldwin",
+          "original_answer": "Baldwin",
+          "method_answer": "Johns County",
+          "compressed_text": "According to the United States Census Bureau, the city has a total area of 874.3 square miles (2,264 km2), making Jacksonville the largest city in land area in the contiguous United States; of this, 86.66% (757.7 sq mi or 1,962 km2) is land and ; 13.34% (116.7 sq mi or 302 km2) is water. Johns County lie to the south; the Atlantic Ocean lies to the east, along with the Jacksonville Beaches.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.15,
+      "score": 0.6694,
+      "exact_match": 0.444,
+      "quality_retained": 0.774,
+      "quality_retained_ci95": [
+        0.7387,
+        0.8103
+      ],
+      "examples_hurt": 214,
+      "worst_examples": [
+        {
+          "question": "What is the name of the trophy given to anyone who plays on the winning team in a Super Bowl?",
+          "gold": "Vince Lombardi Trophy",
+          "original_answer": "Vince Lombardi Trophy",
+          "method_answer": "50",
+          "compressed_text": "In addition Vince Lombardi that all Super champions receive, winner Super large, 18-karat gold-plated \"50\". Each digit will weigh 33 lb (15 for a 66 lb (30 Like Lombardi \"50\" designed by Tiffany &",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Along with electric motors, what power sources overtook steam engines in the 20th century?",
+          "gold": "internal combustion engines",
+          "original_answer": "internal combustion engines",
+          "method_answer": "turbine",
+          "compressed_text": "Near 19th compound engines came widespread Compound exhausted steam in to successively larger cylinders to accommodate higher volumes at reduced pressures, giving improved efficiency. These stages called expansions, with double and expansion being common, especially shipping where efficiency important to reduce weight coal carried. Steam remained until advances design electric internal gradually resulted replacement reciprocating (piston) steam shipping in 20th-century relying upon turbine.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many graduate students does Harvard have?",
+          "gold": "14,000",
+          "original_answer": "14,000",
+          "method_answer": "2,400",
+          "compressed_text": "Harvard's 2,400 professors, lecturers, instructors instruct 7,200 14,000 school color is crimson, which also name Harvard sports teams and daily newspaper, color was unofficially (in preference magenta) an 1875 vote student although association with some form red can 1858, Charles William Eliot, young graduate who would 21st and longest-serving (1869\u20131909), bought red bandanas crew so more distinguished spectators at a regatta.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 30.2,
+      "score": 0.7013,
+      "exact_match": 0.486,
+      "quality_retained": 0.8107,
+      "quality_retained_ci95": [
+        0.7742,
+        0.8483
+      ],
+      "examples_hurt": 191,
+      "worst_examples": [
+        {
+          "question": "Along with electric motors, what power sources overtook steam engines in the 20th century?",
+          "gold": "internal combustion engines",
+          "original_answer": "internal combustion engines",
+          "method_answer": "turbine",
+          "compressed_text": "Near 19th compound engines came widespread Compound exhausted steam in to successively larger cylinders to accommodate higher volumes at reduced pressures, giving improved efficiency. stages called expansions, with double and expansion being common, especially shipping where efficiency important to reduce weight coal carried. Steam remained until 20th advances design electric internal gradually resulted replacement reciprocating (piston) steam shipping in 20th-century relying upon turbine.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many seasons did the BBC produce Doctor Who?",
+          "gold": "26",
+          "original_answer": "26",
+          "method_answer": "30 Years",
+          "compressed_text": "The BBC drama department's serials division produced programme 26 broadcast BBC 1. Falling viewing numbers, public less-prominent transmission slot saw production suspended 1989 by Jonathan Powell, controller BBC 1. Although (as series co-star Sophie Aldred reported documentary Doctor Who: More Than 30 Years TARDIS) effectively, not formally, with not commission planned 27th transmission 1990, BBC repeatedly affirmed return.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many graduate students does Harvard have?",
+          "gold": "14,000",
+          "original_answer": "14,000",
+          "method_answer": "2,400",
+          "compressed_text": "Harvard's 2,400 professors, lecturers, instructors instruct 7,200 14,000 The color crimson, the name the Harvard sports teams the daily newspaper, The Harvard Crimson. The unofficially (in preference magenta) an 1875 vote the student although the association some form red can 1858, Charles William Eliot, young graduate would Harvard's 21st and longest-serving (1869\u20131909), bought red bandanas crew so more distinguished spectators regatta.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 37.14,
+      "score": 0.5002,
+      "exact_match": 0.268,
+      "quality_retained": 0.5783,
+      "quality_retained_ci95": [
+        0.5352,
+        0.6196
+      ],
+      "examples_hurt": 310,
+      "worst_examples": [
+        {
+          "question": "Which team held the scoring lead throughout the entire game?",
+          "gold": "Broncos",
+          "original_answer": "Broncos",
+          "method_answer": "Bowl 50",
+          "compressed_text": "took lead in Bowl 50 and trailed. Newton was limited by Denver's which sacked seven three including fumble which they for touchdown. Denver Miller was Super Bowl MVP, recording five tackles, sacks, and forced fumbles.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What type of train would some of the proposed new routes require?",
+          "gold": "trams",
+          "original_answer": "trams",
+          "method_answer": "light rail trains",
+          "compressed_text": "is currently a period of and modernization, 'Metro: Change.' The all machines gates at the busiest - of the transition to smart ticketing. Metro trains are refurbished undergoing improvement works in some reconstruction, for example North In addition; tracks, signalling wires are overhauled. include procurement new fleet extensions the system. Proposed routes to west end, to the Cobalt business park in Tyneside, the Metrocentre in Gateshead and to additional locations in Gateshead, Sunderland. Several of routes require as to current light rail trains.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What is Warsaw's symbol?",
+          "gold": "The mermaid",
+          "original_answer": "The mermaid",
+          "method_answer": "city coat of arms",
+          "compressed_text": "Warsaw's symbol and can be found on statues the city coat of arms. This imagery has in at least century. The oldest armed of Warsaw is from the 1390, of a the inscription Sigilium Varsoviensis (Seal of city Warsaw). records as far as the of a crude form with female body and holding sword in its In 1653 Zygmunt Laukowski asks the",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 47.07,
+      "score": 0.7461,
+      "exact_match": 0.66,
+      "quality_retained": 0.8626,
+      "quality_retained_ci95": [
+        0.8256,
+        0.8993
+      ],
+      "examples_hurt": 90,
+      "worst_examples": [
+        {
+          "question": "What did Tem\u00fcjin's mother emphasize in his lessons about Mongolia's volatile political climate?",
+          "gold": "the need for alliances",
+          "original_answer": "the need for alliances",
+          "method_answer": "tribal warfare, thievery, raids, corruption, and continual acts of revenge",
+          "compressed_text": "Tem\u00fcjin grew up observing the tough political climate of Mongolia, which included tribal warfare, thievery, raids, corruption, and continual acts of revenge carried out between the various confederations, all compounded by interference from foreign forces such as the Chinese dynasties to the south.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which team held the scoring lead throughout the entire game?",
+          "gold": "Broncos",
+          "original_answer": "Broncos",
+          "method_answer": "Denver",
+          "compressed_text": "Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many seasons did the BBC produce Doctor Who?",
+          "gold": "26",
+          "original_answer": "26",
+          "method_answer": "27th",
+          "compressed_text": "Although (as series co-star Sophie Aldred reported in the documentary Doctor Who: More Than 30 Years in the TARDIS) it was effectively, if not formally, cancelled with the decision not to commission a planned 27th series of the show for transmission in 1990, the BBC repeatedly affirmed that the series would return.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.26,
+      "score": 0.4917,
+      "exact_match": 0.302,
+      "quality_retained": 0.5685,
+      "quality_retained_ci95": [
+        0.5282,
+        0.6105
+      ],
+      "examples_hurt": 293,
+      "worst_examples": [
+        {
+          "question": "What is the name of the trophy given to anyone who plays on the winning team in a Super Bowl?",
+          "gold": "Vince Lombardi Trophy",
+          "original_answer": "Vince Lombardi Trophy",
+          "method_answer": "50",
+          "compressed_text": "In Vince that all Super receive, large, 18-karat gold-plated \"50\". Each digit weigh 33 lb (15 for 66 Like designed Tiffany &",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When would the occupation of allies leave Rhineland?",
+          "gold": "1935",
+          "original_answer": "1930",
+          "method_answer": "1936",
+          "compressed_text": "At World Rhineland subject Treaty decreed occupied allies, until 1935 and after demilitarised German forbidden and this particular provision, general, caused much resentment is helping Adolf rise allies left 1930 the re-occupied 1936, enormously Although allies could probably prevented re-occupation, Britain inclined a feature appeasement to Hitler.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did Setanta Sports say it would launch as a subscription service?",
+          "gold": "March",
+          "original_answer": "March",
+          "method_answer": "8 2007",
+          "compressed_text": "On 8 2007, BSkyB replace three free-to-air digital terrestrial channels four subscription proposed offer BSkyB portfolio sport (including English Football), films, entertainment news. Setanta Sports confirmed launch as digital platform, NTL's services re-branded Virgin Media. However, industry believe shelve withdraw channels Freeview due possible lost",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 46.12,
+      "score": 0.5443,
+      "exact_match": 0.36,
+      "quality_retained": 0.6293,
+      "quality_retained_ci95": [
+        0.5868,
+        0.6724
+      ],
+      "examples_hurt": 260,
+      "worst_examples": [
+        {
+          "question": "When did Setanta Sports say it would launch as a subscription service?",
+          "gold": "March",
+          "original_answer": "March",
+          "method_answer": "8 February 2007",
+          "compressed_text": "On 8 February 2007, BSkyB replace three free-to-air digital terrestrial channels subscription proposed BSkyB portfolio sport (including English Premier League Football), films, news. Setanta Sports launch March as platform, NTL's services re-branded Virgin Media. However, industry believe BSkyB shelve withdraw channels Freeview due possible lost",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What are the three primary expressions used to represent case complexity?",
+          "gold": "best, worst and average",
+          "original_answer": "best, worst and average",
+          "method_answer": "any measure",
+          "compressed_text": "best, average case complexity refer three complexity (or any measure) different inputs size. Since some size n faster complexities:",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many outputs are expected for each input in a function problem?",
+          "gold": "a single output",
+          "original_answer": "single",
+          "method_answer": "computational",
+          "compressed_text": "A function problem computational output (of total function) expected input, more decision problem, that isn't yes no. Notable traveling integer factorization",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.45,
+      "score": 0.3311,
+      "exact_match": 0.158,
+      "quality_retained": 0.3828,
+      "quality_retained_ci95": [
+        0.3424,
+        0.4217
+      ],
+      "examples_hurt": 365,
+      "worst_examples": [
+        {
+          "question": "What did Tem\u00fcjin's mother emphasize in his lessons about Mongolia's volatile political climate?",
+          "gold": "the need for alliances",
+          "original_answer": "the need for alliances",
+          "method_answer": "Tem\u00fcjin's mother Hoelun taught lessons unstable political",
+          "compressed_text": "At time, none united politically, arranged marriages often used grew observing the Mongolia, which warfare, and acts revenge out between all from foreign the dynasties Tem\u00fcjin's mother Hoelun taught lessons unstable political especially for",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did Setanta Sports say it would launch as a subscription service?",
+          "gold": "March",
+          "original_answer": "March",
+          "method_answer": "8 February",
+          "compressed_text": "On 8 February BSkyB intention three terrestrial four It was proposed that these channels would BSkyB portfolio (including Premier Football), films, and The came a after it subscription the terrestrial on the day services Media. industry forced to plans from and replace them subscription lost",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which team held the scoring lead throughout the entire game?",
+          "gold": "Broncos",
+          "original_answer": "Broncos",
+          "method_answer": "Super",
+          "compressed_text": "The in Super trailed. was which sacked him seven times three including a recovered for touchdown. Denver Super five solo tackles, sacks, fumbles.",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

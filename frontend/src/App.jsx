@@ -1,16 +1,27 @@
-import { useEffect, useState } from "react";
-import Account from "./Account.jsx";
-import Analyze from "./Analyze.jsx";
-import Benchmark from "./Benchmark.jsx";
-import Compress from "./Compress.jsx";
-import DesktopHome from "./DesktopHome.jsx";
+import { lazy, Suspense, useEffect, useState } from "react";
+import PageHead from "./PageHead.jsx";
 import Home from "./Home.jsx";
-import InfoPages, { infoPages } from "./InfoPages.jsx";
 import SiteFooter from "./SiteFooter.jsx";
-import WorkspaceGuide from "./WorkspaceGuide.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import { useAuth } from "./AuthContext.jsx";
+
+const Account = lazy(() => import("./Account.jsx"));
+const Analyze = lazy(() => import("./Analyze.jsx"));
+const Benchmark = lazy(() => import("./Benchmark.jsx"));
+const Compress = lazy(() => import("./Compress.jsx"));
+const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
+const Feedback = lazy(() => import("./Feedback.jsx"));
+const InfoPages = lazy(() => import("./InfoPages.jsx"));
+const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
+
+const infoPages = [
+  { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
+  { path: "/research", label: "Research" },
+  { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
+  { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
+  { path: "/terms", label: "Terms" }, { path: "/security", label: "Security" },
+];
 
 const pages = [
   { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
@@ -34,7 +45,7 @@ const fallbackLabels = {
 };
 
 function currentPath() {
-  const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const path = window.location.pathname.replace(/^\/index\.html$/, "/").replace(/\.html$|\/$/, "") || "/";
   return path === "/benchmark" ? "/benchmarks" : path;
 }
 
@@ -47,10 +58,10 @@ function Brand() {
   );
 }
 
-export default function App() {
+export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
-  const [path, setPath] = useState(currentPath);
-  const [visited, setVisited] = useState(() => [currentPath()]);
+  const [path, setPath] = useState(() => initialPath ?? currentPath());
+  const [visited, setVisited] = useState(() => [path]);
   const [text, setText] = useState(sample);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
@@ -72,9 +83,21 @@ export default function App() {
   useEffect(() => setMenuOpen(false), [path]);
 
   useEffect(() => {
-    document.title = page.path === "/" && !DESKTOP_BUILD
-      ? `${PRODUCT_NAME} | Prompt analysis and compression`
-      : `${page.label} | ${PRODUCT_NAME}`;
+    if (!menuOpen) return;
+    const outside = (event) => {
+      if (!event.target.closest(".site-header-inner")) setMenuOpen(false);
+    };
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const closeMenu = () => setMenuOpen(false);
+    mobile.addEventListener("change", closeMenu);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      mobile.removeEventListener("change", closeMenu);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (isWorkspace) {
       setVisited((previous) => previous.includes(page.path) ? previous : [...previous, page.path]);
     }
@@ -107,14 +130,22 @@ export default function App() {
   function navigate(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const next = event.currentTarget.pathname;
-    const destination = `${next}${event.currentTarget.search}${event.currentTarget.hash}`;
-    if (next === path && !event.currentTarget.hash) return;
+    openPage(event.currentTarget);
+  }
+
+  function openPage({ pathname: next, search = "", hash = "" }) {
+    const destination = `${next}${search}${hash}`;
+    if (next === path && !hash) {
+      setMenuOpen(false);
+      window.scrollTo(0, 0);
+      return;
+    }
+    const anchor = hash.slice(1);
     window.history.pushState(null, "", destination);
     setPath(next);
     setMenuOpen(false);
-    if (event.currentTarget.hash) {
-      requestAnimationFrame(() => document.querySelector(event.currentTarget.hash)?.scrollIntoView());
+    if (anchor) {
+      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
     } else {
       window.scrollTo(0, 0);
     }
@@ -123,9 +154,17 @@ export default function App() {
 
   return (
     <>
+      {DESKTOP_BUILD ? <title>{page.label} | {PRODUCT_NAME}</title> : <PageHead path={page.path} />}
       <a className="skip-content" href="#main-content">Skip to content</a>
       <header className={DESKTOP_BUILD ? "site-header desktop-site-header" : "site-header"}>
-        <div className="site-header-inner">
+        <div className="site-header-inner" onKeyDown={(event) => {
+          if (menuOpen && event.key === "Escape") {
+            setMenuOpen(false);
+            event.currentTarget.querySelector(".site-menu-toggle")?.focus();
+          }
+        }} onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+        }}>
           <a href="/" className="brand" onClick={navigate} aria-label={`${PRODUCT_NAME} home`}><Brand /></a>
           {!DESKTOP_BUILD && (
             <button className="site-menu-toggle" type="button" aria-expanded={menuOpen}
@@ -144,19 +183,22 @@ export default function App() {
             {!DESKTOP_BUILD && authConfigured && (
               <a className="site-nav-account" href="/account" onClick={navigate}
                 aria-current={page.path === "/account" ? "page" : undefined}>
-                {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
               </a>
+            )}
+            {!DESKTOP_BUILD && !authConfigured && (
+              <a className="site-nav-account" href="/start" onClick={navigate}>Get started</a>
             )}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className="header-account" href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
-              <span className="header-account-dot" aria-hidden="true" />
-              {authLoading ? "Account" : user ? (user.name?.split(" ")[0] || "Account") : "Sign in"}
+            <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+              {user && <span className="header-account-dot" aria-hidden="true" />}
+              {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
           )}
-          {!DESKTOP_BUILD && !authConfigured && isHome && (
-            <a className="button button-primary header-cta" href="/analyze" onClick={navigate}>
-              Open workspace
+          {!DESKTOP_BUILD && !authConfigured && (
+            <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
+              {isHome ? "Start free" : "Get started"}
             </a>
           )}
         </div>
@@ -168,18 +210,26 @@ export default function App() {
             <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
           </div>
         )}
+        <Suspense fallback={<div className="route-loading" role="status"><span />Loading workspace…</div>}>
         {(page.path === "/analyze" || visited.includes("/analyze")) && (
           <div hidden={page.path !== "/analyze"}>
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} sampleText={sample} />}
+        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} />}
         {(page.path === "/benchmarks" || visited.includes("/benchmarks")) && (
           <div hidden={page.path !== "/benchmarks"}>
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : <Home navigate={navigate} />)}
+        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : (
+          <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)}
+            openDraft={(draft) => {
+              setText(draft);
+              openPage({ pathname: "/compress" });
+            }}
+          />
+        ))}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
@@ -191,8 +241,10 @@ export default function App() {
             <p>Check the address or <a className="workspace-guide-link" href="/" onClick={navigate}>return to Toksnip</a>.</p>
           </section>
         )}
+        </Suspense>
       </main>
-      <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path} />
+      <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path}
+        feedback={<Suspense fallback={null}><Feedback path={page.path} /></Suspense>} />
     </>
   );
 }

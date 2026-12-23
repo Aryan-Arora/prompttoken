@@ -1,12 +1,25 @@
 import { useEffect } from "react";
-import { OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL } from "./brand.js";
+import { discovery } from "./Discovery.jsx";
+import CopyButton from "./CopyButton.jsx";
 import "./InfoPages.css";
 
+function ExampleCode({ children }) {
+  return (
+    <div className="info-example">
+      <pre><code>{children}</code></pre>
+      <CopyButton text={children} />
+    </div>
+  );
+}
+
 export const infoPages = [
+  { path: "/start", label: "Get started" },
   { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" },
   { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" },
+  { path: "/security", label: "Security" },
 ];
 
 function PageLink({ href, navigate, children }) {
@@ -21,9 +34,76 @@ function PrivacyContact() {
   );
 }
 
+function openFeedback() {
+  window.dispatchEvent(new Event("toksnip:feedback"));
+}
+
+function GetStarted({ navigate }) {
+  return (
+    <>
+      <section id="start-try">
+        <h2>1. Try it in your browser (1 minute)</h2>
+        <p>Open an example and press <strong>Compress prompt</strong>. You can try it without an account.</p>
+        <ul>
+          <li><PageLink href="/compress?example=prompt" navigate={navigate}>Shorten a code review prompt</PageLink> and check that the instruction to keep the public API unchanged survives.</li>
+          <li><PageLink href="/compress?example=logs" navigate={navigate}>Condense a server log</PageLink> to spot a slow query and a payment timeout.</li>
+          <li><PageLink href="/compress?example=document" navigate={navigate}>Trim a policy document</PageLink> around a question about home office expenses.</li>
+          <li><PageLink href="/compress?example=support" navigate={navigate}>Inspect a support prompt</PageLink> to see when Auto skips compression.</li>
+        </ul>
+        <p>Then paste your own. The Changes panel shows every word that was removed.</p>
+      </section>
+      <section id="start-good-at">
+        <h2>What it is good and bad at</h2>
+        <dl className="info-details">
+          <div><dt>Good</dt><dd>Logs and command output, long documents when you say what you want from them, prompts with a lot of pasted context, and chatty requests full of “I was wondering if you could please…”.</dd></div>
+          <div><dt>Not much use</dt><dd>Short, direct prompts (there is little to cut; Toksnip says “already lean”), maths problems (left alone on purpose), and code (kept exactly).</dd></div>
+          <div><dt>Watch out</dt><dd>With a question, sentences are matched by shared words. Ask with the document's own words (“outage”, not “internet was down”), and glance at the removed text.</dd></div>
+          <div><dt>Protect instructions</dt><dd>Text you lock stays byte for byte. The web editor sends submitted text to the configured Toksnip API. Use the local MCP server for local processing and check what your host shares with its model.</dd></div>
+        </dl>
+      </section>
+      <section id="start-mcp">
+        <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
+        <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
+        <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
+        <ol>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
+          <li>Add Toksnip to your tool.</li>
+        </ol>
+        <h3>Claude Code</h3>
+        <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
+        <h3>Cursor</h3>
+        <p>Add to <code>~/.cursor/mcp.json</code>:</p>
+        <ExampleCode>{`{
+  "mcpServers": {
+    "toksnip": {
+      "command": "uvx",
+      "args": ["--from", "toksnip", "toksnip-mcp"]
+    }
+  }
+}`}</ExampleCode>
+        <p>The first run downloads Toksnip and its dependencies. Try asking “Read logs/app.log with Toksnip and tell me why the payments failed.” More tools and other editors are in the <PageLink href="/docs#mcp-direction" navigate={navigate}>documentation</PageLink>.</p>
+      </section>
+      <section id="start-api">
+        <h2>3. Call it from your code</h2>
+        <p>Sign in, create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, and send text to <code>/api/v1/compress</code> with <code>method: "auto"</code>. See <PageLink href="/docs#api" navigate={navigate}>Use the API</PageLink>.</p>
+      </section>
+      <section id="start-feedback">
+        <h2>Tell us what broke</h2>
+        <p>If something is confusing or missing, use the <button type="button" className="info-inline-button" onClick={openFeedback}>Feedback</button> link in the footer. Only what you type is sent.</p>
+      </section>
+    </>
+  );
+}
+
 function Documentation({ navigate }) {
   return (
     <>
+      <section id="what-is-toksnip">
+        <h2>What does Toksnip do?</h2>
+        <p>Toksnip reduces the input tokens you send to a language model. It can remove filler from a prompt, group repetitive log lines or keep the parts of a document relevant to a question. You can compare the original and compressed text before using it.</p>
+        <p>For a stack trace, <PageLink href="/log-compressor" navigate={navigate}>try a sample log</PageLink> and check the error, timestamps and unusual values. For short instructions or maths, leaving the text intact can be safer. <PageLink href="/research" navigate={navigate}>See the measurements and limits</PageLink>.</p>
+        <p>Use the web app for a quick check, the <a href="#api">REST API</a> for an application, or the <a href="/mcp" onClick={navigate}>local MCP server</a> for Claude Code and Cursor. The MCP server returns a preview and cannot paste into a chat or send a message.</p>
+      </section>
       <section id="analyze-prompt">
         <h2>Analyze a prompt</h2>
         <ol>
@@ -49,25 +129,76 @@ function Documentation({ navigate }) {
         <p>To run an experiment, select a dataset and the available settings, then choose <strong>Run benchmark</strong>. The seed controls which examples are sampled. The first run may take several minutes while models or datasets download.</p>
         <p>Quality retained compares scores against the uncompressed baseline for that run. A weak baseline can make the ratio unstable. These results describe the selected experiment and comparisons on other prompts require separate evaluation.</p>
       </section>
+      <section id="api">
+        <h2>Use the API</h2>
+        <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, keep it in an environment variable such as <code>TOKSNIP_API_KEY</code>, and send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
+        <ExampleCode>{`curl https://toksnip.vercel.app/api/v1/compress \\
+  -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"text": "Your long prompt", "method": "auto"}'`}</ExampleCode>
+        <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
+      </section>
+      <section id="mac-shortcut">
+        <h2>Shorten text anywhere on your Mac (⌘⇧K)</h2>
+        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press <strong>⌘⇧K</strong>. Toksnip shortens it on your Mac and pastes the shorter version over your selection. ⌘Z undoes it in most apps. A small notice shows how many tokens it saved.</p>
+        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press ⌘⇧K, and paste. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
+      </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
         <p>From the project root, start the backend in one terminal.</p>
-        <pre><code>{`cd backend
+        <ExampleCode>{`cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt -r requirements-ml.txt
-uvicorn app.main:app --reload --port 8000`}</code></pre>
+uvicorn app.main:app --reload --port 8000`}</ExampleCode>
         <p>From the project root in a second terminal, start the frontend, then open <a href="http://localhost:5173">localhost:5173</a>.</p>
-        <pre><code>{`cd frontend
+        <ExampleCode>{`cd frontend
 npm install
-npm run dev`}</code></pre>
+npm run dev`}</ExampleCode>
         <p>The Apple Silicon Mac app bundles the backend and launches it automatically. See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
       </section>
       <section id="mcp-direction">
-        <h2>MCP setup</h2>
-        <p>Toksnip includes a local stdio MCP server backed by the same Analyze and Compress services as FastAPI. Compatible hosts can request tokenizer analysis or a compression preview without duplicating the core behavior.</p>
-        <p>The MCP surface is consent-first: it has no tool for pasting, replacing, forwarding, or submitting the compressed prompt. The compact standalone runtime supports rules and query-first compression; model-backed methods require the full local ML installation.</p>
-        <p>See <a href={REPOSITORY_URL}>the repository</a> for the current host configuration and standalone macOS runtime instructions.</p>
+        <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
+        <p><PageLink href="/mcp" navigate={navigate}>Generate your setup commands and verify the connection</PageLink>.</p>
+        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
+        <ol>
+          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
+          <li>Add it to your tool with one of the snippets below.</li>
+          <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
+        </ol>
+        <h3>Claude Code</h3>
+        <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
+        <h3>Claude Desktop</h3>
+        <p>Settings → Developer → Edit config, then add:</p>
+        <ExampleCode>{`{
+  "mcpServers": {
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
+  }
+}`}</ExampleCode>
+        <h3>Cursor</h3>
+        <p>Add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
+        <ExampleCode>{`{
+  "mcpServers": {
+    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
+  }
+}`}</ExampleCode>
+        <h3>VS Code</h3>
+        <p>Add to <code>.vscode/mcp.json</code> in your project:</p>
+        <ExampleCode>{`{
+  "servers": {
+    "toksnip": { "type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
+  }
+}`}</ExampleCode>
+        <p>If your tool cannot find <code>uvx</code>, use its full path. On macOS and Linux, run <code>which uvx</code> to find it.</p>
+        <h3>What it can do</h3>
+        <p>For long inputs, ask the host to read a file through Toksnip before pasting it. The tool returns a preview to the host. Files that compress poorly may still cost more once tool overhead is included.</p>
+        <ul>
+          <li><code>read_file_compressed</code> and <code>read_files_compressed</code>: logs, documents (PDF, Word, Markdown) and data files, optionally with a question. Only files in the folder your tool started Toksnip in, or in <code>TOKSNIP_ALLOWED_DIRS</code>, are read, and secret files such as <code>.env</code> never are.</li>
+          <li>The PyPI 0.2.0 server exposes five default tools. Command execution requires a compatible build and explicit configuration. Check the tools your host lists before relying on optional features.</li>
+          <li><code>compress_prompt</code>: for a reviewable draft. A short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
+          <li><code>analyze_prompt</code> and <code>list_tokenizers</code>: token counts and findings.</li>
+          <li>The OpenAI and Llama-style counters are bundled and work offline. Other counters download their vocabulary once; offline, you get a clear message saying so.</li>
+        </ul>
       </section>
     </>
   );
@@ -106,6 +237,49 @@ function Support({ navigate }) {
   );
 }
 
+function Security({ navigate }) {
+  return (
+    <>
+      <section id="security-prompts">
+        <h2>Your prompts</h2>
+        <ul>
+          <li><strong>Not stored by default.</strong> The hosted service processes a prompt to answer the request and keeps it only if you press Save to account.</li>
+          <li><strong>Counts and fingerprints, not text.</strong> For compressions counted to your account, Toksnip keeps token counts and a receipt: the method used, the warnings shown, and SHA-256 fingerprints of the text before and after. You can check any text against your receipts under Account → Audit log; the check runs in your browser.</li>
+          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
+          <li><strong>Your model keys stay yours.</strong> The proxy forwards your OpenAI or Anthropic key to that provider only, and never stores or logs it. The hosted website never asks for a model key.</li>
+        </ul>
+      </section>
+      <section id="security-accounts">
+        <h2>Accounts and keys</h2>
+        <ul>
+          <li>Sign-in is handled by Neon Auth. The API checks each session token's signature (EdDSA) against the published keys.</li>
+          <li>Toksnip API keys are shown once. Only their SHA-256 hash is stored, and you can revoke a key at any time.</li>
+          <li>Requests that change account data from a browser must come from Toksnip's own site (origin check), on top of the session token.</li>
+          <li>Account requests are rate-limited and request bodies are size-limited.</li>
+          <li>Deleting your account removes saved prompts, usage counts, receipts, API keys, settings and team membership.</li>
+        </ul>
+      </section>
+      <section id="security-payments">
+        <h2>Payments</h2>
+        <p>Card, bank and UPI details go to the payment provider's own checkout page (Stripe, Lemon Squeezy or Razorpay) and never reach Toksnip. Toksnip only receives signed notifications of plan changes, checks every signature, and applies each notification once.</p>
+      </section>
+      <section id="security-engineering">
+        <h2>How it is built and checked</h2>
+        <ul>
+          <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
+          <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
+          <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are published in the repository.</li>
+          <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
+        </ul>
+      </section>
+      <section id="security-report">
+        <h2>Report a vulnerability</h2>
+        <p>Please report security issues privately{PRIVACY_EMAIL ? <> to <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a></> : <> through a private security advisory on <a href={`${REPOSITORY_URL}/security/advisories/new`}>GitHub</a></>}, not in a public issue. Include steps to reproduce. Please don't access other people's data or degrade the service while testing. See also the <PageLink href="/privacy" navigate={navigate}>privacy notice</PageLink>.</p>
+      </section>
+    </>
+  );
+}
+
 function Privacy() {
   return (
     <>
@@ -121,7 +295,12 @@ function Privacy() {
         <h2>What stays on your device or backend</h2>
         <dl className="info-details">
           <div><dt>Prompt editor</dt><dd>The current prompt is held in the running interface and shared between Analyze and Compress during that session. Clearing the editor removes the input from view. Reloading starts a fresh interface state.</dd></div>
-          <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records, sessions, and results you explicitly save. A saved item includes its title, original prompt text, analysis or compression result, timestamps, and your account identifier. You can delete saved items from the Account page.</dd></div>
+          <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes saved prompt rows from the active database, then requests deletion of the Neon sign-in identity.</dd></div>
+          <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. It also keeps a receipt for the audit log: the warnings shown, how many pieces were removed, and SHA-256 fingerprints of the text before and after. The text itself is not recorded; a fingerprint can only confirm a text someone already has. Counts and receipts remain until you delete your account.</dd></div>
+          <div><dt>Savings settings and weekly email</dt><dd>The model or price you pick to show savings in dollars is stored with your account. If you switch on the weekly savings email, Toksnip stores your email address and sends a weekly summary of token counts and estimated savings through its email provider (Resend), never prompt text. Switching it off, or the unsubscribe link in any email, removes the address.</dd></div>
+          <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
+          <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
+          <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
           <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
           <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
@@ -136,7 +315,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Toksnip does not currently include billing, advertising trackers, or product analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Stripe or Lemon Squeezy, or Razorpay for payments in Indian rupees, including UPI): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card, bank or UPI details. On a Team plan, the owner sees the email address of each member, which is removed when the member leaves or is removed. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>
@@ -177,11 +356,18 @@ function Terms({ navigate }) {
 }
 
 const pageContent = {
+  ...discovery,
+  "/start": {
+    title: "Get started",
+    description: "Try Toksnip in a minute, then add it to Claude Code or Cursor.",
+    body: GetStarted,
+    sections: [["start-try", "Try it in the browser"], ["start-good-at", "Good and bad at"], ["start-mcp", "Claude Code and Cursor"], ["start-api", "From your code"], ["start-feedback", "Feedback"]],
+  },
   "/docs": {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "MCP setup"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut ⌘⇧K"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",
@@ -195,6 +381,12 @@ const pageContent = {
     body: Privacy,
     legal: true,
     sections: [["prompt-processing", "Prompt processing"], ["device-storage", "Storage and retention"], ["downloading-files", "External downloads"], ["preview-scope", "Preview scope"], ["privacy-requests", "Contact and requests"]],
+  },
+  "/security": {
+    title: "Security",
+    description: "How Toksnip handles prompts, keys and payments, and how to report a vulnerability.",
+    body: Security,
+    sections: [["security-prompts", "Your prompts"], ["security-accounts", "Accounts and keys"], ["security-payments", "Payments"], ["security-engineering", "How it is built"], ["security-report", "Report a vulnerability"]],
   },
   "/terms": {
     title: "Preview terms",

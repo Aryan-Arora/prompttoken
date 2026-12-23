@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "n": 100,
+    "seed": 3,
+    "date": "2026-12-07"
+  },
+  "router": {
+    "gsm8k_test_n": 1319,
+    "squad_validation_passages_n": 2067,
+    "router": {
+      "gsm8k_missed_pct": 8.42,
+      "squad_flagged_pct": 0.53
+    },
+    "router2": {
+      "gsm8k_missed_pct": 0.68,
+      "squad_flagged_pct": 1.21
+    }
+  },
+  "guard": {
+    "rule_based": {
+      "rules_kept_pct": 100.0,
+      "tokens_saved_pct": 3.59
+    },
+    "query_sentence_medium": {
+      "rules_kept_pct": 30.0,
+      "tokens_saved_pct": 37.57
+    },
+    "query_sentence_guard_medium": {
+      "rules_kept_pct": 100.0,
+      "tokens_saved_pct": 37.83
+    },
+    "lm_safe_medium": {
+      "rules_kept_pct": 86.0,
+      "tokens_saved_pct": 33.21
+    },
+    "lm_safe_guard_medium": {
+      "rules_kept_pct": 100.0,
+      "tokens_saved_pct": 33.48
+    },
+    "query_sentence_aggressive": {
+      "rules_kept_pct": 7.2,
+      "tokens_saved_pct": 56.28
+    },
+    "query_sentence_guard_aggressive": {
+      "rules_kept_pct": 100.0,
+      "tokens_saved_pct": 56.57
+    },
+    "lm_safe_aggressive": {
+      "rules_kept_pct": 56.2,
+      "tokens_saved_pct": 50.86
+    },
+    "lm_safe_guard_aggressive": {
+      "rules_kept_pct": 100.0,
+      "tokens_saved_pct": 51.73
+    }
+  }
+}

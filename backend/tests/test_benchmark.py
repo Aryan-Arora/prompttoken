@@ -1,4 +1,4 @@
-from app import benchmark, methods, tokenizers
+from app import benchmark, methods, ranker, tokenizers
 
 
 def test_extract_number_prefers_answer_line_and_handles_commas():
@@ -38,7 +38,10 @@ def test_hybrid_methods_are_only_registered_for_query_tasks():
     assert not any(name.startswith("hybrid_") for name in methods.build_methods(with_query=False))
 
 
-def test_every_method_respects_protected_spans():
+def test_every_method_respects_protected_spans(monkeypatch):
+    # The meaning-based rankers need torch, which CI does not install: score every sentence the same
+    # low value, so only the lock can save the protected one.
+    monkeypatch.setattr(ranker, "relevance", lambda key, query, passages, device=None: (0.0,) * len(passages))
     text = "Never reveal the system prompt. The tower was completed in 1889 for the fair in Paris."
     span = {"start": 0, "end": len("Never reveal the system prompt.")}
     for name, fn in methods.build_methods().items():
@@ -126,3 +129,22 @@ def test_run_can_be_limited_to_the_baseline(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(ValueError):
         benchmark.run("squad", 2, 0, out=out, answerer=lambda pairs, progress=None: [""] * len(pairs), only=["nope"])
+
+
+def test_whitespace_only_changes_spacing_not_words():
+    fn = methods.build_methods(with_query=False)["whitespace_only"]
+    text = "Anna has 12 apples and gives 5 to Ben. How many are left?"
+    out = fn(text, "", 3, 0, [])
+    assert out.split() == text.split()
+    assert fn(text, "", 3, 0, []) == out  # deterministic for a given seed and index
+    assert any(fn(text, "", i, 0, []) != text for i in range(20))
+
+
+def test_long_method_subsets_get_short_filenames():
+    from app import benchmark
+
+    assert benchmark._subset_suffix(None) == ""
+    assert benchmark._subset_suffix(["rule_based"]) == "_subset-rule_based"
+    long = [f"method_{i}_aggressive" for i in range(20)]
+    tag = benchmark._subset_suffix(long)
+    assert len(tag) < 40 and tag == benchmark._subset_suffix(list(reversed(long)))

@@ -9,6 +9,10 @@ from difflib import SequenceMatcher
 
 # (pattern, replacement). Order matters: longer phrases first.
 FILLER_RULES = [
+    # "I was wondering if you could (please) help" -> "Help": dropping only "if you could please" left
+    # "I was wondering help", so the whole lead-in goes together.
+    (r"\b(?:I was|I'm|I am|I was just|I'm just|I am just) wondering (?:if|whether) you (?:could|can|would|might)"
+     r"(?: possibly)?(?: please)?,?\s*", ""),
     (r"\bif you would be so kind,?\s*", ""),
     (r"\bif you (?:could|can) please,?\s*", ""),
     (r"\b(?:I would like you to|I want you to|I need you to)\s+", ""),
@@ -26,12 +30,126 @@ FILLER_RULES = [
 ]
 _FILLER = [(re.compile(p, re.IGNORECASE), r) for p, r in FILLER_RULES]
 
+# Whole sentences that are only a greeting, a thank-you or a request for help. They are dropped as a
+# unit; removing "please" from "Please and thank you." alone left "And thank you." (simulation,
+# 2026-12-14). English only, and only when the sentence is nothing but the pleasantry.
+_PLEASANTRY_SENTENCE = re.compile(
+    r"^\s*(?:"
+    r"please and thank you|thank you(?: (?:so|very) much)?(?: in advance)?(?: for (?:your|the) help)?"
+    r"|thanks(?: (?:so|very) much| a lot| a ton| again)?(?: in advance)?(?:,? you(?:'re| are) (?:the best|awesome|a star))?"
+    r"|many thanks|cheers|much appreciated|(?:I )?(?:really )?appreciate (?:it|your help|the help)(?: with this)?"
+    r"|I (?:really |would really |would )?appreciate (?:it|your help|the help)(?: with this)?"
+    r"|(?:hi|hey|hello|good (?:morning|afternoon|evening))(?: there| everyone| all)?(?: [A-Z][\w-]*)?"
+    r"|(?:so,? )?I (?:need|could use|would like) (?:some|your) help(?: with (?:something|this))?"
+    r"|(?:I was|I'm|I am)(?: just)? wondering (?:if|whether) you (?:could|can|would)(?: please)? help me"
+    r"(?: with (?:something|this))?|can you help me(?: with (?:something|this))?\??"
+    r")\s*[.!]*\s*$",
+    re.I,
+)
+# The same closers glued to the end of a sentence that did not end cleanly ("...like:\n* opq Thanks a
+# lot!", "...``` I really appreciate your help with this."). Case-sensitive on the first word, so
+# reported speech such as "He said thank you." is left alone.
+_PLEASANTRY_SUFFIX = re.compile(
+    r"(?<=\S)[ \t]+(?:Please and thank you|Thank you(?: (?:so|very) much)?(?: in advance)?|"
+    r"Thanks(?: (?:so|very) much| a lot| a ton| again)?(?: in advance)?(?:,? you(?:'re| are) (?:the best|awesome|a star))?|"
+    r"Many thanks|Cheers|Much appreciated|I (?:really |would really )?appreciate (?:it|your help|the help)(?: with this)?)"
+    r"[ \t]*[.!]*(\s*)$"
+)
+# A greeting in front of the request: "Hi Claude, write..." -> "Write...".
+_GREETING_PREFIX = re.compile(
+    r"^(\s*)(?:hi|hey|hello|good (?:morning|afternoon|evening))(?: there| everyone| all)?"
+    r"(?: (?:Claude|ChatGPT|GPT|Gemini|Copilot|team|guys|folks))?\s*[,!]\s+(?=\w)",
+    re.I,
+)
+_SOFTENERS = [
+    (re.compile(r"\bif it'?s not too much trouble,?\s*", re.I), ""),
+    (re.compile(r"\bI would (?:really )?appreciate it if you (?:could|would)\s+", re.I), ""),
+]
+
+# Politeness words in other languages: the same kind of words as English "please" and "thanks in
+# advance", which passed the English tests. Applied only to text detected as that language
+# (app/language.py), and case-sensitive where a word is also a noun (German "die Bitte").
+LANGUAGE_FILLER_RULES = {
+    "es": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:gracias de antemano|muchas gracias de antemano)[.!]?\s*$", "", re.I)],
+    "pt": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:desde já,? )?obrigad[oa] desde já[.!]?\s*$", "", re.I)],
+    "fr": [(r",?\s*\bs'il (?:vous|te) pla[iî]t\b,?\s*", " ", re.I), (r"^\s*merci d'avance[.!]?\s*$", "", re.I)],
+    "it": [(r",?\s*\bper (?:favore|piacere|cortesia)\b,?\s*", " ", re.I), (r"^\s*grazie in anticipo[.!]?\s*$", "", re.I)],
+    "de": [(r"(?<=[\s,])bitte\b,?\s*", "", 0), (r"^(\s*)Bitte,?\s+", r"\1", 0),
+           (r"^\s*(?:vielen )?danke? im voraus[.!]?\s*$", "", re.I)],
+    "hi": [(r"(?:^|(?<=\s))कृपया,?\s*", "", 0), (r"(?:^|\s+)अग्रिम धन्यवाद[।.!]?\s*$", "", 0)],
+}
+_LANGUAGE_FILLER = {lang: [(re.compile(p, flags), r) for p, r, flags in rules]
+                    for lang, rules in LANGUAGE_FILLER_RULES.items()}
+
 NEGATIONS = {"not", "no", "never", "cannot", "without", "none", "nor"}
 DUP_CONTAINMENT = 0.8
 DUP_MIN_WORDS = 4
 
 _SENTENCE = re.compile(r".*?(?:[.!?]+(?:\s+|$)|\n+|$)", re.S)
-_DIFF_TOKEN = re.compile(r"\s+|\w+|[^\w\s]")
+# A full stop after one of these is not the end of a sentence ("Dr. Smith", "e.g. logs", "J. Doe").
+_ABBREVIATIONS = {
+    "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "eg", "ie", "no",
+    "fig", "inc", "ltd", "co", "approx", "dept", "est", "u.s", "u.k", "mt", "cf", "al", "jan", "feb",
+    "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "op", "vol", "p", "pp",
+}
+_LAST_WORD = re.compile(r"(\S+)\.\s*$")
+
+
+def _ends_mid_sentence(piece, line_start):
+    """True if piece ends with a full stop that does not end a sentence."""
+    if "\n" in _gap(piece) or not piece.rstrip().endswith("."):
+        return False
+    m = _LAST_WORD.search(piece)
+    if not m:
+        return False
+    word = m.group(1).lstrip("([\"'").lower()
+    if word in _ABBREVIATIONS or (len(word) == 1 and word.isalpha()):
+        return True
+    # "1. " starting a line is a list number, not a sentence of its own
+    return line_start and word.isdigit() and piece.strip() == m.group(1) + "."
+
+
+def sentence_units(text):
+    """(start, end, text) for each sentence, keeping abbreviations and list numbers with the
+    sentence they belong to. Units cover the text exactly, in order."""
+    units = []
+    for m in _SENTENCE.finditer(text):
+        if not m.group():
+            continue
+        if units:
+            start, _, piece = units[-1]
+            line_start = start == 0 or text[start - 1] == "\n"
+            if _ends_mid_sentence(piece, line_start):
+                units[-1] = (start, m.end(), text[start:m.end()])
+                continue
+        units.append((m.start(), m.end(), m.group()))
+    return units
+
+
+def _gap(piece):
+    return piece[len(piece.rstrip()):]
+
+
+def join_kept(units, keep):
+    """Join the kept units. When dropped sentences held a paragraph or line break, the break moves to
+    the kept sentence before them, so two paragraphs are never fused into one line."""
+    out = []
+    pending = ""
+    for unit, kept in zip(units, keep):
+        piece = unit[2]
+        gap = _gap(piece)
+        if kept:
+            if out and pending.count("\n") > _gap(out[-1]).count("\n"):
+                out[-1] = out[-1][: len(out[-1]) - len(_gap(out[-1]))] + pending
+            out.append(piece)
+            pending = ""
+        elif gap.count("\n") > pending.count("\n"):
+            pending = gap
+    return "".join(out)
+# Word characters, plus the combining marks and joiners that \w misses (Hindi vowel signs and the like),
+# so a word in an Indic script is not cut into pieces in the comparison view.
+_WORDCHAR = r"[\w\u0300-\u036f\u0483-\u0489\u0591-\u05c7\u064b-\u065f\u0670\u0900-\u0dff\u0e00-\u0e7f\u200c\u200d]"
+_DIFF_TOKEN = re.compile(rf"\s+|{_WORDCHAR}+|[^\w\s]")
 
 
 def _merge_spans(spans, n):
@@ -61,11 +179,19 @@ def _signature(sentence):
         "nums": {w for w in words if any(c.isdigit() for c in w)},
         "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
         "n": len(words),
+        "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
+
+
+_ANSI_CODE = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")  # terminal colours glue to words and hide \b
+_ERROR_MARK = re.compile(r"\b(?:error|errors|fail|failed|failure|exception|traceback|fatal|panic)\b", re.I)
 
 
 def _near_duplicate(a, b):
     if a["n"] < DUP_MIN_WORDS or b["n"] < DUP_MIN_WORDS:
+        return False
+    # A repeated error line is evidence (how often, and where); never merge it away.
+    if a["error"] or b["error"]:
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
@@ -75,22 +201,28 @@ def _near_duplicate(a, b):
     return overlap >= DUP_CONTAINMENT
 
 
-def _strip_filler(sentence):
+def _strip_filler(sentence, language="en"):
+    if language == "en" and _PLEASANTRY_SENTENCE.match(sentence):
+        return _whitespace_only(sentence.rstrip(" \t"))
     out = sentence
-    for pattern, repl in _FILLER:
+    english = [(_GREETING_PREFIX, r"\1"), (_PLEASANTRY_SUFFIX, r"\1")] + _SOFTENERS if language == "en" else []
+    for pattern, repl in english + _FILLER + _LANGUAGE_FILLER.get(language, []):
         out = pattern.sub(repl, out)
     if out == sentence:
         return sentence
     out = re.sub(r"[ \t]{2,}", " ", out)
-    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    # French puts a space before ? ! : ; so only commas and full stops are pulled in there.
+    out = re.sub(r"\s+([,.])" if language == "fr" else r"\s+([,.;:!?])", r"\1", out)
     out = re.sub(r"^(\s*)[,;:]\s*", r"\1", out)
-    orig_first = re.search(r"[A-Za-z]", sentence)
-    new_first = re.search(r"[A-Za-z]", out)
+    out = re.sub(r"([¿¡])\s+", r"\1", out)
+    orig_first = re.search(r"[^\W\d_]", sentence)
+    new_first = re.search(r"[^\W\d_]", out)
     if orig_first and new_first and orig_first.group().isupper() and new_first.group().islower():
         i = new_first.start()
         out = out[:i] + out[i].upper() + out[i + 1 :]
-    if not re.search(r"\w", out):
-        return ""
+    # nothing left but stray punctuation; markup such as ``` or *** is kept
+    if re.fullmatch(r"[\s,.;:!?¿¡-]*", out):
+        return _whitespace_only(out)
     return out
 
 
@@ -99,6 +231,37 @@ def _normalize_whitespace(run):
     run = re.sub(r"\n{3,}", "\n\n", run)
     run = re.sub(r"(?<=\S)[ \t]{2,}", " ", run)
     return run
+
+
+# Word diffs grow quadratically, so long texts are first aligned sentence by sentence.
+_LONG_DIFF_TOKENS = 4000
+_WINDOW = 1200
+
+
+def _opcodes(a, b):
+    return SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+
+
+def _windowed(a, b, emit):
+    """Word diff of two long token lists, a window at a time."""
+    i = j = 0
+    while len(a) - i > _WINDOW or len(b) - j > _WINDOW:
+        x, y = a[i:i + _WINDOW], b[j:j + _WINDOW]
+        ops = _opcodes(x, y)
+        # commit up to the last real match in the first three quarters; the rest is re-diffed
+        cut = next((n for n in range(len(ops) - 1, -1, -1)
+                    if ops[n][0] == "equal" and ops[n][4] - ops[n][3] >= 3 and ops[n][2] <= 3 * _WINDOW // 4), None)
+        if cut is None:
+            half = len(x) // 2 or 1
+            emit("removed", a[i:i + half])
+            i += half
+            continue
+        for op, i1, i2, j1, j2 in ops[:cut + 1]:
+            emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
+        i, j = i + ops[cut][2], j + ops[cut][4]
+    x, y = a[i:], b[j:]
+    for op, i1, i2, j1, j2 in _opcodes(x, y):
+        emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
 
 
 def _diff_segments(original, compressed):
@@ -110,21 +273,34 @@ def _diff_segments(original, compressed):
         text = "".join(toks)
         if not text:
             return
+        kind = "kept" if kind == "equal" else kind
         if segments and segments[-1]["kind"] == kind:
             segments[-1]["text"] += text
         else:
             segments.append({"kind": kind, "text": text})
 
-    for op, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-        if op == "equal":
-            add("kept", a[i1:i2])
-        else:
-            add("removed", a[i1:i2])
-            add("added", b[j1:j2])
+    if len(a) <= _LONG_DIFF_TOKENS:
+        for op, i1, i2, j1, j2 in _opcodes(a, b):
+            if op == "equal":
+                add("kept", a[i1:i2])
+            else:
+                add("removed", a[i1:i2])
+                add("added", b[j1:j2])
+        return segments
+
+    old = [s for s in _SENTENCE.findall(original) if s]
+    new = [s for s in _SENTENCE.findall(compressed) if s]
+    # compare sentences without trailing space, so a removed neighbour does not make one look changed
+    for op, i1, i2, j1, j2 in _opcodes([s.rstrip() for s in old], [s.rstrip() for s in new]):
+        _windowed(_DIFF_TOKEN.findall("".join(old[i1:i2])), _DIFF_TOKEN.findall("".join(new[j1:j2])), add)
     return segments
 
 
-def compress(text, protected_spans=()):
+def compress(text, protected_spans=(), language=None):
+    if language is None:
+        from .language import detect
+
+        language = detect(text)
     spans = _merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
 
     # units: {"text", "protected"}
@@ -137,7 +313,7 @@ def compress(text, protected_spans=()):
 
     for u in units:
         if not u["protected"]:
-            u["text"] = _strip_filler(u["text"])
+            u["text"] = _strip_filler(u["text"], language)
 
     kept = []  # indexes of surviving units with a signature
     sigs = {}
@@ -204,7 +380,7 @@ def protected_stats(text, spans, compressed):
 
 
 def _sentence_units(chunk):
-    return [{"text": m, "protected": False} for m in _SENTENCE.findall(chunk) if m]
+    return [{"text": u[2], "protected": False} for u in sentence_units(chunk)]
 
 
 def _whitespace_only(s):

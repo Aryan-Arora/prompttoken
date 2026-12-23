@@ -1,0 +1,40 @@
+# Lets the MCP server install with one command on macOS, Linux and Windows:
+#   uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp
+# The Python package is still called `app` (the repository layout); it lives in its own environment
+# when installed with uvx or pipx.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toksnip"
+version = "0.2.1"
+description = "Local prompt token counting and compression previews (MCP server and API)"
+readme = "README-package.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+# Vercel installs the backend from this file when it exists (not from requirements.txt), so the
+# web API's packages must be here too; tests/test_packaging.py keeps the two lists in step.
+dependencies = [
+    "mcp>=2.3.0,<3.0.0",
+    "tiktoken>=0.14.0",
+    "transformers>=5.27.1",
+    "pydantic>=2.9.2",
+    "pypdf>=6.0.0",
+    "fastapi>=0.168.1",
+    "uvicorn[standard]>=0.55.0",
+    "psycopg[binary]>=3.3.10",
+    "PyJWT[crypto]>=2.15.1",
+    "python-dotenv>=1.2.4",
+]
+
+[project.optional-dependencies]
+api = []  # kept so `pip install ".[api]"` still works; everything is in the main list now
+
+[project.scripts]
+toksnip = "app.mcp_server:main"
+toksnip-mcp = "app.mcp_server:main"
+toksnip-prefetch = "app.prefetch:cli"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

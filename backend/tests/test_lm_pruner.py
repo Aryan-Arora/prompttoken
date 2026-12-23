@@ -57,9 +57,12 @@ def test_words_with_scores_maps_tokens_to_words():
 
 def test_select_sentences_keeps_query_relevant_and_protected():
     text = "Paris is the capital of France. Bananas are yellow. The Eiffel Tower is in Paris. Dogs bark loudly."
-    res = select_sentences(text, "Where is the Eiffel Tower?", "aggressive")
+    res = select_sentences(text, "Where is the Eiffel Tower?", "aggressive", careful=False)
     assert "Eiffel Tower" in res["compressed"]
     assert "Bananas" not in res["compressed"]
+    res = select_sentences(text, "Where is the Eiffel Tower?", "aggressive")
+    assert "Eiffel Tower" in res["compressed"]
+    assert "Dogs bark" not in res["compressed"]  # unrelated and after the match: still cut
     locked = {"start": text.index("Dogs"), "end": len(text)}
     res = select_sentences(text, "Where is the Eiffel Tower?", "aggressive", [locked])
     assert "Dogs bark loudly." in res["compressed"] and res["protected"]["intact"] == 1
@@ -147,3 +150,48 @@ def test_compress_api_exposes_hybrid_and_question_conditioned_methods(monkeypatc
             "/compress", json={**payload, "query": "", "method": method}
         )
         assert missing_query.status_code == 400
+
+
+def test_selection_never_splits_a_title_from_a_name():
+    text = ("Cats are pets. Our clinic is run by Dr. Smith who treats cats. Weather was fine.\n\n"
+            "The price is 42 dollars. Unrelated filler sentence here.")
+    for level in ("light", "medium", "aggressive"):
+        out = lm_pruner.select_sentences(text, "who treats cats and what is the price", level)["compressed"]
+        assert "Dr. Smith" in out
+        if "The price" in out:
+            assert "cats.\n\nThe price" in out or "fine.\n\nThe price" in out
+
+
+def test_word_pruning_keeps_a_full_stop_when_the_last_word_goes():
+    text = "It was fine. Next day came."
+    words = [{"start": m.start(), "end": m.end(), "text": m.group()} for m in re.finditer(r"\S+", text)]
+    assert lm_pruner._render_words(text, words, {2}, []) == "It was. Next day came."
+    assert lm_pruner._render_words(text, words, {5}, []) == "It was fine. Next day."
+
+
+def test_careful_stems_so_word_forms_match():
+    text = ("The museum opened in 1990 after a long delay. Its roof leaks every winter. "
+            "Ticket prices rose twice last year. The telescope was invented by Hans Lipperhey in 1608. "
+            "Parking is free on Sundays. The cafe sells soup.")
+    out = select_sentences(text, "Who was the inventor of the telescope?", "aggressive")["compressed"]
+    assert "Hans Lipperhey" in out
+
+
+def test_careful_cuts_less_when_the_question_is_reworded():
+    text = ("Lipperhey filed a patent in 1608 for an instrument that made far things look near. "
+            "The town had many glassmakers. Spectacles were common by then. Trade with Venice was busy. "
+            "Winters were cold and long. The harbour froze in some years. Bread prices often rose.")
+    question = "Who came up with the telescope?"  # shares no word with the answer sentence
+    careful = select_sentences(text, question, "medium")["compressed"]
+    plain = select_sentences(text, question, "medium", careful=False)["compressed"]
+    assert len(careful) > len(plain)
+    assert "Lipperhey filed a patent" in careful
+
+
+def test_careful_keeps_what_a_pronoun_points_back_to():
+    text = ("Acme sells a CRM for dentists. Weather today is sunny and warm. Birds sang in the park all "
+            "morning. It costs 40 dollars a month.\n\nThe office is in Leeds. Parking is free. "
+            "The team has six people.")
+    out = select_sentences(text, "how many dollars a month", "aggressive")["compressed"]
+    assert "Acme sells" in out and "It costs 40 dollars" in out  # the paragraph's first sentence
+    assert "Weather today" not in out

@@ -1,0 +1,522 @@
+{
+  "meta": {
+    "task": "boolq",
+    "dataset": "google/boolq",
+    "n": 500,
+    "seed": 2,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 963.9,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.696,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.2,
+      "score": 0.694,
+      "exact_match": null,
+      "quality_retained": 0.9971,
+      "quality_retained_ci95": [
+        0.991,
+        1.0
+      ],
+      "examples_hurt": 1,
+      "worst_examples": [
+        {
+          "question": "is a goose and geese the same thing",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This group comprises the genera Anser (the grey geese) and Branta (the black geese). Chen, a genus comprising 'white geese', is sometimes used to refer to a group of species that are more commonly placed within Anser. Some other birds, mostly related to the shelducks, have ``goose'' as part of their names. More distantly related members of the family Anatidae are swans, most of which are larger than true geese, and ducks, which are smaller.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 11.48,
+      "score": 0.678,
+      "exact_match": null,
+      "quality_retained": 0.9741,
+      "quality_retained_ci95": [
+        0.9424,
+        1.0029
+      ],
+      "examples_hurt": 19,
+      "worst_examples": [
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Six weeks later, the rest of her friends returned to Storybrooke, but with a horrifying and shocking twist, their memories were wiped out once again and wearing Arthurian attires. As it turned out Emma made an appearance as the Dark One, with her new attire. Emma with her powers turned Sneezy into stone, proclaiming that there's no savior in the town. Emma surprisingly gave the Dark One dagger to Regina with the intention that if she goes too dark Regina would be the only one that would willingly ``put her down.'' Shortly after this, Hook attempts true love's kiss with Emma in the hopes that t",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does aslan come back to life in narnia",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "No",
+          "compressed_text": "With her greatest adversary dead, the White Witch leaves with her army to prepare for war against the Narnians, convinced that she will win. Lucy, Susan, and a number of mice remove the bonds from Aslan's body; but as the Stone Table breaks they find that his body is gone. The Witch, having entered Narnia only at the Dawn of Time, had not known of this. Aslan explains that the Deeper Magic is invoked when an innocent willingly offers his life in place of a traitor's, causing death itself to be reversed until the victim is reborn.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are the base angles of an isosceles triangle equal",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The two equal sides are called the legs and the third side is called the base of the triangle. The other dimensions of the triangle, such as its height, area, and perimeter, can be calculated by simple formulas from the lengths of the legs and base. The two angles opposite the legs are equal and are always acute, so the classification of the triangle as acute, right, or obtuse depends only on the angle between its two legs.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.19,
+      "score": 0.644,
+      "exact_match": null,
+      "quality_retained": 0.9253,
+      "quality_retained_ci95": [
+        0.8873,
+        0.9686
+      ],
+      "examples_hurt": 42,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, Inc. is an American media conglomerate that is part AT&T's WarnerMedia, and manages the collection cable television networks and properties initiated or acquired Ted Turner. The was 1965, merged Time on October 10, 1996. It now as semi-autonomous unit WarnerMedia. The company's assets CNN, TBS, TNT, Turner Classic Movies, Cartoon Adult Boomerang and TruTV. The headquarters Turner's properties are located both the CNN Center in Downtown Atlanta campus off Techwood Drive Midtown Atlanta, which also houses Studios. Across Interstate 75/85 from Techwood campus is origin",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Six weeks later, the rest her friends returned Storybrooke, but with a horrifying and shocking twist, their memories were wiped once and wearing Arthurian attires. As it Emma made an appearance as the Dark One, with her new attire. Henry asks what her, she told them they all went to Camelot to remove the darkness from her and they all failed (except Henry). Emma with her powers turned Sneezy into stone, proclaiming there's savior in town. Emma surprisingly gave the dagger Regina with intention that if goes too dark Regina the only that would willingly ``put her down.'' Shortly this, Hook attem",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are mazda tribute and ford escape the same",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The Ford Escape is a compact crossover vehicle sold by Ford since 2000 over three generations. Ford released original model 2000 for 2001 year--a model jointly developed and released with Mazda of Japan--who took a lead engineering of two models and sold their version as Mazda Tribute. Although Escape and Tribute share the underpinnings constructed from Ford CD2 platform (based Mazda GF underpinnings), only panels common to two vehicles roof and floor pressings. Powertrains were supplied Mazda with respect base inline-four engine, with Ford providing optional V6. At first, twinned models assem",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.65,
+      "score": 0.67,
+      "exact_match": null,
+      "quality_retained": 0.9626,
+      "quality_retained_ci95": [
+        0.9282,
+        1.0
+      ],
+      "examples_hurt": 27,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, Inc. is an American media conglomerate is part AT&T's WarnerMedia, and manages collection cable television and properties initiated or acquired Ted Turner. The was 1965, merged Time Warner on October 10, 1996. It now as semi-autonomous unit WarnerMedia. The company's assets CNN, TBS, TNT, Turner Classic Movies, Cartoon Network, Adult Swim, Boomerang and TruTV. The headquarters Turner's properties both the CNN Center in Downtown Atlanta Turner Broadcasting campus off Techwood Drive Midtown Atlanta, which also Turner Studios. Across Interstate 75/85 from Techwood camp",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Johnny Moss was the first person win the WSOP. Since then only Moss and Stu Ungar the Main Event three times; Ungar is the only one have three in the freeze-out format. Moss, Ungar, Doyle Brunson Johnny Chan are only people who the Main Event two years in Johnny Chan's second victory in 1988 featured on the 1998 film Rounders. Peter Eastgate was youngest person Main Event when it in 2008, at 22 years of He held that record for one year, when 21-year-old Joe Cada became Main Event champion.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "Six weeks later, the rest her friends returned Storybrooke, but with a horrifying and shocking twist, their memories were wiped once and wearing Arthurian attires. As it Emma made an appearance as the Dark One, with her new attire. Henry asks what her, she told them they all went Camelot to remove darkness from her and they all failed (except Henry). Emma with her powers turned Sneezy into stone, proclaiming there's no savior in town. Emma surprisingly gave the Dark One dagger Regina with intention that if goes too dark Regina the only one that would willingly ``put her down.'' Shortly this, H",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.48,
+      "score": 0.63,
+      "exact_match": null,
+      "quality_retained": 0.9052,
+      "quality_retained_ci95": [
+        0.8555,
+        0.9554
+      ],
+      "examples_hurt": 56,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Broadcasting Inc. is an American media conglomerate that part of AT&T's WarnerMedia, and manages collection of cable television networks properties acquired Ted Turner. company was founded in and merged with Time Warner on 10, It now operates as a semi-autonomous unit WarnerMedia. company's assets include TNT, Turner Classic Network, Adult Swim, Boomerang and TruTV. The headquarters of are in both the CNN Center in Downtown Atlanta and the Turner Broadcasting campus off Techwood Drive in Atlanta, which also houses Studios. Across 75/85 from the Techwood campus is the original home of Turner's ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "was first to win the Since then only Moss have won Main Event Ungar is the only one to have three times in the format. Moss, Ungar, Doyle Brunson and Johnny Chan are the people who won the Main Event years in Johnny Chan's second victory in 1988 was on the 1998 film Rounders. Peter Eastgate was youngest person to the Main when he won it in 2008, at 22 years of age. He held that record for one year, when 21-year-old Joe Cada became the youngest Main Event champion.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "Six weeks the rest of her friends to Storybrooke, but with a and shocking twist, memories were out once again and wearing Arthurian As it turned out Emma made as the Dark One, with her new attire. asks happened to her, and she told them that they all went to Camelot to remove from her and they all failed (except Henry). Emma with powers into stone, proclaiming that there's no savior town. Emma surprisingly gave the Dark One dagger to with the that if she dark Regina would be the only one that would ``put her Shortly after attempts true love's kiss with Emma in the that the One's curse break, b",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 28.28,
+      "score": 0.664,
+      "exact_match": null,
+      "quality_retained": 0.954,
+      "quality_retained_ci95": [
+        0.9159,
+        0.9937
+      ],
+      "examples_hurt": 30,
+      "worst_examples": [
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Since then only Moss and Stu Ungar have won the Main Event three times; Ungar is the only one to have won three times in the freeze-out format. Moss, Ungar, Doyle Brunson and Johnny Chan are the only people who have won the Main Event two years in a row. Peter Eastgate was the youngest person to win the Main Event when he won it in 2008, at 22 years of age.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "no",
+          "compressed_text": "As it turned out Emma made an appearance as the Dark One, with her new attire. Emma with her powers turned Sneezy into stone, proclaiming that there's no savior in the town. Emma surprisingly gave the Dark One dagger to Regina with the intention that if she goes too dark Regina would be the only one that would willingly ``put her down.'' Shortly after this, Hook attempts true love's kiss with Emma in the hopes that the Dark One's curse would break, but ultimately failed, as Emma has fully embraced the darkness. Unbeknownst to the others, Emma currently has possession of the Excalibur in a lock",
+          "score_drop": 1.0
+        },
+        {
+          "question": "can a 16 year old be with an 18 year old in florida",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "By law, the exception permits a person 23 years of age or younger to engage in legal sexual activity with a minor aged 16 or 17.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.39,
+      "score": 0.626,
+      "exact_match": null,
+      "quality_retained": 0.8994,
+      "quality_retained_ci95": [
+        0.8496,
+        0.9537
+      ],
+      "examples_hurt": 67,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, an media part AT&T's WarnerMedia, and manages collection cable properties initiated or Ted was 1965, merged Time on October 10, 1996. It now as semi-autonomous unit WarnerMedia. company's assets CNN, TBS, TNT, Turner Classic Movies, Cartoon Adult Boomerang TruTV. headquarters Turner's properties both CNN Center Downtown campus off Techwood Midtown which also Studios. Across Interstate 75/85 from Techwood campus is original home Turner's WTBS superstation (now separated into its TBS cable and Peachtree TV), today houses headquarters Adult Williams Street Productions.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "Six weeks later, rest her friends returned Storybrooke, but with horrifying and shocking twist, their memories were wiped once and wearing Arthurian attires. As it Emma made an as Dark One, with new attire. Henry asks what her, told them all went Camelot remove darkness and they all failed (except Henry). Emma with powers turned Sneezy stone, proclaiming there's savior town. Emma surprisingly gave dagger Regina with intention that if goes too dark Regina the that willingly ``put down.'' Shortly this, Hook attempts true love's kiss in hopes One's curse break, ultimately failed, as has fully dar",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is orange is the new black a netflix original",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Orange Is (sometimes abbreviated to OITNB) American comedy-drama web television created Jenji for Netflix. Piper Kerman's memoir, Orange Black: My Year in a Women's Prison (2010), about her experiences at FCI Danbury, a minimum-security federal prison. Orange premiered July 11, 2013 on the streaming Netflix. In February 2016, renewed fifth, sixth, The fifth released June 9, The sixth 27, series produced Tilted Productions in association Lionsgate Television.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 29.84,
+      "score": 0.642,
+      "exact_match": null,
+      "quality_retained": 0.9224,
+      "quality_retained_ci95": [
+        0.875,
+        0.9697
+      ],
+      "examples_hurt": 52,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, Inc. American media part AT&T's WarnerMedia, manages collection properties initiated or Ted Turner. 1965, merged Time Warner on October 10, 1996. now semi-autonomous unit WarnerMedia. assets CNN, TBS, TNT, Turner Classic Movies, Cartoon Network, Adult Swim, Boomerang TruTV. headquarters Turner's properties both CNN Center Downtown Atlanta Turner Broadcasting campus off Techwood Drive Midtown Atlanta, Turner Studios. Across Interstate 75/85 Techwood campus original home Turner's WTBS superstation (now separated its TBS cable network Peachtree TV), today headquarters ",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Johnny Moss was person win WSOP. Since only Moss and Stu Ungar Main Event three times; Ungar is only three freeze-out format. Moss, Ungar, Doyle Brunson Johnny Chan only people Main Event two years Johnny Chan's second victory 1988 featured 1998 film Rounders. Peter Eastgate youngest Main Event when it 2008, at 22 He held that record one year, when 21-year-old Joe Cada became Main Event champion.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does emma swan stop being the dark one",
+          "gold": "yes",
+          "original_answer": "Yes",
+          "method_answer": "No",
+          "compressed_text": "Six weeks rest her friends returned Storybrooke, but with horrifying and shocking twist, their memories were wiped once and wearing Arthurian attires. As it Emma made as Dark One, with new attire. Henry asks what told them all went Camelot remove darkness and they failed (except Henry). Emma with powers turned Sneezy stone, proclaiming there's no savior town. Emma surprisingly gave Dark One dagger Regina with intention that if goes too dark Regina the only one willingly ``put down.'' Shortly this, Hook attempts true love's kiss Emma in hopes Dark One's curse break, ultimately failed, Emma has ",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 36.79,
+      "score": 0.586,
+      "exact_match": null,
+      "quality_retained": 0.842,
+      "quality_retained_ci95": [
+        0.7805,
+        0.9031
+      ],
+      "examples_hurt": 93,
+      "worst_examples": [
+        {
+          "question": "is fixed cost the same as total cost",
+          "gold": "no",
+          "original_answer": "No",
+          "method_answer": "Yes",
+          "compressed_text": "assumes that unit variable cost constant, as cost-volume-profit developed and accounting the cost is linear in and by: total cost = fixed costs unit variable cost",
+          "score_drop": 1.0
+        },
+        {
+          "question": "was there a women's baseball league during wwii",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "With the of the United States into World War major baseball executives started a new league players in order to maintain the able founders Philip Branch Rickey Paul V. feared that Major Baseball might temporarily cease to the war of the of talent, well restrictions on team travel to gasoline",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is ivory coast and cote d ivoire the same",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Ivory as C\u00f4te d'Ivoire officially as Republic of C\u00f4te d'Ivoire, is a state Africa. Ivory Coast's capital is and its economic capital and largest is the port city Abidjan. Guinea and Liberia in the west, north, and Ghana the The of Guinea is south of Ivory",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 45.79,
+      "score": 0.628,
+      "exact_match": null,
+      "quality_retained": 0.9023,
+      "quality_retained_ci95": [
+        0.8526,
+        0.9507
+      ],
+      "examples_hurt": 57,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The company was founded in 1965, and merged with Time Warner on October 10, 1996. The company's assets include CNN, TBS, TNT, Turner Classic Movies, Cartoon Network, Adult Swim, Boomerang and TruTV. Across Interstate 75/85 from the Techwood campus is the original home of Turner's WTBS superstation (now separated into its TBS cable network and Peachtree TV), which today houses the headquarters of Adult Swim and Williams Street Productions.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Since then only Moss and Stu Ungar have won the Main Event three times; Ungar is the only one to have won three times in the freeze-out format. Moss, Ungar, Doyle Brunson and Johnny Chan are the only people who have won the Main Event two years in a row.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "does sprite have lemon and lime in it",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It was first developed in West Germany in 1959 as Fanta Klare Zitrone (``Clear Lemon Fanta'') and was introduced in the United States under the current brand name Sprite in 1961 as a competitor to 7 Up.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.49,
+      "score": 0.564,
+      "exact_match": null,
+      "quality_retained": 0.8103,
+      "quality_retained_ci95": [
+        0.7507,
+        0.8728
+      ],
+      "examples_hurt": 107,
+      "worst_examples": [
+        {
+          "question": "was there a women's baseball league during wwii",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "With entry United several league executives started professional women maintain baseball public majority able away. founders Philip Wrigley, Branch V. Harper. feared Major even temporarily due because loss talent, restrictions team travel due gasoline",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, media AT&T's WarnerMedia, manages collection properties initiated or Ted 1965, merged semi-autonomous WarnerMedia. assets CNN, TBS, TNT, Turner Classic Cartoon Adult Boomerang TruTV. headquarters Turner's properties both CNN Downtown campus off Techwood Midtown Across Interstate 75/85 Techwood campus original home WTBS superstation (now separated TBS cable Peachtree TV), today headquarters Adult Williams Street",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Johnny Moss WSOP. Since only Moss Stu Ungar Main three times; Ungar freeze-out format. Moss, Ungar, Doyle Brunson Johnny Chan years Johnny Chan's second 1988 featured 1998 film Rounders. Peter Eastgate youngest when 2008, at 22 held that one 21-year-old Joe Cada became Main champion.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 45.49,
+      "score": 0.598,
+      "exact_match": null,
+      "quality_retained": 0.8592,
+      "quality_retained_ci95": [
+        0.8018,
+        0.9177
+      ],
+      "examples_hurt": 81,
+      "worst_examples": [
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner Broadcasting System, Inc. American AT&T's WarnerMedia, Ted Turner. 1965, Time Warner October 10, 1996. semi-autonomous WarnerMedia. CNN, TBS, TNT, Turner Classic Movies, Cartoon Network, Adult Swim, Boomerang TruTV. Turner's CNN Center Downtown Atlanta Turner Broadcasting Techwood Drive Midtown Atlanta, Turner Studios. Interstate 75/85 Techwood Turner's WTBS TBS network Peachtree TV), Adult Swim Williams Street Productions.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "has anyone ever won the wsop main event twice",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Johnny Moss WSOP. Since only Moss Stu Ungar Main Event three Ungar only freeze-out Moss, Ungar, Doyle Brunson Johnny Chan only Main Event years Johnny Chan's 1988 featured 1998 film Rounders. Peter Eastgate Main Event when 2008, 22 21-year-old Joe Cada became Main Event champion.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is willy wonka and the chocolate factory a musical",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Willy Wonka Chocolate Factory 1971 American fantasy family Mel Stuart, Gene Wilder Willy Wonka. 1964 Charlie Chocolate Factory Roald Dahl. Dahl film's David Seltzer, went uncredited re-work against Dahl's major ending musical numbers. These decisions Dahl disown",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.24,
+      "score": 0.508,
+      "exact_match": null,
+      "quality_retained": 0.7299,
+      "quality_retained_ci95": [
+        0.6714,
+        0.7934
+      ],
+      "examples_hurt": 135,
+      "worst_examples": [
+        {
+          "question": "can a passport card be used for domestic flights",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The U.S. is facto of States limited issued by federal government of the credit card. passport the card is issued U.S. and U.S. exclusively of standards documents by ID Act as citizenship. passport for identification to by air flights within United or United via and sea between member states Western Hemisphere Initiative However, the international travel.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "have the blue angels ever had an accident",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "history, Angels been killed air show training accidents. have pilots in the the roughly fatality",
+          "score_drop": 1.0
+        },
+        {
+          "question": "are tbs and tnt owned by the same company",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Turner is media the cable television and or Ted founded 1965, and on October 1996. It as semi-autonomous assets include Movies, Cartoon Swim, Boomerang and TruTV. headquarters are both Center in Downtown Atlanta and Turner campus Techwood Drive in Atlanta, Across from the campus the home of Turner's WTBS into its Peachtree which today headquarters Productions.",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

@@ -83,6 +83,7 @@
 }
 
 .an-editor-field textarea {
+  scroll-margin-top: calc(var(--site-header-height) + 1rem);
   display: block;
   flex: 1;
   min-height: 14rem;
@@ -498,6 +499,7 @@ button.an-comparison {
 
 @media (max-width: 520px) {
   .an-editor-field textarea {
+    font-size: max(1rem, 16px);
     height: 12rem;
     min-height: 12rem;
   }
@@ -510,4 +512,20 @@ button.an-comparison {
   .an-editor-actions .button {
     width: 100%;
   }
+}
+
+.an-offline-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+  border-radius: 8px;
+  font-size: 0.9em;
+}
+@media (min-width: 841px) and (max-height: 840px) {
+  .analyze-page { --an-panel-padding: 1rem; }
+  .an-workbench .an-panel-heading { margin-bottom: .5rem; }
+  .an-submit-bar { padding-block: .65rem; }
+}
+@media (max-width: 380px) {
+  .an-options { grid-template-columns: minmax(0, 1fr); }
 }

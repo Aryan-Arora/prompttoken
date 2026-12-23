@@ -1,3 +1,5 @@
+import { track } from "./analytics.js";
+import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -18,7 +20,16 @@ function AuthForm({ navigate }) {
   }
 
   if (!configured) {
-    return <div className="panel account-empty"><h2>Accounts are not configured</h2><p>This installation still supports anonymous analysis and compression.</p></div>;
+    return (
+      <div className="panel account-empty">
+        <h2>Try Toksnip without signing in</h2>
+        <p>Accounts are unavailable on this installation. You can still use both tools.</p>
+        <div>
+          <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log</a>
+          <a className="button button-secondary" href="/analyze" onClick={navigate}>Analyze text</a>
+        </div>
+      </div>
+    );
   }
 
   async function submit(event) {
@@ -26,6 +37,7 @@ function AuthForm({ navigate }) {
     setBusy(true);
     setError("");
     try {
+      track("sign_in_started");
       if (mode === "signup") await signUp(name.trim(), email.trim(), password);
       else await signIn(email.trim(), password);
     } catch (issue) {
@@ -39,12 +51,12 @@ function AuthForm({ navigate }) {
     <div className="account-auth-layout">
       <aside className="account-value" aria-label="Why create an account">
         <span className="account-kicker">Optional workspace</span>
-        <h2>Save only what you choose.</h2>
-        <p>Analysis and compression stay available without an account. Sign in only when you want selected results across sessions.</p>
+        <h2>See what you save.</h2>
+        <p>Start with 2 million API input tokens every month for free.</p>
         <ul>
-          <li><strong>Explicit saving</strong><span>Nothing enters your account automatically.</span></li>
-          <li><strong>Reopen prompts</strong><span>Continue in Analyze or Compress later.</span></li>
-          <li><strong>Delete anytime</strong><span>Remove individual saved results from this page.</span></li>
+          <li><strong>Usage and savings</strong><span>Track token counts and estimated savings.</span></li>
+          <li><strong>Personal API keys</strong><span>Connect your app and revoke access at any time.</span></li>
+          <li><strong>Saved work</strong><span>Reopen or delete the results you choose to save.</span></li>
         </ul>
         <div className="account-continue">
           <span>Continue without an account</span>
@@ -53,11 +65,11 @@ function AuthForm({ navigate }) {
         </div>
       </aside>
       <section className="panel account-auth" aria-labelledby="account-auth-title">
-        <div className="account-mode" role="tablist" aria-label="Account action">
-          <button type="button" role="tab" id="signin-tab" aria-controls="account-auth-panel" aria-selected={mode === "signin"} onClick={() => chooseMode("signin")}>Sign in</button>
-          <button type="button" role="tab" id="signup-tab" aria-controls="account-auth-panel" aria-selected={mode === "signup"} onClick={() => chooseMode("signup")}>Create account</button>
+        <div className="account-mode" role="group" aria-label="Account action">
+          <button type="button" id="signin-tab" aria-controls="account-auth-panel" aria-pressed={mode === "signin"} onClick={() => chooseMode("signin")}>Sign in</button>
+          <button type="button" id="signup-tab" aria-controls="account-auth-panel" aria-pressed={mode === "signup"} onClick={() => chooseMode("signup")}>Create account</button>
         </div>
-        <form id="account-auth-panel" role="tabpanel" aria-labelledby={`${mode}-tab`} onSubmit={submit}>
+        <form id="account-auth-panel" aria-labelledby={`${mode}-tab`} onSubmit={submit}>
           <div className="account-form-heading">
             <span>{mode === "signin" ? "Your saved workspace" : "Private by default"}</span>
             <h2 id="account-auth-title">{mode === "signin" ? "Welcome back" : "Create your workspace"}</h2>
@@ -76,12 +88,17 @@ function AuthForm({ navigate }) {
 }
 
 function SavedWorkspace({ navigate, restoreText }) {
-  const { user, signOut, apiFetch } = useAuth();
+  const { user, signOut, deleteAccount, apiFetch } = useAuth();
   const [runs, setRuns] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
   const [opening, setOpening] = useState("");
+  const [showAccountDelete, setShowAccountDelete] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [accountDeleteError, setAccountDeleteError] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -135,12 +152,41 @@ function SavedWorkspace({ navigate, restoreText }) {
     window.scrollTo(0, 0);
   }
 
+  async function removeAccount(event) {
+    event.preventDefault();
+    setDeletingAccount(true);
+    setAccountDeleteError("");
+    try {
+      await deleteAccount(deletePassword);
+      restoreText("");
+      window.history.pushState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      window.scrollTo(0, 0);
+    } catch (issue) {
+      setAccountDeleteError(issue.message);
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
+
   return (
     <div className="account-workspace">
       <section className="panel account-profile">
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
+      <nav className="account-shortcuts" aria-label="Dashboard sections">
+        <a href="#savings-title">Savings</a>
+        <a href="#keys-title">API keys</a>
+        <a href="#plan-title">Plan</a>
+        <a href="#audit-title">Audit log</a>
+        <a href="#saved-work-title">Saved work</a>
+      </nav>
+      <SavingsPanel navigate={navigate} />
+      <ApiKeysPanel />
+      <PlanPanel />
+      <TeamPanel />
+      <AuditPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">
         <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
         {status && <p className="account-status" role="status">{status}</p>}
@@ -165,6 +211,26 @@ function SavedWorkspace({ navigate, restoreText }) {
         </div>
         {nextCursor && !status && <button className="button button-secondary" type="button" onClick={loadMore}>Load more</button>}
       </section>
+      <section className="panel account-danger" aria-labelledby="delete-account-title">
+        <div>
+          <span>Account controls</span>
+          <h2 id="delete-account-title">Delete account</h2>
+          <p>This permanently deletes every saved prompt and result, your usage counts and API keys, then removes your Neon sign-in identity. This cannot be undone.</p>
+        </div>
+        {!showAccountDelete ? (
+          <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
+        ) : (
+          <form className="account-danger-form" onSubmit={removeAccount}>
+            <label>Type <strong>DELETE</strong> to confirm<input value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} autoComplete="off" required /></label>
+            <label>Current password<input type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} autoComplete="current-password" required /></label>
+            {accountDeleteError && <p className="account-error" role="alert">{accountDeleteError}</p>}
+            <div>
+              <button className="button account-danger-button" type="submit" disabled={deletePhrase !== "DELETE" || !deletePassword || deletingAccount}>{deletingAccount ? "Deleting…" : "Permanently delete account"}</button>
+              <button className="button button-secondary" type="button" disabled={deletingAccount} onClick={() => { setShowAccountDelete(false); setDeletePhrase(""); setDeletePassword(""); setAccountDeleteError(""); }}>Cancel</button>
+            </div>
+          </form>
+        )}
+      </section>
     </div>
   );
 }
@@ -173,7 +239,7 @@ export default function Account({ navigate, restoreText }) {
   const { user, loading } = useAuth();
   return (
     <div className="account-page">
-      <ToolIntro title="Your Toksnip workspace" description="Save selected analyses and compression results across devices without changing the anonymous workflow." />
+      <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />
       {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} />}
     </div>
   );

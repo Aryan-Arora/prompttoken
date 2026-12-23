@@ -39,10 +39,15 @@ def _is_non_latin(ch):
     return ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN")
 
 
+def _continues_run(ch):
+    """Combining marks (Hindi vowel signs, Arabic diacritics) and joiners belong to the word they follow."""
+    return unicodedata.category(ch).startswith("M") or ch in "\u200c\u200d"
+
+
 def _non_latin_runs(text):
     start = None
     for i, ch in enumerate(text):
-        if _is_non_latin(ch):
+        if _is_non_latin(ch) or (start is not None and _continues_run(ch)):
             if start is None:
                 start = i
         elif start is not None:

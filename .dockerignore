@@ -1,0 +1,5 @@
+**
+!backend/pyproject.toml
+!backend/README-package.md
+!backend/app/**
+backend/app/__pycache__

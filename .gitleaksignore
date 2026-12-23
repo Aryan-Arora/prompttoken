@@ -1,0 +1,3 @@
+# False positive: a placeholder key ("tks_your_key") in the API example on the docs page, since
+# replaced by $TOKSNIP_API_KEY. Not a real credential.
+1c5ce7ab3658f38c22c346dbb6cc826354e589f8:frontend/src/InfoPages.jsx:curl-auth-header:55

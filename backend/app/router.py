@@ -46,7 +46,7 @@ def looks_like_math(text):
     return math_score(text) >= MATH_SCORE_THRESHOLD
 
 
-def choose(text, query="", level="medium"):
+def choose(text, query="", level="medium", detector=None):
     """Return {"method", "level", "reason"} for the shared compress service."""
     if query and query.strip():
         return {
@@ -54,7 +54,7 @@ def choose(text, query="", level="medium"):
             "reason": "A question is available: query-aware sentence selection was the best method "
                       "on SQuAD and BoolQ at every level.",
         }
-    if looks_like_math(text):
+    if (detector or looks_like_math)(text):
         return {
             "method": "rules", "level": level,
             "reason": "The text looks like a quantity-reasoning problem. Word-level pruning cut GSM8K "
@@ -85,3 +85,29 @@ if __name__ == "__main__":
     print(_detection_report(squad_val, "SQuAD validation passages"))
     print(_detection_report(boolq_val, "BoolQ validation passages"))
     print(_detection_report(hotpot_ctx, "HotpotQA validation contexts"))
+
+
+# ---- router2: a broader math detector (candidate; the original above is unchanged) ----
+_ASKS_MORE = re.compile(
+    r"\bwhat (?:percent\w*|fraction|distance|amount|would|will|is|was|are)\b|\bcalculate\b|\bdetermine\b|"
+    r"\bfind (?:the|how|out)\b|\bwhat's\b", re.I)
+_UNITS = re.compile(
+    r"\b(?:inch\w*|feet|foot|miles?|kilomet\w+|met(?:er|re)s?|pounds?|kilograms?|ounces?|cups?|gallons?|"
+    r"liters?|years?|months?|weeks?|days?|twice as|times as|age)\b", re.I)
+
+
+def looks_like_math_v2(text):
+    """The original detector, or: at least two numbers plus an explicit request for a computed value.
+
+    A request is a "how many/much" style question, a "what is/percentage..." or "calculate/find"
+    phrasing together with a question mark or an imperative, so that plain prose containing numbers
+    is not flagged.
+    """
+    if looks_like_math(text):
+        return True
+    numbers = len(_NUMBER.findall(text)) + len(_NUMBER_WORD.findall(text))
+    if numbers < 2:
+        return False
+    asked = bool(_ASKS.search(text) or _ASKS_MORE.search(text))
+    posed = "?" in text or bool(re.search(r"\b(?:calculate|determine|find)\b", text, re.I))
+    return asked and posed

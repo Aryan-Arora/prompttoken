@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "experiment": "E8 human-rating quality check",
+    "dataset": "nvidia/HelpSteer (CC-BY-4.0), seed-0 slice",
+    "n": 100,
+    "seed": 0,
+    "answer_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "judge_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "date": "2026-12-07",
+    "runtime_s": 3231.3,
+    "conclusive": true,
+    "limits": "Judge scores, not human ratings; no human rated the compressed outputs (see T7). Compression is applied to the whole prompt; the judge sees the original request."
+  },
+  "calibration": {
+    "n": 300,
+    "spearman_vs_human_helpfulness": 0.309,
+    "ci95": [
+      0.201,
+      0.407
+    ],
+    "judge_mean": 2.838,
+    "human_mean": 2.863,
+    "usable": true
+  },
+  "methods": {
+    "lm_aggressive": {
+      "tokens_saved_pct": 52.91,
+      "judge_mean": 2.662,
+      "judge_score_retained": 0.9122,
+      "retained_ci95": [
+        0.8446,
+        0.9801
+      ]
+    },
+    "lm_medium": {
+      "tokens_saved_pct": 34.55,
+      "judge_mean": 2.901,
+      "judge_score_retained": 0.9938,
+      "retained_ci95": [
+        0.9436,
+        1.0491
+      ]
+    },
+    "lm_safe_aggressive": {
+      "tokens_saved_pct": 51.28,
+      "judge_mean": 2.566,
+      "judge_score_retained": 0.879,
+      "retained_ci95": [
+        0.8149,
+        0.9438
+      ]
+    },
+    "lm_safe_medium": {
+      "tokens_saved_pct": 33.7,
+      "judge_mean": 2.914,
+      "judge_score_retained": 0.9984,
+      "retained_ci95": [
+        0.937,
+        1.0589
+      ]
+    },
+    "original": {
+      "tokens_saved_pct": 0.0,
+      "judge_mean": 2.919,
+      "judge_score_retained": 1.0,
+      "retained_ci95": null
+    },
+    "random_drop_aggressive": {
+      "tokens_saved_pct": 59.5,
+      "judge_mean": 2.377,
+      "judge_score_retained": 0.8142,
+      "retained_ci95": [
+        0.7452,
+        0.8854
+      ]
+    },
+    "random_drop_medium": {
+      "tokens_saved_pct": 39.5,
+      "judge_mean": 2.662,
+      "judge_score_retained": 0.9121,
+      "retained_ci95": [
+        0.8513,
+        0.9736
+      ]
+    },
+    "router_aggressive": {
+      "tokens_saved_pct": 38.44,
+      "judge_mean": 2.62,
+      "judge_score_retained": 0.8976,
+      "retained_ci95": [
+        0.8285,
+        0.9604
+      ]
+    },
+    "router_medium": {
+      "tokens_saved_pct": 25.4,
+      "judge_mean": 2.899,
+      "judge_score_retained": 0.9933,
+      "retained_ci95": [
+        0.9347,
+        1.0514
+      ]
+    },
+    "rule_based": {
+      "tokens_saved_pct": 1.23,
+      "judge_mean": 2.94,
+      "judge_score_retained": 1.0072,
+      "retained_ci95": [
+        0.9814,
+        1.0344
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "experiment": "log compaction keeps unusual values (spikes and rare values)",
+    "command": "python -m app.logs_outliers [--old <previous app/logs.py>]",
+    "data": "LogHub 2k samples (8 sets, not committed), 25 planted cases per set per kind, seed 0, n=200 per kind",
+    "metric": "share of cases whose clue line is still in the output (proxy, no answer model)",
+    "date": "2026-12-11",
+    "pass_mark": "in app/logs.py, written before measuring",
+    "verdict": "pass"
+  },
+  "before": {"spike/medium": 59.5, "spike/aggressive": 54.0, "rare/medium": 62.0, "rare/aggressive": 55.5},
+  "after":  {"spike/medium": 100.0, "spike/aggressive": 100.0, "rare/medium": 100.0, "rare/aggressive": 100.0},
+  "loghub_medium_saving_drop_points": {"average": 0.02, "largest": 0.1},
+  "distinct_warning_error_messages_lost": 0
+}

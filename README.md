@@ -1,22 +1,55 @@
 # Toksnip
 
-A developer tool to inspect how prompts tokenize, compress them with protected text, and measure how compression affects answer quality. Toksnip uses one shared service for the product UI, local API, and local MCP server. See [context.md](context.md) for API details and benchmark results.
+**Toksnip compresses prompts, server logs and documents before they reach a language model.** [Try the web editor](https://toksnip.vercel.app/compress) or [set up local MCP](docs/mcp.md).
 
-The public HTTP contract is frozen at API v1. OpenAPI reports version `1.0.0`, and responses include `X-Toksnip-API-Version: 1`.
+Inspect token counts, protect exact spans and review the diff before using a shorter prompt. Risk flags can miss changes. Keep a copy of the original, especially when debugging.
 
-## Product direction
+## What the measurements show
 
-Toksnip is prompt-compression infrastructure for developers. It is not a RAG-specific product; retrieval context is one use case alongside system prompts, tool instructions, agent context, API payloads, and CI regression checks.
+| Input | Observation | Important limit |
+|---|---|---|
+| Server logs | Medium saved 1.2% to 94.2% of input tokens on eight fixed 2,000-line LogHub samples. No distinct warning or error message was lost. | These are sample counts. They do not measure debugging success. |
+| Written instructions | Light LLMLingua-2 pruning saved 16.4% of tokens on 271 held-out IFEval prompts (seed 0). Qwen2.5-1.5B-Instruct followed 49.1% of instructions originally and retained 101.4% of that score (95% CI 93.1–111.7%). | The interval allows a loss. Medium safe LM pruning saved 34.6% but retained only 82.3% (95% CI 73.4–92.3%). |
+| Document and question | The aggressive setting removed 46.2% of words across 2,000 SQuAD examples and kept the answer text in 92.8%. | Answer presence alone does not measure answer quality. |
+| Maths | Word pruning hurt performance in GSM8K tests. | Auto can leave quantitative prompts unchanged. |
 
-- **Available:** React workspace, Apple Silicon app, FastAPI endpoints, protected-span compression, and benchmark evidence.
-- **MCP:** local, consent-first Analyze and Compress previews are available now; benchmark tools and signed cross-platform packages remain future work.
-- **Principle:** every interface must use the same compression rules, protected-span guarantees, and benchmark semantics.
+[Methods, baselines and negative results](docs/evidence.md) · [Downloadable aggregate measurements](frontend/src/measurements.json)
 
-The implementation sequence and proposed MCP tool boundary are documented in [docs/product-direction.md](docs/product-direction.md).
+## Use Toksnip with Claude Code
 
-The first local MCP server is available in `backend/app/mcp_server.py`. It exposes read-only analysis and compression previews and has no tool that can paste, forward, or submit a prompt. See [docs/mcp.md](docs/mcp.md) for setup and the consent boundary.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run this command in the project directory.
 
-On Apple Silicon, `./mcp-runtime/build-macos.sh` produces a standalone MCP archive with bundled CPython, tokenizer data, an atomic installer, and a SHA-256 checksum. Users do not need a repository checkout or system Python after receiving the archive.
+```sh
+claude mcp add toksnip -- uvx --from toksnip toksnip-mcp
+```
+
+Ask the host to use `read_file_compressed` on a non-sensitive log before pasting the text. The [PyPI server](https://pypi.org/project/toksnip/) processes it locally and returns a preview. The host can pass that result to its model. The MCP server cannot paste into chat or submit messages.
+
+## Ways to use it
+
+- **Website:** paste text or upload PDF, Word, text and log files (read in the browser).
+- **API:** `POST /v1/compress` with an API key, a free monthly allowance, and a savings dashboard
+  (tokens and money saved). [Docs](https://toksnip.vercel.app/docs#api)
+- **Drop-in proxy:** run `toksnip-proxy` and point `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` at it;
+  every call is compressed with no code changes, on your machine. [sdk/python](sdk/python)
+- **Python SDK:** wrap an OpenAI or Anthropic client (sync or async) so long prompts are shortened
+  before they are sent. Cache-aware: the cached part of a request is left alone, and the savings
+  from compression and from the provider's cache are reported together. [sdk/python](sdk/python)
+- **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
+- **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
+  and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
+- **Mac app:** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
+
+## Architecture
+
+React + Vite frontend, Python FastAPI backend, Postgres (Neon) for accounts, API keys and usage
+counts (never prompt text), deployed on Vercel. Every interface (website, API, MCP, SDK, Mac app)
+calls the same service layer, so compression rules and protected-text guarantees cannot drift.
+CI runs backend and SDK tests with Postgres, builds the frontend, audits dependencies, scans for
+secrets, builds the Docker image and installs the MCP server on Linux, Windows and macOS.
+
+Project notes for contributors and coding agents: [context.md](context.md) (architecture and API
+contract), [AGENTS.md](AGENTS.md) (change log), [checklist.md](checklist.md).
 
 ## Run the backend
 
@@ -40,13 +73,16 @@ npm run dev
 
 Open [Toksnip](http://localhost:5173). The landing page links to three workspaces.
 
-- `/analyze` compares token counts across eight tokenizers and shows prompt lint findings.
+- `/analyze` compares token counts across available tokenizers and shows prompt lint findings.
 - `/compress` trims prompts, protects selected text, and shows the diff and token savings.
 - `/benchmarks` shows saved experiments and runs new comparisons by dataset, answer model, tokenizer, and seed.
+- `/account` optionally stores only results the user explicitly saves. Users can delete individual items or permanently delete every saved prompt and their Neon Auth identity.
 
 Use `npm run build` to generate the static frontend. For a hosted setup, build with `VITE_API_URL=/api`, proxy `/api/*` to FastAPI with the prefix stripped, and serve `index.html` for application routes.
 
 The footer links to documentation, support, privacy, and terms. Configure the public operator name and privacy contact using `frontend/.env.example` and an ignored `frontend/.env.local` for local builds. Vite includes these values in the built website and desktop app. Confirm the deployment's privacy practices before publishing.
+
+Account APIs require a Neon bearer JWT. Browser-originated account mutations must come from the exact trusted production or local Vite origins; command-line, MCP, and native bearer clients may omit the `Origin` header. See [the account security review](docs/account-security.md).
 
 ## Build the macOS app
 

@@ -1,0 +1,33 @@
+Review this change please. Is the cache key right?
+
+diff --git a/backend/app/cache.py b/backend/app/cache.py
+index 3f2a1c9..8b7d0e4 100644
+--- a/backend/app/cache.py
++++ b/backend/app/cache.py
+@@ -12,14 +12,18 @@ from . import tokenizers
+ 
+ _CACHE = {}
+ MAX_ITEMS = 512
+ 
+ 
+-def key(text, method):
+-    return (method, text)
++def key(text, method, level="medium"):
++    digest = hashlib.sha256(text.encode()).hexdigest()
++    return (method, level, digest)
+ 
+ 
+ def get(text, method, level="medium"):
+-    return _CACHE.get(key(text, method))
++    return _CACHE.get(key(text, method, level))
+ 
+ 
+ def put(text, method, result, level="medium"):
+     if len(_CACHE) >= MAX_ITEMS:
+         _CACHE.pop(next(iter(_CACHE)))
+-    _CACHE[key(text, method)] = result
++    _CACHE[key(text, method, level)] = result
++
++
++def clear():
++    _CACHE.clear()

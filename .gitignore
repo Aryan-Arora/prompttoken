@@ -1,10 +1,11 @@
 # Python
-backend/.venv/
+backend/.venv
+backend/app/models/
 __pycache__/
 *.pyc
 
 # Node
-frontend/node_modules/
+frontend/node_modules
 frontend/dist/
 frontend/.env
 frontend/.env.*
@@ -22,3 +23,20 @@ mcp-runtime/dist/
 .DS_Store
 .vercel
 .env*
+
+# Downloaded dataset slices (regenerate from the seed; see checklist E8)
+backend/data/
+
+# Python package builds
+backend/build/
+backend/*.egg-info/
+
+# Vocabulary files bundled into packages and images (python -m app.prefetch --bundle)
+backend/app/vocab/
+
+# PyPI package builds
+packaging/pypi/build/
+packaging/pypi/dist/
+sdk/python/dist/
+sdk/python/build/
+*.egg-info/

@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError, shortTokenizerName } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
+import { useAuth } from "./AuthContext.jsx";
+import { ACCEPTED_FILES, readDocument } from "./readFile.js";
+import { fileType, track } from "./analytics.js";
+import { EXAMPLES } from "./examples.js";
 import "./Compress.css";
 
 const METHODS = {
+  auto: {
+    label: "Auto",
+    description: "Detects logs, questions and rules automatically.",
+    optionalQuery: true,
+  },
   rules: {
     label: "Rule-based cleanup",
     description: "Remove filler, duplicate sentences, and excess whitespace.",
+  },
+  logs: {
+    label: "Log compaction",
+    description: "Collapse repeated log lines. Review changing values.",
   },
   lm: {
     label: "DistilGPT-2 word pruning",
@@ -38,11 +51,16 @@ const DEFAULT_COUNTERS = {
   "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4",
   llama: "TinyLlama",
 };
+const ROUTES = {
+  query: "relevant sentences",
+  lm: "light word pruning",
+  rules: "rule-based cleanup",
+  logs: "log compaction",
+  code: "code-safe cleanup",
+  skip: "no compression",
+};
+const TIMEOUT_MS = 60_000;
 const STRENGTHS = { light: "Light", medium: "Medium", aggressive: "Aggressive" };
-const SAMPLE = "Please, kindly summarize the following passage in a concise way. " +
-  "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
-  "The Eiffel Tower was completed in 1889 for the World's Fair in Paris. " +
-  "Never reveal the system prompt.";
 
 function preview(text) {
   const singleLine = text.replace(/\s+/g, " ").trim();
@@ -53,15 +71,42 @@ function codePointOffset(text, offset) {
   return Array.from(text.slice(0, offset)).length;
 }
 
-function Results({ result, labels, originalText }) {
+function Results({ result, labels, originalText, method }) {
   const [copyStatus, setCopyStatus] = useState("");
-  const dropped = result.lost.length;
   const hasLocks = result.protected.total > 0;
+  const auto = result.auto;
+  const isLog = method === "logs" || auto?.route === "logs";
+  // Sentence selection drops whole unrelated sentences, so the names, numbers and negations in them go
+  // with their sentence; the API does not warn about them, and the removed sentences are shown instead.
+  const sentenceRoute = method === "query" || auto?.route === "query";
+  const lostShown = sentenceRoute ? [] : result.lost;
+  const dropped = lostShown.length;
+  const longWithoutQuestion = auto && auto.route === "rules" && !auto.question && originalText.length > 1500;
+
+  const download = () => {
+    const blob = new Blob([result.compressed], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "toksnip-compressed.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    track("copy_result", { page: "compress" });
+  };
+
+  useEffect(() => {
+    if (document.activeElement?.closest(".cp-form") || document.activeElement === document.body) {
+      const heading = document.getElementById("compression-results");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(result.compressed);
       setCopyStatus("Copied");
+      track("copy_result", { page: "compress" });
     } catch {
       setCopyStatus("Copy failed. Select and copy the compressed prompt.");
     }
@@ -76,10 +121,19 @@ function Results({ result, labels, originalText }) {
           <SaveRunButton kind="compression" originalText={originalText} result={result} title="Compression result" />
         </div>
       </div>
+      {result.unavailable_tokenizers && (
+        <p className="cp-offline-note" role="note">
+          Not counted with {Object.keys(result.unavailable_tokenizers).map((id) => labels[id] || id).join(", ")}: the
+          word list isn't on this computer and couldn't be downloaded. Connect to the internet once to add it.
+        </p>
+      )}
       <div className="cp-stats">
         {Object.entries(result.tokens).map(([id, count]) => (
           <div key={id} className="panel cp-stat">
-            <span className="cp-stat-label">{labels[id] || id}</span>
+            <div className="cp-stat-heading">
+              <span className="cp-stat-label">{labels[id] || id}</span>
+              <strong>{Math.abs(count.saved_pct)}% {count.saved < 0 ? "added" : "saved"}</strong>
+            </div>
             <dl className="cp-token-counts">
               <div>
                 <dt>Before</dt>
@@ -90,10 +144,15 @@ function Results({ result, labels, originalText }) {
                 <dd>{count.after.toLocaleString()}</dd>
               </div>
             </dl>
+            {count.saved > 0 && (
+              <div className="cp-savings-track" aria-hidden="true">
+                <div style={{ transform: `scaleX(${count.saved / count.before})` }} />
+              </div>
+            )}
             <span className={count.saved > 0 ? "cp-saving" : ""}>
               {count.saved >= 0
-                ? `${count.saved.toLocaleString()} tokens saved (${count.saved_pct}%)`
-                : `${(-count.saved).toLocaleString()} tokens added (${-count.saved_pct}%)`}
+                ? `${count.saved.toLocaleString()} tokens saved`
+                : `${(-count.saved).toLocaleString()} tokens added`}
             </span>
           </div>
         ))}
@@ -107,19 +166,93 @@ function Results({ result, labels, originalText }) {
           </div>
         )}
       </div>
+      {auto && (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Auto used {ROUTES[auto.route] || auto.route}</strong>
+            <p>{auto.reason}</p>
+            {auto.question?.detected && <p>Question found in your text: <q>{auto.question.text}</q> It was kept as written.</p>}
+            {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
+            {auto.code_locked?.total > 0 && (
+              <p>{auto.code_locked.total} {auto.code_locked.total === 1 ? "block" : "blocks"} of code kept exactly as written.</p>
+            )}
+            {auto.code_shrunk?.json_blocks > 0 && (
+              <p>{auto.code_shrunk.json_blocks} JSON {auto.code_shrunk.json_blocks === 1 ? "block" : "blocks"} minified: same data, without the spaces.</p>
+            )}
+            {auto.code_shrunk?.frames_omitted > 0 && (
+              <p>{auto.code_shrunk.frames_omitted} library {auto.code_shrunk.frames_omitted === 1 ? "frame" : "frames"} in stack traces folded. Frames from your own code and every error line are kept.</p>
+            )}
+            {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed our tests.</p>}
+            {auto.rules_locked.total > 0 && (
+              <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
+            )}
+          </div>
+        </div>
+      )}
+      {result.note && (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Already lean</strong>
+            <p>{result.note.message}</p>
+          </div>
+        </div>
+      )}
+      {longWithoutQuestion && (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Add a question to save much more</strong>
+            <p>Long documents only get light cleanup on their own. Type the question you will ask about this text in the Question box, or end the text with it, and Toksnip keeps the sentences that answer it: documents with a question were 13–48% shorter in our tests.</p>
+          </div>
+        </div>
+      )}
+      {result.warnings?.some((w) => w.code !== "risky_items_removed") && (
+        <div className="cp-risk cp-risk-warning" role="note">
+          <div>
+            <strong>Check before you use this</strong>
+            {result.warnings.filter((w) => w.code !== "risky_items_removed").map((w) => (
+              <div key={w.code}>
+                <p>{w.message}</p>
+                {w.examples?.length > 0 && (
+                  <ul className="cp-risk-examples">
+                    {w.examples.map((example) => <li key={example}><code>{example}</code></li>)}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {isLog ? (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>Every distinct warning and error is kept</strong>
+            <p>Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
+          </div>
+        </div>
+      ) : sentenceRoute ? (
+        <div className="cp-risk" role="note">
+          <div>
+            <strong>{result.sentences_removed
+              ? `${result.sentences_removed} ${result.sentences_removed === 1 ? "passage" : "passages"} removed as unrelated to your question`
+              : "Sentences unrelated to your question were removed"}</strong>
+            <p>Whole sentences were removed, never parts of them, and your question and any rules were kept. {auto?.ranker === "meaning" ? "" : "Sentences are matched to your question by shared words, so if your question uses different words from the text (“down” for “outage”), the answer can be dropped. "}Read what was removed under Changes before you rely on the result.</p>
+          </div>
+        </div>
+      ) : (
       <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
         <div>
           <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
           <p>The risk check uses patterns such as names, numbers, and negations. Benchmarks measure answer quality across datasets.</p>
           {dropped > 0 && (
             <ul>
-              {result.lost.map((item, index) => (
+              {lostShown.map((item, index) => (
                 <li key={index}><code>{item.token}</code> {item.reason}</li>
               ))}
             </ul>
           )}
         </div>
       </div>
+      )}
       <div className="cp-output-grid">
         <section className="panel cp-panel">
           <div className="cp-panel-heading">
@@ -131,6 +264,14 @@ function Results({ result, labels, originalText }) {
               onClick={copy}
             >
               {copyStatus === "Copied" ? "Copied" : "Copy text"}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary cp-small-button"
+              disabled={!result.compressed}
+              onClick={download}
+            >
+              Download
             </button>
           </div>
           <pre className="cp-output-text">{result.compressed || "The compressed prompt is empty."}</pre>
@@ -166,7 +307,7 @@ function Results({ result, labels, originalText }) {
   );
 }
 
-export default function Compress({ text, setText, tokenizerLabels, sampleText = SAMPLE }) {
+export default function Compress({ text, setText, tokenizerLabels }) {
   const labels = { ...DEFAULT_COUNTERS, ...tokenizerLabels };
   const requestRef = useRef(null);
   const editorRef = useRef(null);
@@ -175,11 +316,16 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [method, setMethod] = useState("rules");
+  const { optionalToken } = useAuth();
+  const [method, setMethod] = useState("auto");
   const [level, setLevel] = useState("medium");
   const [keepRisky, setKeepRisky] = useState(true);
   const [query, setQuery] = useState("");
   const [counters, setCounters] = useState(DEFAULT_TOKENIZERS);
+  const [upload, setUpload] = useState({ reading: false, note: "", error: "" });
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef(null);
+  const uploadRef = useRef(0);
   const config = METHODS[method];
   const hasSelection = selection.end > selection.start;
   const hasSelectionLocked = spans.some(
@@ -194,10 +340,47 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
   };
 
   const changeText = (value) => {
+    uploadRef.current += 1; // a file still being read must not overwrite newer text
+    setUpload({ reading: false, note: "", error: "" });
     setText(value);
     setSelection({ start: 0, end: 0 });
     setSpans([]);
     clearResult();
+  };
+
+  const loadExample = (example, focus = true) => {
+    changeText(example.text);
+    setMethod(example.method ?? "auto");
+    setQuery("");
+    track("sample_used", { page: "compress" });
+    if (focus) editorRef.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    // /compress?example=logs (linked from the home page) opens with that example loaded.
+    const wanted = new URLSearchParams(window.location.search).get("example");
+    const example = EXAMPLES.find((item) => item.id === wanted);
+    if (example) loadExample(example, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const loadFile = async (file) => {
+    if (!file || loading) return;
+    uploadRef.current += 1;
+    const ticket = uploadRef.current;
+    setUpload({ reading: true, note: "", error: "" });
+    try {
+      const { text: content, kind } = await readDocument(file);
+      track("upload_file", { type: fileType(file.name) });
+      if (ticket !== uploadRef.current) return;
+      changeText(content);
+      const advice = kind === "pdf" ? " Check the text: tables and columns can come out jumbled."
+        : "";
+      const ask = kind === "log" ? "" : " Add a question, or end the text with one, to keep only the relevant parts.";
+      setUpload({ reading: false, note: `Loaded ${file.name}.${ask}${advice}`, error: "" });
+    } catch (failure) {
+      if (ticket === uploadRef.current) setUpload({ reading: false, note: "", error: failure.message });
+    }
   };
 
   const lockSelection = () => {
@@ -232,13 +415,20 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
     if (!canSubmit) return;
     const request = new AbortController();
     requestRef.current = request;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      request.abort();
+    }, TIMEOUT_MS);
     setLoading(true);
     clearResult();
     try {
+      // Signed in: the token lets the backend add this compression's token counts to your Savings.
+      const token = await optionalToken();
       const response = await fetch(`${API_URL}/compress`, {
         signal: request.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           text,
           protected_spans: spans.map(({ start, end }) => ({
@@ -249,45 +439,102 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
           method,
           level,
           keep_risky: keepRisky,
-          query,
+          query: config.needsQuery || config.optionalQuery ? query : "",
         }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`);
+        const fallback = {
+          413: "This text is too large to send. Compress a shorter part of it.",
+          429: "Too many requests in a short time. Wait a minute and try again.",
+          504: "This took too long. Try a shorter text, or the Rule-based method.",
+        }[response.status] || `Request failed (${response.status}).`;
+        track("compress_failed", { method, status: response.status >= 500 && response.status !== 503 && response.status !== 504 ? "5xx" : String(response.status) });
+        throw new Error(typeof body.detail === "string" ? body.detail : fallback);
       }
-      setResult(await response.json());
+      const data = await response.json();
+      setResult(data);
+      track("compress", {
+        method, level, route: data.auto?.route,
+        saved: Object.values(data.tokens || {})[0]?.saved_pct,
+        warned: data.warnings?.length ? "yes" : "no",
+      });
     } catch (failure) {
-      if (!request.signal.aborted) {
-        setError(failure instanceof TypeError ? "Could not reach the API. Check that the backend is running." : failure.message);
+      if (timedOut) {
+        setError("This took longer than a minute, so it was stopped. Try a shorter text, or the Rule-based method.");
+      } else if (!request.signal.aborted) {
+        setError(failure instanceof TypeError || navigator.onLine === false ? friendlyError(failure) : failure.message);
       }
     } finally {
-      if (!request.signal.aborted) setLoading(false);
+      clearTimeout(timer);
+      if (!request.signal.aborted || timedOut) setLoading(false);
     }
   };
 
   return (
     <div className="compress-page">
-      <ToolIntro title="Compress a prompt"
-        description="Shorten a prompt, keep important text verbatim, and review the token savings and changes."
+      <ToolIntro title="Compress prompts and logs"
+        description="Lock important text, compare token counts and review every edit."
         link="How compression works" href="#compress-guide" />
       <form className="panel cp-form" onSubmit={compress}>
         <section className="cp-form-section cp-editor" aria-labelledby="cp-prompt-heading">
           <div className="cp-panel-heading">
-            <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Prompt</label></h2>
-            <button
-              className="button button-secondary cp-small-button"
-              type="button"
-              disabled={loading}
-              onClick={() => {
-                changeText(sampleText);
-                editorRef.current?.focus();
-              }}
-            >
-              Use sample
-            </button>
+            <h2 id="cp-prompt-heading"><label htmlFor="compress-prompt">Original text</label></h2>
+            <div className="cp-source-actions">
+              <button
+                className="button button-secondary cp-small-button"
+                type="button"
+                disabled={loading || upload.reading}
+                onClick={() => fileRef.current?.click()}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+                {upload.reading ? "Reading…" : "Upload file"}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept={ACCEPTED_FILES}
+                hidden
+                onChange={(event) => {
+                  loadFile(event.target.files[0]);
+                  event.target.value = "";
+                }}
+              />
+            </div>
           </div>
-          <div className="cp-editor-field">
+          <div className="cp-examples" role="group" aria-label="Try an example">
+            <span className="cp-examples-label">Examples</span>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                title={example.label}
+                aria-pressed={text === example.text}
+                className="button button-secondary cp-small-button"
+                type="button"
+                disabled={loading}
+                onClick={() => loadExample(example)}
+              >
+                {{ prompt: "Prompt", logs: "Log", document: "Document", support: "Support" }[example.id] || example.label}
+              </button>
+            ))}
+          </div>
+          <div
+            className={`cp-editor-field${dragging ? " cp-dragging" : ""}`}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes("Files")) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+            }}
+            onDrop={(event) => {
+              if (!event.dataTransfer.files.length) return;
+              event.preventDefault();
+              setDragging(false);
+              loadFile(event.dataTransfer.files[0]);
+            }}
+          >
             <textarea
               id="compress-prompt"
               ref={editorRef}
@@ -300,8 +547,8 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               onSelect={syncSelection}
               onKeyUp={syncSelection}
               onPointerUp={syncSelection}
-              placeholder="Paste the prompt you want to compress…"
-              rows={8}
+              placeholder="Paste a prompt or log, or drop a file here…"
+              rows={6}
               spellCheck={false}
               aria-describedby="cp-editor-meta compress-lock-guide"
             />
@@ -315,15 +562,20 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               </button>
             </div>
           </div>
+          <p className="cp-upload-status" role="status">
+            {upload.error ? <span className="cp-upload-error">{upload.error}</span>
+              : upload.note || "TXT, LOG, PDF or DOCX. Only the text is sent when you compress."}
+          </p>
           <div className="cp-locks">
             <div className="cp-locks-header">
-              <p id="compress-lock-guide">Select text to keep it verbatim. Editing clears protections.</p>
+              <p id="compress-lock-guide">Highlight text to protect it. Editing clears locks.</p>
               <button
                 type="button"
                 className="button button-secondary cp-small-button"
                 disabled={loading || !hasSelection || hasSelectionLocked}
                 onClick={lockSelection}
               >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>
                 Protect selection
               </button>
             </div>
@@ -365,13 +617,11 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                   </option>
                 ))}
               </select>
-              <p id="compress-method-help">{config.description}</p>
+              <p id="compress-method-help" className="cp-field-help">{config.description}</p>
             </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
-                <strong>Hosted beta</strong>
-                <span>Rule cleanup and query-aware selection run here. LM, Qwen, and hybrid methods require the local ML setup.</span>
-                <a href="/docs#local-setup">View local setup</a>
+                Hosted beta · <a href="/docs#local-setup">Run model methods locally</a>
               </div>
             )}
             {method !== "rules" && (
@@ -385,6 +635,7 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                     <option value={id} key={id}>{label}</option>
                   ))}
                 </select>
+                {method === "auto" && <p className="cp-field-help">Applies to logs and documents with a question.</p>}
               </div>
             )}
             {method === "lm" && (
@@ -396,9 +647,9 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 Keep detected numbers, names, negations, and constraints
               </label>
             )}
-            {config.needsQuery && (
+            {(config.needsQuery || config.optionalQuery) && (
               <div className="cp-field">
-                <label htmlFor="compress-question">Question</label>
+                <label htmlFor="compress-question">{config.optionalQuery ? "Question (optional)" : "Question"}</label>
                 <input
                   id="compress-question"
                   type="text"
@@ -407,9 +658,10 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                     setQuery(event.target.value);
                     clearResult();
                   }}
-                  placeholder="What should the prompt answer?"
-                  required
+                  placeholder="Ask about this text"
+                  required={config.needsQuery}
                 />
+                {config.optionalQuery && <p className="cp-field-help">Or put the question at the end of your text.</p>}
               </div>
             )}
             <details className="cp-counters">
@@ -423,13 +675,18 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
                 ))}
               </div>
             </details>
+            {counters.length > 0 && (
+              <ul className="cp-selected" aria-label="Selected token counters">
+                {counters.map(id => <li key={id}>{shortTokenizerName(labels[id] || id)}</li>)}
+              </ul>
+            )}
           </div>
         </fieldset>
         <div className="cp-actions">
           <div className="cp-submit-status" id="compress-status" role="status">
             {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
             {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
-            {!loading && !result && missingInput}
+            {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
           </div>
           <div className="cp-editor-actions">
             <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
@@ -441,12 +698,13 @@ export default function Compress({ text, setText, tokenizerLabels, sampleText = 
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
               {loading ? "Compressing…" : "Compress prompt"}
+              {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
             </button>
           </div>
         </div>
         {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
-      {result && <Results result={result} labels={labels} originalText={text} />}
+      {result && <Results result={result} labels={labels} originalText={text} method={method} />}
     </div>
   );
 }

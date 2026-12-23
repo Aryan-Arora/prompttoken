@@ -1,0 +1,522 @@
+{
+  "meta": {
+    "task": "squad",
+    "dataset": "rajpurkar/squad",
+    "n": 500,
+    "seed": 0,
+    "metric": "F1",
+    "answer_model": "distilbert-base-cased-distilled-squad",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "methods_run": [
+      "lm_aggressive",
+      "lm_light",
+      "lm_medium",
+      "lm_safe_aggressive",
+      "lm_safe_light",
+      "lm_safe_medium",
+      "original",
+      "query_sentence_aggressive",
+      "query_sentence_light",
+      "query_sentence_medium",
+      "random_drop_aggressive",
+      "random_drop_light",
+      "random_drop_medium",
+      "rule_based"
+    ],
+    "date": "2026-12-06",
+    "runtime_s": 141.0,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.8909,
+      "exact_match": 0.8,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "rule_based": {
+      "family": "rule_based",
+      "tokens_saved_pct": 0.04,
+      "score": 0.8901,
+      "exact_match": 0.798,
+      "quality_retained": 0.9991,
+      "quality_retained_ci95": [
+        0.9973,
+        1.0
+      ],
+      "examples_hurt": 1,
+      "worst_examples": [
+        {
+          "question": "What type of income is the vast majority of the population dependent on?",
+          "gold": "wage or salary",
+          "original_answer": "a wage or salary",
+          "method_answer": "income in the form of a wage or salary",
+          "compressed_text": "Socialists attribute the vast disparities in wealth to the private ownership of the means of production by a class of owners, creating a situation where a small portion of the population lives off unearned property income by virtue of ownership titles in capital equipment, financial assets and corporate stock. By contrast, the vast majority of the population is dependent on income in the form of a wage or salary. To rectify this situation, socialists argue that the means of production should be socially owned so that income differentials would be reflective of individual contributions to the s",
+          "score_drop": 0.4
+        }
+      ]
+    },
+    "query_sentence_light": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 13.27,
+      "score": 0.8438,
+      "exact_match": 0.768,
+      "quality_retained": 0.9472,
+      "quality_retained_ci95": [
+        0.9228,
+        0.9724
+      ],
+      "examples_hurt": 39,
+      "worst_examples": [
+        {
+          "question": "The immune system protects organisms against what?",
+          "gold": "disease",
+          "original_answer": "disease",
+          "method_answer": "the brain",
+          "compressed_text": "To function properly, an immune system must detect a wide variety of agents, known as pathogens, from viruses to parasitic worms, and distinguish them from the organism's own healthy tissue. In many species, the immune system can be classified into subsystems, such as the innate immune system versus the adaptive immune system, or humoral immunity versus cell-mediated immunity. In humans, the blood\u2013brain barrier, blood\u2013cerebrospinal fluid barrier, and similar fluid\u2013brain barriers separate the peripheral immune system from the neuroimmune system which protects the brain.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many legions in five bases were along the Rhine by the Romans?",
+          "gold": "eight",
+          "original_answer": "eight",
+          "method_answer": "two",
+          "compressed_text": "The actual number of legions present at any base or in all, depended on whether a state or threat of war existed. Between about AD 14 and 180, the assignment of legions was as follows: for the army of Germania Inferior, two legions at Vetera (Xanten), I Germanica and XX Valeria (Pannonian troops); two legions at oppidum Ubiorum (\"town of the Ubii\"), which was renamed to Colonia Agrippina, descending to Cologne, V Alaudae, a Celtic legion recruited from Gallia Narbonensis and XXI, possibly a Galatian legion from the other side of the empire.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did Great Britain lose its colonies in North America?",
+          "gold": "1776",
+          "original_answer": "1776",
+          "method_answer": "1815",
+          "compressed_text": "The First British Empire was based on mercantilism, and involved colonies and holdings primarily in North America, the Caribbean, and India. Britain made compensating gains in India, Australia, and in constructing an informal economic empire through control of trade and finance in Latin America after the independence of Spanish and Portuguese colonies about 1820. By the 1840s, Britain had adopted a highly successful policy of free trade that gave it dominance in the trade of much of the world. After losing its first Empire to the Americans, Britain then turned its attention towards Asia, Afric",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_light": {
+      "family": "lm",
+      "tokens_saved_pct": 15.27,
+      "score": 0.8292,
+      "exact_match": 0.632,
+      "quality_retained": 0.9307,
+      "quality_retained_ci95": [
+        0.9087,
+        0.9534
+      ],
+      "examples_hurt": 116,
+      "worst_examples": [
+        {
+          "question": "Who is the parent company of NDS?",
+          "gold": "Cisco Systems",
+          "original_answer": "Cisco Systems company",
+          "method_answer": "BSkyB",
+          "compressed_text": "BSkyB utilises VideoGuard pay-TV scrambling system owned NDS, a Cisco Systems company. There tight controls over use VideoGuard decoders; they not available as stand-alone DVB CAMs (conditional-access modules). BSkyB has design authority all digital satellite receivers capable receiving their service. The receivers, though designed and different must conform same user look-and-feel all the others. This extends Personal video recorder (PVR) offering (branded Sky+).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who is the mayor of San Francisco?",
+          "gold": "Ed Lee",
+          "original_answer": "Ed Lee",
+          "method_answer": "Jane Kim",
+          "compressed_text": "The annual NFL Experience was held at the Moscone San Francisco. In addition, \"Super City\" opened on January 30 at Justin Herman Plaza on The Embarcadero, featuring games and activities that will highlight Bay technology, culinary creations, cultural diversity. More than 1 million are expected festivities in San during Super Week. San mayor said of highly visible homeless presence this area \"they are going have leave\". San city supervisor Jane Kim unsuccessfully lobbied for the NFL reimburse San for city services in the amount of $5 million.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Against what country was Kennedy promising superiority over?",
+          "gold": "Soviet Union",
+          "original_answer": "Soviet Union",
+          "method_answer": "American",
+          "compressed_text": "In November 1960, John F. was elected after a campaign that promised American superiority over the in fields space exploration missile Up to the election 1960, Kennedy had been speaking out \"missile gap\" that he and many other senators felt had formed between Soviets themselves due inaction President Eisenhower. Beyond military power, used aerospace technology as symbol national prestige, pledging make the US not \"first but, first and, first if, but first period.\" Despite Kennedy's rhetoric, he did immediately come to a decision on the status Apollo once he became He knew little technical deta",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_light": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 14.91,
+      "score": 0.832,
+      "exact_match": 0.656,
+      "quality_retained": 0.9339,
+      "quality_retained_ci95": [
+        0.9116,
+        0.9583
+      ],
+      "examples_hurt": 106,
+      "worst_examples": [
+        {
+          "question": "Who is the parent company of NDS?",
+          "gold": "Cisco Systems",
+          "original_answer": "Cisco Systems company",
+          "method_answer": "BSkyB",
+          "compressed_text": "BSkyB utilises VideoGuard pay-TV scrambling system owned NDS, a Cisco Systems company. There tight controls over use VideoGuard decoders; they not available as stand-alone DVB CAMs (conditional-access modules). BSkyB has design authority all digital satellite receivers capable receiving their service. The receivers, though designed and different must conform same user look-and-feel all the others. This extends Personal video recorder (PVR) offering (branded Sky+).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Of what form are Mersenne primes?",
+          "gold": "2p \u2212 1",
+          "original_answer": "2p \u2212 1",
+          "method_answer": "factorial primes",
+          "compressed_text": "are prime. Prime numbers of this form are known factorial primes. Other primes where either p + 1 \u2212 1 is of a particular shape include Sophie Germain primes (primes of form 2p 1 with p prime), primorial primes, Fermat primes Mersenne primes, that is, prime that of 2p \u2212 1, where is an arbitrary prime. The Lucas\u2013Lehmer test particularly fast for numbers of this This why largest known has almost always a Mersenne prime since dawn electronic computers.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many touchdowns did Newton have in 2015?",
+          "gold": "45",
+          "original_answer": "45",
+          "method_answer": "3,837",
+          "compressed_text": "The Panthers offense, which led the NFL scoring (500 points), was loaded talent, boasting six Pro Bowl selections. Pro Bowl quarterback Cam Newton had one of his best seasons, throwing 3,837 rushing 636, while recording a career-high and league-leading 45 total (35 passing, 10 rushing), a career-low 10 interceptions, a career-best quarterback of 99.4. Newton's leading receivers were tight end Greg Olsen, who caught a career-high 77 1,104 seven touchdowns, and wide Ted Ginn, Jr., caught 44 739 10 touchdowns; Ginn also rushed 60 yards returned 27 punts 277 yards. Other key receivers included vet",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_light": {
+      "family": "random_drop",
+      "tokens_saved_pct": 18.43,
+      "score": 0.7125,
+      "exact_match": 0.52,
+      "quality_retained": 0.7998,
+      "quality_retained_ci95": [
+        0.7662,
+        0.8353
+      ],
+      "examples_hurt": 179,
+      "worst_examples": [
+        {
+          "question": "What was the tribe of the woman Tem\u00fcjin married when he was around 16 years old?",
+          "gold": "the Onggirat",
+          "original_answer": "Onggirat",
+          "method_answer": "B\u00f6rte",
+          "compressed_text": "As previously arranged by his father, Tem\u00fcjin married B\u00f6rte of the tribe when he was around in order to cement alliances respective tribes. Soon after B\u00f6rte's marriage to she was by the and reportedly away as rescued her with the help of his future Jamukha, and his protector, Khan of the Keraite tribe. She gave to a son, Jochi (1185\u20131226), nine months later, the issue of his parentage. Despite speculation over Jochi, B\u00f6rte would be Tem\u00fcjin's empress, did follow tradition taking several morganatic wives.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did The German Peasants War happen?",
+          "gold": "1524\u201325",
+          "original_answer": "1524\u201325",
+          "method_answer": "1524",
+          "compressed_text": "Despite his in Wittenberg, Luther unable to stifle radicalism afield. Preachers such as Zwickau Nicholas Storch Thomas M\u00fcntzer instigate the German Peasants' War of during many atrocities were committed, often Luther's name. There by the peasantry on smaller scale since the 15th century. pamphlets against the Church and the hierarchy, often worded with \"liberal\" phraseology, now led many peasants to believe would support an attack on the general. Revolts out in Swabia, and Thuringia in 1524, even drawing support disaffected nobles, of whom in debt. Gaining momentum the leadership of radicals s",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What do FtsZ1 and FtsZ2 plus ARC6 form?",
+          "gold": "a structure called a Z-ring",
+          "original_answer": "a Z-ring",
+          "method_answer": "a within the stroma",
+          "compressed_text": "The starts when proteins and FtsZ2 assemble into filaments, and with the help of protein ARC6, form a structure called a within the stroma. The Min system manages the the Z-ring, that the is cleaved more or less evenly. The protein MinD FtsZ linking up and forming filaments. Another protein ARC3 may be involved, but it not very well understood. These proteins active the poles of preventing formation there, but near the center of chloroplast, MinE inhibits them, allowing the Z-ring to form.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_medium": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 30.74,
+      "score": 0.8248,
+      "exact_match": 0.758,
+      "quality_retained": 0.9259,
+      "quality_retained_ci95": [
+        0.8981,
+        0.9546
+      ],
+      "examples_hurt": 52,
+      "worst_examples": [
+        {
+          "question": "Gosforth and Byker are the largest shopping areas of what type?",
+          "gold": "suburban",
+          "original_answer": "suburban",
+          "method_answer": "indoor",
+          "compressed_text": "Other shopping destinations in Newcastle include Grainger Street and the area around Grey's Monument, the relatively modern Eldon Garden and Monument Mall complexes, the Newgate Centre, Central Arcade and the traditional Grainger Market. Close to Newcastle, the largest indoor shopping centre in Europe, the MetroCentre, is located in Gateshead.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many legions in five bases were along the Rhine by the Romans?",
+          "gold": "eight",
+          "original_answer": "eight",
+          "method_answer": "two",
+          "compressed_text": "Between about AD 14 and 180, the assignment of legions was as follows: for the army of Germania Inferior, two legions at Vetera (Xanten), I Germanica and XX Valeria (Pannonian troops); two legions at oppidum Ubiorum (\"town of the Ubii\"), which was renamed to Colonia Agrippina, descending to Cologne, V Alaudae, a Celtic legion recruited from Gallia Narbonensis and XXI, possibly a Galatian legion from the other side of the empire.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Antibodies transported from the mother to an infant via the placenta is an example of what type of short-lived immunity?",
+          "gold": "passive immunity",
+          "original_answer": "passive immunity",
+          "method_answer": "IgG",
+          "compressed_text": "During pregnancy, a particular type of antibody, called IgG, is transported from mother to baby directly across the placenta, so human babies have high levels of antibodies even at birth, with the same range of antigen specificities as their mother. Breast milk or colostrum also contains antibodies that are transferred to the gut of the infant and protect against bacterial infections until the newborn can synthesize its own antibodies. In medicine, protective passive immunity can also be transferred artificially from one individual to another via antibody-rich serum.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_medium": {
+      "family": "lm",
+      "tokens_saved_pct": 31.38,
+      "score": 0.6858,
+      "exact_match": 0.474,
+      "quality_retained": 0.7698,
+      "quality_retained_ci95": [
+        0.7339,
+        0.8063
+      ],
+      "examples_hurt": 209,
+      "worst_examples": [
+        {
+          "question": "Of what form are Mersenne primes?",
+          "gold": "2p \u2212 1",
+          "original_answer": "2p \u2212 1",
+          "method_answer": "factorial primes",
+          "compressed_text": "are prime. Prime numbers of this form known factorial primes. Other where either p + \u2212 is of particular shape include Sophie Germain primes (primes form 2p with prime), primorial primes, Fermat primes Mersenne that is, prime of where an prime. Lucas\u2013Lehmer test particularly fast numbers this This why largest known has almost Mersenne prime since dawn electronic computers.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Which Apollo was the first testing of the LM, unmanned, in Earth's orbit?",
+          "gold": "Apollo 5",
+          "original_answer": "Apollo 5",
+          "method_answer": "AS-204) unmanned test LM in Earth launched pad 37 1968",
+          "compressed_text": "Apollo (AS-204) unmanned test LM in Earth launched pad 37 1968, by Saturn IB that would 1. LM engines successfully test-fired restarted, despite computer programming which cut short first descent stage firing. ascent engine fired abort known \"fire-in-the-hole\" test, where lit simultaneously jettison of descent Although Grumman wanted a second unmanned George Low decided next LM flight manned.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many touchdowns did Newton have in 2015?",
+          "gold": "45",
+          "original_answer": "45",
+          "method_answer": "77 1,104",
+          "compressed_text": "The Panthers offense, led scoring (500 points), was loaded talent, boasting six Pro selections. Pro quarterback had one his seasons, throwing 3,837 rushing 636, while recording and league-leading 45 total (35 passing, 10 rushing), a career-low 10 interceptions, career-best quarterback 99.4. Newton's leading receivers tight Greg caught a career-high 77 1,104 seven touchdowns, wide Ted Jr., 44 739 10 touchdowns; Ginn also rushed 60 returned 27 punts 277 yards. Other key receivers included veteran Jerricho (39 receptions 485 rookie Devin (31 473 and five second-year receiver Corey Brown (31 447 y",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_medium": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 30.35,
+      "score": 0.7248,
+      "exact_match": 0.514,
+      "quality_retained": 0.8136,
+      "quality_retained_ci95": [
+        0.7813,
+        0.8458
+      ],
+      "examples_hurt": 188,
+      "worst_examples": [
+        {
+          "question": "Of what form are Mersenne primes?",
+          "gold": "2p \u2212 1",
+          "original_answer": "2p \u2212 1",
+          "method_answer": "factorial primes",
+          "compressed_text": "are prime. Prime numbers of this form known factorial primes. Other where either p + 1 \u2212 1 is of particular shape include Sophie Germain primes (primes 2p 1 with prime), primorial Fermat primes Mersenne that is, of 2p 1, where an Lucas\u2013Lehmer test particularly fast numbers this why largest known has almost always Mersenne since dawn electronic computers.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How many touchdowns did Newton have in 2015?",
+          "gold": "45",
+          "original_answer": "45",
+          "method_answer": "44 739",
+          "compressed_text": "The Panthers offense, led NFL (500 points), was loaded talent, boasting six Pro Bowl selections. Pro Bowl quarterback Cam Newton had one throwing 3,837 rushing 636, while recording and league-leading 45 total (35 passing, 10 rushing), a career-low 10 interceptions, career-best quarterback 99.4. Newton's leading tight Greg Olsen, caught a 77 1,104 seven wide Ted Ginn, Jr., 44 739 10 touchdowns; Ginn also rushed 60 returned 27 punts 277 Other key receivers veteran Jerricho Cotchery (39 485 rookie Devin Funchess (31 473 five second-year receiver Corey Brown (31 447 Panthers backfield featured Pro",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What city has the largest inland port in Europe?",
+          "gold": "Duisburg",
+          "original_answer": "Duisburg",
+          "method_answer": "Antwerp Amsterdam",
+          "compressed_text": "Until early 1980s, industry major water pollution. Although many plants factories can along Rhine up into Switzerland, along Lower Rhine that bulk them concentrated, as river passes the major Cologne, D\u00fcsseldorf Duisburg. Duisburg home Europe's inland port functions to sea ports Rotterdam, Antwerp Amsterdam. Ruhr, joins Rhine Duisburg, nowadays clean river, thanks combination stricter controls, transition heavy industry light cleanup measures, such reforestation Slag and brownfields. Ruhr currently provides region drinking It contributes 70 m3/s (2,500 cu ft/s) Rhine. Other Ruhr Area, above al",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_medium": {
+      "family": "random_drop",
+      "tokens_saved_pct": 37.09,
+      "score": 0.494,
+      "exact_match": 0.272,
+      "quality_retained": 0.5545,
+      "quality_retained_ci95": [
+        0.5165,
+        0.5947
+      ],
+      "examples_hurt": 317,
+      "worst_examples": [
+        {
+          "question": "What was the tribe of the woman Tem\u00fcjin married when he was around 16 years old?",
+          "gold": "the Onggirat",
+          "original_answer": "Onggirat",
+          "method_answer": "Toghrul the Keraite",
+          "compressed_text": "As previously by his father, Tem\u00fcjin B\u00f6rte of the when around in cement alliances respective tribes. B\u00f6rte's to Tem\u00fcjin, she was kidnapped the and reportedly a Tem\u00fcjin rescued with help his Jamukha, and his protector, Toghrul the Keraite tribe. gave a son, (1185\u20131226), nine later, clouding the issue his parentage. Despite over Jochi, B\u00f6rte would he did follow tradition taking several morganatic wives.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "How old was Peyton Manning in 2015?",
+          "gold": "39",
+          "original_answer": "39",
+          "method_answer": "7\u20130 start, Manning the NFL In 10",
+          "compressed_text": "their in the divisional round the season's playoffs, Broncos underwent numerous coaching including with coach Fox (who had won divisional championships four years coach), and the hiring of Kubiak the head Broncos to a run-oriented offense zone blocking in with quarterback Manning's skills, struggled with changes to offensive as having worst statistical season since rookie with the Colts in to fasciitis injury in his that he suffered the summer, and the simple fact that Manning was getting he turned the 2015 Although team had a 7\u20130 start, Manning the NFL In 10, a tear the plantar fasciitis in h",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who is the parent company of NDS?",
+          "gold": "Cisco Systems",
+          "original_answer": "Cisco Systems company",
+          "method_answer": "BSkyB",
+          "compressed_text": "BSkyB the scrambling owned by NDS, a Cisco tight controls of VideoGuard decoders; available CAMs modules). design authority over digital satellite receivers their service. receivers, though and built by different conform to the interface look-and-feel as all the extends to the Personal video recorder (PVR) (branded Sky+).",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "query_sentence_aggressive": {
+      "family": "query_sentence",
+      "tokens_saved_pct": 47.97,
+      "score": 0.7454,
+      "exact_match": 0.668,
+      "quality_retained": 0.8367,
+      "quality_retained_ci95": [
+        0.8008,
+        0.8731
+      ],
+      "examples_hurt": 104,
+      "worst_examples": [
+        {
+          "question": "Gosforth and Byker are the largest shopping areas of what type?",
+          "gold": "suburban",
+          "original_answer": "suburban",
+          "method_answer": "modern Eldon Garden and Monument Mall complexes",
+          "compressed_text": "Other shopping destinations in Newcastle include Grainger Street and the area around Grey's Monument, the relatively modern Eldon Garden and Monument Mall complexes, the Newgate Centre, Central Arcade and the traditional Grainger Market.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What was the average cost for a TV ad lasting 30 seconds during Super Bowl 50?",
+          "gold": "$5 million",
+          "original_answer": "$5 million",
+          "method_answer": "Super Bowl XLVII and Super Bowl XLVIII",
+          "compressed_text": "The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did Tesla enroll in Austrian Polytechnic?",
+          "gold": "1875",
+          "original_answer": "1875",
+          "method_answer": "3 a.m",
+          "compressed_text": "During his first year, Tesla never missed a lecture, earned the highest grades possible, passed nine exams (nearly twice as many required), started a Serbian culture club, and even received a letter of commendation from the dean of the technical faculty to his father, which stated, \"Your son is a star of first rank.\" Tesla claimed that he worked from 3 a.m. He was \"mortified when [his] father made light of [those] hard won honors.\" After his father's death in 1879, Tesla found a package of letters from his professors to his father, warning that unless he were removed from the school, Tesla wou",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_aggressive": {
+      "family": "lm",
+      "tokens_saved_pct": 48.41,
+      "score": 0.5276,
+      "exact_match": 0.328,
+      "quality_retained": 0.5922,
+      "quality_retained_ci95": [
+        0.5534,
+        0.6329
+      ],
+      "examples_hurt": 293,
+      "worst_examples": [
+        {
+          "question": "What was the average cost for a TV ad lasting 30 seconds during Super Bowl 50?",
+          "gold": "$5 million",
+          "original_answer": "$5 million",
+          "method_answer": "30-second",
+          "compressed_text": "CBS broadcast Super U.S., charged an average 30-second during halftime headlined British rock Coldplay with special performers Beyonc\u00e9 Bruno headlined XLVII halftime It third-most U.S. ever.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Who is the parent company of NDS?",
+          "gold": "Cisco Systems",
+          "original_answer": "Cisco Systems company",
+          "method_answer": "BSkyB",
+          "compressed_text": "BSkyB utilises VideoGuard pay-TV scrambling owned NDS, Cisco tight use decoders; stand-alone DVB CAMs (conditional-access modules). BSkyB design authority satellite capable their service. receivers, different user look-and-feel extends Personal offering (branded Sky+).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Of what form are Mersenne primes?",
+          "gold": "2p \u2212 1",
+          "original_answer": "2p \u2212 1",
+          "method_answer": "factorial primes",
+          "compressed_text": "are prime. Prime numbers this form known factorial primes. Other where either p + \u2212 of shape Sophie Germain (primes 2p with prime), primorial Fermat primes Mersenne that an Lucas\u2013Lehmer test particularly fast largest known almost Mersenne since dawn electronic",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "lm_safe_aggressive": {
+      "family": "lm_safe",
+      "tokens_saved_pct": 46.32,
+      "score": 0.5462,
+      "exact_match": 0.346,
+      "quality_retained": 0.6131,
+      "quality_retained_ci95": [
+        0.575,
+        0.6523
+      ],
+      "examples_hurt": 282,
+      "worst_examples": [
+        {
+          "question": "Gosforth and Byker are the largest shopping areas of what type?",
+          "gold": "suburban",
+          "original_answer": "suburban",
+          "method_answer": "Tesco",
+          "compressed_text": "shopping Newcastle Grainger Street Grey's Monument, relatively Eldon Garden Monument Mall complexes, Newgate Centre, Central Arcade Grainger Market. centre, Gosforth Byker. Tesco United Kingdom Kingston Park Newcastle. Newcastle, centre Europe, MetroCentre, Gateshead.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "What was the tribe of the woman Tem\u00fcjin married when he was around 16 years old?",
+          "gold": "the Onggirat",
+          "original_answer": "Onggirat",
+          "method_answer": "Merkits",
+          "compressed_text": "As previously arranged his Tem\u00fcjin married B\u00f6rte of Onggirat 16 cement alliances B\u00f6rte's Tem\u00fcjin, Merkits reportedly given wife. Tem\u00fcjin rescued future rival, Jamukha, protector, Toghrul Khan Keraite Jochi (1185\u20131226), nine clouding issue parentage. speculation Jochi, B\u00f6rte Tem\u00fcjin's only empress, follow tradition morganatic",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Where was the first settlement in Victoria?",
+          "gold": "Sullivan Bay",
+          "original_answer": "Sullivan Bay",
+          "method_answer": "Great Britain Australian east 135th meridian in 1788, Victoria included wider colony New South Wales",
+          "compressed_text": "Prior European settlement, area constituting Victoria Aboriginal collectively Koori. Great Britain Australian east 135th meridian in 1788, Victoria included wider colony New South Wales. 1803 Sullivan Bay, much Victoria Port Phillip District 1836, administrative New South Wales. Victoria 1851, achieved self-government 1855. Victorian gold 1850s 1860s significantly Federation Australia 1901, Melbourne leading Australasia. Melbourne capital Australia construction Canberra 1927, Federal Parliament meeting Melbourne's Parliament House all principal federal based Melbourne.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "random_drop_aggressive": {
+      "family": "random_drop",
+      "tokens_saved_pct": 55.58,
+      "score": 0.3704,
+      "exact_match": 0.198,
+      "quality_retained": 0.4158,
+      "quality_retained_ci95": [
+        0.3753,
+        0.4537
+      ],
+      "examples_hurt": 361,
+      "worst_examples": [
+        {
+          "question": "What was the tribe of the woman Tem\u00fcjin married when he was around 16 years old?",
+          "gold": "the Onggirat",
+          "original_answer": "Onggirat",
+          "method_answer": "Merkits",
+          "compressed_text": "arranged father, married tribe he was in between respective B\u00f6rte's to was the Merkits away a rescued her with the his rival, and his of the She gave son, clouding the his Despite Jochi, B\u00f6rte would though he did follow several morganatic",
+          "score_drop": 1.0
+        },
+        {
+          "question": "When did The German Peasants War happen?",
+          "gold": "1524\u201325",
+          "original_answer": "1524\u201325",
+          "method_answer": "15th",
+          "compressed_text": "his victory Wittenberg, further Zwickau instigate the German War which atrocities Luther's the a since 15th the often worded with \"liberal\" phraseology, many peasants believe he attack on the upper classes in out Franconia, Thuringia even nobles, of debt. leadership of such as M\u00fcntzer in and Michael Tyrol, the revolts into war.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "Where was the first settlement in Victoria?",
+          "gold": "Sullivan Bay",
+          "original_answer": "Sullivan Bay",
+          "method_answer": "Port Phillip District",
+          "compressed_text": "settlement, area constituting inhabited a large collectively known the With claimed continent east the meridian in included Wales. The first settlement the area in and what is Port Phillip District in an of South Victoria and self-government in The gold rush in significantly increased the population and of the of in Melbourne become the largest leading centre in Melbourne also the construction 1927, Parliament in Melbourne's Parliament all principal being",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

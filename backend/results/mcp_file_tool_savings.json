@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "experiment": "conversation tokens with and without read_file_compressed",
+    "counter": "o200k_base",
+    "note": "does not include the tool description in the system prompt (paid once per conversation, about 300 tokens)"
+  },
+  "rows": [
+    {
+      "input": "Apache log",
+      "without_tool": 64500,
+      "with_tool": 52266,
+      "saved_pct": 19.0
+    },
+    {
+      "input": "BGL log",
+      "without_tool": 141636,
+      "with_tool": 117304,
+      "saved_pct": 17.2
+    },
+    {
+      "input": "HDFS log",
+      "without_tool": 96898,
+      "with_tool": 42174,
+      "saved_pct": 56.5
+    },
+    {
+      "input": "Linux log",
+      "without_tool": 86361,
+      "with_tool": 49470,
+      "saved_pct": 42.7
+    },
+    {
+      "input": "OpenSSH log",
+      "without_tool": 84716,
+      "with_tool": 83823,
+      "saved_pct": 1.1
+    },
+    {
+      "input": "OpenStack log",
+      "without_tool": 298335,
+      "with_tool": 179271,
+      "saved_pct": 39.9
+    },
+    {
+      "input": "Spark log",
+      "without_tool": 70536,
+      "with_tool": 6842,
+      "saved_pct": 90.3
+    },
+    {
+      "input": "Zookeeper log",
+      "without_tool": 108318,
+      "with_tool": 101756,
+      "saved_pct": 6.1
+    },
+    {
+      "input": "pytest -v output",
+      "without_tool": 4200,
+      "with_tool": 2189,
+      "saved_pct": 47.9
+    },
+    {
+      "input": "handbook + question",
+      "without_tool": 4513,
+      "with_tool": 2828,
+      "saved_pct": 37.3
+    }
+  ],
+  "total": {
+    "without_tool": 960013,
+    "with_tool": 637923,
+    "saved_pct": 33.6
+  }
+}

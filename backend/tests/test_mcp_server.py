@@ -14,7 +14,8 @@ def test_mcp_discovers_read_only_prompt_tools():
         async with Client(mcp) as client:
             result = await client.list_tools()
             tools = {tool.name: tool for tool in result.tools}
-            assert set(tools) == {"list_tokenizers", "analyze_prompt", "compress_prompt"}
+            assert set(tools) == {"list_tokenizers", "analyze_prompt", "compress_prompt",
+                                  "read_file_compressed", "read_files_compressed"}
             for tool in tools.values():
                 assert tool.annotations.read_only_hint is True
             assert tools["list_tokenizers"].annotations.open_world_hint is False
@@ -47,3 +48,14 @@ def test_mcp_compression_is_preview_only_and_protected():
         assert result["approval"]["inserted_or_forwarded"] is False
 
     run(check())
+
+
+def test_compress_summary_reply_is_not_much_longer_than_the_prompt():
+    from app import mcp_server, tokenizers
+
+    text = " ".join(f"Section {i} covers the policy of department {i}, please kindly read it." for i in range(60))
+    count = lambda value: tokenizers.tokenize(value, "gpt-4o")["count"]
+    summary = mcp_server.compress_prompt(text=text, method="rules")
+    full = mcp_server.compress_prompt(text=text, method="rules", detail="full")
+    assert summary.segments is None and full.segments
+    assert count(summary.model_dump_json(exclude_none=True)) < 1.5 * count(text)

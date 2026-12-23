@@ -1,6 +1,16 @@
 """Tokenizer registry for local, key-free token counting."""
 import os
 from functools import lru_cache
+from pathlib import Path
+
+# Vocabulary files shipped inside the package (the PyPI wheel and the Docker image put them here with
+# `python -m app.prefetch --bundle`; a git checkout has none). With them, the default counters work
+# with no network at all, on the first run too.
+BUNDLED_VOCAB = Path(os.getenv("TOKSNIP_VOCAB_DIR") or Path(__file__).resolve().parent / "vocab")
+if (BUNDLED_VOCAB / "tiktoken").is_dir():
+    # tiktoken looks files up in this directory by a hash of their download address and checks their
+    # SHA-256, so bundled files are used only if they are exactly the published ones.
+    os.environ.setdefault("TIKTOKEN_CACHE_DIR", str(BUNDLED_VOCAB / "tiktoken"))
 
 # Vercel functions have a read-only home directory. Hugging Face and tiktoken
 # may download tokenizer metadata on the first cold start, so their caches must
@@ -52,14 +62,50 @@ SUPPORTED = {
 }
 
 
+OFFLINE_DEFAULT = "gpt-4o"
+
+
+class TokenizerUnavailable(RuntimeError):
+    """A tokenizer's vocabulary file is not on this computer and could not be downloaded."""
+
+
+def _unavailable(tokenizer_id: str) -> TokenizerUnavailable:
+    label = SUPPORTED[tokenizer_id]["label"]
+    return TokenizerUnavailable(
+        f"The {label} tokenizer is not on this computer yet and could not be downloaded "
+        "(no internet connection?). Connect once, or run `toksnip-prefetch` while online, "
+        f"or count with '{OFFLINE_DEFAULT}'."
+    )
+
+
 @lru_cache(maxsize=8)
 def _tiktoken_encoding(name: str):
     return tiktoken.get_encoding(name)
 
 
+def bundled_hf_dir(model: str) -> Path:
+    return BUNDLED_VOCAB / "hf" / model.replace("/", "--")
+
+
 @lru_cache(maxsize=8)
 def _hf_tokenizer(model: str):
+    local = bundled_hf_dir(model)
+    if (local / "tokenizer_config.json").is_file():
+        return AutoTokenizer.from_pretrained(str(local))
     return AutoTokenizer.from_pretrained(model)
+
+
+def load(tokenizer_id: str):
+    """Load (and cache) a tokenizer, turning a failed download into TokenizerUnavailable."""
+    spec = SUPPORTED[tokenizer_id]
+    try:
+        if spec["family"] == "tiktoken":
+            return _tiktoken_encoding(spec["encoding"])
+        return _hf_tokenizer(spec["model"])
+    except (OSError, ValueError) as exc:  # requests' connection errors are OSErrors
+        if isinstance(exc, ValueError) and "unknown encoding" in str(exc).lower():
+            raise
+        raise _unavailable(tokenizer_id) from exc
 
 
 def tokenize(text: str, tokenizer_id: str) -> dict:
@@ -70,13 +116,13 @@ def tokenize(text: str, tokenizer_id: str) -> dict:
     spec = SUPPORTED[tokenizer_id]
 
     if spec["family"] == "tiktoken":
-        enc = _tiktoken_encoding(spec["encoding"])
+        enc = load(tokenizer_id)
         ids = enc.encode(text)
         tokens = [{"id": tid, "text": enc.decode([tid])} for tid in ids]
         return {"tokens": tokens, "count": len(tokens)}
 
     if spec["family"] == "hf":
-        tok = _hf_tokenizer(spec["model"])
+        tok = load(tokenizer_id)
         ids = tok.encode(text, add_special_tokens=False)
         pieces = tok.convert_ids_to_tokens(ids)
         # Common BPE tokenizers expose visible whitespace markers. Swap them

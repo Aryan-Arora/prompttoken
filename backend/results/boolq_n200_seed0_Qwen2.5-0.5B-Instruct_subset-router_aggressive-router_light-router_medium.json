@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "task": "boolq",
+    "dataset": "google/boolq",
+    "n": 200,
+    "seed": 0,
+    "metric": "accuracy",
+    "answer_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "scorer_lm": "distilgpt2 (lm_*); Qwen2.5-0.5B question-conditioned (question_lm_safe_* and hybrid_*)",
+    "tokenizer_id": "gpt-4o",
+    "token_counter": "OpenAI GPT-5.x / GPT-4o (o200k_base), question + context",
+    "date": "2026-12-04",
+    "runtime_s": 52.1,
+    "notes": "random_drop_* are blind controls. lm_safe_*, question_lm_safe_* and hybrid_* keep risky words. query_sentence_*, question_lm_safe_* and hybrid_* use the question."
+  },
+  "methods": {
+    "original": {
+      "family": "original",
+      "tokens_saved_pct": 0.0,
+      "score": 0.69,
+      "exact_match": null,
+      "quality_retained": 1.0,
+      "quality_retained_ci95": null,
+      "examples_hurt": 0,
+      "worst_examples": []
+    },
+    "router_light": {
+      "family": "router",
+      "tokens_saved_pct": 11.66,
+      "score": 0.705,
+      "exact_match": null,
+      "quality_retained": 1.0217,
+      "quality_retained_ci95": [
+        0.9795,
+        1.0687
+      ],
+      "examples_hurt": 3,
+      "worst_examples": [
+        {
+          "question": "is the united states postal service owned by the government",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "The USPS is often mistaken for a government-owned corporation (e.g., Amtrak) because it operates much like a business. It is, however, an ``establishment of the executive branch of the Government of the United States'', (39 U.S.C. As a government agency, it has many special privileges, including sovereign immunity, eminent domain powers, powers to negotiate postal treaties with foreign nations, and an exclusive legal right to deliver first-class and third-class mail. Supreme Court ruled in a unanimous decision that the USPS was not a government-owned corporation, and therefore could not be sue",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is multithreading useful even on a single processor",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "In computer architecture, multithreading is the ability of a central processing unit (CPU) (or a single core in a multi-core processor) to execute multiple processes or threads concurrently, supported by the operating system. In a multithreaded application, the processes and threads share the resources of a single or multiple cores, which include the computing units, the CPU caches, and the translation lookaside buffer (TLB).",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is there an interstate that goes coast to coast",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Highway 20 (US 20) is an east--west United States highway that stretches from the Pacific Northwest all the way to New England. Spanning 3,365 miles (5,415 km), it is the longest road in the United States, and particularly from Idaho to Massachusetts, the route roughly parallels that of Interstate 90 (I-90), which is in turn the longest Interstate Highway in the U.S. There is a discontinuity in the official designation of US 20 through Yellowstone National Park, with unnumbered roads used to traverse the park.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "router_medium": {
+      "family": "router",
+      "tokens_saved_pct": 28.37,
+      "score": 0.685,
+      "exact_match": null,
+      "quality_retained": 0.9928,
+      "quality_retained_ci95": [
+        0.9324,
+        1.0584
+      ],
+      "examples_hurt": 9,
+      "worst_examples": [
+        {
+          "question": "is an associates degree considered a college degree",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "An associate degree (or associate's degree) is an undergraduate academic degree awarded by colleges and universities upon completion of a course of study intended to usually last two years or more. The first associate degrees were awarded in the UK (where they are no longer awarded) in 1873 before spreading to the US in 1898.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "was chariots of fire based on a true story",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It tells the fact-based story of two athletes in the 1924 Olympics: Eric Liddell, a devout Scottish Christian who runs for the glory of God, and Harold Abrahams, an English Jew who runs to overcome prejudice.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the washington post a reputable news source",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "This includes six separate Pulitzers awarded in 2008, second only to The New York Times' seven awards in 2002 for the highest number ever awarded to a single newspaper in one year. In the early 1970s, in the best-known episode in the newspaper's history, reporters Bob Woodward and Carl Bernstein led the American press' investigation into what became known as the Watergate scandal; reporting in the newspaper greatly contributed to the resignation of President Richard Nixon.",
+          "score_drop": 1.0
+        }
+      ]
+    },
+    "router_aggressive": {
+      "family": "router",
+      "tokens_saved_pct": 44.87,
+      "score": 0.67,
+      "exact_match": null,
+      "quality_retained": 0.971,
+      "quality_retained_ci95": [
+        0.8986,
+        1.0444
+      ],
+      "examples_hurt": 15,
+      "worst_examples": [
+        {
+          "question": "is st augustine florida the oldest city in america",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "Augustine (Spanish: San Agust\u00edn) is a city in the Southeastern United States, on the Atlantic coast of northeastern Florida.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "is the united states postal service owned by the government",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It is, however, an ``establishment of the executive branch of the Government of the United States'', (39 U.S.C. As a government agency, it has many special privileges, including sovereign immunity, eminent domain powers, powers to negotiate postal treaties with foreign nations, and an exclusive legal right to deliver first-class and third-class mail.",
+          "score_drop": 1.0
+        },
+        {
+          "question": "was chariots of fire based on a true story",
+          "gold": "yes",
+          "original_answer": "yes",
+          "method_answer": "no",
+          "compressed_text": "It tells the fact-based story of two athletes in the 1924 Olympics: Eric Liddell, a devout Scottish Christian who runs for the glory of God, and Harold Abrahams, an English Jew who runs to overcome prejudice.",
+          "score_drop": 1.0
+        }
+      ]
+    }
+  }
+}

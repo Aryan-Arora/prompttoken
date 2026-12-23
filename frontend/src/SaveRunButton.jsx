@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
+import { track } from "./analytics.js";
 
 export default function SaveRunButton({ kind, originalText, result, title }) {
   const { configured, user, apiFetch } = useAuth();
@@ -29,6 +30,7 @@ export default function SaveRunButton({ kind, originalText, result, title }) {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.detail || "Could not save this result.");
       }
+      track("save_run", { kind });
       setStatus("Saved to your account");
     } catch (error) {
       setStatus(error.message);

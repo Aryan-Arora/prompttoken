@@ -1,0 +1,94 @@
+.feedback-launcher {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.feedback-body > *, .feedback-body input, .feedback-body textarea {
+  min-width: 0;
+}
+
+.feedback-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.feedback-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.feedback-body {
+  display: grid;
+  gap: 1rem;
+  line-height: 1.5;
+  padding: 1.25rem;
+}
+
+.feedback-body h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.feedback-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.feedback-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feedback-kinds legend {
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.feedback-kinds label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.feedback-body textarea,
+.feedback-body input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface-inset);
+  color: var(--ink);
+  font: inherit;
+}
+
+.feedback-error {
+  margin: 0;
+  color: #ffb4a8;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+@media print {
+  .feedback-launcher { display: none; }
+}
+@media (max-height: 720px) {
+  .feedback-body { padding: .9rem; gap: .5rem; }
+  .feedback-body textarea { height: 5rem; }
+}

@@ -4,6 +4,88 @@ Toksnip exposes local prompt analysis and compression previews over MCP. The ser
 
 Some tokenizer or model choices download vocabulary or model files from their provider on first use. Those downloads do not include the prompt text. The MCP tools declare this possible external access so clients do not confuse local prompt processing with guaranteed offline operation.
 
+## Install and connect (copy and paste)
+
+Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
+first; `uvx` fetches and runs it:
+
+```bash
+uvx --from toksnip toksnip-mcp
+```
+
+or with pip (Python 3.11+): `pip install toksnip`, which adds the `toksnip-mcp` command.
+
+The PyPI package carries the GPT-4o/GPT-5, GPT-3.5/4, gpt-oss and Llama-style vocabularies, so those
+counters work offline from the first run, with no `toksnip-prefetch`.
+
+Other ways: `pip install ./backend` from a checkout, the latest code with
+`uvx --from "git+https://github.com/Aryan-Arora/prompttoken#subdirectory=backend" toksnip-mcp`, the
+Docker image (`docker build -t toksnip .`, then `docker run -i --rm toksnip toksnip-mcp`), or the standalone Apple
+Silicon runtime below. CI installs the package and calls every tool on Linux, Windows and macOS, and
+runs the Docker image with networking switched off.
+
+Then add it to your tool (uvx form; after `pip install toksnip` use just `toksnip-mcp` as the command):
+
+| Tool | Where | Snippet |
+|---|---|---|
+| Claude Code | terminal | `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
+| Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
+| Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
+| VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
+
+**Offline.** The OpenAI counters (o200k, cl100k, harmony) and the Llama-style counter are bundled in
+the standalone runtime and the Docker image. Anything else downloads its vocabulary once; run
+`toksnip-prefetch` (or `python -m app.prefetch`) while online to fetch them all. Offline, a missing
+counter returns a clear message naming the fix instead of a generic tool error.
+
+**Tools that actually save tokens.** Compressing text the model already holds cannot save
+anything: the model paid for it once and pays again, as output, to send it to the tool. So the
+server also reads the long text itself, and only the shortened version enters the conversation:
+
+- `read_file_compressed(path, query?, level?, tail_lines?)`: text, logs, Markdown, CSV, JSON, PDF and
+  .docx. Logs keep every distinct warning and error and unusual values; with `query`, only the
+  sentences that answer it stay. Reply: one summary line, then the text (plain text, because JSON
+  escaping of line breaks costs tokens).
+- `read_files_compressed(paths, query?)`: up to 20 files at once.
+- `loki_logs_compressed` and `datadog_logs_compressed`: fetch logs from Loki or Datadog, compacted. Listed only when
+  their credentials are in the server's environment; see [log-integrations.md](log-integrations.md).
+- `run_command_compressed(command, cwd?, timeout_seconds?)`: runs a command (no shell) and returns its
+  output compacted, keeping every error. **Off by default**; enable it with
+  `TOKSNIP_ENABLE_COMMANDS=1`, for example `claude mcp add toksnip -e TOKSNIP_ENABLE_COMMANDS=1 -- toksnip-mcp`.
+
+Files are read only inside `TOKSNIP_ALLOWED_DIRS` (separated by `:` on macOS and Linux, `;` on
+Windows), or the folder the host started the server in (the home folder if that is `/`). Secret-looking
+files (`.env`, keys, `.ssh`, `.aws` and similar) are never read, and symlinks cannot point outside.
+
+Measured (`python -m app.mcp_savings`, `results/mcp_file_tool_savings.json`): what the conversation
+pays with the tool (the tool call plus its reply) against the model reading the file itself. 8 LogHub
+logs, one real `pytest -v` run and a document with a question: 33.6% fewer tokens in total; Spark log
+90%, HDFS 57%, pytest output 48%, document 37%, OpenSSH 1%. Against the old way (paste, then call
+`compress_prompt`), which cost more than not using Toksnip at all, the saving is much larger.
+
+**Short replies.** `compress_prompt` returns the compressed text, counts, risks and warnings by default,
+about the size of the prompt itself. The word-by-word comparison made replies about three times
+longer than the prompt, so it is only sent with `detail: "full"`.
+
+**Prompt caching.** `stable_prefix_chars: N` keeps the first N characters (a system prompt, say)
+byte-for-byte, so a provider's prompt cache, which matches an exact prefix, still hits; the reply's
+`cache.prefix_intact` confirms it.
+
+## Check a Registry build before release
+
+The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in the 0.2.1 candidate. Keep the explicit command above for users of 0.2.0.
+
+From the repository root with the build and MCP dependencies installed, run the following in a POSIX shell. The local wheel supplies the unreleased version. Dependencies can download during installation.
+
+```sh
+python packaging/pypi/build.py
+version=$(python -c 'import tomllib; print(tomllib.load(open("backend/pyproject.toml", "rb"))["project"]["version"])')
+UV_FIND_LINKS="$PWD/packaging/pypi/dist" UV_NO_CACHE=1 python backend/scripts/smoke_mcp.py --all-default-counters uvx "toksnip@$version"
+UV_FIND_LINKS="$PWD/packaging/pypi/dist" UV_NO_CACHE=1 python backend/scripts/smoke_mcp.py uvx --from "toksnip==$version" toksnip-mcp
+```
+
+The checks compare the MCP handshake with the checkout version and require a compression preview awaiting user approval. After publishing, repeat without `UV_FIND_LINKS` to verify the public package in a fresh environment.
+
 ## Consent boundary
 
 MCP does not provide a server with every keystroke typed into a chatbot. A host must choose to call a tool and supply the prompt. Toksnip supports automatic invocation for relevant prompt-analysis workflows, but it does not silently intercept composers.
@@ -66,3 +148,7 @@ The generated archive is a development build. Before public release, complete De
 The local plugin manifest is in `plugin/toksnip/`. Its `mcp.json` targets this repository checkout and uses `uv` to resolve the base and MCP dependencies on first launch. The initial startup can therefore take longer. Model-based methods remain optional and require the ML dependencies separately.
 
 The repository-backed local plugin is suitable for development installs. A public release still needs a packaged runtime or installer so users do not need a source checkout or a preinstalled Python toolchain.
+
+## The `auto` method
+
+`compress_prompt` (and `POST /compress`) accept `method: "auto"`. It picks the method the benchmarks support for the prompt: repeated-line collapsing when the text looks like a log (also available as `method: "logs"`; no model; every distinct warning and error message is kept); sentence selection when a `query` is given; rule cleanup only for math-looking text; otherwise light word pruning with LLMLingua-2, whatever level was requested (downloaded on first use, about 700 MB; rule cleanup if the ML packages or model are missing). Sentences phrased as directives ("Never...", "Do not...", "Always...", "You must...") are locked automatically. At `level: "aggressive"` with a query, sentences are ranked by a small local reranking model (downloaded on first use, about 130 MB, English); other levels, and installs without it, match words. The reply carries `auto.route`, `auto.reason`, `auto.rules_locked` and, for question prompts, `auto.ranker` (`meaning` or `words`). The detection is a heuristic, so protect anything that matters with `protected_spans` and show the preview before using it.

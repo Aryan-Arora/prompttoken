@@ -1,12 +1,20 @@
 """Public FastAPI route definitions."""
 
+import asyncio
+import os
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
+from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_jobs, result_store, saved_runs, services
-from .api_models import CompressRequest, LintRequest, RunRequest, SavedRunRequest, TokenizeRequest
-from .auth import get_current_user
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, pricing, result_store, saved_runs,
+               services, teams, usage, weekly_email)
+from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, FeedbackRequest, LintRequest, RunRequest,
+                         SavedRunRequest, TeamJoinRequest,
+                         TokenizeRequest)
+from .auth import get_current_user, verify_access_token
+from .origins import require_trusted_browser_origin
 
 
 router = APIRouter()
@@ -30,27 +38,126 @@ def ready():
     return {"status": "ready", "checks": {"api": "ok", "tokenizers": "ok"}}
 
 
-@router.post("/compress")
-def compress(req: CompressRequest):
+def _compress_timeout() -> float:
     try:
-        return services.compress_prompt(
-            text=req.text,
-            protected_spans=[span.model_dump() for span in req.protected_spans],
-            tokenizer_ids=req.tokenizers,
-            method=req.method,
-            level=req.level,
-            keep_risky=req.keep_risky,
-            query=req.query,
+        return max(1.0, float(os.getenv("TOKSNIP_COMPRESS_TIMEOUT_SECONDS", "25")))
+    except ValueError:
+        return 25.0
+
+
+async def _run_compress(req: CompressRequest) -> dict:
+    try:
+        return await asyncio.wait_for(
+            run_in_threadpool(
+                services.compress_prompt,
+                text=req.text,
+                protected_spans=[span.model_dump() for span in req.protected_spans],
+                tokenizer_ids=req.tokenizers,
+                method=req.method,
+                level=req.level,
+                keep_risky=req.keep_risky,
+                query=req.query,
+                stable_prefix_chars=req.stable_prefix_chars,
+            ),
+            timeout=_compress_timeout(),
         )
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="This took too long. Try a shorter text, or the Rule-based method.",
+        ) from exc
     except services.ServiceInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except services.ServiceDependencyError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+def _signed_in_user(authorization: str | None) -> str | None:
+    """The account behind an optional website session, or None. Never fails the request."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    try:
+        return verify_access_token(authorization[7:].strip())["sub"]
+    except Exception:
+        return None
+
+
+@router.post("/compress")
+async def compress(req: CompressRequest, authorization: str | None = Header(default=None)):
+    result = await _run_compress(req)
+    user_id = _signed_in_user(authorization)
+    if user_id:
+        # Counts and hashes only, for the savings dashboard and audit log; losing one beats failing.
+        receipt = usage.receipt(req.text, result, req.method)
+        try:
+            await run_in_threadpool(usage.record, user_id, "web", result, req.method, None, receipt)
+            result = {**result, "receipt": receipt}
+        except Exception:
+            pass
+    return result
+
+
+@router.post("/v1/compress")
+async def compress_with_key(req: CompressRequest, key: dict = Depends(api_keys.require_api_key)):
+    """The same as /compress, for programs: needs an API key, counts towards the monthly allowance."""
+    await run_in_threadpool(usage.check_allowance, key["user_id"])
+    result = await _run_compress(req)
+    receipt = usage.receipt(req.text, result, req.method)
+    await run_in_threadpool(usage.record, key["user_id"], "api", result, req.method, key["id"], receipt)
+    return {**result, "receipt": receipt}
+
+
 @router.post("/lint")
 def lint_prompt(req: LintRequest):
     return services.lint_prompt(req.text)
+
+
+@router.post("/events", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def record_event(req: EventRequest):
+    """Count one use of a feature (see app/events.py). Always 204: analytics never breaks the page."""
+    cleaned = events.clean(req.name, req.props)
+    if cleaned and events.enabled():
+        try:
+            events.record(*cleaned)
+        except Exception:  # a missing table or a database hiccup must not surface to visitors
+            pass
+
+
+@router.post("/feedback", status_code=201, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def send_feedback(req: FeedbackRequest, authorization: str | None = Header(None)):
+    """Store one message from the feedback box (see app/feedback.py)."""
+    try:
+        item = feedback.clean(req.kind, req.page, req.message, req.contact)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Feedback is not configured here. Email us instead.")
+    user_id = None
+    if authorization:
+        try:
+            user_id = verify_access_token(authorization.removeprefix("Bearer ").strip()).get("sub")
+        except Exception:  # an expired sign-in must not lose the message
+            user_id = None
+    feedback.record(item, user_id)
+    return {"ok": True}
+
+
+@router.get("/feedback", include_in_schema=False)
+def list_feedback(limit: int = Query(100, ge=1, le=500), authorization: str | None = Header(None)):
+    events.check_admin(authorization)
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Feedback storage is not configured.")
+    return {"items": feedback.recent(limit)}
+
+
+@router.get("/events/summary", include_in_schema=False)
+def event_summary(days: int = Query(30, ge=1, le=365), authorization: str | None = Header(None)):
+    events.check_admin(authorization)
+    if not events.enabled():
+        raise HTTPException(status_code=503, detail="Analytics storage is not configured.")
+    return events.summary(days)
 
 
 @router.get("/tokenizers")
@@ -64,6 +171,8 @@ def tokenize(req: TokenizeRequest):
         return services.tokenize_prompt(req.text, req.tokenizers)
     except services.ServiceInputError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except services.ServiceDependencyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/benchmark/results")
@@ -82,6 +191,179 @@ def get_result(name: str):
 @router.get("/account")
 def account(user: dict = Depends(get_current_user)):
     return {"id": user["sub"], "email": user.get("email")}
+
+
+@router.delete(
+    "/account",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def delete_account_data(user: dict = Depends(get_current_user)):
+    """Delete saved prompts, usage counts and API keys before the client removes the auth identity."""
+    if billing.has_paid_plan(user["sub"]):
+        # Deleting the account would leave a subscription charging a card nobody can manage.
+        raise HTTPException(status_code=409, detail="Cancel your paid plan under Manage billing first, "
+                                                    "then delete the account.")
+    saved_runs.delete_all_runs(user["sub"])
+    usage.delete_all(user["sub"])
+    api_keys.delete_all(user["sub"])
+    for remove in (billing.delete, account_settings.delete, teams.delete_all):
+        try:
+            remove(user["sub"])
+        except HTTPException:
+            pass  # table not set up yet
+
+
+@router.get("/billing/plans")
+def billing_plans():
+    return billing.public_plans()
+
+
+@router.get("/account/billing")
+def account_billing(user: dict = Depends(get_current_user)):
+    return {**billing.current(user["sub"]), "billing_enabled": billing.provider() is not None}
+
+
+@router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
+def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency)}
+
+
+@router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])
+def open_billing_portal(user: dict = Depends(get_current_user)):
+    return {"url": billing.portal_url(user["sub"])}
+
+
+@router.post("/account/billing/cancel", dependencies=[Depends(require_trusted_browser_origin)])
+def cancel_billing(user: dict = Depends(get_current_user)):
+    """Cancel at the end of the paid period, for providers without a customer portal (Razorpay)."""
+    return {**billing.cancel_subscription(user["sub"]), "billing_enabled": True}
+
+
+@router.get("/account/team")
+def team_overview(user: dict = Depends(get_current_user)):
+    return teams.overview(user["sub"])
+
+
+@router.post("/account/team/invites", status_code=201, dependencies=[Depends(require_trusted_browser_origin)])
+def team_invite(user: dict = Depends(get_current_user)):
+    return teams.create_invite(user["sub"])
+
+
+@router.post("/account/team/join", dependencies=[Depends(require_trusted_browser_origin)])
+def team_join(req: TeamJoinRequest, user: dict = Depends(get_current_user)):
+    return teams.join(user["sub"], user.get("email"), req.code)
+
+
+@router.delete("/account/team/members/{member_id}", status_code=204,
+               dependencies=[Depends(require_trusted_browser_origin)])
+def team_remove(member_id: str, user: dict = Depends(get_current_user)):
+    teams.remove(user["sub"], member_id)
+
+
+@router.post("/account/team/leave", status_code=204, dependencies=[Depends(require_trusted_browser_origin)])
+def team_leave(user: dict = Depends(get_current_user)):
+    teams.leave(user["sub"])
+
+
+@router.post("/billing/webhook/{provider_name}", include_in_schema=False)
+async def billing_webhook(provider_name: str, request: Request):
+    body = await request.body()
+    return await run_in_threadpool(billing.handle_webhook, provider_name, body, request.headers)
+
+
+@router.get("/account/usage")
+def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_current_user)):
+    summary = usage.summary(user["sub"], days)
+    try:
+        settings = account_settings.get(user["sub"])
+    except HTTPException:
+        settings = account_settings.public(None)  # settings table not set up yet: default price
+    per_million = settings["price_per_million"]
+    summary["money"] = {"price_model": settings["price_model"], "price_per_million": per_million,
+                        "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
+                        "prices_as_of": pricing.AS_OF}
+    return summary
+
+
+@router.get("/account/audit")
+def account_audit(limit: int = Query(100, ge=1, le=500), before: str | None = Query(None, max_length=40),
+                  user: dict = Depends(get_current_user)):
+    """Receipts for this account's counted compressions: hashes and counts, never text."""
+    if before:
+        try:
+            from datetime import datetime
+
+            datetime.fromisoformat(before)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="before must be an ISO timestamp.") from exc
+    return {"receipts": usage.audit(user["sub"], limit, before)}
+
+
+@router.get("/account/settings")
+def get_account_settings(user: dict = Depends(get_current_user)):
+    return {**account_settings.get(user["sub"]), "price_presets": pricing.presets(),
+            "prices_as_of": pricing.AS_OF, "email_on_account": bool(user.get("email")),
+            "weekly_email_available": weekly_email.configured()}
+
+
+@router.put("/account/settings", dependencies=[Depends(require_trusted_browser_origin)])
+def put_account_settings(req: AccountSettingsRequest, user: dict = Depends(get_current_user)):
+    if req.weekly_email and not weekly_email.configured():
+        raise HTTPException(status_code=503, detail="The weekly email is not switched on yet.")
+    return account_settings.update(user["sub"], user.get("email"), price_model=req.price_model,
+                                   price_per_million=req.price_per_million, weekly_email=req.weekly_email)
+
+
+@router.get("/cron/weekly-email", include_in_schema=False)
+def cron_weekly_email(authorization: str | None = Header(default=None)):
+    weekly_email.check_cron(authorization)
+    return weekly_email.run()
+
+
+_UNSUBSCRIBED = ("<!doctype html><meta charset=utf-8><title>Unsubscribed</title>"
+                 "<body style='font-family:system-ui;max-width:32rem;margin:4rem auto'>"
+                 "<h1>{title}</h1><p>{body}</p><p><a href='/account'>Your account</a></p>")
+
+
+@router.get("/email/unsubscribe", include_in_schema=False, response_class=HTMLResponse)
+def unsubscribe_page(token: str = Query("", max_length=100)):
+    done = account_settings.unsubscribe(token)
+    return HTMLResponse(_UNSUBSCRIBED.format(
+        title="You are unsubscribed" if done else "Link not recognised",
+        body="You will not get the weekly savings email any more. Switch it back on from your account."
+        if done else "This unsubscribe link is not valid. Switch the email off from your account instead."),
+        status_code=200 if done else 404)
+
+
+@router.post("/email/unsubscribe", include_in_schema=False)
+def unsubscribe_one_click(token: str = Query("", max_length=100)):
+    """RFC 8058 one-click unsubscribe from the mail client's button."""
+    return {"unsubscribed": account_settings.unsubscribe(token)}
+
+
+@router.get("/account/api-keys")
+def list_api_keys(user: dict = Depends(get_current_user)):
+    return {"keys": api_keys.list_keys(user["sub"])}
+
+
+@router.post(
+    "/account/api-keys",
+    status_code=201,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def create_api_key(req: ApiKeyRequest, user: dict = Depends(get_current_user)):
+    return api_keys.create_key(user["sub"], req.name)
+
+
+@router.delete(
+    "/account/api-keys/{key_id}",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
+def revoke_api_key(key_id: uuid.UUID, user: dict = Depends(get_current_user)):
+    if not api_keys.revoke_key(user["sub"], str(key_id)):
+        raise HTTPException(status_code=404, detail="API key not found.")
 
 
 @router.get("/account/runs")
@@ -104,14 +386,22 @@ def get_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
     return run
 
 
-@router.post("/account/runs", status_code=201)
+@router.post(
+    "/account/runs",
+    status_code=201,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
 def save_account_run(req: SavedRunRequest, user: dict = Depends(get_current_user)):
     return saved_runs.create_run(
         user["sub"], req.kind, req.title, req.original_text, req.result
     )
 
 
-@router.delete("/account/runs/{run_id}", status_code=204)
+@router.delete(
+    "/account/runs/{run_id}",
+    status_code=204,
+    dependencies=[Depends(require_trusted_browser_origin)],
+)
 def delete_account_run(run_id: uuid.UUID, user: dict = Depends(get_current_user)):
     if not saved_runs.delete_run(user["sub"], str(run_id)):
         raise HTTPException(status_code=404, detail="Saved item not found.")

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import ToolIntro from "./ToolIntro.jsx";
-import { API_URL, DEFAULT_TOKENIZERS } from "./api.js";
-import { PRODUCT_NAME } from "./brand.js";
+import { API_URL, DEFAULT_TOKENIZERS, friendlyError } from "./api.js";
 import SaveRunButton from "./SaveRunButton.jsx";
 import "./Analyze.css";
+import { track } from "./analytics.js";
 
 export const ANALYZE_SAMPLE = `Please, if you would be so kind, summarize the release notes in three bullets.
 
@@ -109,9 +109,11 @@ async function post(path, data, signal) {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(
+    const failure = new Error(
       typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`,
     );
+    failure.status = response.status;
+    throw failure;
   }
   return response.json();
 }
@@ -151,6 +153,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   function useSample() {
     updateText(ANALYZE_SAMPLE);
+    track("sample_used", { page: "analyze" });
     editor.current?.focus();
   }
 
@@ -169,27 +172,40 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
       ]);
       if (controller.signal.aborted) return;
       if (tokenResponse.status === "rejected") throw tokenResponse.reason;
+      track("analyze", {
+        tokenizers: selectedOptions.length >= 4 ? "4+" : String(selectedOptions.length),
+        offline_missing: Object.keys(tokenResponse.value.unavailable || {}).length ? "yes" : "no",
+      });
 
       setAnalysis({
         source: text,
         tokenizers: selectedOptions,
         results: tokenResponse.value.results,
+        unavailable: Object.keys(tokenResponse.value.unavailable || {}),
         lint: lintResponse.status === "fulfilled" ? lintResponse.value : null,
         lintError: lintResponse.status === "rejected",
       });
+      const counted = Object.keys(tokenResponse.value.results);
       setActiveTokenizer((previous) => (
-        selectedOptions.includes(previous) ? previous : selectedOptions[0]
+        counted.includes(previous) ? previous : counted[0]
       ));
     } catch (issue) {
       if (!controller.signal.aborted) {
-        setError(issue instanceof TypeError
-          ? `Could not reach the ${PRODUCT_NAME} API. Check that the local backend is running.`
-          : issue.message);
+        setError(friendlyError(issue, issue?.status));
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!analysis || editor.current?.closest("[hidden]")) return;
+    if (document.activeElement?.closest(".an-workbench") || document.activeElement === document.body) {
+      const heading = document.getElementById("an-result-title");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    }
+  }, [analysis]);
 
   const activeResult = analysis?.results[activeTokenizer];
   const [activeName, activeEncoding] = tokenizerName(tokenizerLabels[activeTokenizer] || activeTokenizer);
@@ -197,7 +213,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
   return (
     <div className="analyze-page">
       <ToolIntro title="Analyze a prompt"
-        description="Compare token counts across models and find patterns that make a prompt longer."
+        description="Compare token counts and find unnecessary wording."
         link="How tokenization works" href="#analyze-guide" />
 
       <form className="panel an-workbench" onSubmit={analyze}>
@@ -301,9 +317,16 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
                 />
               )}
             </div>
+            {analysis.unavailable?.length > 0 && (
+              <p className="an-offline-note" role="note">
+                {analysis.unavailable.map((id) => tokenizerName(tokenizerLabels[id] || id)[0]).join(", ")}
+                {analysis.unavailable.length === 1 ? " isn't" : " aren't"} shown: {analysis.unavailable.length === 1 ? "its" : "their"} word
+                list isn't on this computer and couldn't be downloaded. Connect to the internet once to add {analysis.unavailable.length === 1 ? "it" : "them"}.
+              </p>
+            )}
             <div className="an-breakdown">
               <div className="an-comparisons" role="group" aria-label="Token counts by tokenizer">
-                {analysis.tokenizers.map((id) => (
+                {analysis.tokenizers.filter((id) => analysis.results[id]).map((id) => (
                   <button
                     className="an-comparison"
                     type="button"

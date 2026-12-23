@@ -1,0 +1,53 @@
+# Toksnip: the business side (2026-12-11)
+
+What is built, what needs the owner's decision, and what waits. Written to work through together;
+nothing here has been bought, signed up for, or switched on.
+
+## Built and ready to use
+
+| Piece | Where | Notes |
+|---|---|---|
+| API keys | Account page, `POST /account/api-keys` | Hashed, shown once, revocable, 10 per account |
+| Usage-based API | `POST /v1/compress` | Same body as `/compress`; counts towards a free monthly allowance |
+| Free allowance | `TOKSNIP_FREE_MONTHLY_TOKENS` (default 2,000,000 input tokens) | 429 with a clear message when used up; resets on the 1st |
+| Savings dashboard | Account page, `GET /account/usage` | Tokens and money saved (at the user's own price per million tokens), per day, website and API |
+| Python SDK | `sdk/python` (`toksnip-sdk`) | Wraps OpenAI and Anthropic clients; hosted or fully local |
+| Prompt-cache friendly | `stable_prefix_chars`; the SDK leaves system prompts alone | Compression no longer breaks provider prefix caching |
+| MCP everywhere | `pip`/`uvx` package, Docker image, macOS runtime | CI installs and calls it on Linux, Windows and macOS |
+
+**Before this goes live:** apply `backend/migrations/002_api_keys_usage.sql` to the production Neon
+database. Until then, the Savings and API keys panels show an error and `/v1/compress` returns 503;
+everything else keeps working.
+
+## Billing (roadmap item 16): built, not switched on
+
+See `docs/billing.md`: Free and Pro plans, checkout, a manage-billing page and webhooks for Stripe or
+Lemon Squeezy, with the API allowance taken from the plan. It goes live when the owner opens a
+provider account and sets its keys in Vercel. Pro's default label is "$9 a month" for 50M input
+tokens: placeholders to revisit once friends have used it and typical volumes are known.
+
+## Hosted ML compression (item 19): measured costs first
+
+The website runs without the ML models (Vercel has no room for torch). The models that would help
+most on the website are LLMLingua-2 (typed prompts, about 700 MB) and the small reranker (documents
+at aggressive, about 130 MB). Running them means a separate server (a small GPU or a CPU box), which
+costs money every month whether used or not, and the measured gain on typed prompts is about 16%.
+Recommendation: wait until there are paying users asking for it. Plan day 8 measures the real
+cost per request on the Mac first.
+
+## Enterprise readiness (item 20)
+
+| Item | State |
+|---|---|
+| Privacy page | Updated: usage counts, API keys, analytics, deletion, backups |
+| Data retention | Saved work, usage counts and keys stay until deleted; account deletion removes all three; backups follow Neon's retention |
+| Self-hosting | Docker image and pip package exist; the licence is the owner's choice (none is set) |
+| SOC 2 | Not started. It is an audit by an outside firm, typically months of work and thousands of dollars; only worth it when a customer asks |
+| Operator contact | `brand.js` still has no operator name or privacy email, so the legal pages show a draft banner |
+
+## Not built, on purpose
+
+- **An OpenAI-compatible proxy** (roadmap 18, second half). Users would send their provider keys and
+  all their traffic through Toksnip's server: a large security and privacy responsibility. The SDK
+  gives the same saving with keys staying on the user's machine.
+- **Payments, domains, marketing, SOC 2**: need the owner's accounts and money.
