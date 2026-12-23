@@ -23,7 +23,7 @@ function Hero({ navigate, tryText }) {
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
           <span className="home-kicker"><i /> Prompt and log compression</span>
-          <h1 id="home-heading">Make your Claude Code <span>limit last longer.</span></h1>
+          <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
           <p>Fit more into your Claude or ChatGPT limit. Trim prompts, logs and documents before they reach the model, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={tryText}>Try it free <Icon name="arrow" size={18}/></a>

@@ -3,8 +3,8 @@
 export const origin = "https://toksnip.vercel.app";
 export const pages = {
   "/": [
-    "Make Your Claude Code Limit Last Longer | Toksnip",
-    "Fit more into your Claude or ChatGPT limit. Shorten prompts, logs and documents before you send them, protect instructions and review every edit.",
+    "Prompt & Log Compression for Developers | Toksnip",
+    "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
   ],
   "/claude-code-limit": [
     "Claude Code Usage Limit: How to Make It Last | Toksnip",

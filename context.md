@@ -633,7 +633,7 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 
-- **G1:** the home page and Get started lead with "Make your Claude Code limit last longer". `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
+- **G1:** the homepage keeps "Compress prompts. Cut token costs." and its original search metadata. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
 - **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
 - **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
 
