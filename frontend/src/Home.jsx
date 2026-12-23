@@ -223,7 +223,7 @@ function Snippet({ mode }) {
 }
 
 function Integrations({ navigate, accounts }) {
-  const [mode, setMode] = useState("web");
+  const [mode, setMode] = useState("mcp");
   const current = modes[mode];
   const showSetup = !accounts && mode === "api";
   return (
@@ -239,6 +239,11 @@ function Integrations({ navigate, accounts }) {
           ))}
         </div>
         <div className="integration-copy">
+          {mode === "mcp" && (
+            <a className="registry-link" href="https://registry.modelcontextprotocol.io/?q=toksnip">
+              Listed in the official MCP Registry <span aria-hidden="true">↗</span>
+            </a>
+          )}
           <h3>{current.title}</h3>
           <p>{current.description}</p>
           <a href={showSetup ? "/start#start-api" : current.href} onClick={navigate}>

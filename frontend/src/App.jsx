@@ -28,6 +28,7 @@ const pages = [
   { path: "/analyze", label: "Analyze" },
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
+  ...(DESKTOP_BUILD ? [] : [{ path: "/mcp", label: "MCP" }]),
 ];
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
