@@ -55,8 +55,20 @@ export const pages = {
     "Read how Toksnip processes prompt text, handles storage and retention, and responds to privacy requests.",
   ],
   "/terms": [
-    "Terms of Use | Toksnip",
-    "Read the terms for using Toksnip, including responsibility for inputs, reviewing compressed prompts and service availability.",
+    "Terms and Conditions | Toksnip",
+    "Read the terms for using Toksnip and buying a paid plan, including billing, renewal, acceptable use, liability and governing law.",
+  ],
+  "/refunds": [
+    "Cancellation & Refund Policy | Toksnip",
+    "Cancel a Toksnip plan any time. Full refund within 7 days of a first payment or for charges in error, paid back in 5–7 business days.",
+  ],
+  "/shipping": [
+    "Shipping & Delivery Policy | Toksnip",
+    "Toksnip is a digital service with nothing shipped. A paid plan is applied to your account automatically after payment, usually within a minute.",
+  ],
+  "/contact": [
+    "Contact Us | Toksnip",
+    "Contact Toksnip about billing, cancellations, refunds, privacy requests, security reports and setup help.",
   ],
 };
 

@@ -119,6 +119,100 @@ const modes = {
   },
 };
 
+const promptPieces = ["Please", ",", " kindly", " summarize", " the", " report", " in", " order", " to", " save", " time", "."];
+
+function AnalyzeStage() {
+  return (
+    <>
+      <div className="stage-prompt-line">
+        <span className="stage-label">Token boundaries · o200k_base</span>
+        <p>{promptPieces.map((piece, index) => <span key={index}>{piece}</span>)}</p>
+      </div>
+      <dl className="stage-tokenizers">
+        {[["GPT-4o", 12], ["Qwen 3", 12], ["BERT WordPiece", 14]].map(([name, count]) => (
+          <div key={name}><dt>{name}</dt><dd>{count} tokens</dd></div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+function CompressStage() {
+  return (
+    <>
+      <div className="stage-copy-block">
+        <span className="stage-label">Original · 12 tokens</span>
+        <p><del>Please, kindly</del> summarize <mark>the report</mark> <del>in order</del> to save time.</p>
+      </div>
+      <div className="stage-copy-block">
+        <span className="stage-label">Compressed · 9 tokens</span>
+        <p>Summarize <mark>the report</mark> to save time.</p>
+      </div>
+      <span className="stage-protection"><Icon name="lock" size={15} /> Protected text unchanged · 25% saved</span>
+    </>
+  );
+}
+
+// Medium settings from backend/results/squad_n200_seed0_distilbert-base-cased-distilled-squad.json.
+const squadResults = [
+  { method: "Query-aware", saved: 30.8, retained: 92.7, interval: "88.0–97.3%" },
+  { method: "Safe LM", saved: 30.5, retained: 80.4, interval: "75.4–85.7%" },
+  { method: "Random drop", saved: 36.9, retained: 55.5, interval: "49.3–62.0%" },
+];
+
+function BenchmarkStage() {
+  return (
+    <>
+      <span className="stage-label">SQuAD · Baseline F1 0.888</span>
+      {squadResults.map(({ method, saved, retained, interval }) => (
+        <div className="stage-result" key={method}>
+          <div><strong>{method}</strong><span>{retained}% F1 retained</span></div>
+          <div className="stage-meter"><i style={{ width: retained + "%" }} /></div>
+          <div><span>{saved}% tokens saved</span><span>95% CI {interval}</span></div>
+        </div>
+      ))}
+      <small>DistilBERT · 200 examples · seed 0</small>
+    </>
+  );
+}
+
+const workflows = [
+  { label: "Analyze", path: "/analyze", title: "Where do the tokens go?", detail: "Compare token counts for the same sentence. Spaces and punctuation count, too.", view: AnalyzeStage },
+  { label: "Compress", path: "/compress", title: "What stays word for word?", detail: "Select a phrase and choose Protect selection in the editor. Check the cuts around it before you copy.", view: CompressStage },
+  { label: "Benchmarks", path: "/benchmarks", title: "What did the cuts cost?", detail: "Compare each method with the original prompts. The 95% confidence intervals show uncertainty in F1 retained.", view: BenchmarkStage },
+];
+
+function ProductTheater({ navigate }) {
+  const [selected, setSelected] = useState(workflows[0]);
+  return (
+    <section className="home-product-theater site-width" aria-labelledby="walkthrough-title">
+      <div className="control-copy">
+        <span className="home-kicker">Inside Toksnip</span>
+        <h2 id="walkthrough-title">See what changes.</h2>
+        <div className="home-product-nav" role="group" aria-label="Product preview">
+          {workflows.map((tool, index) => (
+            <button type="button" key={tool.path} aria-pressed={selected === tool} onClick={() => setSelected(tool)}>
+              <span aria-hidden="true">0{index + 1}</span>{tool.label}<Icon name="arrow" size={16} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="home-product-screen" aria-live="polite">
+        {workflows.map(({ path, title, detail, view: Stage, label }) => (
+          <div className="stage-view" key={path} aria-hidden={selected.path !== path}>
+            <h3>{title}</h3>
+            <p>{detail}</p>
+            <div className="stage-demo"><Stage /></div>
+            <a className="button button-primary" href={path} onClick={navigate}>
+              Open {label} <Icon name="arrow" size={16} />
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Snippet({ mode }) {
   return (
     <div className="integration-code">
@@ -130,7 +224,7 @@ function Snippet({ mode }) {
 }
 
 function Integrations({ navigate, accounts }) {
-  const [mode, setMode] = useState("web");
+  const [mode, setMode] = useState("mcp");
   const current = modes[mode];
   const showSetup = !accounts && mode === "api";
   return (
@@ -146,6 +240,11 @@ function Integrations({ navigate, accounts }) {
           ))}
         </div>
         <div className="integration-copy">
+          {mode === "mcp" && (
+            <a className="registry-link" href="https://registry.modelcontextprotocol.io/?q=toksnip">
+              Listed in the official MCP Registry <span aria-hidden="true">↗</span>
+            </a>
+          )}
           <h3>{current.title}</h3>
           <p>{current.description}</p>
           <a href={showSetup ? "/start#start-api" : current.href} onClick={navigate}>
@@ -225,19 +324,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
       </div>
       <SavingsPreview navigate={navigate} result={draft.result} sampleId={sampleId} onSampleChange={setSampleId} />
       <Evidence navigate={navigate} />
-      <section className="control-section site-width">
-        <div className="control-copy">
-          <span className="home-kicker">Protected text</span>
-          <h2>Keep critical text exactly as written.</h2>
-          <p>Highlight an order ID, a quote or a system rule in the full editor. Choose Protect selection to keep those characters byte for byte, then check the changes around them.</p>
-          <a className="button button-primary" href="/compress" onClick={navigate}>Protect a selection</a>
-        </div>
-        <div className="control-diff">
-          <div><span>Original</span><p><del>Please carefully </del>review <mark>order 88421</mark> <del>in order </del>to explain the timeout.</p></div>
-          <div><span>Compressed</span><p>review <mark>order 88421</mark> to explain the timeout.</p></div>
-          <small><Icon name="lock" size={14}/>Protected text copied exactly</small>
-        </div>
-      </section>
+      <ProductTheater navigate={navigate} />
       <Integrations navigate={navigate} accounts={accounts} />
       <Pricing navigate={navigate} accounts={accounts} signedIn={signedIn} />
       <section className="final-cta">

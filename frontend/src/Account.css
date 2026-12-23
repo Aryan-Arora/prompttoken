@@ -163,6 +163,7 @@
 .account-key-form input { flex-basis: 12rem; }
 .account-section-heading h2 { line-height: 1.2; letter-spacing: -.02em; }
 @media (max-width: 520px) {
+  .account-page .account-mode button, .account-workspace .button { min-height: 2.75rem; }
   .account-key-form { display: grid; grid-template-columns: minmax(0, 1fr); }
   .account-saved-heading { align-items: start; flex-direction: column; }
   .account-stats div { min-height: auto; }

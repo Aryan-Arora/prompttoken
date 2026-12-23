@@ -302,10 +302,13 @@ function BenchResults({ data }) {
           <table className="bench-table">
             <thead>
               <tr>
-                <th scope="col">Method</th><th scope="col">Tokens saved</th>
+                <th scope="col">Method</th><th scope="col" aria-sort={sortBy === "tokens_saved_pct" ? "descending" : undefined}>Tokens saved</th>
                 <th scope="col">{data.meta.metric === "accuracy" ? "Accuracy" : data.meta.metric}</th>
                 {hasExactMatch && <th scope="col">Exact match</th>}
-                <th scope="col">Quality retained <span className="bench-table-unit">95% CI</span></th><th scope="col">Examples hurt</th>
+                <th scope="col" aria-sort={sortBy === "quality_retained" ? "descending" : undefined}>
+                  Quality retained <span className="bench-table-unit">95% CI</span>
+                </th>
+                <th scope="col" aria-sort={sortBy === "examples_hurt" ? "descending" : undefined}>Examples hurt</th>
               </tr>
             </thead>
             <tbody>
@@ -463,7 +466,11 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
     fetchJson("/benchmark/results", { signal: controller.signal }).then(({ results }) => {
       const benchmarkRuns = results.filter((row) => row.kind === "benchmark");
       const securityRuns = results.filter((row) => row.kind === "security");
-      const preferred = benchmarkRuns.find((row) => row.meta.task === "squad" && row.meta.n === 200 && row.meta.answer_model === DISTILBERT);
+      // Start with the run shown in the homepage walkthrough when it is available.
+      const squadRuns = benchmarkRuns.filter(({ meta }) =>
+        meta.task === "squad" && meta.n === 200 && meta.answer_model === DISTILBERT
+      );
+      const preferred = squadRuns.find(({ meta }) => meta.seed === 0) || squadRuns[0];
       const complete = completedRun.current;
       setList(results);
       setHistoryError("");

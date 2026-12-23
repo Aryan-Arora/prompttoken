@@ -293,7 +293,13 @@ button:disabled, select:disabled { cursor: not-allowed; }
     box-shadow: 0 20px 55px #000a;
     display: none;
   }
-  .site-nav.is-open { display: grid; overflow-y: auto; max-height: calc(100dvh - var(--site-header-height) - 1rem); }
+  .site-nav.is-open {
+    display: grid;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    max-height: calc(100dvh - var(--site-header-height) - 1rem - env(safe-area-inset-bottom));
+  }
+  .site-nav.is-open a:focus-visible { outline-offset: -2px; }
   .site-nav a {
     display: flex;
     align-items: center;

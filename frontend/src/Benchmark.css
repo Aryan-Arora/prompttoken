@@ -436,6 +436,10 @@
   border-radius: 10px;
 }
 
+.bench-table-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.bench-table th[aria-sort="descending"] { color: var(--ink); }
+.bench-table th[aria-sort="descending"]::after { content: " ↓"; }
+
 .bench-table {
   width: 100%;
   min-width: 600px;
