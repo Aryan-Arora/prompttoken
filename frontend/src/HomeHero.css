@@ -42,7 +42,7 @@
   transform: skewX(-30deg);
 }
 .premium-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.95rem; }
-.premium-actions .button { min-height: 3.1rem; padding-inline: 1.4rem; font-weight: 650; font-size: .95rem; }
+.premium-actions .button { text-align: center; text-wrap: balance; min-height: 3.1rem; padding-inline: 1.4rem; font-weight: 650; font-size: .95rem; }
 .premium-actions .button-primary { box-shadow: 0 4px 24px #ffffff10; }
 .hero-estimate {
   display: inline-flex;

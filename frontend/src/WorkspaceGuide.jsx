@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./WorkspaceGuide.css";
 
 const analyzeInput = "Explain gravity in three words.";
@@ -89,6 +89,7 @@ export function GuideTheater({ variant, stage, showProgress = false }) {
 export default function WorkspaceGuide({ variant }) {
   const section = useRef(null);
   const guide = guides[variant];
+  const [stage, setStage] = useState(0);
   const heading = `${variant}-guide-title`;
 
   useEffect(() => {
@@ -96,23 +97,25 @@ export default function WorkspaceGuide({ variant }) {
     if (window.location.hash === `#${anchor.id}`) {
       anchor.open = true;
       anchor.scrollIntoView();
-      anchor.focus({ preventScroll: true });
+      anchor.querySelector("summary").focus({ preventScroll: true });
     }
   }, []);
 
   return (
     <details className="workspace-guide" ref={section} id={`${variant}-guide`}>
       <summary><span>How it works</span><strong id={heading}>{guide.title}</strong></summary>
-      <div className="guide-layout" data-stage="2">
-        <GuideTheater variant={variant} stage={2} />
+      <div className="guide-layout" data-stage={stage}>
+        <GuideTheater variant={variant} stage={stage} />
         <ol className="guide-steps">
           {guide.steps.map(([label, title, description], index) => (
-            <li key={label}>
-              <div className="guide-step">
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </div>
+            <li className="guide-step" key={label}>
+              <h3>
+                <button type="button" aria-pressed={index === stage} onClick={() => setStage(index)}>
+                  <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  {title}
+                </button>
+              </h3>
+              <p>{description}</p>
             </li>
           ))}
         </ol>
