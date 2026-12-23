@@ -1,6 +1,6 @@
 # Account mutation security review
 
-Reviewed 2026-12-04 for `https://toksnip.vercel.app` and the two local Vite origins. `https://toksnip.com` was added to the same list on 2026-12-22.
+Reviewed 2026-12-04 for `https://toksnip.vercel.app` and the two local Vite origins. `https://toksnip.com` and `https://www.toksnip.com` were added to the same list on 2026-12-22.
 
 ## Result
 
@@ -14,7 +14,7 @@ The checked mutations are:
 - `DELETE /account/runs/{run_id}`
 - `DELETE /account`
 
-Tests prove both production origins are accepted, an untrusted origin is rejected without invoking persistence, and a non-browser request remains accepted. CORS preflight tests cover the production and local origins.
+Tests prove the production origins are accepted, an untrusted origin is rejected without invoking persistence, and a non-browser request remains accepted. CORS preflight tests cover the production and local origins.
 
 ## Remaining boundary
 

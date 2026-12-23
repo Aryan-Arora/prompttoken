@@ -18,6 +18,7 @@ def test_api_declares_frozen_v1_contract():
 def test_cors_allows_only_production_and_local_origins():
     allowed = [
         "https://toksnip.com",
+        "https://www.toksnip.com",
         "https://toksnip.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -72,12 +73,12 @@ def test_account_mutations_allow_trusted_and_non_browser_clients(monkeypatch):
     try:
         trusted = [
             client.delete("/account", headers={"Origin": origin})
-            for origin in ("https://toksnip.com", "https://toksnip.vercel.app")
+            for origin in ("https://toksnip.com", "https://www.toksnip.com", "https://toksnip.vercel.app")
         ]
         api_client = client.delete("/account")
     finally:
         app.dependency_overrides.clear()
 
-    assert [response.status_code for response in trusted] == [204, 204]
+    assert [response.status_code for response in trusted] == [204] * 3
     assert api_client.status_code == 204
-    assert called == ["user-123"] * 3
+    assert called == ["user-123"] * 4

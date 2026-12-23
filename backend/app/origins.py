@@ -5,6 +5,7 @@ from fastapi import HTTPException, Request
 
 TRUSTED_BROWSER_ORIGINS = (
     "https://toksnip.com",
+    "https://www.toksnip.com",
     # Stays trusted: SDK 0.2.0 and older links use this address.
     "https://toksnip.vercel.app",
     "http://localhost:5173",
