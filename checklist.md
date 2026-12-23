@@ -211,6 +211,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Verify: the hosted API refuses disabled methods with a clear error.
 
 - [ ] **L4 Domain and trusted origins** (Owner, then Either)
+  The backend trusts `https://toksnip.com` since 2026-12-22. Still open: the owner connects the domain in Vercel and GoDaddy and adds it to Neon Auth, then links and smoke tests move to it.
   Done when: the final domain is chosen and trusted origins, CORS, legal pages and smoke tests all use it.
   Verify: L1 passes on the final domain.
 

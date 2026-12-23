@@ -55,7 +55,7 @@ frontend/              Vite + React, plain CSS
 desktop/               standalone Apple Silicon app, bundled runtime build, and local server
 ```
 
-Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origin `https://toksnip.vercel.app` and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origins `https://toksnip.com` and `https://www.toksnip.com` (added 2026-12-22 and 2026-12-23, before the domain was connected) and `https://toksnip.vercel.app`, and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## Product frontend
 
