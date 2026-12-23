@@ -3,8 +3,8 @@
 export const origin = "https://toksnip.vercel.app";
 export const pages = {
   "/": [
-    "Prompt & Log Compression for Developers | Toksnip",
-    "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
+    "Make Your AI Limits Last Longer: Prompt Compression | Toksnip",
+    "Shorten prompts, logs and documents before you send them to ChatGPT, Claude, Gemini or any AI model. See every edit and compare token counts.",
   ],
   "/claude-code-limit": [
     "Claude Code Usage Limit: How to Make It Last | Toksnip",
@@ -84,7 +84,7 @@ export function metadata(path) {
   }
   const [title, description] = page;
   const canonical = origin + path;
-  const imageAlt = "Toksnip. Compress prompts. Cut token costs.";
+  const imageAlt = "Toksnip. Make your AI limits last longer.";
   const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/" };
   const graph = [website, {
     "@type": path === "/docs" ? "TechArticle" : "WebPage",
