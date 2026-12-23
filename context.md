@@ -504,6 +504,14 @@ The landing runtime-boundary section was redesigned on 2026-12-03 as one cohesiv
 
 The full landing page received a presentation-led product pass on 2026-12-03. Its narrative now moves from the core promise and interactive compression example through trust signals, the product principle, Analyze/Compress/Benchmark workflow, measured SQuAD evidence, runtime boundaries, concrete local MCP usage, supported product surfaces, and a final Analyze/MCP call to action. The page adds no invented customers or quality claims; benchmark copy retains its baseline, sample size, answer model, seed, and confidence intervals.
 
+## Homepage walkthrough and workspace guides (2026-12-23)
+
+The product walkthrough follows the results section. Its Analyze and Compress views use the same example with a protected phrase. Only the Benchmarks view shows answer scores. Its medium settings come from `backend/results/squad_n200_seed0_distilbert-base-cased-distilled-squad.json`. The saved results selector prefers this seed when available and preserves a selected or newly completed run.
+
+The optional Analyze and Compress guides open at `#analyze-guide` and `#compress-guide`. Keyboard and pointer controls select the foreground example. The separate desktop scene retains its camera. Mobile navigation closes when crossing the desktop breakpoint.
+
+Both UI branches use the same domutils 4.1.2 override for htmlparser2 in the auth dependency tree. Check the production audit when upgrading that parent package.
+
 ## Premium homepage flythrough (2026-12-04)
 
 The experimental scroll flythrough was removed after review because the chapter planes read like a stack of flashcards. The homepage is static again: sections remain in the normal document flow, there is no scroll listener, and no section is transformed or faded while scrolling. The monochrome token sculpture and orbit lines remain as static hero artwork. Motion design is deferred until the frontend work resumes.
@@ -642,6 +650,14 @@ Thirteen public URLs are now prerendered. The log comparison at /log-compressor 
 The [discovery guide](docs/discovery/README.md) covers how to refresh the results and measure citations locally. Production, release, registry and measurement tasks remain open in checklist.md S3, S4 and S7–S10. No registry submission or package release was made. A local PyPI 0.2.0 smoke test exposed a server version mismatch and confirmed preview-only responses.
 
 Verified the [protected Vercel preview](https://toksnip-2wy2i6kta-aryan-arora-5794s-projects.vercel.app) at commit 460906e. The three public guides, 13-entry sitemap, llms.txt and the measurements download returned HTTP 200. Preview noindex is intentional.
+
+## Frontend production audit (2026-12-23)
+
+The auth dependency tree pulls in htmlparser2 8. The frontend pins its domutils dependency to 4.1.2 to pass the production audit. Use Node 22.19 or later as tested locally. Recheck the override when upgrading the parent packages.
+
+## Playground and MCP shortcuts (2026-12-23)
+
+The web navigation links to MCP setup and the integrations section links to the official Registry. The playground can load a sample into an empty draft and send edited text to the full editor without submitting it. The log example identifies the two diagnostic events and links to the inspection view. The shared install command stays aligned with the current setup guide and build check.
 
 ## MCP Registry submission preflight (2026-12-20)
 
