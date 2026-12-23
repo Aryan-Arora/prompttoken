@@ -20,7 +20,9 @@ const infoPages = [
   { path: "/research", label: "Research" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
-  { path: "/terms", label: "Terms" }, { path: "/security", label: "Security" },
+  { path: "/terms", label: "Terms" }, { path: "/refunds", label: "Cancellation and refunds" },
+  { path: "/shipping", label: "Shipping and delivery" }, { path: "/contact", label: "Contact" },
+  { path: "/security", label: "Security" },
 ];
 
 const pages = [

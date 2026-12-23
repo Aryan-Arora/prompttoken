@@ -391,6 +391,9 @@ export function PlanPanel() {
               <button className="button button-secondary" type="button" disabled={busy} onClick={cancel}>Cancel plan</button>
             )}
           </div>
+          {state.own_plan === "free" && !state.team_owner && open.length > 0 && (
+            <p className="account-muted">Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
+          )}
           <p className="account-muted">Payments are handled by the payment provider{currency === "inr" ? " (Razorpay: UPI Autopay, cards, netbanking)" : ""}; Toksnip never sees your card or UPI details.</p>
         </>
       )}
