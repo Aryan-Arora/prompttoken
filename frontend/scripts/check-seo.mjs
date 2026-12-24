@@ -45,7 +45,7 @@ export async function checkSearchFiles(read, localBuild = false) {
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
     assert.ok(schema["@graph"].some(node => node.url === origin + path && node.description), path);
     if (path === "/benchmarks") assert.match(html, /logs_loghub_2k\.json/);
-    if (path === "/mcp") assert.ok(html.includes("claude mcp add toksnip -- uvx --from toksnip toksnip-mcp"));
+    if (path === "/mcp") assert.ok(html.includes("claude mcp add --scope user toksnip -- uvx --from toksnip toksnip-mcp"));
     if (path === "/research") {
       assert.ok(schema["@graph"].some(node => node["@type"] === "Dataset" && node.distribution.contentUrl === origin + "/measurements.json"));
       assert.match(html, /prose_ifeval_test_n271\.json/);

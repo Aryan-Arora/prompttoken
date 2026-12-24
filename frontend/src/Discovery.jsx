@@ -178,47 +178,6 @@ function LimitGuide({ navigate }) {
   );
 }
 
-function McpGuide({ navigate }) {
-  const [install, setInstall] = useState("uvx");
-  const viaUv = install === "uvx";
-  const command = viaUv ? { command: "uvx", args: ["--from", "toksnip", "toksnip-mcp"] } : { command: "toksnip-mcp" };
-  const json = JSON.stringify({ mcpServers: { toksnip: command } }, null, 2);
-  return (
-    <>
-      <section id="setup">
-        <h2>Where does compression happen?</h2>
-        <p>Claude Code, Cursor or another MCP host starts Toksnip as a local process. Ask it to read a file through <code>read_file_compressed</code> before pasting the file into chat. Compressing a message after you send it cannot recover tokens already spent.</p>
-        <p>Choose how the host starts Toksnip. The commands below update together.</p>
-        <Choice label="Installation method" options={{ uvx: "Run with uvx", pip: "Install with pip" }} selected={install} choose={setInstall} />
-        {viaUv ? <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The first run fetches <a href="https://pypi.org/project/toksnip/">Toksnip from PyPI</a> and its dependencies.</p> : <><p>Use Python 3.11 or later. Make sure your MCP host can find the installed executable.</p><Snippet text="python -m pip install toksnip" /></>}
-      </section>
-      <section id="claude-code">
-        <h2>Claude Code</h2>
-        <p>Run this in your project directory, then check the server with <code>claude mcp get toksnip</code>.</p>
-        <Snippet text={viaUv ? CLAUDE_MCP_COMMAND : "claude mcp add toksnip -- toksnip-mcp"} />
-      </section>
-      <section id="cursor">
-        <h2>Cursor and Claude Desktop</h2>
-        <p>In Cursor, use <code>.cursor/mcp.json</code> for the project or <code>~/.cursor/mcp.json</code> for your account. In Claude Desktop, open Settings → Developer → Edit Config. Merge the Toksnip entry into any existing servers.</p>
-        <Snippet text={json} />
-      </section>
-      <section id="vscode">
-        <h2>VS Code</h2>
-        <p>Add this server to <code>.vscode/mcp.json</code> in the project.</p>
-        <Snippet text={JSON.stringify({ servers: { toksnip: { type: "stdio", ...command } } }, null, 2)} />
-      </section>
-      <section id="verify">
-        <h2>How do I verify it works?</h2>
-        <p>Restart the host if needed. Try this request with a synthetic prompt.</p>
-        <Snippet text="Use Toksnip to preview a shorter version of “Please kindly summarize the report in order to save time.” Show me the original and final token counts. Wait for my approval." />
-        <p>Check that the host lists <code>list_tokenizers</code>, <code>analyze_prompt</code> and <code>compress_prompt</code>. If startup fails, check the executable path and the host’s working directory.</p>
-        <p>Toksnip cannot monitor typing, paste into chat or submit a prompt. Your host controls tool permissions and can send returned text to its model. Use a dedicated project folder, review file access and exclude secrets. Some tokenizers download vocabulary files on first use.</p>
-        <p><a href="/research#mcp" onClick={navigate}>See measured file-reading costs</a> or <a href="/docs#mcp-direction" onClick={navigate}>review the tool reference</a>.</p>
-      </section>
-    </>
-  );
-}
-
 export const discovery = {
   "/claude-code-limit": {
     title: "Make your Claude Code limit last longer", description: "See what fills your limit, shorten long files before Claude reads them, and check the measured difference.",
@@ -227,10 +186,6 @@ export const discovery = {
   "/log-compressor": {
     title: "Compress logs for an LLM", description: "Trace a slow query and a payment failure through a shorter server log.",
     body: LogGuide, sections: [["compare-log", "Compare the log"], ["review-log", "Check the result"], ["private-logs", "Local processing"]],
-  },
-  "/mcp": {
-    title: "Toksnip MCP server", description: "Set up local prompt analysis and file compression in your coding assistant.",
-    body: McpGuide, sections: [["setup", "Choose an install"], ["claude-code", "Claude Code"], ["cursor", "Cursor & Claude Desktop"], ["vscode", "VS Code"], ["verify", "Verify the connection"]],
   },
   "/research": {
     title: "Prompt compression results", description: "Compare the cost of shorter prompts, repetitive logs and local file reads. Each measurement links to the original experiment.",

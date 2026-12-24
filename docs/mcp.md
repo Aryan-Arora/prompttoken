@@ -28,7 +28,7 @@ Then add it to your tool (uvx form; after `pip install toksnip` use just `toksni
 
 | Tool | Where | Snippet |
 |---|---|---|
-| Claude Code | terminal | `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
+| Claude Code | terminal | `claude mcp add --scope user toksnip -- uvx --from toksnip toksnip-mcp` |
 | Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
@@ -51,7 +51,7 @@ server also reads the long text itself, and only the shortened version enters th
   their credentials are in the server's environment; see [log-integrations.md](log-integrations.md).
 - `run_command_compressed(command, cwd?, timeout_seconds?)`: runs a command (no shell) and returns its
   output compacted, keeping every error. **Off by default**; enable it with
-  `TOKSNIP_ENABLE_COMMANDS=1`, for example `claude mcp add toksnip -e TOKSNIP_ENABLE_COMMANDS=1 -- toksnip-mcp`.
+  `TOKSNIP_ENABLE_COMMANDS=1`, for example `claude mcp add --scope user toksnip -e TOKSNIP_ENABLE_COMMANDS=1 -- toksnip-mcp`.
 
 Files are read only inside `TOKSNIP_ALLOWED_DIRS` (separated by `:` on macOS and Linux, `;` on
 Windows), or the folder the host started the server in (the home folder if that is `/`). Secret-looking

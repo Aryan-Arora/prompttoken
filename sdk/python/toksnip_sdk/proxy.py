@@ -15,7 +15,7 @@ from the request like the provider would and never stores or logs it). It change
 Everything else (other endpoints, streaming replies, errors) passes through byte for byte.
 
 Compression: with the `toksnip` package installed it runs on this machine and no prompt goes to
-Toksnip (`--local`, the default when available). Otherwise set TOKSNIP_API_KEY to use the hosted API.
+Toksnip (the default when it is available). Otherwise set TOKSNIP_API_KEY; `--hosted` always uses the hosted API.
 Cache-aware by default: system prompts and earlier turns are left alone (see messages.py).
 
 GET /toksnip/stats shows the tokens and estimated money saved since the proxy started.

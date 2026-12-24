@@ -8,8 +8,9 @@
 - [Log comparison](https://toksnip.com/log-compressor) — Compare an original log, compressed log and warning/error lines.
 - [Token analyzer](https://toksnip.com/analyze) — Compare tokenizer counts.
 - [Local MCP setup](https://toksnip.com/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
+- [Mac app](https://toksnip.com/download) — Apple Silicon app that shortens selected text anywhere, with a preview before anything changes.
 - [Make a Claude Code limit last longer](https://toksnip.com/claude-code-limit) — What uses the limit, measured file-reading savings and when compression does not help.
-- [API reference](https://toksnip.com/docs#api) — REST requests, protected spans and response fields.
+- [API guide](https://toksnip.com/api-docs) — REST requests, protected spans and response fields.
 
 ## Evidence
 
