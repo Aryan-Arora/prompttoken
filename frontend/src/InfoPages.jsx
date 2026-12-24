@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
+import McpGuide, { sections as mcpSections } from "./guides/McpGuide.jsx";
+import AppGuide, { sections as appSections } from "./guides/AppGuide.jsx";
+import ApiGuide, { sections as apiSections } from "./guides/ApiGuide.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
 import "./InfoPages.css";
@@ -139,18 +142,22 @@ function Documentation({ navigate }) {
       </section>
       <section id="api">
         <h2>Use the API</h2>
-        <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink>, keep it in an environment variable such as <code>TOKSNIP_API_KEY</code>, and send it with each request. The request body is the same as on the Compress page; <code>method: "auto"</code> is a good default. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
-        <ExampleCode>{`curl https://toksnip.vercel.app/api/v1/compress \\
+        <p>Create a key under <PageLink href="/account" navigate={navigate}>Account</PageLink> and send it as a bearer token to <code>/api/v1/compress</code>. Use <code>method: "auto"</code> unless you need a specific method. Each request counts towards a free monthly allowance of input tokens, and its token counts appear in your Savings.</p>
+        <ExampleCode>{`curl https://toksnip.com/api/v1/compress \\
   -H "Authorization: Bearer $TOKSNIP_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"text": "Your long prompt", "method": "auto"}'`}</ExampleCode>
-        <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
+        <p>The <PageLink href="/api-docs" navigate={navigate}>API guide</PageLink> covers the request fields, protected spans, the response and the errors.</p>
       </section>
       <section id="mac-shortcut">
-        <h2>Shorten text anywhere on your Mac (⌘⇧K){!DESKTOP_BUILD && ": coming soon"}</h2>
-        {!DESKTOP_BUILD && <p><strong>There is no Mac app to download yet.</strong> Until there is, you can build it yourself on an Apple Silicon Mac with macOS 14 or later, using the steps in the <a href={REPOSITORY_URL + "#build-the-macos-app"}>project README</a>. This is how the shortcut works.</p>}
-        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press <strong>⌘⇧K</strong>. Toksnip shortens it on your Mac and pastes the shorter version over your selection. ⌘Z undoes it in most apps. A small notice shows how many tokens it saved.</p>
-        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press ⌘⇧K, and paste. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
+        <h2>Shorten text anywhere on your Mac</h2>
+        {DESKTOP_BUILD ? (
+          <p>This app adds a shortcut that works in any app. The default is ⌘⇧K. To change it, open the menu bar icon and choose Change Shortcut…</p>
+        ) : (
+          <p>The Mac app adds a shortcut that works in any app. It runs on Apple Silicon Macs with macOS 14 or later. <PageLink href="/download" navigate={navigate}>Download the Mac app</PageLink>, then choose your shortcut on first launch. ⌘⇧K is suggested. Change it later from the menu bar icon, under Change Shortcut….</p>
+        )}
+        <p>Select text, press the shortcut and check the preview. It shows the original, the shorter text, the token counts and the percentage saved. Press Return to replace your selection, ⌘C to copy, or Esc to cancel. Nothing in your document changes until you choose.</p>
+        <p>Replacing text needs the Accessibility permission. Without it, copy the text first; the preview then offers Copy only. Terminals, including Claude Code, cannot have selected text replaced, so copy the result and paste it.</p>
       </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
@@ -164,50 +171,15 @@ uvicorn app.main:app --reload --port 8000`}</ExampleCode>
         <ExampleCode>{`cd frontend
 npm install
 npm run dev`}</ExampleCode>
-        <p>The Apple Silicon Mac app bundles the backend and launches it automatically. {!DESKTOP_BUILD && "It has no download yet. "}See the <a href={REPOSITORY_URL}>project repository</a> for build prerequisites.</p>
+        <p>The Apple Silicon Mac app bundles the backend and starts it automatically. To build the app and backend from source, see the <a href={REPOSITORY_URL}>project repository</a>.</p>
       </section>
       <section id="mcp-direction">
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
-        <p><PageLink href="/mcp" navigate={navigate}>Generate your setup commands and verify the connection</PageLink>.</p>
-        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
-        <ol>
-          <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
-          <li>Add it to your tool with one of the snippets below.</li>
-          <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
-        </ol>
-        <h3>Claude Code</h3>
+        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything. There is no slash command. The host starts the server, and you ask for it in plain words.</p>
+        <p>For Claude Code, <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a> and run this in your project directory:</p>
         <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
-        <h3>Claude Desktop</h3>
-        <p>Settings → Developer → Edit config, then add:</p>
-        <ExampleCode>{`{
-  "mcpServers": {
-    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
-  }
-}`}</ExampleCode>
-        <h3>Cursor</h3>
-        <p>Add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
-        <ExampleCode>{`{
-  "mcpServers": {
-    "toksnip": { "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
-  }
-}`}</ExampleCode>
-        <h3>VS Code</h3>
-        <p>Add to <code>.vscode/mcp.json</code> in your project:</p>
-        <ExampleCode>{`{
-  "servers": {
-    "toksnip": { "type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"] }
-  }
-}`}</ExampleCode>
-        <p>If your tool cannot find <code>uvx</code>, use its full path. On macOS and Linux, run <code>which uvx</code> to find it.</p>
-        <h3>What it can do</h3>
-        <p>For long inputs, ask the host to read a file through Toksnip before pasting it. The tool returns a preview to the host. Files that compress poorly may still cost more once tool overhead is included.</p>
-        <ul>
-          <li><code>read_file_compressed</code> and <code>read_files_compressed</code>: logs, documents (PDF, Word, Markdown) and data files, optionally with a question. Only files in the folder your tool started Toksnip in, or in <code>TOKSNIP_ALLOWED_DIRS</code>, are read, and secret files such as <code>.env</code> never are.</li>
-          <li>The PyPI 0.2.0 server exposes five default tools. Command execution requires a compatible build and explicit configuration. Check the tools your host lists before relying on optional features.</li>
-          <li><code>compress_prompt</code>: for a reviewable draft. A short preview by default (compressed text, token counts, risks). Pass <code>detail: "full"</code> for the word-by-word comparison. Use <code>method: "auto"</code>.</li>
-          <li><code>analyze_prompt</code> and <code>list_tokenizers</code>: token counts and findings.</li>
-          <li>The OpenAI and Llama-style counters are bundled and work offline. Other counters download their vocabulary once; offline, you get a clear message saying so.</li>
-        </ul>
+        <p>The <PageLink href="/mcp" navigate={navigate}>MCP setup page</PageLink> has the file to edit for Cursor, Claude Desktop and VS Code, the pip install, and how to check the connection. Then ask, for example: “Read logs/app.log with Toksnip and tell me why the payments failed.”</p>
+        <p>The server reads files only in the folder your tool started it in, or in the folders listed in <code>TOKSNIP_ALLOWED_DIRS</code>. It never reads secret files such as <code>.env</code>.</p>
       </section>
     </>
   );
@@ -254,7 +226,7 @@ function Security({ navigate }) {
         <ul>
           <li><strong>Not stored by default.</strong> The hosted service processes a prompt to answer the request and keeps it only if you press Save to account.</li>
           <li><strong>Counts and fingerprints, not text.</strong> For compressions counted to your account, Toksnip keeps token counts and a receipt: the method used, the warnings shown, and SHA-256 fingerprints of the text before and after. You can check any text against your receipts under Account → Audit log; the check runs in your browser.</li>
-          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app (build it from source for now) compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
+          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
           <li><strong>Your model keys stay yours.</strong> The proxy forwards your OpenAI or Anthropic key to that provider only, and never stores or logs it. The hosted website never asks for a model key.</li>
         </ul>
       </section>
@@ -515,7 +487,19 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", DESKTOP_BUILD ? "Mac shortcut ⌘⇧K" : "Mac shortcut (coming soon)"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+  },
+  "/mcp": {
+    title: "Toksnip MCP server", description: "Set up local prompt analysis and file compression in your coding assistant.",
+    body: McpGuide, sections: mcpSections,
+  },
+  "/download": {
+    title: "Toksnip Mac app", description: "Download the Toksnip Mac app for Apple Silicon Macs, allow it to open and set your shortcut.",
+    body: AppGuide, sections: appSections,
+  },
+  "/api-docs": {
+    title: "API guide", description: "Send text to the Toksnip compress endpoint: request fields, protected spans, responses and errors.",
+    body: ApiGuide, sections: apiSections,
   },
   "/support": {
     title: "Support",

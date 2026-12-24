@@ -16,7 +16,8 @@ const InfoPages = lazy(() => import("./InfoPages.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
-  { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
+  { path: "/mcp", label: "MCP setup" }, { path: "/download", label: "Mac app" },
+  { path: "/api-docs", label: "API guide" }, { path: "/log-compressor", label: "Log compressor" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
@@ -193,16 +194,21 @@ export default function App({ initialPath }) {
               <a className="site-nav-account" href="/start" onClick={navigate}>Get started</a>
             )}
           </nav>
-          {!DESKTOP_BUILD && authConfigured && (
-            <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
-              {user && <span className="header-account-dot" aria-hidden="true" />}
-              {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
-            </a>
-          )}
-          {!DESKTOP_BUILD && !authConfigured && (
-            <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
-              {isHome ? "Start free" : "Get started"}
-            </a>
+          {!DESKTOP_BUILD && (
+            <div className="header-actions">
+              <a className="button button-secondary header-app" href="/download" onClick={navigate}>Get the app</a>
+              {authConfigured && (
+                <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+                  {user && <span className="header-account-dot" aria-hidden="true" />}
+                  {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
+                </a>
+              )}
+              {!authConfigured && (
+                <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
+                  {isHome ? "Start free" : "Get started"}
+                </a>
+              )}
+            </div>
           )}
         </div>
       </header>

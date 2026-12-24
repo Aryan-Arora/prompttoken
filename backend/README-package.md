@@ -8,7 +8,7 @@ Text is processed on your computer and is not sent anywhere.
 
     uvx --from toksnip toksnip-mcp        # or: pip install toksnip && toksnip-mcp
 
-Claude Code: `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`
+Claude Code: `claude mcp add --scope user toksnip -- uvx --from toksnip toksnip-mcp`
 
 Tools: `compress_prompt`, `analyze_prompt`, `list_tokenizers`, and `read_file_compressed` /
 `read_files_compressed`, which read a text, log, PDF or Word file and hand the model a shorter version,

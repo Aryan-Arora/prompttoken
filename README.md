@@ -20,7 +20,7 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run this command in the project directory.
 
 ```sh
-claude mcp add toksnip -- uvx --from toksnip toksnip-mcp
+claude mcp add --scope user toksnip -- uvx --from toksnip toksnip-mcp
 ```
 
 Ask the host to use `read_file_compressed` on a non-sensitive log before pasting the text. The [PyPI server](https://pypi.org/project/toksnip/) processes it locally and returns a preview. The host can pass that result to its model. The MCP server cannot paste into chat or submit messages.
@@ -29,7 +29,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 
 - **Website:** paste text or upload PDF, Word, text and log files (read in the browser).
 - **API:** `POST /v1/compress` with an API key, a free monthly allowance, and a savings dashboard
-  (tokens and money saved). [Docs](https://toksnip.com/docs#api)
+  (tokens and money saved). [API guide](https://toksnip.com/api-docs)
 - **Drop-in proxy:** run `toksnip-proxy` and point `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` at it;
   every call is compressed with no code changes, on your machine. [sdk/python](sdk/python)
 - **Python SDK:** wrap an OpenAI or Anthropic client (sync or async) so long prompts are shortened
@@ -38,7 +38,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 - **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
   and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
-- **Mac app (build from source, no download yet):** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
+- **Mac app (Apple Silicon, macOS 14 or later):** select text in any app and press your shortcut (⌘⇧K is suggested) to preview a shorter version. Replace it or copy it. [Download](https://toksnip.com/download). The app is not signed or notarized yet, so macOS asks you to allow it under System Settings → Privacy & Security the first time.
 
 ## Architecture
 

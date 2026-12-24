@@ -18,6 +18,14 @@ export const pages = {
     "Local MCP Server for Claude Code, Cursor and VS Code | Toksnip",
     "Configure local file and prompt compression with uvx or pip. Copy the setup for your MCP host, verify the connection and review what leaves your computer.",
   ],
+  "/download": [
+    "Toksnip Mac App: Shorten Selected Text | Toksnip",
+    "Download the Toksnip Mac app for Apple Silicon Macs. Shorten selected text with a shortcut, preview the change and copy or replace it.",
+  ],
+  "/api-docs": [
+    "Toksnip API Guide: Compress Text over HTTP | Toksnip",
+    "Send text to the Toksnip compress endpoint with an API key. Read the request fields, protected spans, prompt-cache prefix, responses and errors.",
+  ],
   "/research": [
     "Prompt, Log and MCP Compression Results | Toksnip Research",
     "Compare LogHub savings, IFEval instruction following and MCP file-reading costs. Download aggregate data with source code, baselines and limitations.",

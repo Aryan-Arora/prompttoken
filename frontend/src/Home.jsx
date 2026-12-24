@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import { DESKTOP_BUILD } from "./api.js";
 import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
@@ -32,6 +33,7 @@ function Hero({ navigate, showLog }) {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 14 13 4a3 3 0 0 1 4.3 4.3L10 15.5M6 17l10-10a3 3 0 0 1 4.3 4.3L13 18.5a1 1 0 0 0 0 1.5l2 2M1 10 8 3a3 3 0 0 1 4.3 0"/></svg>
               Add to Claude / Cursor
             </a>
+            {!DESKTOP_BUILD && <a className="button button-secondary" href="/download" onClick={navigate}>Get the app</a>}
           </div>
           <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up your limit <Icon name="arrow" size={16} /></a>
         </div>
