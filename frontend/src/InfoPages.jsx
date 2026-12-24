@@ -152,12 +152,12 @@ function Documentation({ navigate }) {
       <section id="mac-shortcut">
         <h2>Shorten text anywhere on your Mac</h2>
         {DESKTOP_BUILD ? (
-          <p>This app adds a shortcut that works in any app. The default is ⌘⇧K. To change it, open the menu bar icon and choose Change Shortcut…</p>
+          <p>This app adds a shortcut that works in any app. You choose it when you first open the app; ⌘⇧K is suggested. To change it, open the menu bar icon and choose Change Shortcut…</p>
         ) : (
           <p>The Mac app adds a shortcut that works in any app. It runs on Apple Silicon Macs with macOS 14 or later. <PageLink href="/download" navigate={navigate}>Download the Mac app</PageLink>, then choose your shortcut on first launch. ⌘⇧K is suggested. Change it later from the menu bar icon, under Change Shortcut….</p>
         )}
-        <p>Select text, press the shortcut and check the preview. It shows the original, the shorter text, the token counts and the percentage saved. Press Return to replace your selection, ⌘C to copy, or Esc to cancel. Nothing in your document changes until you choose.</p>
-        <p>Replacing text needs the Accessibility permission. Without it, copy the text first; the preview then offers Copy only. Terminals, including Claude Code, cannot have selected text replaced, so copy the result and paste it.</p>
+        <p>Select text, press the shortcut and check the preview. It shows the shorter text, the token counts and the percentage saved. Turn on Show original text to compare. Press Return to replace your selection, ⌘C to copy, or Esc to cancel. Nothing in your document changes until you choose.</p>
+        <p>Replacing text needs the Accessibility permission. Without it, copy the text first; the preview then offers Copy only. Toksnip cannot replace selected text in a terminal, including Claude Code, so choose Copy there and paste.</p>
       </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>

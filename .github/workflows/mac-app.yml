@@ -1,0 +1,111 @@
+# Builds the macOS app as a disk image (Toksnip-macos-arm64.dmg) on an Apple Silicon runner.
+#
+# - Pull requests that change desktop/ run the build as a check. They get read-only permissions
+#   and nothing is uploaded.
+# - Manual runs build the app and keep the files as a workflow artifact.
+# - A published release builds the app, checks that its version matches the tag, and attaches the
+#   disk image and its checksum to that release. Only the last job can write to the repository,
+#   and it never runs pull request code.
+# The app is not signed or notarized (see docs/mac-app.md). No secrets are used.
+name: Mac app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/mac-app.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build the disk image
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Release tag matches the app version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - desktop/Info.plist)
+          test "$TAG" = "v${version}" || { echo "tag $TAG != v${version}"; exit 1; }
+
+      - name: Check that the runner is Apple Silicon
+        run: test "$(uname -m)" = arm64
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Build the app
+        run: bash desktop/build-macos.sh
+
+      - name: Make the disk image
+        run: bash desktop/make-dmg.sh
+
+      - name: Check the checksum
+        working-directory: desktop/dist
+        run: shasum -a 256 -c Toksnip-macos-arm64.dmg.sha256
+
+      - name: Keep the files
+        uses: actions/upload-artifact@v7
+        with:
+          name: Toksnip-macos-arm64
+          path: |
+            desktop/dist/Toksnip-macos-arm64.dmg
+            desktop/dist/Toksnip-macos-arm64.dmg.sha256
+          if-no-files-found: error
+
+  # Only a published release reaches this job. It does not check out the repository, so no
+  # code from the commit is run here; it only copies the two files from the build job.
+  attach-to-release:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the built files
+        uses: actions/download-artifact@v8
+        with:
+          name: Toksnip-macos-arm64
+          path: files/
+
+      - name: Check the checksum again
+        working-directory: files
+        run: sha256sum -c Toksnip-macos-arm64.dmg.sha256
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" \
+            files/Toksnip-macos-arm64.dmg \
+            files/Toksnip-macos-arm64.dmg.sha256 \
+            --clobber

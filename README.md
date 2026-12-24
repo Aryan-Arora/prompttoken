@@ -38,7 +38,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 - **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
   and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
-- **Mac app (Apple Silicon, macOS 14 or later):** select text in any app and press your shortcut (⌘⇧K is suggested) to preview a shorter version. Replace it or copy it. [Download](https://toksnip.com/download). The app is not signed or notarized yet, so macOS asks you to allow it under System Settings → Privacy & Security the first time.
+- **Mac app (Apple Silicon, macOS 14 or later):** select text in any app and press your shortcut (⌘⇧K is suggested) to preview a shorter version. Replace it or copy it. [Download](https://toksnip.com/download) · [how it is built](docs/mac-app.md). The app is not signed or notarized yet, so macOS asks you to allow it under System Settings → Privacy & Security the first time.
 
 ## Architecture
 
@@ -94,7 +94,7 @@ npm ci --prefix frontend
 open desktop/dist/Toksnip.app
 ```
 
-The app bundles Python and starts its own local backend. It opens with the 3D Analyze and Compress cards and includes Benchmarks. The default token counters are bundled for offline use. Optional tokenizers, language models, and datasets can download files on first use. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
+The app bundles Python and starts its own local backend. It opens with the 3D Analyze and Compress cards and includes Benchmarks. The default token counters are bundled for offline use. Optional tokenizers can download files on first use. The app leaves out PyTorch, so the methods that need a language model and new benchmark runs need the full local setup. `bash desktop/make-dmg.sh` turns the app into a disk image. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
 
 ## What's here
 

@@ -34,6 +34,8 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
     private var stopTimer: Timer?
     private var localURL: URL?
     private let shortcut = CompressShortcut()
+    private let settings = ShortcutSettingsWindow()
+    private var shortcutItems: [NSMenuItem] = []
     private var statusItem: NSStatusItem?
     private var stopping = false
     private var quitting = false
@@ -46,13 +48,22 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
             guard let self, let url = self.localURL else { return nil }
             return (url, self.launchKey)
         }
-        shortcut.register()
         buildStatusItem()
+        HotKeyCenter.shared.action = { [weak self] in self?.shortcut.run() }
+        settings.onChange = { [weak self] key in self?.adoptShortcut(key) }
         NSApp.activate()
         startBackend()
+        if let saved = HotKey.load() {
+            if !HotKeyCenter.shared.register(saved) {
+                DispatchQueue.main.async { [weak self] in self?.warnShortcutUnavailable(saved) }
+            }
+        } else {
+            settings.show(firstRun: true)
+        }
+        refreshShortcutLabels()
     }
 
-    // The ⌘⇧K shortcut keeps working after the window is closed; quit from the menu bar icon.
+    // The shortcut keeps working after the window is closed; quit from the menu bar icon.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
@@ -69,31 +80,54 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
 
     @objc private func compressSelection() { shortcut.run() }
 
+    @objc private func changeShortcut() { settings.show(firstRun: false) }
+
     @objc private func explainShortcut() {
+        let key = HotKeyCenter.shared.current?.display ?? "the shortcut"
         let alert = NSAlert()
-        alert.messageText = "Shorten text anywhere with ⌘⇧K"
+        alert.messageText = "Shorten text anywhere with \(key)"
         let access = CompressShortcut.hasAccessibility
-            ? "Toksnip has the Accessibility permission: select text in any app and press ⌘⇧K to replace it with a shorter version. ⌘Z undoes it in most apps."
-            : "Without the Accessibility permission, copy text, press ⌘⇧K, then paste the shorter version. To replace selected text directly, allow Toksnip in System Settings → Privacy & Security → Accessibility."
-        let registered = shortcut.registered ? "" : "\n\n⌘⇧K is already used by another app, so the shortcut is off. Use the menu bar icon instead."
-        alert.informativeText = access + "\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere." + registered
+            ? "Select text in any app and press \(key). Toksnip shows the shorter version with the token count before and after. Return replaces the selection, ⌘C copies the shorter text, Esc cancels. ⌘Z undoes a replace in most apps."
+            : "Toksnip does not have the Accessibility permission, so it cannot read or replace selected text. Copy text, press \(key), then choose Copy in the preview and paste. To replace selected text directly, allow Toksnip in System Settings → Privacy & Security → Accessibility."
+        alert.informativeText = access + "\n\nTerminals, including Claude Code, cannot have selected text replaced. Use Copy there, then paste.\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere."
         alert.runModal()
+    }
+
+    /// Called after the settings window has registered and saved a new shortcut.
+    private func adoptShortcut(_ key: HotKey) {
+        refreshShortcutLabels()
+    }
+
+    private func warnShortcutUnavailable(_ key: HotKey) {
+        let alert = NSAlert()
+        alert.messageText = "Toksnip could not register \(key.display)"
+        alert.informativeText = "Another app may be using \(key.display), so the shortcut is off. From the Toksnip menu bar icon, choose Change Shortcut… to pick another one."
+        alert.runModal()
+    }
+
+    private func refreshShortcutLabels() {
+        let name = HotKeyCenter.shared.current?.display ?? "not set"
+        for item in shortcutItems { item.title = "Shorten Selection (\(name))" }
     }
 
     private func buildStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Toksnip")
         let menu = NSMenu()
-        let compress = NSMenuItem(title: "Shorten Selection", action: #selector(compressSelection), keyEquivalent: "k")
-        compress.keyEquivalentModifierMask = [.command, .shift]
+        let compress = NSMenuItem(title: "Shorten Selection", action: #selector(compressSelection), keyEquivalent: "")
         compress.target = self
         menu.addItem(compress)
-        let open = NSMenuItem(title: "Open Toksnip", action: #selector(showWindow), keyEquivalent: "")
-        open.target = self
-        menu.addItem(open)
+        shortcutItems.append(compress)
+        let change = NSMenuItem(title: "Change Shortcut…", action: #selector(changeShortcut), keyEquivalent: "")
+        change.target = self
+        menu.addItem(change)
         let help = NSMenuItem(title: "How the Shortcut Works…", action: #selector(explainShortcut), keyEquivalent: "")
         help.target = self
         menu.addItem(help)
+        menu.addItem(.separator())
+        let open = NSMenuItem(title: "Open Toksnip", action: #selector(showWindow), keyEquivalent: "")
+        open.target = self
+        menu.addItem(open)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Toksnip", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
@@ -444,12 +478,14 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
             main.addItem(item)
             return menu
         }
+        @discardableResult
         func add(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String = "",
-                 target: AnyObject? = nil, modifiers: NSEvent.ModifierFlags = [.command]) {
+                 target: AnyObject? = nil, modifiers: NSEvent.ModifierFlags = [.command]) -> NSMenuItem {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.target = target
             item.keyEquivalentModifierMask = modifiers
             menu.addItem(item)
+            return item
         }
 
         let app = submenu("Toksnip")
@@ -473,7 +509,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         add(edit, "Paste", #selector(NSText.paste(_:)), "v")
         add(edit, "Select All", #selector(NSText.selectAll(_:)), "a")
         edit.addItem(.separator())
-        add(edit, "Shorten Selection or Clipboard (⌘⇧K anywhere)", #selector(compressSelection), target: self)
+        shortcutItems.append(add(edit, "Shorten Selection", #selector(compressSelection), target: self))
 
         let view = submenu("View")
         add(view, "Home", #selector(goHome), "h", target: self, modifiers: [.command, .shift])
