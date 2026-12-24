@@ -289,7 +289,7 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
 
         replaceButton.isHidden = !canReplace
         hint.isHidden = canReplace
-        hint.stringValue = "Direct replacement needs the Accessibility permission or an editable field."
+        hint.stringValue = "Replace needs the Accessibility permission and does not work in terminals."
         copyButton.keyEquivalent = canReplace ? "c" : "\r"
         copyButton.keyEquivalentModifierMask = canReplace ? .command : []
     }

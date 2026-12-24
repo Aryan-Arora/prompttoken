@@ -88,7 +88,8 @@ final class CompressShortcut {
                 preview.close()
                 preview.showMessage(message, seconds: 4)
             case .success(let short, let before, let after):
-                guard after < before, short != text else {
+                // An empty result would delete the selection.
+                guard after < before, short != text, !short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     preview.close()
                     preview.showMessage("Nothing to shorten here.", seconds: 3)
                     return
