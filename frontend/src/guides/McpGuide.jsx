@@ -447,7 +447,8 @@ export default function McpGuide({ navigate }) {
           <div>
             <dt>compress_prompt (0.2.1, always)</dt>
             <dd>
-              Returns a compressed <em>preview</em>, the changed parts, risks and token counts. It never inserts,
+              Returns a compressed <em>preview</em>, risks and token counts. Set <code>detail</code> to <code>full</code> to
+              also get the changed parts. It never inserts,
               sends or applies the text. The reply needs your approval before you use it.
               <br />
               Inputs: <code>text</code> (required). Optional: <code>protected_spans</code> (character ranges that must

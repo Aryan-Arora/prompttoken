@@ -699,3 +699,7 @@ A clean environment used the listing's PyPI identifier and version to run `uvx t
 ## Legal and policy pages (2026-12-22)
 
 Razorpay and Stripe review the website before live payments, so the site now has Terms and conditions, Cancellation and refunds, Shipping and delivery, and Contact, all in `frontend/src/InfoPages.jsx` and linked from the footer. Contact details come only from build variables (no personal data in the repo); until the operator name and support email are set, the legal pages show the existing draft note. The refund window (7 days on a first payment), refund time (5–7 business days), reply time (2 business days), liability cap (3 months of fees) and jurisdiction are defaults for the owner to confirm. See `docs/legal/README.md`.
+
+## Download page and guides (2026-12-24)
+
+`/download`, `/mcp` and `/api-docs` are full step-by-step guides in `frontend/src/guides/`, shown through `InfoPages.jsx`. "Get the app" (wide header, home page, footer) opens `/download`, whose button points at `releases/latest/download/Toksnip-macos-arm64.dmg` (`APP_DOWNLOAD_URL` in `brand.js`). The link works only when the newest GitHub release has the disk image attached, so publish an app release before deploying these pages, and attach the disk image to every later release. The guides say plainly that the app is not notarized and how to allow it.

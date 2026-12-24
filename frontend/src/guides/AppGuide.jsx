@@ -78,7 +78,7 @@ export default function AppGuide({ navigate }) {
         <p>The first time Toksnip opens, a window titled “Welcome to Toksnip” asks for a shortcut. The suggestion is ⌘⇧K (Command, Shift and K).</p>
         <ol style={numbered}>
           <li>To use the suggestion, click Use Suggested (⌘⇧K). To pick your own, click the New shortcut field and press the keys you want.</li>
-          <li>The shortcut must include ⌘ (Command), ⌃ (Control) or ⌥ (Option). Keys with only Shift, or no modifier, are refused, so normal typing is never taken over.</li>
+          <li>The shortcut must include ⌘ (Command), ⌃ (Control) or ⌥ (Option). Keys with only Shift, or no modifier, are refused, so normal typing is never taken over. Shortcuts your Mac depends on are refused too: ⌘A, ⌘C, ⌘V, ⌘X, ⌘Z, ⌘Q, ⌘W, ⌘Tab and ⌘Space.</li>
           <li>Choose a combination that no other app uses. ⌘ or ⌃ with a single key, such as ⌘I, usually belongs to other apps, so the window warns you first. Add ⇧ or ⌥, or click Use Anyway to keep it. If the shortcut is already taken, the window says so; see <a href="#app-problems">Fix problems</a>.</li>
           <li>Click Save. Your shortcut is now active.</li>
         </ol>
@@ -143,7 +143,7 @@ export default function AppGuide({ navigate }) {
           <div><dt>What stays on your Mac</dt><dd>The text you shorten, the result and the token counts. The shortcut sends the text only to a local Toksnip service that runs on your Mac, at the address 127.0.0.1. It is not sent to Toksnip or to any other company.</dd></div>
           <div><dt>Where data is kept</dt><dd>Toksnip keeps its files in Application Support, in a folder called Toksnip. That folder holds saved benchmark results and tokenizer files that come with the app.</dd></div>
           <div><dt>What could use the network</dt><dd>The app itself does not send your text anywhere. If you use a tokenizer whose file is not already in the app, the local service may download that file once from the tokenizer provider. The download does not contain your text, but the provider sees your IP address, as with any download. The GPT-4o tokenizer used by the shortcut comes with the app.</dd></div>
-          <div><dt>Clipboard</dt><dd>Toksnip uses the clipboard briefly. With Accessibility on, it copies your selection, reads it, pastes the shorter text, then puts back what was on the clipboard before. Without Accessibility, the shorter text stays on the clipboard until you copy something else, so other apps can read it like any copied text.</dd></div>
+          <div><dt>Clipboard</dt><dd>Toksnip uses the clipboard briefly. With Accessibility on, it copies your selection, reads it, pastes the shorter text, then puts back what was on the clipboard before. If you choose Copy, or without Accessibility, the shorter text stays on the clipboard until you copy something else, so other apps can read it like any copied text.</dd></div>
         </dl>
       </section>
 
@@ -181,9 +181,9 @@ export default function AppGuide({ navigate }) {
         <dl className="info-details">
           <div><dt>"Can't be opened" or "cannot be verified"</dt><dd>This is expected the first time. Follow <a href="#app-open">First open</a>. If Open Anyway is missing, double-click Toksnip again first.</dd></div>
           <div><dt>The shortcut does nothing</dt><dd>Check that Toksnip is running: the scissors icon should be in the menu bar. If it is not, open Toksnip from Applications. Check that the shortcut includes ⌘, ⌃ or ⌥, and that no other app uses the same keys.</dd></div>
-          <div><dt>Shortcut already used</dt><dd>The window says “is already used by another app or by macOS” or “is already in use”. Pick a different combination and click Save. If Toksnip says it could not register the shortcut, another app may be using it, so the shortcut is off. Click the scissors icon, choose Change Shortcut…, and pick another one. Until a new shortcut works, the previous one keeps working.</dd></div>
+          <div><dt>Shortcut already used</dt><dd>The window says “is already used by another app or by macOS”. Pick a different combination and click Save. If Toksnip says it could not register the shortcut, another app may be using it, so the shortcut is off. Click the scissors icon, choose Change Shortcut…, and pick another one. Until a new shortcut works, the previous one keeps working.</dd></div>
           <div><dt>"Select some text first, then press ⌘⇧K." (your shortcut is shown)</dt><dd>With Accessibility on, Toksnip found no selection when you pressed the shortcut. Select the text, then press the shortcut again. Some fields, such as password boxes, do not let apps copy text.</dd></div>
-          <div><dt>Replace is missing from the preview</dt><dd>Accessibility is off, or the app you are in does not accept the paste. Press ⌘C in the preview, then paste with ⌘V. To get Replace, allow Toksnip under Accessibility and open Toksnip again.</dd></div>
+          <div><dt>Replace is missing from the preview</dt><dd>Accessibility is off, or you are in a terminal, where selected text cannot be replaced. Press ⌘C in the preview, then paste with ⌘V. To get Replace, allow Toksnip under Accessibility and open Toksnip again.</dd></div>
           <div><dt>"Nothing to shorten here."</dt><dd>The shorter version was not smaller, so Toksnip left your text alone. Try a longer text, or check the web editor for other options.</dd></div>
           <div><dt>"Copy some text first, then press ⌘⇧K." (your shortcut is shown)</dt><dd>Without Accessibility, the shortcut shortens what is on the clipboard, and the clipboard was empty or had no text. Copy the text with ⌘C, then press the shortcut.</dd></div>
           <div><dt>"The selection has no text."</dt><dd>Accessibility is on, but the selection contains no text (for example, only an image). Select some text and try again.</dd></div>

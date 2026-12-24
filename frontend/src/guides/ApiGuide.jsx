@@ -63,7 +63,7 @@ export default function ApiGuide({ navigate }) {
           <div><dt>API</dt><dd>Your own code sends text and gets the shorter text back. This page explains it.</dd></div>
           <div><dt>MCP server</dt><dd>Claude Code, Cursor or VS Code start Toksnip on your computer and ask it to count or shorten text. Nothing is sent to the hosted service. See <PageLink href="/mcp" navigate={navigate}>MCP setup</PageLink>.</dd></div>
         </dl>
-        <p>Every address in this guide starts with <code>https://toksnip.vercel.app/api</code>. It is the address the rest of the site uses: it answers directly, while toksnip.com redirects to www and API clients do not follow that redirect.</p>
+        <p>Every address in this guide starts with <code>https://toksnip.vercel.app/api</code>. It answers directly and never redirects, which matters because many API clients do not follow redirects.</p>
         <Table
           head={["Method and path", "Key needed", "What it does"]}
           rows={[
@@ -257,7 +257,7 @@ console.log(await shorten(document, { query: "How many employees does the wareho
             ["<code>rules</code>", "Removes filler phrases such as “Please could you kindly”, repeated sentences and extra spaces.", "Yes"],
             ["<code>auto</code>", "Chooses a route for the text: logs, code, query, lm, rules, or skip (for maths, or text that would not get shorter). Sentences that give instructions and code are kept as written. The route used is in <code>auto.route</code>.", "Yes. Word pruning (lm) runs only when a model is available, so ordinary prompts may get rules only. Check <code>auto.route</code>."],
             ["<code>logs</code>", "Collapses repeated log lines and keeps every distinct warning and error line.", "Yes"],
-            ["<code>query</code>", "Keeps the sentences that share the most words with <code>query</code> and drops the others. The reply counts the dropped sentences in <code>sentences_removed</code>.", "Yes"],
+            ["<code>query</code>", "Keeps the sentences that share the most words with <code>query</code> and drops the others. The reply counts the dropped passages in <code>sentences_removed</code>.", "Yes"],
             ["<code>lm</code>", "Removes the words that a small language model (DistilGPT-2) rates as predictable. Uses <code>keep_risky</code>.", "No. Returns 503 (see below)."],
             ["<code>question_lm</code>", "Like lm, but a Qwen 2.5 0.5B model reads <code>query</code> first and scores the words against it.", "No. Returns 503."],
             ["<code>hybrid</code>", "Keeps relevant sentences with the query method, then removes words with question_lm.", "No. Returns 503."],
@@ -299,22 +299,28 @@ console.log(await shorten(document, { query: "How many employees does the wareho
             ["<code>note</code>", "object", "Only when the text was already short and saved less than 3 percent: <code>{\"code\": \"already_lean\", \"message\": \"...\"}</code>. This is not a warning; nothing is wrong."],
             ["<code>cache</code>", "object", "Only when <code>stable_prefix_chars</code> is above 0: the number you sent, and <code>prefix_intact</code>, which is true when the start of the reply matches the start of your text."],
             ["<code>auto</code>", "object", "Only for <code>method: \"auto\"</code>. <code>route</code> is the route used (rules, query, lm, code, logs or skip), <code>reason</code> says why in plain words, and the rest describes what was locked and the detected language."],
-            ["<code>sentences_removed</code>", "integer", "Only for the query route (method query, or auto choosing it): how many sentences were dropped."],
+            ["<code>sentences_removed</code>", "integer", "Only for the query route (method query, or auto choosing it): how many passages were dropped. Sentences next to each other count as one passage."],
             ["<code>latency_ms</code>", "number", "How long the server spent on the text."],
             ["<code>receipt</code>", "object", 'Included in every <code>/v1/compress</code> reply. It records the method, the route, how many spans were removed, the warning codes, and SHA-256 hashes of the text before and after, so you can later show which input gave which output. It never contains the text. See <a href="#api-privacy">What is stored</a>.'],
           ]}
         />
-        <p>Here is a shortened reply from a test run of <code>{"{\"method\": \"query\", \"level\": \"aggressive\", \"query\": \"How many employees does the warehouse have?\"}"}</code> on a longer text with an instruction and a question:</p>
+        <p>Here is a request with a question:</p>
         <Code>{`{
-  "compressed": "Revenue in 2019 was 4.2 million pounds, and the warehouse moved to Bristol in 2011 with 340 employees. Filler sentence number two is also here and it has nothing to do with the answer either, truly. Question: How many employees does the warehouse have?",
+  "text": "Deliveries must not arrive on Sundays. The warehouse moved to Bristol in 2011 and has 340 employees. Revenue in 2019 was 4.2 million pounds. The office kitchen was repainted in spring.",
+  "method": "query",
+  "level": "aggressive",
+  "query": "How many employees does the warehouse have?"
+}`}</Code>
+        <p>And its reply, shortened, from a test run:</p>
+        <Code>{`{
+  "compressed": "Deliveries must not arrive on Sundays. The warehouse moved to Bristol in 2011 and has 340 employees.",
   "lost": [
-    {"token": "must", "reason": "constraint"},
-    {"token": "not", "reason": "negation"},
-    {"token": "Sundays", "reason": "name"}
+    {"token": "2019", "reason": "number or id"},
+    {"token": "4.2", "reason": "number or id"}
   ],
   "meaning_changes": [],
   "warnings": [],
-  "sentences_removed": 2
+  "sentences_removed": 1
 }`}</Code>
         <p>The <code>lost</code> list names the risky words that were in the sentences that were removed, so you can see what the cut took out.</p>
       </section>
