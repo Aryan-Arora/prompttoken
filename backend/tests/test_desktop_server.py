@@ -6,6 +6,7 @@ subprocess. Importing it here would change app.main for every other test.
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "backend"
 DESKTOP = REPO / "desktop"
 PORT = 8765
-KEY = "test-launch-key-0123456789"
+KEY = secrets.token_hex(16)  # a new one per run, as the app does
 
 PROBE = r"""
 import json
