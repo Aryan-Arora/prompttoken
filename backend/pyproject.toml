@@ -32,8 +32,8 @@ dependencies = [
 api = []  # kept so `pip install ".[api]"` still works; everything is in the main list now
 
 [project.scripts]
-toksnip = "app.mcp_server:main"
-toksnip-mcp = "app.mcp_server:main"
+toksnip = "app.cli:main"
+toksnip-mcp = "app.cli:main"
 toksnip-prefetch = "app.prefetch:cli"
 
 [tool.setuptools.packages.find]

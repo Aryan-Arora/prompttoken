@@ -6,9 +6,17 @@ Shorten the text you send to AI models without losing what matters: logs, docume
 tool output. `toksnip-mcp` is a stdio MCP server for Claude, Cursor, VS Code and other MCP hosts.
 Text is processed on your computer and is not sent anywhere.
 
-    uvx --from toksnip toksnip-mcp        # or: pip install toksnip && toksnip-mcp
+Connect it to Claude Code and Cursor, and see it work on a sample log:
 
-Claude Code: `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`
+    uvx toksnip@latest setup              # or: pip install toksnip && toksnip setup
+
+See what it saves on your own log or test output, without connecting anything:
+
+    uvx toksnip try app.log
+    npm test 2>&1 | uvx toksnip try -
+
+For other MCP tools, the server command is `uvx --from toksnip toksnip-mcp`. It works best on long logs,
+test runs, build output and documents with a question; source code is kept as it is.
 
 Tools: `compress_prompt`, `analyze_prompt`, `list_tokenizers`, and `read_file_compressed` /
 `read_files_compressed`, which read a text, log, PDF or Word file and hand the model a shorter version,
