@@ -259,8 +259,8 @@ button:disabled, select:disabled { cursor: not-allowed; }
   .site-width, .workspace, .site-header-inner { width: calc(100% - 56px); }
 }
 
-/* The nav needs the room at tablet widths; the app link stays in the hero and footer there. */
-@media (min-width: 761px) and (max-width: 1040px) {
+/* Tablets need the room for the nav, and phones cannot run a Mac app. The link stays in the hero and footer. */
+@media (max-width: 1040px) {
   .header-app { display: none; }
 }
 
@@ -271,7 +271,7 @@ button:disabled, select:disabled { cursor: not-allowed; }
   .site-header-inner { position: relative; display: flex; justify-content: space-between; gap: .65rem; min-height: var(--site-header-height); }
   .brand-mark { width: 31px; height: 31px; }
   .header-account, .header-cta { display: none; }
-  .header-actions { margin-left: auto; }
+  .header-actions { display: none; }
   .site-menu-toggle {
     display: grid;
     place-content: center;

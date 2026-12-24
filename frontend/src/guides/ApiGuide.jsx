@@ -409,7 +409,7 @@ from toksnip_sdk import Toksnip, wrap_anthropic
 
 client = wrap_anthropic(Anthropic(), Toksnip())   # reads TOKSNIP_API_KEY
 reply = client.messages.create(
-    model="claude-sonnet-5-5",   # use a model name your account can access
+    model="claude-sonnet-5-6",   # use a model name your account can access
     max_tokens=1024,
     system="You answer from the document only.",
     messages=[{"role": "user", "content": long_document + "\\n\\nWho signed it?"}],

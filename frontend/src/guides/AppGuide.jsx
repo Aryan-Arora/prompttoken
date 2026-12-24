@@ -25,9 +25,10 @@ export default function AppGuide({ navigate }) {
       <section id="app-download">
         <h2>Download the Mac app</h2>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem 1.5rem", alignItems: "center", margin: "1rem 0 .5rem" }}>
-          <a className="button-primary" href={APP_DOWNLOAD_URL} download>Download for Mac</a>
+          <a className="button button-primary" href={APP_DOWNLOAD_URL} download>Download for Mac</a>
           <dl className="info-details" style={{ margin: 0 }}>
             <div><dt>Requires</dt><dd>An Apple Silicon Mac (M1 or later) running macOS 14 or later.</dd></div>
+            <div><dt>Size</dt><dd>About 60 MB to download, about 210 MB installed.</dd></div>
             <div><dt>Price</dt><dd>Free.</dd></div>
           </dl>
         </div>
@@ -78,7 +79,7 @@ export default function AppGuide({ navigate }) {
         <ol style={numbered}>
           <li>To use the suggestion, click Use Suggested (⌘⇧K). To pick your own, click the New shortcut field and press the keys you want.</li>
           <li>The shortcut must include ⌘ (Command), ⌃ (Control) or ⌥ (Option). Keys with only Shift, or no modifier, are refused, so normal typing is never taken over.</li>
-          <li>Choose a combination that no other app uses. If it is already taken, the window says so; see <a href="#app-problems">Fix problems</a>.</li>
+          <li>Choose a combination that no other app uses. ⌘ or ⌃ with a single key, such as ⌘I, usually belongs to other apps, so the window warns you first. Add ⇧ or ⌥, or click Use Anyway to keep it. If the shortcut is already taken, the window says so; see <a href="#app-problems">Fix problems</a>.</li>
           <li>Click Save. Your shortcut is now active.</li>
         </ol>
         <p>You can change it later from the menu bar icon (step 7).</p>
@@ -104,7 +105,7 @@ export default function AppGuide({ navigate }) {
         <ol style={numbered}>
           <li>Select the text in any app, such as a mail message, a document or a web page.</li>
           <li>Press your shortcut. A small panel shows that Toksnip is working.</li>
-          <li>The preview shows the original text, the shorter version, the tokens before and after, and the percentage saved.</li>
+          <li>The preview shows the shorter version, the tokens before and after, and the percentage saved. Turn on Show original text to compare.</li>
           <li>Press one key:
             <ul>
               <li><strong>Return</strong> replaces the selected text with the shorter version. ⌘Z undoes it in most apps.</li>
@@ -117,7 +118,8 @@ export default function AppGuide({ navigate }) {
         <h3>Without Accessibility</h3>
         <p>Copy the text first with ⌘C. Press your shortcut. The preview offers Copy only: press ⌘C in the preview, then paste with ⌘V.</p>
         <h3>In a terminal or Claude Code</h3>
-        <p>Toksnip cannot replace selected text in a terminal, including the one Claude Code runs in. Select the text, copy it, then paste the shorter version with ⌘V at your prompt.</p>
+        <p>Toksnip cannot replace selected text in a terminal, including the one Claude Code runs in. Select the text and press your shortcut (without Accessibility, copy the text first). The preview offers Copy: press ⌘C, then paste the shorter version with ⌘V at your prompt.</p>
+        <p>In a terminal inside a code editor, such as VS Code, the preview still shows Replace, because Toksnip sees only the editor. Choose Copy there too. Replace would add the shorter text at your prompt without removing the original.</p>
         <p>Token counts come from the GPT-4o tokenizer. Other models count differently, so treat the numbers as a guide.</p>
       </section>
 
