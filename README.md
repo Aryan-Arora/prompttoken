@@ -1,6 +1,6 @@
 # Toksnip
 
-**Toksnip compresses prompts, server logs and documents before they reach a language model.** [Try the web editor](https://toksnip.vercel.app/compress) or [set up local MCP](docs/mcp.md).
+**Toksnip compresses prompts, server logs and documents before they reach a language model.** [Try the web editor](https://toksnip.com/compress) or [set up local MCP](docs/mcp.md).
 
 Inspect token counts, protect exact spans and review the diff before using a shorter prompt. Risk flags can miss changes. Keep a copy of the original, especially when debugging.
 
@@ -29,7 +29,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 
 - **Website:** paste text or upload PDF, Word, text and log files (read in the browser).
 - **API:** `POST /v1/compress` with an API key, a free monthly allowance, and a savings dashboard
-  (tokens and money saved). [Docs](https://toksnip.vercel.app/docs#api)
+  (tokens and money saved). [Docs](https://toksnip.com/docs#api)
 - **Drop-in proxy:** run `toksnip-proxy` and point `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` at it;
   every call is compressed with no code changes, on your machine. [sdk/python](sdk/python)
 - **Python SDK:** wrap an OpenAI or Anthropic client (sync or async) so long prompts are shortened

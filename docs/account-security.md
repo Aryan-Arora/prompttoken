@@ -1,6 +1,6 @@
 # Account mutation security review
 
-Reviewed 2026-12-04 for `https://toksnip.vercel.app` and the two local Vite origins.
+Reviewed 2026-12-04 for `https://toksnip.vercel.app` and the two local Vite origins. `https://toksnip.com` and `https://www.toksnip.com` were added to the same list on 2026-12-22.
 
 ## Result
 
@@ -14,8 +14,8 @@ The checked mutations are:
 - `DELETE /account/runs/{run_id}`
 - `DELETE /account`
 
-Tests prove the production origin is accepted, an untrusted origin is rejected without invoking persistence, and a non-browser request remains accepted. CORS preflight tests cover the production and local origins.
+Tests prove the production origins are accepted, an untrusted origin is rejected without invoking persistence, and a non-browser request remains accepted. CORS preflight tests cover the production and local origins.
 
 ## Remaining boundary
 
-The final custom domain must be added to both lists before launch. A stolen bearer token can still be used outside a browser, and an XSS bug on an allowed origin can act as the signed-in user; origin checks do not replace token protection, output escaping, dependency review, or a restrictive Content Security Policy.
+CORS and the account check share one list, `backend/app/origins.py`. Neon Auth keeps its own list under Auth → Configuration → Domains, so `https://toksnip.com` must be added there as well before launch. A stolen bearer token can still be used outside a browser, and an XSS bug on an allowed origin can act as the signed-in user; origin checks do not replace token protection, output escaping, dependency review, or a restrictive Content Security Policy.

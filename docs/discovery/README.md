@@ -23,7 +23,7 @@ The existing production host still returned HTML for robots.txt and sitemap.xml 
 ```sh
 cd frontend
 node scripts/measurements.mjs
-node scripts/check-seo.mjs https://toksnip.vercel.app
+node scripts/check-seo.mjs https://toksnip.com
 ```
 
 Verify public URLs using Google Search Console and Bing Webmaster Tools. Review actual crawler requests and any WAF blocks against provider guidance. [OAI-SearchBot](https://developers.openai.com/api/docs/bots) and [Claude-SearchBot](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) serve search purposes. Treat training access separately. Do not grant privileged access based on a user-agent string. Preview pages are intentionally protected.
@@ -48,7 +48,7 @@ Report [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing
 
 The [official MCP Registry entry](https://registry.modelcontextprotocol.io/?q=toksnip) was published on 2026-12-20. The [0.2.1 public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched [server.json](server.json). A fresh install from PyPI using the published identifier and version connected in Claude Code.
 
-For future releases, keep the exact ownership marker `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->` in the PyPI description. Update the server and package versions together and check the [setup guide](https://toksnip.vercel.app/start#start-mcp). Validate the manifest with `mcp-publisher validate docs/discovery/server.json`. From 0.3.0 the `registry` job in `.github/workflows/publish.yml` publishes it on each GitHub release, after the PyPI upload, using GitHub OIDC; by hand, see the [quickstart](https://modelcontextprotocol.io/registry/quickstart). Keep credentials outside the repository. Verify search, the latest version and a clean installation after publication.
+For future releases, keep the exact ownership marker `<!-- mcp-name: io.github.Aryan-Arora/toksnip -->` in the PyPI description. Update the server and package versions together and check the [setup guide](https://toksnip.com/start#start-mcp). Validate the manifest with `mcp-publisher validate docs/discovery/server.json`. From 0.3.0 the `registry` job in `.github/workflows/publish.yml` publishes it on each GitHub release, after the PyPI upload, using GitHub OIDC; by hand, see the [quickstart](https://modelcontextprotocol.io/registry/quickstart). Keep credentials outside the repository. Verify search, the latest version and a clean installation after publication.
 
 Suggested listing copy follows.
 

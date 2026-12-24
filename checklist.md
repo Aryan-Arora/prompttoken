@@ -211,6 +211,7 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
   Verify: the hosted API refuses disabled methods with a clear error.
 
 - [ ] **L4 Domain and trusted origins** (Owner, then Either)
+  The backend trusts `https://toksnip.com` since 2026-12-22. Links, the sitemap and smoke tests moved to it in `feature/domain-public-address`, which must merge only after the owner has connected the domain in Vercel and GoDaddy and added it to Neon Auth. Do not redirect toksnip.vercel.app: SDK 0.2.0 calls it.
   Done when: the final domain is chosen and trusted origins, CORS, legal pages and smoke tests all use it.
   Verify: L1 passes on the final domain.
 
@@ -235,10 +236,10 @@ All frontend items use `feature/frontend-<topic>` branches, not `feature/backend
 
 - [ ] **S3 Production routing and indexing checks** (Either, after release approval)
   Preview passed at `c7e6ecd` on 2026-12-19. A protected preview always returns noindex headers, so production still needs a separate check.
-  Run `cd frontend && node scripts/check-seo.mjs https://toksnip.vercel.app` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
+  Run `cd frontend && node scripts/check-seo.mjs https://toksnip.com` against the approved deployment. Check that public HTML has no noindex headers, the API and account do, unknown URLs return 404 and /benchmark redirects to /benchmarks. Confirm the web compressor, API, sign-in and protected account routes still work. Review actual share previews, canonical URLs, JSON-LD and the legal pages. Keep preview deployments out of search.
 
 - [ ] **S4 Final domain and search dashboards** (Owner, then Either)
-  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, llms.txt, discovery scoring URL allowlist, API examples, links, registry listing and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains.
+  Coordinate with L4 when the domain is chosen. Update the public origin, robots sitemap location, security.txt, llms.txt, discovery scoring URL allowlist, API examples, links, registry listing and redirects. Verify ownership in Google Search Console and Bing Webmaster Tools. Submit the sitemap, inspect the homepage, tools, docs and benchmarks, and track indexing errors and field Core Web Vitals. Verify again after moving domains. The code side is done in `feature/domain-public-address`. The Registry listing still links to toksnip.vercel.app, which works, and changes with the next published version.
 
 - [x] **S5 Product use cases and source data** (Codex, `feature/premium-product-experience`, `460906e`)
   Built /log-compressor, /mcp and /research. Added an optional llms.txt index, downloadable aggregate measurements, pinned source files and a negative result. Verify with `cd frontend && node scripts/measurements.mjs && npm run build`. See [the discovery guide](docs/discovery/README.md) for the search sample and query map.
@@ -350,7 +351,7 @@ This is the process for deciding whether Toksnip should train or fine-tune its o
 1. Target answer model and sample sizes for E2 and E3.
 2. Whether hosted benchmark runs and hosted model inference are product requirements (B7, L3).
 3. Email verification policy, deletion timing and retention period (A2, A3, A4).
-4. Privacy and support email (A4). Final domain: toksnip.com, bought 2026-12-19, not yet connected (L4).
+4. Privacy and support email (A4). Final domain: toksnip.com, bought 2026-12-19 (L4).
 5. Windows and Linux support (M5).
 6. Analytics or no analytics (L5).
 7. (Decided 2026-12-06, F5.) Scroll motion: one-time motion only.
