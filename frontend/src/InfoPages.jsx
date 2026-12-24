@@ -147,10 +147,10 @@ function Documentation({ navigate }) {
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
       </section>
       <section id="mac-shortcut">
-        <h2>Shorten text anywhere on your Mac (⌘⇧K){!DESKTOP_BUILD && ": coming soon"}</h2>
+        <h2>Shorten text anywhere on your Mac{!DESKTOP_BUILD && ": coming soon"}</h2>
         {!DESKTOP_BUILD && <p><strong>There is no Mac app to download yet.</strong> Until there is, you can build it yourself on an Apple Silicon Mac with macOS 14 or later, using the steps in the <a href={REPOSITORY_URL + "#build-the-macos-app"}>project README</a>. This is how the shortcut works.</p>}
-        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press <strong>⌘⇧K</strong>. Toksnip shortens it on your Mac and pastes the shorter version over your selection. ⌘Z undoes it in most apps. A small notice shows how many tokens it saved.</p>
-        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press ⌘⇧K, and paste. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
+        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press your shortcut. You choose it when you first open the app, and can change it from the scissors icon in the menu bar. A preview shows the shorter text and the tokens saved. Press Return to replace your selection, ⌘C to copy or Esc to cancel. ⌘Z undoes a replacement in most apps.</p>
+        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press your shortcut, choose Copy and paste. Do the same in a terminal, including Claude Code. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
       </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
@@ -515,7 +515,7 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", DESKTOP_BUILD ? "Mac shortcut ⌘⇧K" : "Mac shortcut (coming soon)"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", DESKTOP_BUILD ? "Mac shortcut" : "Mac shortcut (coming soon)"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
   },
   "/support": {
     title: "Support",
