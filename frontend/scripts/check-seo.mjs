@@ -62,6 +62,7 @@ export async function checkSearchFiles(read, localBuild = false) {
   }
   for (const path of paths) assert.ok(links.has(path), "No internal links to " + path);
   assert.ok(directory.startsWith("# Toksnip"));
+  assert.ok(!directory.includes("toksnip.vercel.app"), "llms.txt links to the old address");
   for (const [, href] of directory.matchAll(/\]\((https:\/\/[^)]+)\)/g)) {
     const { origin: host, pathname, hash } = new URL(href);
     if (host !== origin || pathname === "/measurements.json") continue;

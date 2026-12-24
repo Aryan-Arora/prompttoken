@@ -1,6 +1,6 @@
 // Only stable public paths belong here. Never derive search data from the
 // current URL, prompt, auth state, saved runs or query string.
-export const origin = "https://toksnip.vercel.app";
+export const origin = "https://toksnip.com";
 export const pages = {
   "/": [
     "Make Your AI Limits Last Longer: Prompt Compression | Toksnip",

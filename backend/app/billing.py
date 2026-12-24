@@ -123,7 +123,7 @@ def public_plans() -> dict:
 
 
 def site_url() -> str:
-    return os.getenv("TOKSNIP_SITE_URL", "https://toksnip.vercel.app").rstrip("/")
+    return os.getenv("TOKSNIP_SITE_URL", "https://toksnip.com").rstrip("/")
 
 
 # --- Stored state ---------------------------------------------------------------------------------

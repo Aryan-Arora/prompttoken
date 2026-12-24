@@ -46,7 +46,7 @@ What was built for it, what the owner still has to do, and a short guide to send
 ## Message to send friends
 
 > I built Toksnip: it shrinks the long text you send to AI (logs, documents, pasted context) and shows
-> exactly what it removed. Try it in a minute: https://toksnip.vercel.app/start
+> exactly what it removed. Try it in a minute: https://toksnip.com/start
 >
 > If you use Claude Code or Cursor, the "Claude Code and Cursor" step on that page takes five minutes,
 > then ask it to read a log with Toksnip.
