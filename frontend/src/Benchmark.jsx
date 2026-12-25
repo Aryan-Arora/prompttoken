@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL, MODEL_METHODS_AVAILABLE } from "./api.js";
+import { REPOSITORY_URL } from "./brand.js";
 import study from "./measurements.json";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Benchmark.css";
@@ -729,6 +730,7 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
           <h2 id="study-heading">When does compression help?</h2>
           <p id="log-compression"><strong>Repetitive logs.</strong> On eight fixed LogHub samples of 2,000 lines each, Medium saved 1.2% of input tokens on OpenSSH and 94.2% on Spark. No distinct warnings or errors were lost. These are sample results, not an estimate of debugging accuracy. <a href={study.logs.results}>LogHub measurements</a></p>
           <p id="prompt-compression"><strong>Written instructions.</strong> Light LLMLingua-2 pruning saved 16.4% of tokens on 271 held-out IFEval prompts (seed 0). Qwen2.5-1.5B-Instruct followed 49.1% of instructions before compression. It retained 101% of that score (95% confidence interval 93–112%). The test could not rule out a loss. <a href={study.prompts.results}>IFEval measurements</a></p>
+          <p id="retrieved-passages"><strong>Retrieved passages.</strong> On 2,000 SQuAD questions (seed 0), Aggressive sentence selection used 46.2% fewer words. The reference answer was still in the text for 92.8% of questions. This doesn't measure answer quality. <a href={REPOSITORY_URL + "/blob/main/backend/results/selection_ceiling_squad_n2000.json"}>SQuAD results file</a></p>
           <p>Token savings on one prompt tell you how much shorter it became. To measure answer quality, compare the original and compressed versions on the same test set. <a href="/research">Compare results and download data</a></p>
         </section>
       )}

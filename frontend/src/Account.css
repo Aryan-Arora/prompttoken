@@ -1,6 +1,6 @@
 .account-page { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: clamp(1.75rem, 4vw, 3rem); }
 .account-auth-layout { display: grid; grid-template-columns: minmax(0, .86fr) minmax(24rem, 1fr); width: min(100%, 64rem); margin-inline: auto; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); }
-.account-value { display: flex; flex-direction: column; padding: clamp(1.75rem, 4vw, 3rem); border-right: 1px solid var(--line); background: radial-gradient(circle at 15% 10%, rgba(255,255,255,.08), transparent 30%), var(--surface-inset); }
+.account-value { display: flex; flex-direction: column; padding: clamp(1.75rem, 4vw, 3rem); border-right: 1px solid var(--line); background: var(--surface-inset); }
 .account-kicker, .account-form-heading > span { color: var(--muted); font: 700 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .account-value h2 { max-width: 10ch; margin: 1rem 0 .75rem; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.12; letter-spacing: -.025em; }
 .account-value > p { margin: 0; color: var(--muted); line-height: 1.65; }
@@ -127,7 +127,7 @@
 .account-audit-table th { color: var(--muted); font-weight: 500; }
 
 .account-page > .tool-intro { margin-bottom: 0; }
-.account-savings, .account-keys, .account-plan, .account-team { border-color: #ffffff1b; background: linear-gradient(155deg,#111115,#0b0b0e); box-shadow: 0 22px 65px #0004, inset 0 1px #ffffff0b; }
+.account-savings, .account-keys, .account-plan, .account-team { border-color: #ffffff1b; background: var(--surface); }
 .account-section-heading h2 { font-size: 1.45rem; letter-spacing: -.04em; }
 .account-stats div { min-height: 6.8rem; display: flex; flex-direction: column; justify-content: space-between; border-color: #ffffff15; background: #08080a80; }
 .account-stats dd { font-size: clamp(1.45rem,2.3vw,2rem); font-variant-numeric: tabular-nums; letter-spacing: -.025em; }

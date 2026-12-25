@@ -93,7 +93,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   }
 
   return (
-    <section id="playground" aria-label="Compression playground" className="play site-width">
+    <section id="playground" aria-label="Compression playground" className="play site-width" data-sample={sampleId}>
       <div className="play-signal" aria-hidden="true" />
       <div className="play-toolbar">
         <div role="group" aria-label="Choose text to compress" className="play-tabs">
@@ -106,11 +106,10 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
         {own ? (
           <button type="button" className="play-open" onClick={editDraft}>
             {draft.text.trim() ? "Open full editor" : "Load a sample prompt"}
-            <span aria-hidden="true">{draft.text.trim() ? "↗" : "↙"}</span>
           </button>
         ) : (
           <a className="play-open" href={"/compress?example=" + sampleId} onClick={navigate}>
-            Open full editor <span aria-hidden="true">↗</span>
+            Open full editor
           </a>
         )}
       </div>
@@ -139,7 +138,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           <span>Kept in this sample</span>
           <strong>2,384 ms slow query</strong>
           <strong>502 payment timeout</strong>
-          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log ↗</a>
+          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log</a>
         </div>
       )}
       {own && <ReviewNotes result={result} text={draft.text} />}
@@ -149,16 +148,16 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
       <div className="play-footer">
         <span id="play-note" role="status">
           {own ? pending ? "Compressing your text…" : result
-            ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens${room && ` · ${room} for this text`} · Auto · GPT-4o tokenizer`
+            ? `${count.before.toLocaleString()} to ${count.after.toLocaleString()} tokens${room && `, ${room} for this text`}. Auto with the GPT-4o tokenizer.`
             : "Remove secrets first. Pressing Compress sends this text to the Toksnip API."
-            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}${room && ` · ${room} for this text`} · GPT-4o tokenizer${sampleId === "logs" ? ". The slow query and the failed payment stay in the output." : ""}`}
+            : `${sample.method === "rules" ? "Rule-based cleanup" : "Auto at Medium"}${room && `, ${room} for this text`}. GPT-4o tokenizer.`}
         </span>
         <div>
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}
           {output && <CopyButton key={sampleId} text={output} />}
-          {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text <span aria-hidden="true">→</span></button>}
+          {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text</button>}
           {own && !result && <button className="button button-primary" onClick={() => compress()} disabled={pending || !draft.text.trim()}>Compress</button>}
-          {result && <a className="button button-primary" href="#savings">Monthly estimate ↓</a>}
+          {result && <a className="button button-primary" href="#savings">Monthly estimate</a>}
         </div>
       </div>
     </section>

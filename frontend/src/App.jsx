@@ -34,6 +34,7 @@ const pages = [
   { path: "/benchmarks", label: "Benchmarks" },
   ...(DESKTOP_BUILD ? [] : [{ path: "/mcp", label: "MCP" }]),
 ];
+const navigation = DESKTOP_BUILD ? pages : pages.filter(({ path }) => path !== "/");
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
 
@@ -141,7 +142,7 @@ export default function App({ initialPath }) {
 
   function openPage({ pathname: next, search = "", hash = "" }) {
     const destination = `${next}${search}${hash}`;
-    if (next === path && !hash) {
+    if (next === path && !hash && !window.location.hash) {
       setMenuOpen(false);
       window.scrollTo(0, 0);
       return;
@@ -151,7 +152,11 @@ export default function App({ initialPath }) {
     setPath(next);
     setMenuOpen(false);
     if (anchor) {
-      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
+      requestAnimationFrame(() => {
+        const target = document.getElementById(anchor);
+        target?.scrollIntoView();
+        if (anchor === "pricing") target?.focus({ preventScroll: true });
+      });
     } else {
       window.scrollTo(0, 0);
     }
@@ -180,24 +185,16 @@ export default function App({ initialPath }) {
             </button>
           )}
           <nav id="main-navigation" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-            {pages.map((entry) => (
+            {navigation.map((entry) => (
               <a key={entry.path} href={entry.path} onClick={navigate}
                 aria-current={page.path === entry.path ? "page" : undefined}>
                 {entry.label}
               </a>
             ))}
-            {!DESKTOP_BUILD && authConfigured && (
-              <a className="site-nav-account" href="/account" onClick={navigate}
-                aria-current={page.path === "/account" ? "page" : undefined}>
-                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
-              </a>
-            )}
-            {!DESKTOP_BUILD && !authConfigured && (
-              <a className="site-nav-account" href="/start" onClick={navigate}>Get started</a>
-            )}
+            {!DESKTOP_BUILD && <a href="/#pricing" onClick={navigate}>Pricing</a>}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+            <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
               {user && <span className="header-account-dot" aria-hidden="true" />}
               {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
