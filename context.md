@@ -699,3 +699,9 @@ A clean environment used the listing's PyPI identifier and version to run `uvx t
 ## Legal and policy pages (2026-12-22)
 
 Razorpay and Stripe review the website before live payments, so the site now has Terms and conditions, Cancellation and refunds, Shipping and delivery, and Contact, all in `frontend/src/InfoPages.jsx` and linked from the footer. Contact details come only from build variables (no personal data in the repo); until the operator name and support email are set, the legal pages show the existing draft note. The refund window (7 days on a first payment), refund time (5–7 business days), reply time (2 business days), liability cap (3 months of fees) and jurisdiction are defaults for the owner to confirm. See `docs/legal/README.md`.
+
+## One-command setup and first run (2026-12-24)
+
+`toksnip setup` (`app/cli.py`) connects the MCP server to Claude Code (user scope) and Cursor (`~/.cursor/mcp.json`), after checking that the server starts. It then shows the saving on a built-in, generated sample log (`app/sample_log.py`) and a sentence to paste into the assistant. `toksnip try [FILE|-]` shows the saving on any log without connecting anything. With no arguments and piped input, `toksnip` and `toksnip-mcp` are still the stdio server, so existing configurations keep working.
+
+The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.

@@ -1,0 +1,242 @@
+"""The `toksnip` command.
+
+    toksnip setup       connect Toksnip to Claude Code and Cursor, then show it working on a sample log
+    toksnip try [FILE]  show what Toksnip saves on a log or command output (- reads standard input)
+    toksnip             the MCP server itself; Claude Code, Cursor and other tools start it this way
+"""
+import argparse
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SERVER = "toksnip"
+START_TIMEOUT = 90  # seconds
+
+
+class SetupProblem(Exception):
+    """Something the user has to fix; the message says how."""
+
+
+def server_command() -> list[str]:
+    """The command an app should run to start the server, with full paths: apps opened from the Dock
+    or Start menu often do not have uvx on their PATH."""
+    here = Path(sys.executable).parent
+    # uvx runs from a throwaway folder inside uv's cache, so that path must not be saved anywhere.
+    in_uv_cache = any(part.startswith(("archive-v", "environments-v")) for part in Path(sys.prefix).parts)
+    if not in_uv_cache:
+        installed = shutil.which("toksnip-mcp", path=str(here))
+        if installed:
+            return [installed]
+    uvx = shutil.which("uvx")
+    if not uvx and os.getenv("UV"):
+        uvx = shutil.which("uvx", path=str(Path(os.environ["UV"]).parent))
+    if not uvx:
+        raise SetupProblem("Could not find uvx. Install uv (https://docs.astral.sh/uv/) and run this again.")
+    return [uvx, "--from", "toksnip", "toksnip-mcp"]
+
+
+def check_server(command: list[str], env: dict[str, str]) -> None:
+    """Start the server exactly as an app will. This also leaves uvx's download in its cache, so the
+    app does not hit its own start-up time limit on the first try."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def handshake():
+        params = StdioServerParameters(command=command[0], args=command[1:], env={**os.environ, **env})
+        with open(os.devnull, "w") as quiet:
+            async with stdio_client(params, errlog=quiet) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    await session.list_tools()
+
+    try:
+        asyncio.run(asyncio.wait_for(handshake(), START_TIMEOUT))
+    except Exception as exc:
+        raise SetupProblem("The Toksnip server did not start, so nothing was changed. "
+                           f"Run this to see why: {' '.join(command)} < {os.devnull}") from exc
+
+
+def find_claude() -> str | None:
+    return shutil.which("claude") or next(
+        (str(p) for p in (Path.home() / ".local/bin/claude", Path.home() / ".claude/local/claude") if p.is_file()), None)
+
+
+def connect_claude(claude: str, command: list[str], env: dict[str, str]) -> str:
+    # User scope: the default ("local") would connect Toksnip in the current folder only.
+    argv = [claude, "mcp", "add", "--scope", "user"]
+    for key, value in env.items():
+        argv += ["--env", f"{key}={value}"]
+    argv += ["--transport", "stdio", SERVER, "--", *command]
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SetupProblem(f"could not run {claude}: {exc}") from exc
+    if done.returncode == 0:
+        return "connected, in every project. Undo: claude mcp remove toksnip -s user"
+    said = (done.stderr + done.stdout).strip()
+    if "already exists" in said:
+        return ("already had a toksnip entry, so it was left as it is. To replace it: "
+                "claude mcp remove toksnip -s user, then run setup again")
+    raise SetupProblem(said or f"claude mcp add stopped with code {done.returncode}")
+
+
+def cursor_config() -> Path:
+    return Path.home() / ".cursor" / "mcp.json"
+
+
+def connect_cursor(command: list[str], env: dict[str, str]) -> str:
+    """Add Toksnip to Cursor's config for all projects and leave everything else in the file alone."""
+    path = cursor_config()
+    # Cursor does not document which folder it starts a server in, so the readable folder is explicit.
+    env = {"TOKSNIP_ALLOWED_DIRS": str(Path.home()), **env}
+    entry = {"type": "stdio", "command": command[0], "args": command[1:], "env": env}
+    by_hand = f'add this under "mcpServers" in {path}:\n"{SERVER}": {json.dumps(entry, indent=2)}'
+    config = {}
+    if path.exists():
+        try:
+            config = json.loads(path.read_text(encoding="utf-8-sig") or "{}")
+        except (OSError, ValueError) as exc:
+            raise SetupProblem(f"{path} could not be read as JSON, so it was not changed. To finish, {by_hand}") from exc
+    servers = config.setdefault("mcpServers", {}) if isinstance(config, dict) else None
+    if not isinstance(servers, dict):
+        raise SetupProblem(f"{path} has an unexpected layout, so it was not changed. To finish, {by_hand}")
+    if SERVER in servers:
+        return f"already had a toksnip entry, so it was left as it is. To replace it: delete it from {path}, then run setup again"
+    servers[SERVER] = entry
+    target = path.resolve()  # the file may be a link into a dotfiles folder
+    temporary = target.with_name(target.name + ".toksnip-tmp")
+    try:
+        temporary.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if target.exists():
+            shutil.copymode(target, temporary)
+        os.replace(temporary, target)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        raise SetupProblem(f"{path} could not be written ({exc}). To finish, {by_hand}") from exc
+    return (f"connected, in every project. It can read files in {Path.home()}, except ones that look like "
+            f"secrets. Undo or narrow that in {path}")
+
+
+def show_saving(text: str, label: str) -> None:
+    from . import logs, services
+
+    if not text.strip():
+        raise SetupProblem(f"{label} has no text.")
+    as_log = logs.looks_like_log(text) or logs.looks_like_tool_output(text)
+    limit = 2_000_000 if as_log else services.MAX_TEXT_CHARACTERS
+    result = services.compress_prompt(text, tokenizer_ids=["gpt-4o"], method="logs" if as_log else "auto",
+                                      max_characters=limit)
+    counts = result["tokens"]["gpt-4o"]
+    saved = round(100 * (1 - counts["after"] / counts["before"])) if counts["before"] else 0
+    print(f"  {label}")
+    print(f"  {counts['before']:,} -> {counts['after']:,} tokens, {saved}% fewer (GPT-4o token count)")
+    if as_log:
+        found = {logs.message_key(x) for x in text.split("\n") if logs.is_important(x)}
+        kept = len(found) - len(logs.missing_messages(text, result["compressed"]))
+        print(f"  Different warnings and errors kept: {kept} of {len(found)}")
+    elif saved < 5:
+        print("  Little to save here. Toksnip works best on long logs, test runs and build output.")
+
+
+def _ask(question: str) -> bool:
+    if not sys.stdin.isatty():
+        return False
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def setup(commands: bool) -> int:
+    from .sample_log import SAMPLE_REQUEST, sample_log
+
+    claude, cursor = find_claude(), cursor_config().parent.is_dir()
+    command = server_command()
+    if not claude and not cursor:
+        entry = {"mcpServers": {SERVER: {"command": command[0], "args": command[1:]}}}
+        print("Claude Code and Cursor were not found on this computer. For another tool, add this to its MCP settings:")
+        print(json.dumps(entry, indent=2))
+        return 1
+
+    if not commands:
+        commands = _ask("Let your assistant run tests and builds through Toksnip, so their long output is shortened?\n"
+                        "By default, Claude Code and Cursor ask you before each command.")
+    env = {"TOKSNIP_ENABLE_COMMANDS": "1"} if commands else {}
+
+    print("Checking that Toksnip starts...")
+    check_server(command, env)
+    connected = 0
+    for name, connect in (("Claude Code", claude and (lambda: connect_claude(claude, command, env))),
+                          ("Cursor", cursor and (lambda: connect_cursor(command, env)))):
+        if not connect:
+            continue
+        try:
+            print(f"{name}: {connect()}")
+            connected += 1
+        except SetupProblem as exc:
+            print(f"{name}: not connected. {exc}")
+    if not connected:
+        return 1
+
+    print("\nWhat it does to a long log:")
+    show_saving(sample_log(), "Built-in sample log")
+    print("\nNow start a new Claude Code session or restart Cursor, and paste this:\n"
+          f"  {SAMPLE_REQUEST}")
+    if commands:
+        print("\nThen, in your own project:\n  Run this project's tests with Toksnip's run_command_compressed, in this project's folder, and tell me what failed.")
+    else:
+        print("\nThen use it on a long log or saved test output of your own. To check one first:\n"
+              f"  {'uvx ' if len(command) > 1 else ''}toksnip try FILE")
+    print("Toksnip leaves source code as it is, so expect savings on logs and command output, not on code.")
+    return 0
+
+
+def try_file(path: str | None) -> int:
+    from .sample_log import sample_log
+
+    if path is None:
+        show_saving(sample_log(), "Built-in sample log")
+    elif path == "-":
+        show_saving(sys.stdin.buffer.read().decode("utf-8", "replace"), "Standard input")
+    else:
+        try:
+            show_saving(Path(path).expanduser().read_bytes().decode("utf-8", "replace"), path)
+        except OSError as exc:
+            raise SetupProblem(f"Could not read {path}: {exc.strerror}") from exc
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv and not sys.stdin.isatty():
+        from .mcp_server import main as serve
+        serve()
+        return 0
+
+    parser = argparse.ArgumentParser(prog="toksnip", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="action")
+    add = sub.add_parser("setup", help="connect Toksnip to Claude Code and Cursor")
+    add.add_argument("--commands", action="store_true",
+                     help="also let the assistant run commands through Toksnip (off by default)")
+    one = sub.add_parser("try", help="show what Toksnip saves on a log or command output")
+    one.add_argument("file", nargs="?", help="file to read, or - for standard input (default: a built-in sample)")
+    args = parser.parse_args(argv)
+    if args.action is None:
+        parser.print_help()
+        return 0
+    # Terminal output only: hide the "PyTorch was not found" notice, which reads like an error.
+    os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
+    try:
+        return setup(args.commands) if args.action == "setup" else try_file(args.file)
+    except (SetupProblem, ValueError, RuntimeError) as exc:
+        print(f"toksnip: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
