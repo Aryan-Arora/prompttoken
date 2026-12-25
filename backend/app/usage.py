@@ -194,8 +194,8 @@ def _totals(rows) -> dict:
 def week(user_id: str, tz: str = "UTC", now: datetime | None = None) -> dict:
     """This calendar week (from Monday, in the reader's time zone) and all of last week.
 
-    Like every count here it covers signed-in website runs and API key calls. Toksnip running on
-    someone's own computer (Claude Code, Cursor, the Mac app) never reports to the server.
+    Like every count here it covers signed-in website runs and API key calls. Savings that someone chose
+    to share from their own computer are self-reported and kept apart, in shared_savings.py.
     """
     try:
         zone = ZoneInfo(tz)

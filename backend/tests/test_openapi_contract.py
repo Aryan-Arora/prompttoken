@@ -21,6 +21,8 @@ def test_public_http_routes_are_frozen():
         "/account/team/join": ["post"],
         "/account/team/leave": ["post"],
         "/account/team/members/{member_id}": ["delete"],
+        "/account/shared-savings": ["delete", "get"],
+        "/account/shared-savings/code": ["post"],
         "/account/usage": ["get"],
         "/account/usage/week": ["get"],
         "/account/audit": ["get"],
