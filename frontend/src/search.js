@@ -14,6 +14,10 @@ export const pages = {
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
     "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
   ],
+  "/connect-logs": [
+    "Send Loki and Datadog Logs to Claude With Fewer Tokens | Toksnip",
+    "Fetch Grafana Loki or Datadog logs from your terminal or Claude Code, group the repeated lines and check that every distinct warning and error is still there.",
+  ],
   "/mcp": [
     "Local MCP Server for Claude Code, Cursor and VS Code | Toksnip",
     "Configure local file and prompt compression with uvx or pip. Copy the setup for your MCP host, verify the connection and review what leaves your computer.",

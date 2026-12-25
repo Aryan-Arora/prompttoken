@@ -8,6 +8,7 @@ const footerGroups = [
       { href: "/analyze", label: "Analyze" },
       { href: "/compress", label: "Compress" },
       { href: "/log-compressor", label: "Log compressor" },
+      { href: "/connect-logs", label: "Loki and Datadog" },
       { href: "/benchmarks", label: "Benchmarks" },
       { href: "/research", label: "Research" },
     ],

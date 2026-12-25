@@ -17,6 +17,7 @@ const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
+  { path: "/connect-logs", label: "Connect Loki or Datadog" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
@@ -219,7 +220,7 @@ export default function App({ initialPath }) {
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} />}
+        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} navigate={navigate} />}
         {(page.path === "/benchmarks" || visited.includes("/benchmarks")) && (
           <div hidden={page.path !== "/benchmarks"}>
             <Benchmark tokenizerLabels={tokenizerLabels} />

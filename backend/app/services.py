@@ -419,7 +419,10 @@ def compress_prompt(
     prose_segments = [seg for seg in result["segments"] if not seg.get("code_shrink")]
     if is_log:
         reformatted = bool(((result.get("auto") or {}).get("code_shrunk") or {}).get("json_blocks"))
-        result["error_check"] = logs.error_check(text, result["compressed"], reformatted)
+        asked = question_detect.find_log_question(text, logs.is_log_line) if "question" in (result.get("auto") or {}) else None
+        # "Why did it fail?" is the person's question, not one of the log's errors.
+        original = text[:asked["start"]] + text[asked["end"]:] if asked else text
+        result["error_check"] = logs.error_check(original, result["compressed"], reformatted)
     result["lost"] = [] if is_log else risk.find_lost(result["compressed"], prose_segments)
 
     counts, unavailable = _token_counts(text, result["compressed"], selected_tokenizers)

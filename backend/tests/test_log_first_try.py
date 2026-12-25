@@ -68,6 +68,7 @@ def test_a_question_typed_under_a_log_is_kept_and_reported():
     result = services.compress_prompt(text, tokenizer_ids=["gpt-4o"], method="auto", level="aggressive")
     assert result["auto"]["question"]["text"] == "Why did the payments fail?"
     assert result["compressed"].rstrip().endswith("Why did the payments fail?")
+    assert result["error_check"] == {"found": 2, "kept": 2}  # the question says "fail" but is not an error
     assert result["protected"] == {"total": 0, "intact": 0}  # the caller locked nothing
 
 
