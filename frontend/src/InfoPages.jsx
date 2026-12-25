@@ -372,7 +372,7 @@ function Terms({ navigate }) {
       <section id="terms-plans">
         <h2>Paid plans, prices and renewal</h2>
         <ul>
-          <li>Paid plans (such as Pro and Team) are monthly subscriptions. The price, currency, allowance and any taxes are shown on the Account page before you pay.</li>
+          <li>Paid plans (such as Pro and Team) are monthly subscriptions. Our prices are listed in US dollars, and the Account page shows each plan’s allowance. The checkout page shows the exact amount, currency and any taxes before you pay; in India the price is set and charged in Indian rupees.</li>
           <li>Payments are processed by Dodo Payments, which sells the plan to you as merchant of record, adds any taxes due and issues the receipt. Its own terms apply to the payment. Toksnip never receives or stores your card, bank or UPI details.</li>
           <li>A subscription renews automatically each month and is charged to the payment method you authorised, until you cancel. You can cancel at any time; see the <PageLink href="/refunds" navigate={navigate}>cancellation and refund policy</PageLink>.</li>
           <li>If a renewal payment fails, the provider retries it for a short period. If it still fails, the account returns to the Free plan.</li>

@@ -1,17 +1,18 @@
 # Billing
 
 Built, not switched on. Paid plans appear on the Account page once one payment provider is configured.
-The owner chose Dodo Payments for dollars and rupees on 2026-12-25. Prices: Pro $12 or ₹499, Team
-$39 or ₹3,000 a month. What a customer is charged is whatever the product in the provider's dashboard
+The owner chose Dodo Payments for dollars and rupees on 2026-12-25. Prices: Pro $12, Team
+$39 a month. The site shows only those (owner's decision, 2026-12-25); customers in India are charged
+₹499 or ₹3,000 at checkout, a localized price set on the Dodo product. What a customer is charged is whatever the product in the provider's dashboard
 says, so keep it equal to the labels here.
 
 ## What it does
 
 | Piece | Where |
 |---|---|
-| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` (and `_INR` versions) |
+| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` |
 | Team seats | `backend/app/teams.py`: the owner creates single-use invite links (7 days); members join with their own accounts and share the owner's allowance (`/v1` checks the pooled use). Removing or leaving takes effect at once. Tables in `backend/migrations/006_teams.sql` |
-| Rupees | Visitors in India see ₹ prices, everyone else $. Dodo takes both, with one product per currency (Razorpay, Stripe and Lemon Squeezy still work if configured instead). Each currency offers only the plans whose price id is set |
+| Rupees | The site shows dollars to everyone. Dodo reads the customer's billing country and charges the product's India price in rupees, with UPI. We send no country or currency. (Razorpay still works for rupees, but the site uses it only when no dollar provider is configured.) Only plans whose price id is set are offered |
 | Usage limit | `/v1/compress` checks the account's plan allowance (`usage.check_allowance`); 429 with a clear message when used up |
 | Checkout | Account → Plan → Upgrade: `POST /account/billing/checkout` returns the provider's hosted checkout page |
 | Manage billing | `POST /account/billing/portal`: the provider's own page for card changes, invoices and cancelling. Razorpay has no portal, so its subscribers get a Cancel plan button (`POST /account/billing/cancel`, cancels at the end of the paid period) |
@@ -42,17 +43,24 @@ configuration change plus moving existing subscribers.
 Do this once in **test mode**, then again in live mode after Dodo has verified the account. Test and
 live have separate products, keys and webhooks.
 
-1. Products: create four monthly subscriptions: Pro $12 (USD), Team $39 (USD), Pro ₹499 (INR), Team
-   ₹3,000 (INR). Switch on tax-inclusive pricing if the customer should pay exactly that amount.
-   Copy each product id (`pdt_...`).
+1. Products: create two monthly subscriptions, Pro $12 and Team $39 (USD). On each, set localized
+   pricing to **by country** and add India (`IN`, INR): ₹499 for Pro, ₹3,000 for Team. Switch on
+   tax-inclusive pricing, or tax is added on top and customers in India pay more than ₹499. Dodo's docs
+   do not say whether that setting covers localized prices, so check the total at checkout (step 5).
+   Copy each product id (`pdt_...`). If the India price is missing, Dodo does not warn: it charges the
+   dollar price or its converted value.
 2. Developer → API keys: create a key.
 3. Developer → Webhooks: add `https://toksnip.com/api/billing/webhook/dodo`, select all
    `subscription.*` events plus `payment.succeeded`, and copy the signing key (`whsec_...`).
 4. In Vercel set `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PRODUCT_PRO`,
-   `DODO_PRODUCT_TEAM`, `DODO_PRODUCT_PRO_INR`, `DODO_PRODUCT_TEAM_INR`. For the live account also set
+   `DODO_PRODUCT_TEAM`. For the live account also set
    `DODO_PAYMENTS_ENVIRONMENT=live_mode`; without it everything goes to Dodo's test mode. Use the
    Preview environment for test keys and Production for live ones. Redeploy.
-5. Buy and cancel a plan. **Check first that the plan appears on the Account page.** We attach the
+5. Check the country rule: with an Indian billing address checkout must total ₹499 and offer UPI, and with
+   a US one $12. Also try a US card with India chosen as the country: it should fail. Dodo staff
+   wrote on their feedback board that an Indian billing country accepts only Indian-issued cards, which
+   stops people abroad from taking the lower price; their docs do not state it.
+   Then buy and cancel a plan. **Check first that the plan appears on the Account page.** We attach the
    account id to the checkout. If Dodo does not copy it to the subscription (its docs do not say), the
    first `payment.succeeded` webhook links the two. Neither path has run against Dodo itself yet.
    Test card `4242 4242 4242 4242`, expiry 06/32, CVC 123; test UPI id `success@upi`.
@@ -79,8 +87,7 @@ An individual can onboard without GST or a current account (savings account rout
    and tick the `subscription.*` events (authenticated, activated, charged, pending, halted,
    cancelled, completed, paused, resumed).
 4. In Vercel set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-   `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_TEAM`, and the labels `TOKSNIP_PRO_PRICE_LABEL_INR`,
-   `TOKSNIP_TEAM_PRICE_LABEL_INR` to match your prices.
+   `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_TEAM`. The site still shows the dollar labels.
 5. Apply `backend/migrations/006_teams.sql`, test in Razorpay test mode, then switch to live keys.
 
 For dollars, also create a Team price in Stripe (`STRIPE_PRICE_TEAM`) or Lemon Squeezy
