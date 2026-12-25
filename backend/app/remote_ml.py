@@ -10,7 +10,8 @@ small server (Dockerfile.ml) and point the API at it:
 
 Only the scores come back; pruning, protected text and the safety checks still run here. If the ML
 server is slow or down, requests fall back to rule cleanup at once, and the server is not tried again
-for 60 seconds, so an outage never adds a wait to every request.
+for 60 seconds, so an outage never adds a wait to every request. Texts over MAX_CHARACTERS are not sent:
+they would run into the timeout and switch the server off for everyone else for those 60 seconds.
 """
 import json
 import os
@@ -20,8 +21,15 @@ import urllib.error
 import urllib.request
 
 COOLDOWN_SECONDS = 60
+# Measured on the live 2 GB Fly.io server (2026-12-25): 5,000 characters took 1.7-2.1 s and 7,500 took
+# 2.8-3.2 s, against a 3 s timeout.
+MAX_CHARACTERS = 5000
 _state = {"failed_at": 0.0}
 _lock = threading.Lock()
+
+
+class TooLong(OSError):
+    """The text is too long to score in time. Says nothing about the server, so there is no cool-down."""
 
 
 def configured() -> bool:
@@ -38,6 +46,8 @@ def _timeout() -> float:
 def scorer(text, device=None):
     """The same contract as prose.ll2_scorer: [(start, end, keep probability)] per sub-token.
     Raises OSError when the server cannot be used, which callers already treat as 'no ML here'."""
+    if len(text) > MAX_CHARACTERS:
+        raise TooLong(f"longer than {MAX_CHARACTERS} characters")
     with _lock:
         if time.monotonic() - _state["failed_at"] < COOLDOWN_SECONDS:
             raise OSError("ML server skipped after a recent failure")

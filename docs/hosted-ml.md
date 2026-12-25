@@ -9,7 +9,9 @@ and 700 MB, which don't fit on Vercel. This is built so that switching it on is 
 
 Pruning, protected text and the safety checks stay on the website. The scorer only returns
 keep-probabilities, keeps nothing, and logs no text. If it is slow or down, the website falls back to
-rule cleanup at once and doesn't try it again for 60 seconds, so an outage never slows requests.
+rule cleanup at once and doesn't try it again for 60 seconds, so an outage never slows requests. Prompts over 5,000 characters
+are not sent: on the Fly.io server 5,000 characters took 1.7–2.1 s and 7,500 took 2.8–3.2 s, against the
+3 s timeout (measured through toksnip.com, 2026-12-25).
 
 ## What it needs
 
@@ -30,6 +32,8 @@ rule cleanup at once and doesn't try it again for 60 seconds, so an outage never
 3. Deploy the image with `ML_TOKEN=<token>`:
    - from a release: `ghcr.io/aryan-arora/toksnip-ml:<version>` (published by `publish.yml`), or
    - build it: `docker build -f Dockerfile.ml -t toksnip-ml .`
+   - on Fly.io: `fly deploy -c fly.ml.toml --ha=false` builds it and runs one 2 GB machine near the
+     website's API ($13.39 a month on Fly's price list, December 2026).
    It listens on port 8080; `GET /health` answers once the model is loaded (about 10–30 s).
 4. In Vercel (the backend), set `TOKSNIP_ML_URL=https://<your scorer>` and `TOKSNIP_ML_TOKEN=<token>`.
    Optionally set `TOKSNIP_ML_TIMEOUT` (seconds, default 3).

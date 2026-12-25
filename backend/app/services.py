@@ -250,6 +250,11 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
             result = lm_pruner.prune(text, "light", locked, keep_risky=True, scorer=scorer)
             reason = ("Ordinary prompt: light word pruning with LLMLingua-2, the only method that kept "
                       "instruction following in testing. Stronger levels did not pass.")
+        except remote_ml.TooLong:
+            route = "rules"
+            reason = (f"Word pruning here covers ordinary prompts up to {remote_ml.MAX_CHARACTERS:,} characters. This one "
+                      "is longer, so only rule cleanup was applied.")
+            result = compressor.compress(text, locked)
         except (ImportError, OSError):
             route = "rules"
             reason = ("The word-pruning route needs the ML model, which is not available here right now, "
