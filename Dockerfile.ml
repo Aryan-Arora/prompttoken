@@ -1,10 +1,11 @@
-# The LLMLingua-2 scorer for typed prompts (app/ml_service.py), for a small CPU server.
+# The models for typed prompts and documents (app/ml_service.py), for a small CPU server.
 #   docker build -f Dockerfile.ml -t toksnip-ml .
 #   docker run --rm -p 8080:8080 -e ML_TOKEN=<16+ random characters> toksnip-ml
 # Then on the website's API: TOKSNIP_ML_URL=https://<this server> and TOKSNIP_ML_TOKEN=<the same token>.
 # Needs about 1.5 GB of memory; 2 vCPUs score a typed prompt in roughly 0.1 s. No GPU.
 # The model (microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank) is Apache-2.0 since
-# April 2024; it is downloaded at build time, so the container needs no network at run time.
+# April 2024. The reranker (cross-encoder/ms-marco-MiniLM-L-12-v2) is Apache-2.0 too. Both are downloaded
+# at build time, so the container needs no network at run time.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -20,6 +21,7 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch \
 COPY backend/app ./app
 ARG MODEL_REVISION=main
 RUN python -c "from huggingface_hub import snapshot_download; from app.prose import LL2_MODEL; snapshot_download(LL2_MODEL, revision='${MODEL_REVISION}')" \
+ && python -c "from huggingface_hub import snapshot_download; from app.ranker import CROSS_MODELS, PRESETS; snapshot_download(CROSS_MODELS[PRESETS['rank_small']['key']], allow_patterns=['*.json', '*.txt', 'model.safetensors'])" \
  && useradd --system --uid 10001 toksnip && chown -R toksnip /opt/toksnip
 
 USER toksnip

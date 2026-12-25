@@ -218,7 +218,9 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         result, sentence_ranker = None, "words"
         if level == "aggressive":
             try:
-                result = ranker.select(text, query, level, locked, **ranker.PRESETS["rank_small"])
+                # A hosted model when configured (remote_ml.py), otherwise the one on this machine.
+                result = ranker.select(text, query, level, locked, **ranker.PRESETS["rank_small"],
+                                       score=remote_ml.relevance if remote_ml.configured() else None)
                 sentence_ranker = "meaning"
             except (ImportError, OSError):
                 pass

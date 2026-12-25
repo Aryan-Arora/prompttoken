@@ -132,16 +132,18 @@ def lexical(sentences, query):
     return [r / top for r in raw]
 
 
-def scores_for(units, query, key, context="none", lex=0.0, neighbour=0.0, hop=0.0, device=None):
+def scores_for(units, query, key, context="none", lex=0.0, neighbour=0.0, hop=0.0, device=None, score=None):
+    """`score(key, query, passages, device)` replaces the model on this machine (remote_ml.relevance)."""
+    score = score or relevance
     sentences = [u[2] for u in units]
     passages = tuple(contextualise(units, context))
-    parts = [relevance(k, query, passages, device) for k in key.split("+")]  # "a+b" averages two models
+    parts = [score(k, query, passages, device) for k in key.split("+")]  # "a+b" averages two models
     scores = [sum(col) / len(parts) for col in zip(*parts)]
     key = key.split("+")[0]
     if hop:
         # Second hop: a sentence may matter because of what the best sentence names, not the question.
         best = max(range(len(scores)), key=scores.__getitem__)
-        second = relevance(key, f"{query} {sentences[best].strip()[:300]}", passages, device)
+        second = score(key, f"{query} {sentences[best].strip()[:300]}", passages, device)
         scores = [max(a, hop * b) for a, b in zip(scores, second)]
     if lex:
         scores = [a + lex * b for a, b in zip(scores, lexical(sentences, query))]

@@ -1,5 +1,5 @@
-# Builds the LLMLingua-2 scorer image (Dockerfile.ml) and checks, with the real model, that the API
-# uses it for typed prompts and falls back to rule cleanup when it is gone. Runs only when the ML
+# Builds the model server image (Dockerfile.ml) and checks, with the real models, that the API uses it
+# for typed prompts and documents, and falls back to rules and word matching when it is gone. Runs only when the ML
 # pieces change, because the image downloads torch and a 700 MB model.
 name: ML scorer image
 
@@ -11,6 +11,7 @@ on:
       - backend/app/ml_service.py
       - backend/app/remote_ml.py
       - backend/app/prose.py
+      - backend/app/ranker.py
       - backend/app/lm_pruner.py
       - backend/app/services.py
       - .github/workflows/ml-image.yml
@@ -42,15 +43,20 @@ jobs:
           docker network create tk
           docker run -d --name ml --network tk -e ML_TOKEN=$token toksnip-ml:ci
           docker run -d --name api --network tk -p 8000:8000 \
-            -e TOKSNIP_ML_URL=http://ml:8080 -e TOKSNIP_ML_TOKEN=$token -e TOKSNIP_ML_TIMEOUT=20 toksnip:ci
+            -e TOKSNIP_ML_URL=http://ml:8080 -e TOKSNIP_ML_TOKEN=$token -e TOKSNIP_ML_TIMEOUT=20 -e TOKSNIP_ML_RANK_TIMEOUT=20 toksnip:ci
           for i in $(seq 1 120); do docker exec ml python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')" 2>/dev/null && break; sleep 2; done
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health >/dev/null && break; sleep 1; done
           prompt='{"text":"Hi there! I hope you are doing well. Could you please basically write a short poem about the sea for my daughter, who really loves the ocean and wants to read it out at school tomorrow morning?","method":"auto","tokenizers":["gpt-4o"]}'
           curl -fs -X POST http://127.0.0.1:8000/compress -H 'Content-Type: application/json' -d "$prompt" > with_ml.json
           python3 -c "import json; r = json.load(open('with_ml.json')); t = r['tokens']['gpt-4o']; print(r['auto']['route'], t, r['compressed']); assert r['auto']['route'] == 'lm', r['auto']; assert t['after'] < t['before']"
+          document='{"text":"The office kitchen was repainted in spring. Goods are stored in the Bristol warehouse. Revenue was flat in the second year. The cafeteria menu changes every Monday.","query":"Where are goods stored?","level":"aggressive","method":"auto","tokenizers":["gpt-4o"]}'
+          curl -fs -X POST http://127.0.0.1:8000/compress -H 'Content-Type: application/json' -d "$document" > ranked.json
+          python3 -c "import json; r = json.load(open('ranked.json')); print(r['auto'], r['compressed']); assert r['auto']['ranker'] == 'meaning', r['auto']; assert 'Bristol' in r['compressed']"
           docker rm -f ml
           curl -fs -X POST http://127.0.0.1:8000/compress -H 'Content-Type: application/json' -d "$prompt" > without_ml.json
           python3 -c "import json; r = json.load(open('without_ml.json')); print(r['auto']['route']); assert r['auto']['route'] == 'rules', r['auto']"
+          curl -fs -X POST http://127.0.0.1:8000/compress -H 'Content-Type: application/json' -d "$document" > unranked.json
+          python3 -c "import json; r = json.load(open('unranked.json')); print(r['auto']); assert r['auto']['ranker'] == 'words', r['auto']"
           docker exec api true  # still running
           docker rm -f api
 

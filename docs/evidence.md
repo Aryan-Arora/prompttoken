@@ -145,7 +145,7 @@ The automatic lock was tested on rules that start with "Never", "Do not", "Alway
 | HotpotQA, n=300, answered by Qwen2.5-1.5B | medium | 39% | 95.9% | 92.3% | -3.6 [-10.6, 3.4] |
 | HotpotQA, n=300, answered by Qwen2.5-1.5B | aggressive | 58% | 86.9% | 93.3% | +6.4 [-0.2, 13.6] |
 
-**Verdict.** Passes at aggressive; does not pass at medium (the gain is real on SQuAD but under the bar, and the second answerer leans the other way). So `auto` uses it at aggressive only and falls back to word matching elsewhere, or when the ML packages or model are missing (including the hosted site). The reply says which was used in `auto.ranker`.
+**Verdict.** Passes at aggressive; does not pass at medium (the gain is real on SQuAD but under the bar, and the second answerer leans the other way). So `auto` uses it at aggressive only and falls back to word matching elsewhere, or when the ML packages or model are missing (including the hosted site until its model server is switched on, `docs/hosted-ml.md`). The reply says which was used in `auto.ranker`.
 
 **Cost and limits.** About 0.4 s per 1,200-word prompt on this Mac's CPU. The model is trained on English web search, so non-English text is untested. It downloads on first use.
 

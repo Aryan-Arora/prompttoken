@@ -717,3 +717,7 @@ The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to ne
 ## Tokens saved this week on the person's own computer (2026-12-25)
 
 `toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server, and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
+
+## Hosted model server (2026-12-25)
+
+The live site still runs without any AI model: typed prompts get rule cleanup only and documents use word matching. The model server (`Dockerfile.ml`, `backend/app/ml_service.py`) now holds both models that passed their tests: LLMLingua-2 for typed prompts (`POST /score`) and the MiniLM reranker for documents with a question at aggressive (`POST /relevance`). `remote_ml.py` calls it when `TOKSNIP_ML_URL` and `TOKSNIP_ML_TOKEN` are set; each model falls back and cools down on its own. No server is rented yet; that is the owner's step (`docs/hosted-ml.md`). The privacy policy must name the host before it is switched on. The Mac app stays local and does not use it.
