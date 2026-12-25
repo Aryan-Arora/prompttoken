@@ -59,7 +59,7 @@ def test_currencies_offer_only_plans_with_a_price(monkeypatch):
     assert billing.plan_for_price("razorpay", "plan_pro_inr") == "pro"
     assert billing.plan_for_price("razorpay", "unknown") == "free"
     team = next(p for p in plans["plans"] if p["id"] == "team")
-    assert team["seats"] == 5 and team["price_label_inr"].startswith("₹")
+    assert team["seats"] == 5 and team["price_label"] == "$39 a month"
 
 
 def test_razorpay_signature():

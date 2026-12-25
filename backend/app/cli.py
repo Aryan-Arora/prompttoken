@@ -138,9 +138,8 @@ def show_saving(text: str, label: str) -> None:
     print(f"  {label}")
     print(f"  {counts['before']:,} -> {counts['after']:,} tokens, {saved}% fewer (GPT-4o token count)")
     if as_log:
-        found = {logs.message_key(x) for x in text.split("\n") if logs.is_important(x)}
-        kept = len(found) - len(logs.missing_messages(text, result["compressed"]))
-        print(f"  Different warnings and errors kept: {kept} of {len(found)}")
+        check = result["error_check"]
+        print(f"  Different warnings and errors kept: {check['kept']} of {check['found']}")
     elif saved < 5:
         print("  Little to save here. Toksnip works best on long logs, test runs and build output.")
 

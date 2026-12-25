@@ -101,6 +101,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 
 ## API contract (do not break without updating both sides)
 
+Replies on the logs route or method also carry `error_check: {found, kept}` (2026-12-25): different warning and error messages in the original, and how many are in the output, counted by comparing the two texts. `auto.question` can now appear on the logs route: the question is kept, but does not steer what is kept.
+
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
 `GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?, tokenizer?}` (starts a background run, one at a time, models allowlisted; tokenizer defaults to `"gpt-4o"`) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
@@ -533,6 +535,8 @@ Try it free focuses the homepage draft. Pressing Compress posts it to the existi
 
 The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt prints once and each benchmark draws on entry. Focus reveals the content immediately. Reduced motion shows the final state throughout.
 
+The account page opens with "Tokens saved this week" (2026-12-25, `WeekSavings.jsx`, `GET /account/usage/week?tz=`). The week starts on Monday in the browser's time zone and falls back to UTC for an unknown zone; day boundaries are worked out in Python (`tzdata`), because some Postgres builds lack names such as Asia/Calcutta. It counts signed-in website runs and API key calls only. Claude Code, Cursor and the Mac app run locally and never report usage, and the panel says so. It states tokens, not money.
+
 The Savings panel uses the existing account usage data. It shows active dates only, with an accessible day selector, totals and a monthly allowance bar. Increases are labeled separately. Dollar estimates use a sample or user-selected rate. Keyboard and narrow-screen dashboard checks use synthetic usage fixtures.
 
 The tools focus results on success. Compression settings sit together with a savings bar per tokenizer and wrapping diff actions. The guide links expand the walkthrough, Feedback moved into the footer, and code examples wrap with a copy action. The MCP instructions use the PyPI command from main #48. Dashboard shortcuts lead to savings, keys, the plan, audit receipts and saved work. No backend, auth, storage or API contract changes. Design rationale in `docs/design-rationale.md`.
@@ -633,13 +637,13 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 
-- **G1:** the homepage keeps "Compress prompts. Cut token costs." and its original search metadata. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
+- **G1:** the homepage, its search metadata and the share image lead with "Make your AI limits last longer." (owner decision 2026-12-23, replacing "Compress prompts. Cut token costs."). Keep it neutral across AI models. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
 - **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
 - **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
 
 ## Launch website fixes (2026-12-22)
 
-- The homepage keeps “Compress prompts. Cut token costs.” and opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
+- The homepage opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
 - Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
 - Password reset: "Forgot your password?" calls Neon's `requestPasswordReset`; the email returns to `/account?reset=1&token=…`. `resetLink.js` takes the token out of the address bar before page analytics starts. Neon's client reports a used or expired token as `bad_jwt`. The site's address must be in Neon Auth's trusted origins, so add `https://toksnip.com` there when the domain moves.
 - Removed the "Team activity log" plan claim (the audit log is per person). The docs say the Mac app has no download yet.
@@ -706,6 +710,9 @@ Razorpay and Stripe review the website before live payments, so the site now has
 
 The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.
 
+## Payments with Dodo (2026-12-25)
+
+The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to new stores and Stripe's merchant-of-record product does not support India. `billing.py` has a `dodo` provider with one product per plan, signed webhooks and the customer portal; a plan Dodo puts on hold loses paid access and blocks a second checkout. Pro's default label is now $12. The site shows dollar prices only (owner's decision); the products' localized India prices (₹499, ₹3,000) make Dodo charge rupees there. Prices show on the home page, and its plan buttons open checkout once billing is configured; until then the early access form stays. Not switched on: it needs the owner's verified Dodo account, keys in Vercel and a test-mode purchase (`docs/billing.md`). If the account id is missing from a subscription webhook, the first `payment.succeeded` links it. Checked against Dodo's own agent plugin (0.8.0) on 2026-12-25; only simulated webhooks have been tested.
 ## Tokens saved this week on the person's own computer (2026-12-25)
 
 `toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server, and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.

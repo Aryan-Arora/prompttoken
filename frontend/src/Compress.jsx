@@ -8,6 +8,8 @@ import { fileType, track } from "./analytics.js";
 import { EXAMPLES } from "./examples.js";
 import { extraRoom } from "./room.js";
 import FirstRunTip from "./FirstRunTip.jsx";
+import NextStep from "./NextStep.jsx";
+import { errorCheckText, nextStep } from "./nextStep.js";
 import "./Compress.css";
 
 const METHODS = {
@@ -73,7 +75,7 @@ function codePointOffset(text, offset) {
   return Array.from(text.slice(0, offset)).length;
 }
 
-function Results({ result, labels, originalText, method }) {
+function Results({ result, labels, originalText, method, ask, navigate }) {
   const [copyStatus, setCopyStatus] = useState("");
   const hasLocks = result.protected.total > 0;
   const auto = result.auto;
@@ -84,7 +86,8 @@ function Results({ result, labels, originalText, method }) {
   const lostShown = sentenceRoute ? [] : result.lost;
   const dropped = lostShown.length;
   const roomier = Object.values(result.tokens).some(({ before, after }) => extraRoom(before, after));
-  const longWithoutQuestion = auto && auto.route === "rules" && !auto.question && originalText.length > 1500;
+  const suggestion = nextStep(originalText, result);
+  const lostErrors = result.error_check && result.error_check.kept < result.error_check.found;
 
   const download = () => {
     const blob = new Blob([result.compressed], { type: "text/plain;charset=utf-8" });
@@ -201,19 +204,12 @@ function Results({ result, labels, originalText, method }) {
           </div>
         </div>
       )}
-      {result.note && (
+      {suggestion && <NextStep text={originalText} result={result} ask={ask} showSample={navigate} />}
+      {result.note && !suggestion && (
         <div className="cp-risk" role="note">
           <div>
             <strong>Already lean</strong>
             <p>{result.note.message}</p>
-          </div>
-        </div>
-      )}
-      {longWithoutQuestion && (
-        <div className="cp-risk" role="note">
-          <div>
-            <strong>Add a question to save much more</strong>
-            <p>Long documents only get light cleanup on their own. Type the question you will ask about this text in the Question box, or end the text with it, and Toksnip keeps the sentences that answer it: documents with a question were 13–48% shorter in our tests.</p>
           </div>
         </div>
       )}
@@ -235,10 +231,11 @@ function Results({ result, labels, originalText, method }) {
         </div>
       )}
       {isLog ? (
-        <div className="cp-risk" role="note">
+        <div className={`cp-risk ${lostErrors ? "cp-risk-warning" : ""}`} role="note">
           <div>
-            <strong>Every distinct warning and error is kept</strong>
-            <p>Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
+            <strong>{errorCheckText(result) || "Repeated lines were grouped"}</strong>
+            <p>{result.error_check?.found > 0 && "Counted by comparing the output with your text. Messages that differ only in time, IDs or addresses count as one. "}Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
+            <p>Logs in Loki or Datadog? <a href="/connect-logs" onClick={navigate}>Fetch them without copy and paste</a>.</p>
           </div>
         </div>
       ) : sentenceRoute ? (
@@ -319,7 +316,7 @@ function Results({ result, labels, originalText, method }) {
   );
 }
 
-export default function Compress({ text, setText, tokenizerLabels }) {
+export default function Compress({ text, setText, tokenizerLabels, navigate }) {
   const labels = { ...DEFAULT_COUNTERS, ...tokenizerLabels };
   const requestRef = useRef(null);
   const editorRef = useRef(null);
@@ -422,8 +419,13 @@ export default function Compress({ text, setText, tokenizerLabels }) {
   const characterCount = Array.from(text).length;
   const lineCount = text ? text.split("\n").length : 0;
 
-  const compress = async (event) => {
-    event.preventDefault();
+  const askAbout = (question) => {
+    setQuery(question);
+    compress(null, question);
+  };
+
+  const compress = async (event, question = query) => {
+    event?.preventDefault();
     if (!canSubmit) return;
     const request = new AbortController();
     requestRef.current = request;
@@ -451,7 +453,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
           method,
           level,
           keep_risky: keepRisky,
-          query: config.needsQuery || config.optionalQuery ? query : "",
+          query: config.needsQuery || config.optionalQuery ? question : "",
         }),
       });
       if (!response.ok) {
@@ -722,7 +724,7 @@ export default function Compress({ text, setText, tokenizerLabels }) {
         </div>
         {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
-      {result && <Results result={result} labels={labels} originalText={text} method={method} />}
+      {result && <Results result={result} labels={labels} originalText={text} method={method} ask={askAbout} navigate={navigate} />}
     </div>
   );
 }

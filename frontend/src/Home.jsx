@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { API_URL } from "./api.js";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
 import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
@@ -24,8 +25,8 @@ function Hero({ navigate, showLog }) {
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
           <span className="home-kicker"><i /> Log and prompt compression</span>
-          <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
-          <p>Fit more into your Claude or ChatGPT limit. Trim logs, prompts and documents before they reach the model, protect critical instructions and review every edit.</p>
+          <h1 id="home-heading">Make your AI limits <span>last longer.</span></h1>
+          <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>
@@ -33,7 +34,7 @@ function Hero({ navigate, showLog }) {
               Add to Claude / Cursor
             </a>
           </div>
-          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up your limit <Icon name="arrow" size={16} /></a>
+          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up a Claude Code limit <Icon name="arrow" size={16} /></a>
         </div>
         <Fold />
       </div>
@@ -258,6 +259,13 @@ function Integrations({ navigate, accounts }) {
   );
 }
 
+// Same defaults as backend/app/billing.py plans(). They are in the page itself so that prices show
+// without JavaScript, and are replaced by the live labels when those load.
+const PRICES = {
+  Pro: "$12 a month",
+  Team: "$39 a month",
+};
+
 const plans = [
   ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
   ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
@@ -266,6 +274,23 @@ const plans = [
 
 function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
+  const [prices, setPrices] = useState(PRICES);
+  const [onSale, setOnSale] = useState([]);
+  const open = accounts ? onSale : []; // buying needs an account
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/billing/plans`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!body) return;
+        setPrices(Object.fromEntries(body.plans.filter((p) => p.id !== "free")
+          .map((p) => [p.name, p.price_label])));
+        setOnSale(body.plans.filter((p) => Object.values(body.currencies).some((ids) => ids.includes(p.id))).map((p) => p.name));
+      })
+      .catch(() => {}); // keep the printed prices and the early access form
+    return () => controller.abort();
+  }, []);
 
   function askFor(event, name) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -285,14 +310,17 @@ function Pricing({ navigate, accounts, signedIn }) {
           <article key={name} className={i === 1 ? "is-featured" : ""}>
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
+            <p className="pricing-price"><b>{prices[name] || "$0"}</b></p>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             {i === 0
               ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
+              : open.includes(name)
+              ? <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="/account" onClick={navigate}>Choose {name}</a>
               : <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="#early-access" onClick={(event) => askFor(event, name)}>Get early access</a>}
           </article>
         ))}
       </div>
-      <EarlyAccess plan={plan} setPlan={setPlan} />
+      {plans.slice(1).some(([name]) => !open.includes(name)) && <EarlyAccess plan={plan} setPlan={setPlan} />}
     </section>
   );
 }

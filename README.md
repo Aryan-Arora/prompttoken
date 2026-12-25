@@ -37,7 +37,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
   from compression and from the provider's cache are reported together. [sdk/python](sdk/python)
 - **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
-  and prints the compacted logs; the MCP server can fetch them itself. [docs/log-integrations.md](docs/log-integrations.md)
+  and prints the compacted logs; the MCP server can fetch them itself. [Setup page](https://toksnip.com/connect-logs), [full guide](docs/log-integrations.md)
 - **Mac app (build from source, no download yet):** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
 
 ## Architecture

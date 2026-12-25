@@ -4,7 +4,7 @@ The website publishes six policy pages. Their text lives in `frontend/src/InfoPa
 
 | Page | Path | What it commits to |
 |---|---|---|
-| Terms and conditions | `/terms` | Operator and acceptance; 18+ or guardian consent; monthly plans that renew until cancelled; payments by Razorpay (₹) or Stripe / Lemon Squeezy ($), no card or UPI data kept; price changes announced before they apply; acceptable use; you keep rights in your text; results must be checked; liability capped at 3 months of fees; Indian law; changes dated |
+| Terms and conditions | `/terms` | Operator and acceptance; 18+ or guardian consent; monthly plans that renew until cancelled; payments by Dodo Payments as merchant of record (₹ and $), no card or UPI data kept; price changes announced before they apply; acceptable use; you keep rights in your text; results must be checked; liability capped at 3 months of fees; Indian law; changes dated |
 | Cancellation and refunds | `/refunds` | Cancel any time on the Account page, plan runs to the end of the paid period; full refund within 7 days of a first payment, for charges in error, for a plan not delivered, or the unused part if a plan is discontinued; other renewals not refunded for part months; reply within 2 business days; money back to the original method in 5–7 business days |
 | Shipping and delivery | `/shipping` | Digital service, nothing shipped, no delivery fee; plan applied automatically, usually within a minute, at most 24 hours |
 | Contact | `/contact` | Operator, email, address and phone from the build environment; reply within 2 business days |
@@ -30,10 +30,10 @@ While the operator name or support email is missing, the legal pages show "Draft
 
 ## Payment-provider review
 
-Razorpay (and Stripe) check the website before activating live payments. They look for: terms and conditions, a privacy policy, a cancellation and refund policy, a shipping or delivery policy, a contact page with a real name, email and address, and visible prices. The pages above cover the policies. Before submitting:
+Dodo Payments checks the website before activating live payments. It looks for: terms and conditions, a privacy policy, a cancellation and refund policy, a shipping or delivery policy, a contact page with a real name, email and address, and visible prices that match the products (dollar prices only is our choice; tell the reviewer about the India price). The pages above cover the policies. Before submitting:
 
 1. Set the contact variables above and redeploy; open each page on the live site and check no "pending" text remains.
-2. Set the price labels (`TOKSNIP_PRO_PRICE_LABEL_INR` and so on, see `../billing.md`) so prices show on the Account page.
+2. Set the price labels (`TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL`, see `../billing.md`) if they differ from the defaults, so the home page and Account page show the right prices.
 3. Confirm the defaults that are business decisions: the 7-day first-payment refund, the 5–7 business day refund time, 2-business-day replies, the 3-month liability cap and the jurisdiction city. Change the text in `InfoPages.jsx` if you choose differently, and update the "Last updated" date (`LEGAL_UPDATED` in `frontend/src/brand.js`).
 
 These pages are a practical draft for a small software business, not legal advice.

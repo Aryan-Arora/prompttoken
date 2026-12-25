@@ -70,6 +70,7 @@ class CompressionPreviewOutput(BaseModel):
     cache: dict | None = None
     note: dict | None = None
     sentences_removed: int | None = None
+    error_check: dict | None = None
     meaning_changes: list[dict] = []
     unavailable_tokenizers: dict[str, str] | None = None
 
@@ -371,14 +372,15 @@ def read_files_compressed(
     return total + "\n\n" + "\n\n".join(_plain(f) for f in files)
 
 
-def _remote_logs(label: str, fetch, level: str, ctx: Context | None) -> str:
+def _remote_logs(label: str, fetch, level: str, limit: int, ctx: Context | None) -> str:
     try:
         lines = fetch()
     except log_sources.SourceError as exc:
         raise services.ServiceInputError(str(exc)) from exc
     compacted, counts = log_sources.compact_lines(lines, level)
     _count(ctx, "logs", counts["before"], counts["after"])
-    return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + "\n" + compacted
+    notes = "".join(f"\n[toksnip] {note}" for note in log_sources.notes(lines, compacted, limit))
+    return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + notes + "\n" + compacted
 
 
 def loki_logs_compressed(
@@ -392,7 +394,7 @@ def loki_logs_compressed(
     and error kept. Uses LOKI_URL and LOKI_TOKEN (or LOKI_USER/LOKI_PASSWORD) from the MCP server's
     environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("loki " + query, lambda: log_sources.loki_lines(
-        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level, ctx)
+        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 def datadog_logs_compressed(
@@ -405,7 +407,7 @@ def datadog_logs_compressed(
     """Fetch logs from Datadog and return them compacted. Uses DD_API_KEY, DD_APP_KEY and DD_SITE from
     the MCP server's environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("datadog " + query, lambda: log_sources.datadog_lines(
-        query, log_sources.parse_since(since), limit), level, ctx)
+        query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 # Only listed when configured: every listed tool costs context tokens in each conversation.
