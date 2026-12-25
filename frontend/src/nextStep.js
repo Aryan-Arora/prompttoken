@@ -25,5 +25,5 @@ export function errorCheckText(result) {
     return `${gone.toLocaleString("en-US")} of ${check.found.toLocaleString("en-US")} different warnings and errors ${gone === 1 ? "is" : "are"} not in the output.`;
   }
   return check.found === 1 ? "The one warning or error in this log is in the output."
-    : `All ${check.found.toLocaleString("en-US")} different warnings and errors are in the output.`;
+    : `${check.kept.toLocaleString("en-US")} of ${check.found.toLocaleString("en-US")} different warnings and errors are in the output.`;
 }
