@@ -6,7 +6,8 @@ Only counts are stored (tokens before and after, method, route), never prompt te
 import hashlib
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
 from fastapi import HTTPException
@@ -196,27 +197,29 @@ def week(user_id: str, tz: str = "UTC", now: datetime | None = None) -> dict:
     Like every count here it covers signed-in website runs and API key calls. Toksnip running on
     someone's own computer (Claude Code, Cursor, the Mac app) never reports to the server.
     """
-    now = now or datetime.now(timezone.utc)
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        tz, zone = "UTC", timezone.utc
+    now = (now or datetime.now(timezone.utc)).astimezone(zone)
+    today = now.date()
+    monday = today - timedelta(days=today.weekday())
+    first = monday - timedelta(days=7)
+    # Local midnights as instants, so the database needs no time zone names of its own: some Postgres
+    # builds leave out older ones such as Asia/Calcutta, which Chrome still reports.
+    starts = [datetime.combine(first + timedelta(days=i), time(), zone) for i in range((today - first).days + 1)]
     with connection() as conn, conn.cursor() as cur:
-        try:
-            cur.execute("SELECT (%s::timestamptz AT TIME ZONE %s)::date AS today", (now, tz))
-        except psycopg.errors.InvalidParameterValue:  # a zone this Postgres does not know
-            conn.rollback()
-            tz = "UTC"
-            cur.execute("SELECT (%s::timestamptz AT TIME ZONE %s)::date AS today", (now, tz))
-        today = cur.fetchone()["today"]
-        monday = today - timedelta(days=today.weekday())
         cur.execute(
             """
-            SELECT (created_at AT TIME ZONE %s)::date AS day, source, count(*) AS requests,
+            SELECT width_bucket(created_at, %s::timestamptz[]) AS bucket, source, count(*) AS requests,
                    sum(tokens_before) AS tokens_before, sum(tokens_after) AS tokens_after
             FROM usage_events
-            WHERE user_id = %s AND created_at >= (%s::date::timestamp AT TIME ZONE %s) AND created_at <= %s
+            WHERE user_id = %s AND created_at >= %s AND created_at <= %s
             GROUP BY 1, 2
             """,
-            (tz, user_id, monday - timedelta(days=7), tz, now),
+            (starts, user_id, starts[0], now),
         )
-        rows = list(cur.fetchall())
+        rows = [{**r, "day": first + timedelta(days=r["bucket"] - 1)} for r in cur.fetchall()]
     current = [r for r in rows if r["day"] >= monday]
     days = [monday + timedelta(days=i) for i in range(today.weekday() + 1)]
     return {
