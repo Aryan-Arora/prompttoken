@@ -12,6 +12,8 @@ import Carbon.HIToolbox  // kVK_ANSI_C / kVK_ANSI_V key codes
 final class CompressShortcut {
     /// The local service address and session key, or nil while it is starting.
     var endpoint: () -> (URL, String)? = { nil }
+    /// Called after a shortened text was taken and counted.
+    var onUsed: (() -> Void)?
     let preview = PreviewPanel()
     private var busy = false
     /// Bumped on every run and on cancel, so a stale run does nothing once it is superseded.
@@ -87,7 +89,7 @@ final class CompressShortcut {
             case .failure(let message):
                 preview.close()
                 preview.showMessage(message, seconds: 4)
-            case .success(let short, let before, let after):
+            case .success(let short, let before, let after, let runID):
                 // An empty result would delete the selection.
                 guard after < before, short != text, !short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     preview.close()
@@ -102,9 +104,11 @@ final class CompressShortcut {
                 case .cancel:
                     break
                 case .copy:
+                    count(runID, base: base, key: key)
                     copy(short)
                     preview.showMessage("\(saving). Copied: paste it with ⌘V.", seconds: 4)
                 case .replace:
+                    count(runID, base: base, key: key)
                     await replace(short, saving: saving, target: target, canReplace: canReplace)
                 }
             }
@@ -164,7 +168,7 @@ final class CompressShortcut {
     // MARK: - Local service
 
     private enum Outcome {
-        case success(String, Int, Int)
+        case success(String, Int, Int, String?)
         case failure(String)
     }
 
@@ -172,6 +176,7 @@ final class CompressShortcut {
         var request = URLRequest(url: base.appendingPathComponent("compress"), timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("shortcut", forHTTPHeaderField: "X-Toksnip-Source")
         request.httpShouldHandleCookies = false  // keep our session cookie; do not let URLSession replace it
         request.setValue("toksnip_session=\(key)", forHTTPHeaderField: "Cookie")
         let body: [String: Any] = ["text": text, "method": "auto", "level": "medium", "tokenizers": ["gpt-4o"]]
@@ -187,9 +192,22 @@ final class CompressShortcut {
                   let before = counts["before"] as? Int, let after = counts["after"] as? Int else {
                 return .failure("Toksnip sent an unexpected reply.")
             }
-            return .success(short, before, after)
+            return .success(short, before, after, json["run_id"] as? String)
         } catch {
             return .failure("Could not reach the local Toksnip service.")
+        }
+    }
+
+    /// Adds the run to the stats on this Mac. Only runs the user takes count; a cancelled preview does not.
+    private func count(_ runID: String?, base: URL, key: String) {
+        guard let runID else { return }
+        var request = URLRequest(url: base.appendingPathComponent("local/runs/\(runID)/used"), timeoutInterval: 5)
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false
+        request.setValue("toksnip_session=\(key)", forHTTPHeaderField: "Cookie")
+        Task { @MainActor [weak self] in
+            _ = try? await URLSession.shared.data(for: request)
+            self?.onUsed?()
         }
     }
 

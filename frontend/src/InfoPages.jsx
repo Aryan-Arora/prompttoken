@@ -297,6 +297,7 @@ function Privacy() {
         <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. Toksnip does not add the prompt to your account automatically. Prompt text and results are stored only when you explicitly choose <strong>Save to account</strong>.</p>
         <dl className="info-details">
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
+          <div><dt>Mac app stats</dt><dd>The app keeps a count of each compression in a file on your Mac: the time, where it ran, the kind of text, token counts and warning types. It never holds your text or file names, and Toksnip does not receive it. You can turn it off or clear it in the app’s Settings.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
       </section>

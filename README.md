@@ -94,7 +94,7 @@ npm ci --prefix frontend
 open desktop/dist/Toksnip.app
 ```
 
-The app bundles Python and starts its own local backend. It opens with the 3D Analyze and Compress cards and includes Benchmarks. The default token counters are bundled for offline use. Optional tokenizers can download files on first use. The app leaves out PyTorch, so the methods that need a language model and new benchmark runs need the full local setup. `bash desktop/make-dmg.sh` turns the app into a disk image. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
+The app bundles Python and starts its own local backend. It opens on your stats (counts kept on this Mac only) and includes Compress, Analyze and Benchmarks. The default token counters are bundled for offline use. Optional tokenizers can download files on first use. The app leaves out PyTorch, so the methods that need a language model and new benchmark runs need the full local setup. `bash desktop/make-dmg.sh` turns the app into a disk image. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
 
 ## What's here
 

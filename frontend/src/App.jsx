@@ -10,10 +10,11 @@ const Account = lazy(() => import("./Account.jsx"));
 const Analyze = lazy(() => import("./Analyze.jsx"));
 const Benchmark = lazy(() => import("./Benchmark.jsx"));
 const Compress = lazy(() => import("./Compress.jsx"));
-const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
+const DesktopStats = lazy(() => import("./DesktopStats.jsx"));
 const Feedback = lazy(() => import("./Feedback.jsx"));
 const InfoPages = lazy(() => import("./InfoPages.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
+if (DESKTOP_BUILD) import("./Desktop.css");
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
@@ -25,13 +26,21 @@ const infoPages = [
   { path: "/security", label: "Security" },
 ];
 
-const pages = [
-  { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
+const pages = DESKTOP_BUILD ? [
+  { path: "/", label: "Stats" },
+  { path: "/compress", label: "Compress" },
+  { path: "/analyze", label: "Analyze" },
+  { path: "/activity", label: "Activity" },
+  { path: "/benchmarks", label: "Benchmarks" },
+  { path: "/settings", label: "Settings" },
+] : [
+  { path: "/", label: "Overview" },
   { path: "/analyze", label: "Analyze" },
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
-  ...(DESKTOP_BUILD ? [] : [{ path: "/mcp", label: "MCP" }]),
+  { path: "/mcp", label: "MCP" },
 ];
+const desktopPaths = DESKTOP_BUILD ? ["/", "/activity", "/settings"] : [];
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
 
@@ -206,7 +215,7 @@ export default function App({ initialPath }) {
           )}
         </div>
       </header>
-      <main id="main-content" className={isHome ? (DESKTOP_BUILD ? "desktop-home" : "home") : "workspace"} tabIndex={-1}>
+      <main id="main-content" className={isHome && !DESKTOP_BUILD ? "home" : "workspace"} tabIndex={-1}>
         {isWorkspace && catalogError && (
           <div className="workspace-notice">
             <p role="status">The tokenizer list couldn’t load. Check the local API connection.</p>
@@ -225,14 +234,15 @@ export default function App({ initialPath }) {
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : (
+        {desktopPaths.includes(page.path) && <DesktopStats key={page.path} path={page.path} navigate={navigate} />}
+        {isHome && !DESKTOP_BUILD && (
           <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)}
             openDraft={(draft) => {
               setText(draft);
               openPage({ pathname: "/compress" });
             }}
           />
-        ))}
+        )}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
