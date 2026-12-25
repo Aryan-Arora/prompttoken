@@ -13,6 +13,7 @@ const Compress = lazy(() => import("./Compress.jsx"));
 const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
 const Feedback = lazy(() => import("./Feedback.jsx"));
 const InfoPages = lazy(() => import("./InfoPages.jsx"));
+const Owner = lazy(() => import("./Owner.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
@@ -73,7 +74,8 @@ export default function App({ initialPath }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const infoPage = infoPages.find((entry) => entry.path === path);
   const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
-  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || notFound;
+  const ownerPage = path === "/owner" && !DESKTOP_BUILD ? { path: "/owner", label: "Owner" } : null;
+  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || ownerPage || notFound;
   const isHome = page.path === "/";
   const isWorkspace = workspacePaths.includes(page.path);
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
@@ -236,6 +238,7 @@ export default function App({ initialPath }) {
         ))}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
+        {ownerPage && <Owner navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}

@@ -1,3 +1,4 @@
+import { track } from "./analytics.js";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL, friendlyError } from "./api.js";
@@ -80,6 +81,8 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
       const count = body.tokens?.["gpt-4o"];
       if (!count) throw new Error("The GPT-4o tokenizer is unavailable. Try another counter in the full editor.");
       setDraft({ text: draft.text, result: { ...body, count } });
+      track("compress", { method: "auto", level: "medium", route: body.auto?.route, saved: count.saved_pct,
+        warned: body.warnings?.length ? "yes" : "no", signed_in: body.receipt ? "yes" : "no" });
     } catch (issue) {
       setError(controller.signal.aborted ? friendlyError(null, 504) : friendlyError(issue));
     } finally {

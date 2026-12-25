@@ -1,5 +1,7 @@
 """Pydantic request models for the public HTTP API."""
 
+import uuid
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -90,3 +92,23 @@ class FeedbackRequest(BaseModel):
 class EventRequest(BaseModel):
     name: str = Field(max_length=40)
     props: dict = Field(default_factory=dict)
+
+
+class SharedDay(BaseModel):
+    day: date
+    app: Literal["claude-code", "codex", "cursor", "mac-app", "other"]
+    runs: int = Field(ge=1, le=10**9)
+    tokens_saved: int = Field(ge=-10**12, le=10**12)
+
+
+class SharedSavingsRequest(BaseModel):
+    id: uuid.UUID
+    days: list[SharedDay] = Field(min_length=1, max_length=200)
+
+
+class SharedComputerRequest(BaseModel):
+    id: uuid.UUID
+
+
+class SharedConnectRequest(SharedComputerRequest):
+    code: str = Field(min_length=8, max_length=100)
