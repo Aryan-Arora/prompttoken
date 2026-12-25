@@ -4,6 +4,7 @@ import functools
 from typing import Annotated, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
@@ -13,7 +14,7 @@ import shlex
 import subprocess
 import time
 
-from . import file_reader, log_sources, logs, services, tokenizers
+from . import file_reader, local_stats, log_sources, logs, services, tokenizers
 from ._version import engine_version
 from .sample_log import SAMPLE_NAME, sample_log
 
@@ -245,6 +246,16 @@ def compress_prompt(
 LOG_MAX_CHARACTERS = 2_000_000  # line-based log compaction stays fast at this size
 
 
+def _count(ctx: Context | None, route: str | None, before: int, after: int, warnings=()) -> None:
+    """Add one run to the counts kept on this computer (`toksnip week` shows them). Only the tools below
+    do this: compress_prompt gets text the conversation has already paid for, so nothing is saved."""
+    try:
+        client = ctx.request_context.session.client_params.client_info.name
+    except (AttributeError, ValueError):  # called outside a request, or the client gave no name
+        client = None
+    local_stats.record("mcp", route, "gpt-4o", before, after, warnings, client)
+
+
 class FileResult(BaseModel):
     path: str
     text: str
@@ -256,6 +267,7 @@ class FileResult(BaseModel):
     risky_items_removed: int = 0
     warnings: list[str] = []
     code_shrunk: dict[str, int] = {}
+    warning_codes: list[str] = []
 
 
 def _compress_read(text: str, is_log: bool, query: str, level: str) -> dict:
@@ -303,19 +315,23 @@ def _lean(path: str, result: dict) -> FileResult:
         question=(auto.get("question") or {}).get("text"),
         risky_items_removed=len(result["lost"]),
         warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
+        warning_codes=[w["code"] for w in result.get("warnings", [])],
         code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v and k != "functions"},
     )
 
 
-def _read_one(path: str, query: str, level: str, tail_lines: int) -> FileResult:
+def _read_one(path: str, query: str, level: str, tail_lines: int, ctx: Context | None) -> FileResult:
     if path == SAMPLE_NAME and not (file_reader.allowed_roots()[0] / path).exists():
         # `toksnip setup` suggests this name, so a first try works in any project.
+        # It is a demonstration, so it is not counted.
         return _lean(f"{SAMPLE_NAME} (built-in sample)", _compress_read(sample_log(), True, query, level))
     try:
         target, text, is_log = file_reader.read_text(path, tail_lines)
     except file_reader.FileRefused as exc:
         raise services.ServiceInputError(str(exc)) from exc
-    return _lean(str(target), _compress_read(text, is_log, query, level))
+    result = _lean(str(target), _compress_read(text, is_log, query, level))
+    _count(ctx, result.route, result.tokens_before, result.tokens_after, result.warning_codes)
+    return result
 
 
 @mcp.tool(
@@ -329,13 +345,14 @@ def read_file_compressed(
     query: Annotated[str, Field(description="Optional question: keep only the parts that answer it")] = "",
     level: Literal["light", "medium", "aggressive"] = "medium",
     tail_lines: Annotated[int, Field(ge=0, description="Read only the last N lines (0 = whole file)")] = 0,
+    ctx: Context | None = None,
 ) -> str:
     """Read a file and return a shortened version. Use this instead of reading a long log, saved command
     output or document directly: the full text never enters the conversation, which saves the tokens. Not
     for source code, which is kept as it is. Logs keep
     every distinct warning and error and any unusual values; with a query, only relevant sentences stay.
     The reply is one summary line followed by the shortened text."""
-    return _plain(_read_one(path, query, level, tail_lines))
+    return _plain(_read_one(path, query, level, tail_lines, ctx))
 
 
 @mcp.tool(
@@ -347,19 +364,21 @@ def read_files_compressed(
     paths: Annotated[list[str], Field(min_length=1, max_length=20, description="Up to 20 files")],
     query: Annotated[str, Field(description="Optional question applied to every file")] = "",
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Read several files at once and return each shortened. Prefer this over reading them directly."""
-    files = [_read_one(p, query, level, 0) for p in paths]
+    files = [_read_one(p, query, level, 0, ctx) for p in paths]
     total = _summary(f"{len(files)} files", sum(f.tokens_before for f in files), sum(f.tokens_after for f in files))
     return total + "\n\n" + "\n\n".join(_plain(f) for f in files)
 
 
-def _remote_logs(label: str, fetch, level: str, limit: int) -> str:
+def _remote_logs(label: str, fetch, level: str, limit: int, ctx: Context | None) -> str:
     try:
         lines = fetch()
     except log_sources.SourceError as exc:
         raise services.ServiceInputError(str(exc)) from exc
     compacted, counts = log_sources.compact_lines(lines, level)
+    _count(ctx, "logs", counts["before"], counts["after"])
     notes = "".join(f"\n[toksnip] {note}" for note in log_sources.notes(lines, compacted, limit))
     return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + notes + "\n" + compacted
 
@@ -369,12 +388,13 @@ def loki_logs_compressed(
     since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
     limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Fetch log lines from Loki and return them compacted: repeats collapsed, every distinct warning
     and error kept. Uses LOKI_URL and LOKI_TOKEN (or LOKI_USER/LOKI_PASSWORD) from the MCP server's
     environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("loki " + query, lambda: log_sources.loki_lines(
-        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level, limit)
+        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 def datadog_logs_compressed(
@@ -382,11 +402,12 @@ def datadog_logs_compressed(
     since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
     limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Fetch logs from Datadog and return them compacted. Uses DD_API_KEY, DD_APP_KEY and DD_SITE from
     the MCP server's environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("datadog " + query, lambda: log_sources.datadog_lines(
-        query, log_sources.parse_since(since), limit), level, limit)
+        query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 # Only listed when configured: every listed tool costs context tokens in each conversation.
@@ -408,6 +429,7 @@ def run_command_compressed(
     cwd: Annotated[str, Field(description="Project folder to run in, as a full path (default: the first allowed folder)")] = "",
     timeout_seconds: Annotated[int, Field(ge=1, le=900)] = 120,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Run a command and return its output (stdout and stderr together) compacted: repeated lines are
     collapsed and every distinct error and warning is kept. Use this for test runs, builds and log
@@ -438,6 +460,7 @@ def run_command_compressed(
     result = services.compress_prompt(output, tokenizer_ids=["gpt-4o"], method="logs", level=level,
                                       max_characters=LOG_MAX_CHARACTERS)
     counts = result["tokens"]["gpt-4o"]
+    _count(ctx, "logs", counts["before"], counts["after"], [w["code"] for w in result.get("warnings", [])])
     status = "timed out" if timed_out else f"exit code {code}"
     seconds = round(time.monotonic() - started, 1)
     return _summary(command, counts["before"], counts["after"], f"; {status}; {seconds}s") + "\n" + result["compressed"]

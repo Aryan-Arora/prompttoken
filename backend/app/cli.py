@@ -2,6 +2,7 @@
 
     toksnip setup       connect Toksnip to Claude Code and Cursor, then show it working on a sample log
     toksnip try [FILE]  show what Toksnip saves on a log or command output (- reads standard input)
+    toksnip week        tokens saved this week by Claude Code, Cursor and the Mac app on this computer
     toksnip             the MCP server itself; Claude Code, Cursor and other tools start it this way
 """
 import argparse
@@ -9,8 +10,10 @@ import asyncio
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 SERVER = "toksnip"
@@ -209,6 +212,79 @@ def try_file(path: str | None) -> int:
     return 0
 
 
+def _where(row: dict) -> str:
+    if row["source"] != "mcp":
+        return "Mac app"
+    name = row["client"] or "Other tools"
+    if name.lower() == "claude-code":
+        return "Claude Code"
+    return "Cursor" if name.lower().startswith("cursor") else name
+
+
+def _change(saved: int) -> str:
+    return f"{abs(saved):,} tokens {'added' if saved < 0 else 'saved'}"
+
+
+def week(today: date | None = None) -> int:
+    """This calendar week from Monday, in local time, from the counts kept on this computer."""
+    from . import local_stats
+
+    today = today or date.today()
+    monday = today - timedelta(days=today.weekday())
+    rows = local_stats.daily(today.weekday() + 8)  # back to last week's Monday
+    current = [r for r in rows if r["day"] >= monday.isoformat()]
+
+    def saved(some):
+        return sum(r["tokens_before"] - r["tokens_after"] for r in some)
+
+    last = [r for r in rows if r["day"] < monday.isoformat()]
+    last_line = f"All of last week: {_change(saved(last))}." if last else "Nothing was counted last week."
+    print(f"This week, since Monday {monday.day} {monday:%B}")
+    if not current:
+        print(f"  Nothing counted yet. {last_line}")
+        print("  Ask Claude Code or Cursor to read a long log with Toksnip, then run this again.")
+    else:
+        total, before = saved(current), sum(r["tokens_before"] for r in current)
+        runs = sum(r["runs"] for r in current)
+        share = f", {abs(100 * total / before):.0f}% {'longer' if total < 0 else 'shorter'}" if before else ""
+        print(f"  {_change(total)}{share}, in {runs:,} {'run' if runs == 1 else 'runs'}. {last_line}\n")
+        days = [monday + timedelta(days=i) for i in range(today.weekday() + 1)]
+        per_day = {d: saved(r for r in current if r["day"] == d.isoformat()) for d in days}
+        peak = max(1, *map(abs, per_day.values()))
+        for day, amount in per_day.items():
+            print(f"  {day:%a} {amount:>12,}  {'#' * round(24 * max(0, amount) / peak)}".rstrip())
+        print()
+        places = {}
+        for r in current:
+            places.setdefault(_where(r), []).append(r)
+        for name, some in sorted(places.items(), key=lambda item: -saved(item[1])):
+            print(f"  {name:<20} {saved(some):>12,}")
+    print("\nThis compares the shortened text with the full text (GPT-4o token count). It is not your bill.")
+    if not local_stats.enabled():
+        print("Counting is off. Turn it on with: toksnip week --on")
+    print(f"Counted on this computer only and never sent anywhere. No text or file names are kept: {local_stats.path()}")
+    return 0
+
+
+def week_action(action: str | None) -> int:
+    from . import local_stats
+
+    try:
+        if action is None:
+            return week()
+        if action == "clear":
+            local_stats.clear()
+            print("Deleted every count on this computer.")
+        else:
+            local_stats.set_setting("enabled", "1" if action == "on" else "0")
+            if action == "on" and not local_stats.enabled():
+                raise SetupProblem("TOKSNIP_STATS is set to off, so counting stays off until you remove it.")
+            print("Counting is on." if action == "on" else "Counting is off. Earlier counts are kept; delete them with: toksnip week --clear")
+    except (sqlite3.Error, OSError) as exc:
+        raise SetupProblem(f"Could not use the counts in {local_stats.path()}: {exc}") from exc
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv and not sys.stdin.isatty():
@@ -224,6 +300,10 @@ def main(argv: list[str] | None = None) -> int:
                      help="also let the assistant run commands through Toksnip (off by default)")
     one = sub.add_parser("try", help="show what Toksnip saves on a log or command output")
     one.add_argument("file", nargs="?", help="file to read, or - for standard input (default: a built-in sample)")
+    weekly = sub.add_parser("week", help="show the tokens saved this week on this computer")
+    choice = weekly.add_mutually_exclusive_group()
+    for name, text in (("off", "stop counting"), ("on", "start counting again"), ("clear", "delete every count")):
+        choice.add_argument(f"--{name}", dest="change", action="store_const", const=name, help=text)
     args = parser.parse_args(argv)
     if args.action is None:
         parser.print_help()
@@ -231,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     # Terminal output only: hide the "PyTorch was not found" notice, which reads like an error.
     os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
     try:
+        if args.action == "week":
+            return week_action(args.change)
         return setup(args.commands) if args.action == "setup" else try_file(args.file)
     except (SetupProblem, ValueError, RuntimeError) as exc:
         print(f"toksnip: {exc}", file=sys.stderr)
