@@ -46,6 +46,12 @@ jobs:
         run: |
           version=$(python -c "import re;print(re.search(r'^version = \"([^\"]+)\"', open('backend/pyproject.toml').read(), re.M).group(1))")
           test "${GITHUB_REF_NAME}" = "v${version}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
+          python - "$version" <<'PY'
+          import json, sys
+          m = json.load(open("docs/discovery/server.json"))
+          bad = [v for v in (m["version"], *(p["version"] for p in m["packages"])) if v != sys.argv[1]]
+          sys.exit(f"docs/discovery/server.json versions {bad} != {sys.argv[1]}" if bad else 0)
+          PY
 
       - name: Build toksnip and toksnip-sdk
         run: |
@@ -111,6 +117,42 @@ jobs:
         with:
           repository-url: https://test.pypi.org/legacy/
           skip-existing: true
+
+  # Updates the MCP Registry listing (io.github.Aryan-Arora/toksnip) once the PyPI upload is done.
+  # GitHub OIDC proves the workflow runs in Aryan-Arora's repository, so no token is stored.
+  registry:
+    name: MCP Registry listing
+    if: github.event_name == 'release'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Wait until PyPI serves this version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for i in $(seq 1 30); do
+            curl -sf "https://pypi.org/pypi/toksnip/${version}/json" >/dev/null && exit 0
+            sleep 20
+          done
+          echo "toksnip ${version} is not on PyPI yet"; exit 1
+
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+
+      - name: Publish the listing
+        run: |
+          cd docs/discovery
+          ../../mcp-publisher validate
+          ../../mcp-publisher login github-oidc
+          ../../mcp-publisher publish
 
   docker:
     name: Docker image to GitHub Container Registry

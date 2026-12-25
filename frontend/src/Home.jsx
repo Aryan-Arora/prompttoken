@@ -24,8 +24,8 @@ function Hero({ navigate, showLog }) {
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
           <span className="home-kicker"><i /> Log and prompt compression</span>
-          <h1 id="home-heading">Compress prompts. <span>Cut token costs.</span></h1>
-          <p>Fit more into your Claude or ChatGPT limit. Trim logs, prompts and documents before they reach the model, protect critical instructions and review every edit.</p>
+          <h1 id="home-heading">Make your AI limits <span>last longer.</span></h1>
+          <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>
@@ -33,7 +33,7 @@ function Hero({ navigate, showLog }) {
               Add to Claude / Cursor
             </a>
           </div>
-          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up your limit <Icon name="arrow" size={16} /></a>
+          <a href="/claude-code-limit" onClick={navigate} className="hero-estimate">What uses up a Claude Code limit <Icon name="arrow" size={16} /></a>
         </div>
         <Fold />
       </div>
