@@ -328,10 +328,10 @@ def _razorpay(path, payload=None, method="POST"):
                     headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"})
 
 
-def _dodo(path, payload=None):
+def _dodo(path, payload=None, method="POST"):
     live = os.getenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode").lower() == "live_mode"
     return _request(f"https://{'live' if live else 'test'}.dodopayments.com/{path}",
-                    data=json.dumps(payload or {}).encode(),
+                    data=json.dumps(payload or {}).encode() if method == "POST" else None, method=method,
                     headers={"Authorization": f"Bearer {os.environ['DODO_PAYMENTS_API_KEY']}",
                              "Content-Type": "application/json", "User-Agent": "toksnip"})
 
@@ -361,7 +361,10 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
             "return_url": f"{site_url()}/account?billing=returned",
             "cancel_url": f"{site_url()}/account?billing=cancelled",
         }
-        if email:
+        row = _row(user_id)
+        if row and row.get("provider") == "dodo" and row.get("customer_id"):
+            payload["customer"] = {"customer_id": row["customer_id"]}
+        elif email:
             payload["customer"] = {"email": email}
         if currency == "inr":  # UPI is offered only for an Indian billing address
             payload["billing_address"] = {"country": "IN"}
@@ -583,16 +586,25 @@ DODO_STATUS = {"pending": "incomplete", "active": "active", "past_due": "past_du
 
 
 def apply_dodo(event) -> str:
-    sub = event.get("data") or {}
-    if not str(event.get("type", "")).startswith("subscription.") or not sub.get("subscription_id"):
+    sub, user_id = event.get("data") or {}, None
+    kind, sub_id = str(event.get("type", "")), sub.get("subscription_id")
+    if not sub_id:
         return "ignored"
-    sub_id = sub["subscription_id"]
-    user_id = (sub.get("metadata") or {}).get("user_id") or _user_for_subscription("dodo", sub_id)
+    if kind == "payment.succeeded":
+        # Dodo documents checkout metadata as reaching the payment, and does not say whether it also
+        # reaches the subscription. So a first payment links the subscription to its account.
+        user_id = (sub.get("metadata") or {}).get("user_id")
+        if not user_id or _user_for_subscription("dodo", sub_id):
+            return "ignored"
+        sub = _dodo(f"subscriptions/{urllib.parse.quote(sub_id, safe='')}", method="GET")
+    elif not kind.startswith("subscription."):
+        return "ignored"
+    user_id = user_id or (sub.get("metadata") or {}).get("user_id") or _user_for_subscription("dodo", sub_id)
     if not user_id:
         return "ignored: unknown subscription"
     status = DODO_STATUS.get(sub.get("status"), "canceled")
-    if status == "active" and sub.get("cancel_at_next_billing_date"):
-        status = "canceling"
+    if sub.get("status") in ("active", "cancelled") and sub.get("cancel_at_next_billing_date"):
+        status = "canceling"  # paid until next_billing_date
     if status in ("canceled", "incomplete"):
         # An abandoned checkout, or an old subscription ending after a new one was bought, must not
         # take away the plan the account has now.

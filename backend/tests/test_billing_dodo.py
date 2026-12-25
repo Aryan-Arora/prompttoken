@@ -107,16 +107,20 @@ def calls(monkeypatch):
     made = []
 
     def fake_request(url, *, data=None, headers=None, method="POST"):
-        made.append((url, json.loads(data)))
+        made.append((url, json.loads(data) if data else None))
+        if method == "GET":
+            return {"subscription_id": "sub_9", "product_id": "pdt_pro_inr", "status": "active", "metadata": {},
+                    "customer": {"customer_id": "cus_9"}, "cancel_at_next_billing_date": False,
+                    "next_billing_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()}
         return {"checkout_url": "https://test.checkout.dodopayments.com/s", "link": "https://portal.test/x"}
 
     monkeypatch.setattr(billing, "_request", fake_request)
     return made
 
 
-def send(client, user, status, *, sub="sub_1", product="pdt_pro", at=0, end=30, **extra):
+def send(client, user, status, *, sub="sub_1", product="pdt_pro", at=0, end=30, kind="subscription.updated", **extra):
     now = datetime.now(timezone.utc)
-    event = {"business_id": "bus_1", "type": "subscription.updated",
+    event = {"business_id": "bus_1", "type": kind,
              "timestamp": (now + timedelta(seconds=at)).isoformat().replace("+00:00", "Z"),
              "data": {"payload_type": "Subscription", "subscription_id": sub, "product_id": product,
                       "status": status, "customer": {"customer_id": "cus_1", "email": "a@example.com"},
@@ -174,8 +178,26 @@ def test_subscription_lifecycle(account, calls, monkeypatch):
     assert client.get("/account/billing").json()["plan"] == "pro"
     send(client, account, "active", at=-100)  # late and out of order
     assert client.get("/account/billing").json()["status"] == "canceling"
+    # cancelled, but paid to the end of the period
+    assert send(client, account, "cancelled", at=4.5, cancel_at_next_billing_date=True) == "canceling"
+    assert client.get("/account/billing").json()["plan"] == "pro"
     assert send(client, account, "cancelled", at=5) == "canceled"
     assert client.get("/account/billing").json()["plan"] == "free"
+    client.post("/account/billing/checkout", json={"plan": "pro"})  # buying again reuses the customer
+    assert calls[-1][1]["customer"] == {"customer_id": "cus_1"}
+
+
+@needs_db
+def test_first_payment_links_a_subscription_without_metadata(account, calls):
+    client = TestClient(app)
+    assert send(client, None, "active", sub="sub_9").startswith("ignored")
+    assert client.get("/account/billing").json()["plan"] == "free"
+    assert send(client, account, "succeeded", sub="sub_9", at=1, kind="payment.succeeded") == "active"
+    assert calls == [("https://test.dodopayments.com/subscriptions/sub_9", None)]
+    assert client.get("/account/billing").json()["plan"] == "pro"
+    # renewals follow the stored link and need no further lookup
+    assert send(client, account, "succeeded", sub="sub_9", at=2, kind="payment.succeeded") == "ignored"
+    assert send(client, None, "on_hold", sub="sub_9", at=3) == "on_hold"
 
 
 @needs_db

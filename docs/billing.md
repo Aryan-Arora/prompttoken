@@ -47,14 +47,22 @@ live have separate products, keys and webhooks.
    Copy each product id (`pdt_...`).
 2. Developer → API keys: create a key.
 3. Developer → Webhooks: add `https://toksnip.com/api/billing/webhook/dodo`, select all
-   `subscription.*` events and copy the signing key (`whsec_...`).
+   `subscription.*` events plus `payment.succeeded`, and copy the signing key (`whsec_...`).
 4. In Vercel set `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PRODUCT_PRO`,
    `DODO_PRODUCT_TEAM`, `DODO_PRODUCT_PRO_INR`, `DODO_PRODUCT_TEAM_INR`. For the live account also set
    `DODO_PAYMENTS_ENVIRONMENT=live_mode`; without it everything goes to Dodo's test mode. Use the
    Preview environment for test keys and Production for live ones. Redeploy.
-5. Buy and cancel a plan. **Check first that the plan appears on the Account page:** it depends on the
-   account id we attach to the checkout coming back in the subscription webhook, which Dodo's docs do
-   not state for checkout sessions and which has not been tested against Dodo itself.
+5. Buy and cancel a plan. **Check first that the plan appears on the Account page.** We attach the
+   account id to the checkout. If Dodo does not copy it to the subscription (its docs do not say), the
+   first `payment.succeeded` webhook links the two. Neither path has run against Dodo itself yet.
+   Test card `4242 4242 4242 4242`, expiry 06/32, CVC 123; test UPI id `success@upi`.
+6. The database is shared by Preview and Production, so a test purchase gives that account a real plan.
+   Vercel previews ask for a login, which blocks webhooks: add Vercel's
+   `x-vercel-protection-bypass` secret to the test webhook address. Use your own account and cancel
+   afterwards. Never leave test keys in Production: anyone could then
+   get Pro with a test card.
+7. When you refund a payment in full, also cancel the subscription in Dodo. A refund alone does not end
+   the plan here.
 
 Checkout stays closed until the API key, the webhook key and a Pro product are all set. Turning it on
 replaces the early access form on the home page with "Choose Pro" and "Choose Team".
