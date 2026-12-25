@@ -156,7 +156,7 @@ def has_material_block(text):
     return False
 
 
-# The same for text that is not in Latin letters. Hindi, Chinese and Japanese have their own patterns.
+# The same for text that is not in Latin letters. Hindi and Chinese have their own patterns.
 # For every script, a short first or last paragraph is kept whole, because that is where people type
 # what they want done with the text they pasted.
 _INSTRUCTION_OTHER = re.compile(
@@ -169,12 +169,10 @@ _INSTRUCTION_OTHER = re.compile(
     r"省略|提及|提到|回答|输出|輸出|翻译|翻譯|重复|重複|解释|解釋|包含)"
     r"|如果[^。！？\n]{0,60}(?:请|請|就说|就說|则回答|則回答|回答|回复|回覆|告诉我|告訴我)"
     r"|(?:用|以|使用)\s*(?:中文|英文|英语|英語|JSON|Markdown|表格|列表|要点|要點)"
-    r"|(?:不超过|不超過|最多|少于|少於|控制在)\s*\d+\s*(?:个|個)?(?:字|词|詞|句|条|條|点|點|段)"
-    r"|(?:ください|下さい|しなさい|しないこと|すること)[。！]?\s*$|^\s*あなたは"
-    r"|(?:のみ|だけ)(?:を|で|に)?(?:使|用い|基づ|回答|答え)",
+    r"|(?:不超过|不超過|最多|少于|少於|控制在)\s*\d+\s*(?:个|個)?(?:字|词|詞|句|条|條|点|點|段)",
     re.I,
 )
-SHORT_PARAGRAPH = 60  # words, or Chinese and Japanese characters
+SHORT_PARAGRAPH = 60  # words, or Chinese characters
 
 
 def other_script_spans(text):

@@ -6,11 +6,11 @@ module finds the words in those scripts:
 
 * Scripts that put spaces between words: a word is letters plus their combining marks, so a Hindi
   vowel sign never splits a word. A few common endings are stripped, as the English path does.
-* Chinese and Japanese have no spaces: pairs of neighbouring characters stand in for words, and a run
-  of katakana counts as one word. Hiragana is mostly grammar and is skipped.
+* Chinese has no spaces: pairs of neighbouring characters stand in for words.
 
 A script is in MATCHED only if it passed the test in docs/evidence.md ("Hindi, Chinese and other
-scripts"). For any other script the question route leaves the text as it is.
+scripts"). For anything else the question route leaves the text as it is: Japanese, Tamil and Urdu were
+measured and missed the mark, and Korean, Hebrew and Thai were not measured.
 """
 import re
 import unicodedata
@@ -23,12 +23,14 @@ BLOCKS = {
     "hangul": "\u1100-\u11ff\uac00-\ud7a3", "arabic": "\u0600-\u06ff", "cyrillic": "\u0400-\u04ff",
     "greek": "\u0370-\u03ff", "hebrew": "\u0590-\u05ff", "thai": "\u0e00-\u0e7f",
 }
-MATCHED = {"devanagari", "bengali", "gurmukhi", "gujarati", "odia", "tamil", "telugu", "kannada", "malayalam",
+MATCHED = {"devanagari", "bengali", "gurmukhi", "gujarati", "odia", "telugu", "kannada", "malayalam",
            "cjk", "arabic", "cyrillic", "greek"}
 MAIN_SHARE = 0.3  # the same share language.detect uses
 
 _BLOCK = {name: re.compile(f"[{chars}]") for name, chars in BLOCKS.items()}
 _ANY = re.compile("[" + "".join(BLOCKS.values()) + "]")
+_KANA = re.compile(r"[\u3041-\u30fa]")
+_URDU = re.compile(r"[\u0679\u0688\u0691\u06ba\u06d2]")  # letters Urdu adds to the Arabic script
 _LETTER = re.compile(r"[^\W\d_]")
 _ASCII = re.compile(r"[a-z0-9]+")
 _CJK_CHAR = re.compile(f"[{BLOCKS['cjk']}]")
@@ -69,12 +71,17 @@ PREFIX = {"tamil": 5, "telugu": 5, "kannada": 5, "malayalam": 5, "bengali": 5, "
 
 
 def main_script(text):
-    """The script most of `text` is written in, or "" when that is Latin (or there are no letters)."""
+    """The script most of `text` is written in, or "" when that is Latin (or there are no letters).
+    "cjk" is Chinese; Japanese and Urdu share a script with another language and get their own name."""
     if not _ANY.search(text):
         return ""
     letters = len(_LETTER.findall(text)) or 1
     name, most = max(((n, len(rx.findall(text))) for n, rx in _BLOCK.items()), key=lambda item: item[1])
-    return name if most / letters >= MAIN_SHARE else ""
+    if most / letters < MAIN_SHARE:
+        return ""
+    if name == "cjk" and len(_KANA.findall(text)) > 0.1 * most:
+        return "japanese"
+    return "urdu" if name == "arabic" and _URDU.search(text) else name
 
 
 def has_script(text, name):
@@ -109,7 +116,7 @@ def _shorten(word, script):
 def terms(text, script):
     """The set of words of `text` used for matching."""
     text = unicodedata.normalize("NFKC", text).lower()
-    if script == "cjk":
+    if script in ("cjk", "japanese"):
         out = set(_ASCII.findall(text)) | set(_KATAKANA.findall(text))
         for run in _HAN.findall(_CJK_STOP.sub(" ", text)):
             out.update(run[i:i + 2] for i in range(len(run) - 1))
@@ -119,7 +126,7 @@ def terms(text, script):
         plain = _normal(word)
         if word in _STOP or plain in _NORMAL_STOP or not plain:
             continue
-        out.add(_shorten(plain, script) if has_script(word, script) else plain)
+        out.add(_shorten(plain, script) if _ANY.search(word) else plain)
     return out
 
 

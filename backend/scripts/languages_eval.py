@@ -56,6 +56,7 @@ def load(root, lang):
 
 def measure(job):
     root, lang, half, shape, level = job
+    lm_pruner.comparable = lambda text, query: True  # measure languages that are left alone in the product too
     rows = load(Path(root), lang)
     cut = (max(r["article"] for r in rows) + 1) // 2
     rows = [r for r in rows if (r["article"] < cut) == (half == "dev")]

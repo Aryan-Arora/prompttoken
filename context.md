@@ -724,3 +724,9 @@ The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to ne
 ## Tokens saved this week on the person's own computer (2026-12-25)
 
 `toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server, and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
+
+## Documents in Hindi, Chinese and other scripts (2026-12-25)
+
+A question about a document now works in Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Telugu, Kannada, Malayalam, Chinese, Arabic, Russian and Greek, as it did in English. `compressor.sentence_units` knows their full stops, `app/writing.py` finds their words, and `lm_pruner.comparable` stops any cut when the question is in another script than the text or the language did not pass its test (Japanese, Tamil and Urdu failed; Korean, Hebrew and Thai were not measured). On held-out questions at Medium: Hindi 97.1% of answers kept and 22.4% saved on single paragraphs, 99.3% and 35.7% on whole articles; Chinese 97.7% and 19.9%, 98.7% and 32.3%; English 98.7% and 23.1%, 99.5% and 35.4% (`docs/evidence.md`, 6n). No model answered these questions.
+
+`question_detect` also finds a question typed around such a document (and no longer takes minutes on a long text without "." "!" or "?", which plain Chinese text often is), and `improved.other_script_spans` keeps instructions in Hindi and Chinese, plus a short first or last paragraph in any of these scripts. The Aggressive ranking model reads English only, so these texts always use word matching. The website now offers the question box for these languages (`nextStep.js`). Word pruning of typed prompts is still English only.

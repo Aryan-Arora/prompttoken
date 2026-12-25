@@ -482,6 +482,50 @@ for whole articles, the answer is kept at least 95% of the time and no more than
 English, with at least 10% of tokens saved. A script that fails is taken out of `writing.MATCHED`, and its text
 is then left as it is.
 
+Result (Medium, second half, run once, o200k tokens):
+
+| Language | Questions | Paragraph: answer kept | Saved | Article: answer kept | Saved | Verdict |
+|---|---|---|---|---|---|---|
+| English | 558 | 98.7% | 23.1% | 99.5% | 35.4% | reference |
+| Hindi | 558 | 97.1% | 22.4% | 99.3% | 35.7% | passed |
+| Chinese | 558 | 97.7% | 19.9% | 98.7% | 32.3% | passed |
+| Arabic | 558 | 97.0% | 17.1% | 98.2% | 29.9% | passed |
+| Russian | 558 | 98.0% | 21.4% | 99.5% | 34.3% | passed |
+| Greek | 558 | 98.2% | 21.5% | 98.9% | 34.8% | passed |
+| Marathi | 425 | 97.2% | 17.6% | 98.4% | 30.0% | passed |
+| Bengali | 426 | 97.4% | 24.0% | 98.6% | 35.6% | passed |
+| Assamese | 396 | 98.0% | 20.5% | 99.5% | 33.9% | passed |
+| Gujarati | 459 | 98.5% | 18.9% | 99.3% | 32.9% | passed |
+| Punjabi | 445 | 96.9% | 22.4% | 98.7% | 35.3% | passed |
+| Odia | 463 | 98.5% | 19.5% | 99.8% | 33.1% | passed |
+| Telugu | 360 | 98.1% | 19.8% | 98.6% | 32.5% | passed |
+| Kannada | 448 | 98.0% | 20.3% | 99.1% | 33.7% | passed |
+| Malayalam | 370 | 97.3% | 19.6% | 97.9% | 32.9% | passed |
+| Japanese | 243 | 95.1% | 17.7% | 99.2% | 37.3% | failed, left alone |
+| Tamil | 367 | 95.9% | 24.0% | 98.4% | 34.8% | failed, left alone |
+| Urdu | 369 | 96.2% | 21.6% | 98.7% | 33.8% | failed, left alone |
+
+Main, same questions, before this change: Hindi 0.1% saved on paragraphs and 4.2% on articles, Chinese 0.0%
+and 5.2%. The few points on articles came from questions with a number or a Latin name in them.
+
+Other levels, second half, answer kept / saved:
+
+| Level | English paragraph, article | Hindi paragraph, article | Chinese paragraph, article |
+|---|---|---|---|
+| Light | 99.6 / 7.6, 99.8 / 16.9 | 99.5 / 7.9, 99.6 / 17.5 | 99.3 / 7.0, 99.5 / 15.7 |
+| Aggressive (word matching) | 97.5 / 38.0, 99.1 / 53.4 | 95.0 / 37.4, 98.0 / 53.5 | 96.6 / 34.6, 98.4 / 49.9 |
+
+- Japanese, Tamil and Urdu kept the answer over 95% of the time but missed the 2-point mark on single
+  paragraphs, so they are left alone. Korean, Hebrew and Thai were not measured and are left alone too.
+- "Answer kept" means the answer's words are still in the text. No model answered these questions. For the
+  Indian languages other than Hindi, and Urdu, questions whose answer is not in the text word for word were
+  left out (17% to 36% of them).
+- The text is encyclopedia articles translated by people, and the questions reuse many of its words. Reworded
+  questions, legal or chat text, and mixed Hindi and English were not measured.
+- A question in another script than the text ("How many days...?" about a Hindi document) cuts nothing.
+- English did not change: 1,192 runs on English, Spanish, German, Romanian, Turkish and Vietnamese paragraphs
+  and this repository's own documents gave byte-identical replies on main and on this branch.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
