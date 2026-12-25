@@ -278,7 +278,7 @@ function Security({ navigate }) {
           <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
           <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
           <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are <a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>published in the repository</a>.</li>
-          <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
+          <li>The hosted service runs on Vercel, with Postgres on Neon. The model that shortens ordinary typed prompts runs on a Toksnip server at Fly.io in the United States. That server accepts requests only from Toksnip, and does not store or log prompt text.</li>
         </ul>
       </section>
       <section id="security-report">
@@ -296,6 +296,7 @@ function Privacy() {
         <h2>What happens to your prompt</h2>
         <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. Toksnip does not add the prompt to your account automatically. Prompt text and results are stored only when you explicitly choose <strong>Save to account</strong>.</p>
         <dl className="info-details">
+          <div><dt>Hosted website and API</dt><dd>Requests are processed on Vercel. When Auto shortens an ordinary typed prompt, its text is also sent over an encrypted connection to a Toksnip server at Fly.io in the United States, where a model scores which words matter. That server keeps the text in memory only while it scores it, and does not store or log it.</dd></div>
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
