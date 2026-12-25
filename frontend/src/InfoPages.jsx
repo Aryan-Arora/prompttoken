@@ -73,6 +73,8 @@ function GetStarted({ navigate }) {
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
+        <p>Or paste this into your coding agent. It says what it will change first, keeps running commands switched off, and leaves accounts and keys to you.</p>
+        <ExampleCode>Set me up with Toksnip: https://toksnip.com/agent-ready.md</ExampleCode>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
           <li>Add Toksnip to your tool.</li>

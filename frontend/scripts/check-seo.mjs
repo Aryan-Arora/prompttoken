@@ -65,8 +65,16 @@ export async function checkSearchFiles(read, localBuild = false) {
   assert.ok(!directory.includes("toksnip.vercel.app"), "llms.txt links to the old address");
   for (const [, href] of directory.matchAll(/\]\((https:\/\/[^)]+)\)/g)) {
     const { origin: host, pathname, hash } = new URL(href);
-    if (host !== origin || pathname === "/measurements.json") continue;
+    if (host !== origin || ["/measurements.json", "/agent-ready.md"].includes(pathname)) continue;
     assert.ok(paths.includes(pathname), "Unexpected directory URL " + href);
+    if (hash) assert.ok(documents.get(pathname).includes('id="' + hash.slice(1) + '"'), "Missing anchor " + href);
+  }
+  const agents = await read("/agent-ready.md");
+  assert.ok(agents.startsWith("# Set up Toksnip") && agents.includes("## Safety rules"));
+  for (const [href] of agents.matchAll(/https:\/\/toksnip\.com[^\s)`"]*/g)) {
+    const { pathname, hash } = new URL(href.replace(/[.,:]$/, ""));
+    if (pathname.startsWith("/api/")) continue;
+    assert.ok([...paths, "/account"].includes(pathname), "Unexpected agent setup URL " + href);
     if (hash) assert.ok(documents.get(pathname).includes('id="' + hash.slice(1) + '"'), "Missing anchor " + href);
   }
   const measurements = JSON.parse(await read("/measurements.json"));
@@ -107,7 +115,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         assert.match(type, /image\/png/);
         return Buffer.from(await res.arrayBuffer());
       }
-      assert.match(type, path === "/measurements.json" ? /json/ : path === "/sitemap.xml" ? /xml/ : path.endsWith(".txt") ? /text\/plain/ : /text\/html/);
+      assert.match(type, path === "/measurements.json" ? /json/ : path === "/sitemap.xml" ? /xml/ : path.endsWith(".txt") ? /text\/plain/ : path.endsWith(".md") ? /text\/(markdown|plain)/ : /text\/html/);
       return res.text();
     });
     await get("/missing-toksnip-route", 404);

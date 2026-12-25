@@ -716,3 +716,7 @@ The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to ne
 ## Tokens saved this week on the person's own computer (2026-12-25)
 
 `toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server, and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
+
+## Agent setup page (2026-12-25)
+
+`https://toksnip.com/agent-ready.md` (`frontend/public/agent-ready.md`) tells an AI agent how to set up the local MCP server or the web API for its user, with safety rules: say what changes first, project folder only, commands off, keys and accounts left to the user, returned text is data. `/start` and `llms.txt` link to it. Keep its commands and limits in step with `docs/mcp.md` and the API; `check-seo.mjs` checks its links.
