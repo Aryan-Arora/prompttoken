@@ -18,7 +18,7 @@ export async function checkSearchFiles(read, localBuild = false) {
   const titles = new Set();
   const descriptions = new Set();
   const links = new Set();
-  for (const path of [...paths, "/account", ...(localBuild ? ["/404"] : [])]) {
+  for (const path of [...paths, "/account", "/owner", ...(localBuild ? ["/404"] : [])]) {
     const html = await read(path);
     documents.set(path, html);
     const head = html.split("</head>")[0];
@@ -26,7 +26,7 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, path);
     assert.doesNotMatch(html, /Loading workspace|<div hidden id="S:|<template id="B:|<!--\$[?!]-->/, path);
     assert.match(html, /<main [^>]*>[\s\S]+<h1[ >]/, path);
-    if (path === "/account" || path === "/404") {
+    if (["/account", "/owner", "/404"].includes(path)) {
       assert.match(head, /name="robots" content="noindex"/, path);
       assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json|property="og:url"/, path);
       continue;
@@ -99,7 +99,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const res = await get(path);
       if (new URL(base).origin === origin) {
         const directive = res.headers.get("x-robots-tag") || "";
-        if (path === "/account") assert.match(directive, /noindex/);
+        if (path === "/account" || path === "/owner") assert.match(directive, /noindex/);
         else assert.doesNotMatch(directive, /noindex/, path);
       }
       const type = res.headers.get("content-type");

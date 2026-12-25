@@ -290,7 +290,7 @@ function ConnectLogs({ navigate }) {
       </section>
       <section id="log-privacy">
         <h2>Where do the logs go?</h2>
-        <p>The terminal command and the MCP server run on your computer. Your keys go only to Loki or Datadog, and Toksnip’s servers receive neither keys nor logs. Your assistant does send the shortened log to its AI model. Toksnip does not remove secrets or personal data.</p>
+        <p>The terminal command and the MCP server run on your computer. Your keys go only to Loki or Datadog, and Toksnip’s servers receive neither keys nor logs. If you switch on sharing, they receive daily totals of tokens saved, and nothing from the logs. Your assistant does send the shortened log to its AI model. Toksnip does not remove secrets or personal data.</p>
         <p>We ran the Loki connection against Loki 3.5 on our own machine. The Datadog connection follows Datadog’s published API and is tested against a stand-in, not a live account. If it fails for you, <a href="/support" onClick={navigate}>tell us</a>. OpenTelemetry and all options are in the <a href={REPOSITORY_URL + "/blob/main/docs/log-integrations.md"}>full guide</a>.</p>
       </section>
     </>
