@@ -8,6 +8,7 @@ import useEntrance from "./useEntrance.js";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
+import { priceLabel, showsRupees } from "./prices.js";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -261,10 +262,10 @@ function Integrations({ navigate, accounts }) {
 
 // Same defaults as backend/app/billing.py plans(). They are in the page itself so that prices show
 // without JavaScript, and are replaced by the live labels when those load.
-const PRICES = {
-  Pro: "$12 a month",
-  Team: "$39 a month",
-};
+const PRICES = [
+  { name: "Pro", price_label: "$12 a month", price_label_inr: "₹499 a month" },
+  { name: "Team", price_label: "$39 a month", price_label_inr: "₹3,000 a month" },
+];
 
 const plans = [
   ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
@@ -275,8 +276,11 @@ const plans = [
 function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
   const [prices, setPrices] = useState(PRICES);
+  const [rupees, setRupees] = useState(false); // the prerendered page is the same for every country
   const [onSale, setOnSale] = useState([]);
   const open = accounts ? onSale : []; // buying needs an account
+
+  useLayoutEffect(() => setRupees(showsRupees()), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -284,13 +288,18 @@ function Pricing({ navigate, accounts, signedIn }) {
       .then((response) => (response.ok ? response.json() : null))
       .then((body) => {
         if (!body) return;
-        setPrices(Object.fromEntries(body.plans.filter((p) => p.id !== "free")
-          .map((p) => [p.name, p.price_label])));
+        setPrices(body.plans);
+        setRupees(showsRupees(body.country));
         setOnSale(body.plans.filter((p) => Object.values(body.currencies).some((ids) => ids.includes(p.id))).map((p) => p.name));
       })
       .catch(() => {}); // keep the printed prices and the early access form
     return () => controller.abort();
   }, []);
+
+  function price(name) {
+    const found = name !== "Free" && prices.find((p) => p.name === name);
+    return found ? priceLabel(found, rupees) : rupees ? "₹0" : "$0";
+  }
 
   function askFor(event, name) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -310,7 +319,7 @@ function Pricing({ navigate, accounts, signedIn }) {
           <article key={name} className={i === 1 ? "is-featured" : ""}>
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
-            <p className="pricing-price"><b>{prices[name] || "$0"}</b></p>
+            <p className="pricing-price"><b>{price(name)}</b></p>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             {i === 0
               ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
@@ -320,6 +329,10 @@ function Pricing({ navigate, accounts, signedIn }) {
           </article>
         ))}
       </div>
+      <p className="pricing-note">
+        Your billing country sets the price at checkout.{" "}
+        <button type="button" onClick={() => setRupees(!rupees)}>{rupees ? "Billed outside India?" : "Billed in India?"}</button>
+      </p>
       {plans.slice(1).some(([name]) => !open.includes(name)) && <EarlyAccess plan={plan} setPlan={setPlan} />}
     </section>
   );
