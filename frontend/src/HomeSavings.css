@@ -37,6 +37,9 @@
 
 .receipt-printer {
   --paper: #f2f0e8;
+  --release: 16px;
+  --stub: 8px;
+  --slot: calc(var(--release) + var(--stub));
   position: relative;
   width: min(100% - 1.5rem, 22rem);
   justify-self: center;
@@ -46,22 +49,57 @@
 .receipt-printer::before {
   content: "";
   position: absolute;
-  inset: -.55rem -.75rem auto;
+  inset: calc(-.55rem - var(--slot)) -.75rem auto;
   height: .95rem;
   background: #010101;
   border: 1px solid #404043;
   border-radius: 1rem;
   box-shadow: inset 0 -2px #212123;
 }
-.receipt-feed { clip-path: inset(0 -5rem -15rem); }
+/* Reserve the gap above the finished paper inside the existing section padding. */
+.receipt-feed {
+  position: relative;
+  margin-top: calc(-1 * var(--slot));
+  padding-top: var(--slot);
+  clip-path: inset(0 -5rem -15rem);
+}
+/* The short end left in the slot and the receipt share one serrated cut. */
+.receipt-feed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--stub) + 4px);
+  background: var(--paper);
+  mask: conic-gradient(from 180deg at 50% 100%, transparent 133deg, black 137deg 223deg, transparent 227deg) 0 0 / 8px 100% repeat-x;
+}
+.receipt-feed::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--stub);
+  background: linear-gradient(#19191999, transparent);
+  pointer-events: none;
+}
 .receipt-roll { position: relative; filter: drop-shadow(0 10px 14px #0009); }
 .token-receipt {
-  background: var(--paper);
-  box-shadow: inset 0 14px 12px -13px #1919199c;
+  position: relative;
+  background: linear-gradient(transparent 14px, var(--paper) 14px);
   padding: 1.75rem 7.5cqw 2rem;
   font-size: var(--home-small);
   line-height: 1.5;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+}
+/* Flex only the paper above the ink. The printed figures stay level. */
+.token-receipt::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  transform-origin: top right;
+  background: var(--paper);
+  mask: conic-gradient(from 180deg at 50% 4px, black 133deg, transparent 137deg 223deg, black 227deg) 0 0 / 8px 100% repeat-x;
 }
 .receipt-heading { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
 .receipt-heading img { filter: invert(1); }

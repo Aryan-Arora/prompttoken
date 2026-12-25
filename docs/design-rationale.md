@@ -27,7 +27,7 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 
 The sculpture folds toward the playground as the visitor scrolls. The playground can replay removals in place. The receipt is the only new entrance animation. Sections stay in normal flow.
 
-The paper feeds for 700 ms and pauses for 150 ms. A thin line crosses the five-pixel slope for 250 ms. The offcut drops and fades over 450 ms. The slot clips the moving paper. A wrapper casts the shadow. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
+The paper feeds for 700 ms and pauses for 150 ms. A thin line crosses the five-pixel slope for 250 ms. The lower offcut drops and fades over 450 ms. As it falls, the top tears from left to right over 360 ms. Matching 4 px teeth on the paper and the stub show where they separated. Only the blank margin flexes. The receipt settles 16 px below the stub with the figures still level. The slot clips the moving paper. A wrapper casts the shadow. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
 
 The observer watches the paper so the stacked heading cannot start the cut early on phones. Focus anywhere in the section, reduced motion and disabled scripting show the finished state. The hidden strip stays hidden for unchanged or longer inputs. Changing the volume just updates the figures.
 
