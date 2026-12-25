@@ -31,11 +31,14 @@ runs the same check on every pull request, without uploading.
 
 ## Each release
 
-1. Raise `version` in `backend/pyproject.toml` (and in `sdk/python/pyproject.toml` if the SDK changed).
+1. Raise `version` in `backend/pyproject.toml` (and in `sdk/python/pyproject.toml` if the SDK changed),
+   and both `version` fields in `docs/discovery/server.json` to the same number.
 2. Try it on TestPyPI: Actions → Publish → Run workflow → `testpypi`. Then
    `uvx --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --from toksnip toksnip-mcp`.
 3. Merge, then publish a GitHub release tagged `v<version>`. The workflow refuses a tag that does not
-   match the version, uploads both packages (an unchanged SDK version is skipped) and pushes the image.
+   match the version (or a `server.json` that does not), uploads both packages (an unchanged SDK
+   version is skipped), pushes the image and, once PyPI serves the new version, updates the MCP
+   Registry listing with GitHub OIDC (no token stored).
 
 A version number can never be uploaded twice to PyPI, even after deleting it.
 
