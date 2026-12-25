@@ -250,8 +250,26 @@ def patched(buggy, reply):
     return "\n".join(lines)
 
 
-def run(url, model, key, out):
-    cases = json.loads(CASES.read_text())
+def verify(shard):
+    """On another machine: every module still passes its tests as written, and fails them with its bug."""
+    with tempfile.TemporaryDirectory() as folder:
+        space = workspace(folder)
+        for case in chosen(shard):
+            good = run_tests(space, case["module"], (space / "app" / f"{case['module']}.py").read_text())[0] == 0
+            bad = run_tests(space, case["module"], case["buggy"])[0] == 1
+            print(case["id"], case["module"], case["function"], "ok" if good and bad else "WRONG", flush=True)
+            if not (good and bad):
+                raise SystemExit(1)
+
+
+def chosen(shard):
+    """The cases of one machine: shard "0/10" is every tenth case from the first."""
+    part, of = map(int, shard.split("/"))
+    return json.loads(CASES.read_text())[part::of]
+
+
+def run(url, model, key, out, shard="0/1"):
+    cases = chosen(shard)
     done = json.loads(out.read_text())["rows"] if out.exists() else []
     seen = {(r["id"], r["arm"]) for r in done}
     with tempfile.TemporaryDirectory() as folder:
@@ -303,15 +321,18 @@ def report(out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=("build", "run", "report"))
+    p.add_argument("step", choices=("build", "verify", "run", "report"))
     p.add_argument("--url")
     p.add_argument("--model", default="model")
     p.add_argument("--key")
+    p.add_argument("--shard", default="0/1", help="run part of the cases, e.g. 0/10")
     a = p.parse_args()
     result = RESULTS / f"bugfix_{re.sub(r'[^A-Za-z0-9.-]+', '-', a.model)}_n{WANTED}_seed{SEED}.json"
     if a.step == "build":
         build()
+    elif a.step == "verify":
+        verify(a.shard)
     elif a.step == "run":
-        run(a.url, a.model, a.key, result)
+        run(a.url, a.model, a.key, result, a.shard)
     else:
         report(result)
