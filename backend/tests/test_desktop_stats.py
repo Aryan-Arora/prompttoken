@@ -44,9 +44,12 @@ out["settings"] = c.put("/local/settings", json={"enabled": False}).json()
 c.post("/compress", json=body)
 out["runs_when_off"] = c.get("/local/today").json()["runs"]
 out["on_again"] = c.put("/local/settings", json={"enabled": True, "menu_bar": False}).json()
+local_stats.set_setting("share", "on")
+local_stats.set_setting("share_id", "an-id")
 out["clear"] = c.delete("/local/stats").status_code
 out["cleared"] = c.get("/local/stats").json()
 out["kept_settings"] = c.get("/local/settings").json()
+out["kept_share_id"] = local_stats.get_setting("share_id")
 (root / "data" / "stats.db").write_bytes(b"damaged" * 200)
 out["damaged"] = c.get("/local/stats").status_code
 out["compress_when_damaged"] = c.post("/compress", json=body).status_code
@@ -107,9 +110,15 @@ def test_only_the_app_window_can_read_or_clear(out):
 def test_switches_and_clear(out):
     assert out["settings"]["enabled"] is False
     assert out["runs_when_off"] == 3
-    assert out["on_again"] == {"enabled": True, "locked": False, "menu_bar": False}
+    assert out["on_again"] == {"enabled": True, "locked": False, "menu_bar": False, "sharing": False}
     assert out["clear"] == 204 and out["cleared"]["ever"] is False
     assert out["kept_settings"]["menu_bar"] is False
+
+
+def test_sharing_is_shown_and_survives_clear(out):
+    assert out["settings"]["sharing"] is False  # off until `toksnip share on`
+    assert out["kept_settings"]["sharing"] is True
+    assert out["kept_share_id"] == "an-id"
 
 
 def test_a_damaged_file_is_an_error_not_a_zero(out):

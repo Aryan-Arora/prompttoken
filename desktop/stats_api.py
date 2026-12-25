@@ -1,7 +1,8 @@
 """Stats, Activity and Settings for the Mac app, read from the counts kept on this Mac.
 
 Only desktop/server.py adds these routes, behind its session check. Nothing here is on the website,
-and nothing here sends a count anywhere.
+and nothing here sends a count anywhere. If the person switched on `toksnip share`, the MCP server and
+the command send daily totals from the same file, the app's own runs included.
 """
 import secrets
 import sqlite3
@@ -52,6 +53,7 @@ def _settings() -> dict:
         "enabled": local_stats.enabled(),
         "locked": local_stats.off_by_environment(),
         "menu_bar": local_stats.get_setting("menu_bar", "1") != "0",
+        "sharing": local_stats.get_setting("share") == "on",  # chosen with `toksnip share`, never here
     }
 
 
