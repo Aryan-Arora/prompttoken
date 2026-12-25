@@ -284,7 +284,12 @@ export function PlanPanel() {
   const [currency, setCurrency] = useState(() => (prefersRupees() ? "inr" : "usd"));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const returned = new URLSearchParams(window.location.search).get("billing");
+  const query = new URLSearchParams(window.location.search);
+  // Dodo sends people back to one address and adds the outcome as `status`.
+  const outcome = query.get("status");
+  const returned = query.get("billing") !== "returned" ? query.get("billing")
+    : ["active", "succeeded"].includes(outcome) ? "success"
+    : ["failed", "cancelled", "expired"].includes(outcome) ? "failed" : "waiting";
 
   useEffect(() => {
     let live = true;
@@ -359,7 +364,9 @@ export function PlanPanel() {
           </div>
         )}
       </div>
-      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates here within a minute.</p>}
+      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates within a minute. Refresh this page if it still shows the old one.</p>}
+      {returned === "failed" && <p className="account-error" role="alert">The payment did not go through, so your plan has not changed. You can try again below.</p>}
+      {returned === "waiting" && <p className="account-muted" role="status">Your payment is still being confirmed. Refresh this page in a minute to see your plan.</p>}
       {returned === "cancelled" && <p className="account-muted" role="status">Checkout was cancelled. Nothing was charged.</p>}
       {error && <p className="account-error" role="alert">{error}</p>}
       {state && (
@@ -370,8 +377,9 @@ export function PlanPanel() {
             {ends && state.own_plan !== "free" && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
           </dl>
           {state.status === "past_due" && <p className="account-error">The last payment failed. Update your payment method under Manage billing to keep your plan.</p>}
+          {state.status === "on_hold" && <p className="account-error">Your paid plan is on hold, usually because a payment failed. Open Manage billing to restart it.</p>}
           <div className="account-plan-actions">
-            {state.own_plan === "free" && !state.team_owner && paid.map((plan) => (
+            {state.own_plan === "free" && state.status !== "on_hold" && !state.team_owner && paid.map((plan) => (
               open.includes(plan.id) ? (
                 <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
@@ -394,7 +402,7 @@ export function PlanPanel() {
           {state.own_plan === "free" && !state.team_owner && open.length > 0 && (
             <p className="account-muted">Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
           )}
-          <p className="account-muted">Payments are handled by the payment provider{currency === "inr" ? " (Razorpay: UPI Autopay, cards, netbanking)" : ""}; Toksnip never sees your card or UPI details.</p>
+          <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card or UPI details.</p>
         </>
       )}
     </section>

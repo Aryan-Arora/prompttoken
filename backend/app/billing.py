@@ -1,29 +1,33 @@
 """Plans, checkout and subscription webhooks.
 
-Two payment providers are supported; the owner picks one with environment variables (nothing is
-switched on until they are set):
+The owner picks a payment provider with environment variables (nothing is switched on until they
+are set):
 
+  Dodo Payments   DODO_PAYMENTS_API_KEY, DODO_PAYMENTS_WEBHOOK_KEY, DODO_PRODUCT_PRO (dollars) and
+                  DODO_PRODUCT_PRO_INR (rupees, with UPI). A "merchant of record" that accepts
+                  sellers in India. Uses Dodo's test mode unless DODO_PAYMENTS_ENVIRONMENT=live_mode
   Stripe          STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO
   Lemon Squeezy   LEMONSQUEEZY_API_KEY, LEMONSQUEEZY_WEBHOOK_SECRET, LEMONSQUEEZY_STORE_ID,
                   LEMONSQUEEZY_VARIANT_PRO
                   (a "merchant of record": it charges sales tax and VAT and pays out to an individual,
                   which Stripe leaves to you)
-  Both set        TOKSNIP_BILLING_PROVIDER=stripe|lemonsqueezy decides.
+  Several set     TOKSNIP_BILLING_PROVIDER=dodo|stripe|lemonsqueezy decides.
   Razorpay        RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_PLAN_PRO
                   (Indian rupees, with UPI Autopay, cards and netbanking; offered to visitors who
                   pick rupees, next to the dollar provider above)
-  Team plan       STRIPE_PRICE_TEAM / LEMONSQUEEZY_VARIANT_TEAM / RAZORPAY_PLAN_TEAM. A plan is
-                  offered only where its price id is set.
+  Team plan       DODO_PRODUCT_TEAM, DODO_PRODUCT_TEAM_INR / STRIPE_PRICE_TEAM /
+                  LEMONSQUEEZY_VARIANT_TEAM / RAZORPAY_PLAN_TEAM. A plan is offered only where its
+                  price id is set.
 
 Card details never reach Toksnip: checkout happens on the provider's page, and the provider tells us
 what changed through a signed webhook. A webhook is applied once even if it is delivered twice.
 
 Plans (allowances and labels can be changed without code):
   free  TOKSNIP_FREE_MONTHLY_TOKENS (2,000,000 input tokens a month through the API)
-  pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$9 a month")
+  pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$12 a month")
         or TOKSNIP_PRO_PRICE_LABEL_INR ("₹499 a month")
   team  TOKSNIP_TEAM_MONTHLY_TOKENS (250,000,000) shared by up to TOKSNIP_TEAM_SEATS (5) people,
-        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month") or TOKSNIP_TEAM_PRICE_LABEL_INR ("₹2,999 a month")
+        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month") or TOKSNIP_TEAM_PRICE_LABEL_INR ("₹3,000 a month")
   The real price is whatever the price/variant/plan in the provider's dashboard charges.
 """
 import base64
@@ -44,6 +48,9 @@ CURRENCIES = ("usd", "inr")
 # Statuses that keep a paid plan. past_due: the provider is still retrying the card and will send a
 # final status if it gives up. canceling: cancelled, but paid until the end of the period.
 KEEPS_ACCESS = {"active", "trialing", "past_due", "canceling"}
+# on_hold: no paid access, but the subscription still exists and charges again once the payment
+# method is fixed, so a second one must not be started next to it.
+STILL_BILLS = {"active", "trialing", "past_due", "on_hold"}
 GRACE = timedelta(days=3)  # a renewal webhook can arrive a little after the period ends
 
 
@@ -58,11 +65,11 @@ def plans() -> dict:
     return {
         "free": {"name": "Free", "price_label": "Free", "price_label_inr": "Free", "seats": 1,
                  "monthly_tokens": _int_env("TOKSNIP_FREE_MONTHLY_TOKENS", 2_000_000)},
-        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$9 a month"),
+        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$12 a month"),
                 "price_label_inr": os.getenv("TOKSNIP_PRO_PRICE_LABEL_INR", "₹499 a month"), "seats": 1,
                 "monthly_tokens": _int_env("TOKSNIP_PRO_MONTHLY_TOKENS", 50_000_000)},
         "team": {"name": "Team", "price_label": os.getenv("TOKSNIP_TEAM_PRICE_LABEL", "$39 a month"),
-                 "price_label_inr": os.getenv("TOKSNIP_TEAM_PRICE_LABEL_INR", "₹2,999 a month"),
+                 "price_label_inr": os.getenv("TOKSNIP_TEAM_PRICE_LABEL_INR", "₹3,000 a month"),
                  "seats": max(2, _int_env("TOKSNIP_TEAM_SEATS", 5)),
                  "monthly_tokens": _int_env("TOKSNIP_TEAM_MONTHLY_TOKENS", 250_000_000)},
     }
@@ -72,25 +79,38 @@ PRICE_ENV = {  # provider -> plan -> environment variable holding the provider's
     "stripe": {"pro": "STRIPE_PRICE_PRO", "team": "STRIPE_PRICE_TEAM"},
     "lemonsqueezy": {"pro": "LEMONSQUEEZY_VARIANT_PRO", "team": "LEMONSQUEEZY_VARIANT_TEAM"},
     "razorpay": {"pro": "RAZORPAY_PLAN_PRO", "team": "RAZORPAY_PLAN_TEAM"},
+    "dodo": {"pro": "DODO_PRODUCT_PRO", "team": "DODO_PRODUCT_TEAM"},
 }
+# Dodo sells in both currencies, with one product for each.
+PRICE_ENV_INR = {"dodo": {"pro": "DODO_PRODUCT_PRO_INR", "team": "DODO_PRODUCT_TEAM_INR"}}
 
 
-def price_id(provider_name, plan):
-    return os.getenv(PRICE_ENV.get(provider_name, {}).get(plan, ""), "") or None
+def price_id(provider_name, plan, currency="usd"):
+    names = PRICE_ENV_INR if currency == "inr" and provider_name in PRICE_ENV_INR else PRICE_ENV
+    return os.getenv(names.get(provider_name, {}).get(plan, ""), "") or None
 
 
 def plan_for_price(provider_name, value) -> str:
     """Which plan a provider's price/variant/plan id belongs to (free if none)."""
     value = str(value or "")
-    for plan, env in PRICE_ENV.get(provider_name, {}).items():
-        if value and value == os.getenv(env, ""):
-            return plan
+    for names in (PRICE_ENV, PRICE_ENV_INR):
+        for plan, env in names.get(provider_name, {}).items():
+            if value and value == os.getenv(env, ""):
+                return plan
     return "free"
 
 
+def _dodo_ready(product_env) -> bool:
+    # Without the webhook key a customer could pay and never receive the plan.
+    return all(os.getenv(k) for k in ("DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", product_env))
+
+
 def inr_provider() -> str | None:
-    ok = all(os.getenv(k) for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_PRO"))
-    return "razorpay" if ok else None
+    razorpay = all(os.getenv(k) for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_PRO"))
+    dodo = _dodo_ready("DODO_PRODUCT_PRO_INR")
+    if dodo and os.getenv("TOKSNIP_BILLING_PROVIDER", "").lower() == "dodo":
+        return "dodo"
+    return "razorpay" if razorpay else "dodo" if dodo else None
 
 
 def provider_for(currency) -> str | None:
@@ -100,19 +120,22 @@ def provider_for(currency) -> str | None:
 def offered(currency) -> list:
     """Paid plans that can be bought in a currency right now."""
     name = provider_for(currency)
-    return [plan for plan in PAID_PLANS if name and price_id(name, plan)]
+    return [plan for plan in PAID_PLANS if name and price_id(name, plan, currency)]
 
 
 def provider() -> str | None:
     stripe = bool(os.getenv("STRIPE_SECRET_KEY") and os.getenv("STRIPE_PRICE_PRO"))
     lemon = bool(os.getenv("LEMONSQUEEZY_API_KEY") and os.getenv("LEMONSQUEEZY_STORE_ID")
                  and os.getenv("LEMONSQUEEZY_VARIANT_PRO"))
+    dodo = _dodo_ready("DODO_PRODUCT_PRO")
     chosen = os.getenv("TOKSNIP_BILLING_PROVIDER", "").lower()
+    if chosen == "dodo" and dodo:
+        return "dodo"
     if chosen == "stripe" and stripe:
         return "stripe"
     if chosen == "lemonsqueezy" and lemon:
         return "lemonsqueezy"
-    return "stripe" if stripe else "lemonsqueezy" if lemon else None
+    return "stripe" if stripe else "lemonsqueezy" if lemon else "dodo" if dodo else None
 
 
 def public_plans() -> dict:
@@ -216,7 +239,8 @@ def has_paid_plan(user_id) -> bool:
         row = _row(user_id)
     except HTTPException:
         return False
-    return effective_plan(row) != "free" and row["status"] != "canceling"
+    return bool(row) and row["plan"] in PAID_PLANS and row["status"] in STILL_BILLS and (
+        row["status"] == "on_hold" or effective_plan(row) != "free")
 
 
 def delete(user_id) -> None:
@@ -304,11 +328,19 @@ def _razorpay(path, payload=None, method="POST"):
                     headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"})
 
 
+def _dodo(path, payload=None, method="POST"):
+    live = os.getenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode").lower() == "live_mode"
+    return _request(f"https://{'live' if live else 'test'}.dodopayments.com/{path}",
+                    data=json.dumps(payload or {}).encode() if method == "POST" else None, method=method,
+                    headers={"Authorization": f"Bearer {os.environ['DODO_PAYMENTS_API_KEY']}",
+                             "Content-Type": "application/json", "User-Agent": "toksnip"})
+
+
 def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
     if plan not in PAID_PLANS or currency not in CURRENCIES:
         raise HTTPException(status_code=400, detail="Unknown plan.")
     name = provider_for(currency)
-    if name is None or not price_id(name, plan):
+    if name is None or not price_id(name, plan, currency):
         raise HTTPException(status_code=503, detail="This plan is not open yet.")
     if has_paid_plan(user_id):
         raise HTTPException(status_code=409, detail="You are already on a paid plan. Use Manage billing.")
@@ -321,6 +353,22 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
         })
         _save(user_id, provider="razorpay", subscription_id=reply["id"], status="incomplete")
         return reply["short_url"]
+    if name == "dodo":
+        payload = {
+            "product_cart": [{"product_id": price_id("dodo", plan, currency), "quantity": 1}],
+            "metadata": {"user_id": user_id, "plan": plan},
+            # Dodo adds the outcome to this address (status=active, status=failed, ...).
+            "return_url": f"{site_url()}/account?billing=returned",
+            "cancel_url": f"{site_url()}/account?billing=cancelled",
+        }
+        row = _row(user_id)
+        if row and row.get("provider") == "dodo" and row.get("customer_id"):
+            payload["customer"] = {"customer_id": row["customer_id"]}
+        elif email:
+            payload["customer"] = {"email": email}
+        if currency == "inr":  # UPI is offered only for an Indian billing address
+            payload["billing_address"] = {"country": "IN"}
+        return _dodo("checkouts", payload)["checkout_url"]
     if name == "stripe":
         fields = {
             "mode": "subscription",
@@ -361,6 +409,10 @@ def portal_url(user_id) -> str:
     if row["provider"] == "stripe":
         return _stripe("billing_portal/sessions", {"customer": row["customer_id"],
                                                    "return_url": f"{site_url()}/account"})["url"]
+    if row["provider"] == "dodo":
+        customer = urllib.parse.quote(row["customer_id"], safe="")
+        back = urllib.parse.urlencode({"return_url": f"{site_url()}/account"})
+        return _dodo(f"customers/{customer}/customer-portal/session?{back}")["link"]
     if row["provider"] == "lemonsqueezy" and row.get("subscription_id"):
         # Lemon Squeezy's portal links are signed and expire, so ask for a fresh one each time.
         reply = _lemon(f"subscriptions/{row['subscription_id']}", method="GET")
@@ -509,6 +561,64 @@ def apply_razorpay(event) -> str:
     return status
 
 
+def verify_dodo(body: bytes, headers, secret: str, tolerance=300, now=None) -> dict:
+    """Dodo follows Standard Webhooks: base64 HMAC-SHA256 of `{id}.{timestamp}.{body}`, with a
+    base64 key after `whsec_`. Old timestamps are refused (replays)."""
+    event_id, timestamp = headers.get("webhook-id") or "", headers.get("webhook-timestamp") or ""
+    try:
+        age = abs((now or time.time()) - int(timestamp))
+        key = base64.b64decode(secret.removeprefix("whsec_"), validate=True)
+    except ValueError as exc:
+        raise BadSignature("bad timestamp or key") from exc
+    if not event_id or age > tolerance:
+        raise BadSignature("no id, or timestamp too old")
+    expected = base64.b64encode(
+        hmac.new(key, f"{event_id}.{timestamp}.".encode() + body, hashlib.sha256).digest())
+    signatures = [s[3:].encode() for s in (headers.get("webhook-signature") or "").split() if s.startswith("v1,")]
+    if not any(hmac.compare_digest(expected, s) for s in signatures):
+        raise BadSignature("signature mismatch")
+    return json.loads(body)
+
+
+# on_hold: a renewal failed and Dodo has paused access; it becomes active again once paid.
+DODO_STATUS = {"pending": "incomplete", "active": "active", "past_due": "past_due", "on_hold": "on_hold",
+               "paused": "on_hold", "cancelled": "canceled", "failed": "canceled", "expired": "canceled"}
+
+
+def apply_dodo(event) -> str:
+    sub, user_id = event.get("data") or {}, None
+    kind, sub_id = str(event.get("type", "")), sub.get("subscription_id")
+    if not sub_id:
+        return "ignored"
+    if kind == "payment.succeeded":
+        # Dodo documents checkout metadata as reaching the payment, and does not say whether it also
+        # reaches the subscription. So a first payment links the subscription to its account.
+        user_id = (sub.get("metadata") or {}).get("user_id")
+        if not user_id or _user_for_subscription("dodo", sub_id):
+            return "ignored"
+        sub = _dodo(f"subscriptions/{urllib.parse.quote(sub_id, safe='')}", method="GET")
+    elif not kind.startswith("subscription."):
+        return "ignored"
+    user_id = user_id or (sub.get("metadata") or {}).get("user_id") or _user_for_subscription("dodo", sub_id)
+    if not user_id:
+        return "ignored: unknown subscription"
+    status = DODO_STATUS.get(sub.get("status"), "canceled")
+    if sub.get("status") in ("active", "cancelled") and sub.get("cancel_at_next_billing_date"):
+        status = "canceling"  # paid until next_billing_date
+    if status in ("canceled", "incomplete"):
+        # An abandoned checkout, or an old subscription ending after a new one was bought, must not
+        # take away the plan the account has now.
+        row = _row(user_id)
+        if row and row.get("subscription_id") not in (None, sub_id) and (
+                effective_plan(row) != "free" or row["status"] == "on_hold"):
+            return "ignored: another subscription is in force"
+    _save(user_id, provider="dodo", subscription_id=sub_id,
+          customer_id=(sub.get("customer") or {}).get("customer_id"),
+          plan=plan_for_price("dodo", sub.get("product_id")), status=status,
+          current_period_end=_iso(sub.get("next_billing_date")), last_event_at=_iso(event.get("timestamp")))
+    return status
+
+
 def handle_webhook(provider_name, body: bytes, headers) -> dict:
     if provider_name == "stripe":
         secret = os.getenv("STRIPE_WEBHOOK_SECRET")
@@ -543,6 +653,15 @@ def handle_webhook(provider_name, body: bytes, headers) -> dict:
         event_id = headers.get("x-razorpay-event-id") or ":".join(
             str(x) for x in (event.get("event"), entity.get("id"), event.get("created_at")))
         apply = apply_razorpay
+    elif provider_name == "dodo":
+        secret = os.getenv("DODO_PAYMENTS_WEBHOOK_KEY")
+        if not secret:
+            raise HTTPException(status_code=503, detail="Webhook not configured.")
+        try:
+            event = verify_dodo(body, headers, secret)
+        except (BadSignature, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Bad signature.") from exc
+        event_id, apply = headers.get("webhook-id", ""), apply_dodo
     else:
         raise HTTPException(status_code=404, detail="Unknown provider.")
     if not event_id or _seen(provider_name, event_id):

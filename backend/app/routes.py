@@ -221,7 +221,7 @@ def billing_plans():
 
 @router.get("/account/billing")
 def account_billing(user: dict = Depends(get_current_user)):
-    return {**billing.current(user["sub"]), "billing_enabled": billing.provider() is not None}
+    return {**billing.current(user["sub"]), "billing_enabled": billing.public_plans()["billing_enabled"]}
 
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
