@@ -111,9 +111,6 @@
 .account-price select { max-width: min(100%, 18rem); }
 .account-weekly { display: flex; gap: .6rem; align-items: flex-start; margin-top: 1rem; color: var(--muted); font-size: .9rem; }
 .account-weekly input { margin-top: .2rem; }
-.account-currency { display: inline-flex; border: 1px solid var(--line, #333); border-radius: 999px; overflow: hidden; }
-.account-currency button { background: none; border: 0; color: var(--muted); padding: .35rem .8rem; font: inherit; font-size: .85rem; cursor: pointer; }
-.account-currency button[aria-pressed="true"] { background: var(--text, #fff); color: var(--bg, #000); }
 .account-team-list { list-style: none; padding: 0; margin: .8rem 0; display: grid; gap: .5rem; }
 .account-team-list li { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
 .account-team-list small { color: var(--muted); }

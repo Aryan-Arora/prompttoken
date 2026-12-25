@@ -262,8 +262,8 @@ function Integrations({ navigate, accounts }) {
 // Same defaults as backend/app/billing.py plans(). They are in the page itself so that prices show
 // without JavaScript, and are replaced by the live labels when those load.
 const PRICES = {
-  Pro: { usd: "$12 a month", inr: "₹499 a month" },
-  Team: { usd: "$39 a month", inr: "₹3,000 a month" },
+  Pro: "$12 a month",
+  Team: "$39 a month",
 };
 
 const plans = [
@@ -285,7 +285,7 @@ function Pricing({ navigate, accounts, signedIn }) {
       .then((body) => {
         if (!body) return;
         setPrices(Object.fromEntries(body.plans.filter((p) => p.id !== "free")
-          .map((p) => [p.name, { usd: p.price_label, inr: p.price_label_inr }])));
+          .map((p) => [p.name, p.price_label])));
         setOnSale(body.plans.filter((p) => Object.values(body.currencies).some((ids) => ids.includes(p.id))).map((p) => p.name));
       })
       .catch(() => {}); // keep the printed prices and the early access form
@@ -310,7 +310,7 @@ function Pricing({ navigate, accounts, signedIn }) {
           <article key={name} className={i === 1 ? "is-featured" : ""}>
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
-            <p className="pricing-price">{prices[name] ? <><b>{prices[name].usd}</b> or {prices[name].inr} in India</> : <b>$0</b>}</p>
+            <p className="pricing-price"><b>{prices[name] || "$0"}</b></p>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             {i === 0
               ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>

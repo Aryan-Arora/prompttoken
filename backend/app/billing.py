@@ -3,9 +3,10 @@
 The owner picks a payment provider with environment variables (nothing is switched on until they
 are set):
 
-  Dodo Payments   DODO_PAYMENTS_API_KEY, DODO_PAYMENTS_WEBHOOK_KEY, DODO_PRODUCT_PRO (dollars) and
-                  DODO_PRODUCT_PRO_INR (rupees, with UPI). A "merchant of record" that accepts
-                  sellers in India. Uses Dodo's test mode unless DODO_PAYMENTS_ENVIRONMENT=live_mode
+  Dodo Payments   DODO_PAYMENTS_API_KEY, DODO_PAYMENTS_WEBHOOK_KEY, DODO_PRODUCT_PRO. A
+                  "merchant of record" that accepts sellers in India. The product's own localized
+                  price for India makes Dodo charge rupees there. Uses Dodo's test mode unless
+                  DODO_PAYMENTS_ENVIRONMENT=live_mode
   Stripe          STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO
   Lemon Squeezy   LEMONSQUEEZY_API_KEY, LEMONSQUEEZY_WEBHOOK_SECRET, LEMONSQUEEZY_STORE_ID,
                   LEMONSQUEEZY_VARIANT_PRO
@@ -13,10 +14,10 @@ are set):
                   which Stripe leaves to you)
   Several set     TOKSNIP_BILLING_PROVIDER=dodo|stripe|lemonsqueezy decides.
   Razorpay        RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_PLAN_PRO
-                  (Indian rupees, with UPI Autopay, cards and netbanking; offered to visitors who
-                  pick rupees, next to the dollar provider above)
-  Team plan       DODO_PRODUCT_TEAM, DODO_PRODUCT_TEAM_INR / STRIPE_PRICE_TEAM /
-                  LEMONSQUEEZY_VARIANT_TEAM / RAZORPAY_PLAN_TEAM. A plan is offered only where its
+                  (Indian rupees, with UPI Autopay, cards and netbanking; the website uses it only
+                  when no provider above is set)
+  Team plan       DODO_PRODUCT_TEAM / STRIPE_PRICE_TEAM / LEMONSQUEEZY_VARIANT_TEAM /
+                  RAZORPAY_PLAN_TEAM. A plan is offered only where its
                   price id is set.
 
 Card details never reach Toksnip: checkout happens on the provider's page, and the provider tells us
@@ -25,9 +26,8 @@ what changed through a signed webhook. A webhook is applied once even if it is d
 Plans (allowances and labels can be changed without code):
   free  TOKSNIP_FREE_MONTHLY_TOKENS (2,000,000 input tokens a month through the API)
   pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$12 a month")
-        or TOKSNIP_PRO_PRICE_LABEL_INR ("₹499 a month")
   team  TOKSNIP_TEAM_MONTHLY_TOKENS (250,000,000) shared by up to TOKSNIP_TEAM_SEATS (5) people,
-        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month") or TOKSNIP_TEAM_PRICE_LABEL_INR ("₹3,000 a month")
+        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month")
   The real price is whatever the price/variant/plan in the provider's dashboard charges.
 """
 import base64
@@ -63,13 +63,11 @@ def _int_env(name, default):
 
 def plans() -> dict:
     return {
-        "free": {"name": "Free", "price_label": "Free", "price_label_inr": "Free", "seats": 1,
+        "free": {"name": "Free", "price_label": "Free", "seats": 1,
                  "monthly_tokens": _int_env("TOKSNIP_FREE_MONTHLY_TOKENS", 2_000_000)},
-        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$12 a month"),
-                "price_label_inr": os.getenv("TOKSNIP_PRO_PRICE_LABEL_INR", "₹499 a month"), "seats": 1,
+        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$12 a month"), "seats": 1,
                 "monthly_tokens": _int_env("TOKSNIP_PRO_MONTHLY_TOKENS", 50_000_000)},
         "team": {"name": "Team", "price_label": os.getenv("TOKSNIP_TEAM_PRICE_LABEL", "$39 a month"),
-                 "price_label_inr": os.getenv("TOKSNIP_TEAM_PRICE_LABEL_INR", "₹3,000 a month"),
                  "seats": max(2, _int_env("TOKSNIP_TEAM_SEATS", 5)),
                  "monthly_tokens": _int_env("TOKSNIP_TEAM_MONTHLY_TOKENS", 250_000_000)},
     }
@@ -81,36 +79,24 @@ PRICE_ENV = {  # provider -> plan -> environment variable holding the provider's
     "razorpay": {"pro": "RAZORPAY_PLAN_PRO", "team": "RAZORPAY_PLAN_TEAM"},
     "dodo": {"pro": "DODO_PRODUCT_PRO", "team": "DODO_PRODUCT_TEAM"},
 }
-# Dodo sells in both currencies, with one product for each.
-PRICE_ENV_INR = {"dodo": {"pro": "DODO_PRODUCT_PRO_INR", "team": "DODO_PRODUCT_TEAM_INR"}}
 
 
-def price_id(provider_name, plan, currency="usd"):
-    names = PRICE_ENV_INR if currency == "inr" and provider_name in PRICE_ENV_INR else PRICE_ENV
-    return os.getenv(names.get(provider_name, {}).get(plan, ""), "") or None
+def price_id(provider_name, plan):
+    return os.getenv(PRICE_ENV.get(provider_name, {}).get(plan, ""), "") or None
 
 
 def plan_for_price(provider_name, value) -> str:
     """Which plan a provider's price/variant/plan id belongs to (free if none)."""
     value = str(value or "")
-    for names in (PRICE_ENV, PRICE_ENV_INR):
-        for plan, env in names.get(provider_name, {}).items():
-            if value and value == os.getenv(env, ""):
-                return plan
+    for plan, env in PRICE_ENV.get(provider_name, {}).items():
+        if value and value == os.getenv(env, ""):
+            return plan
     return "free"
-
-
-def _dodo_ready(product_env) -> bool:
-    # Without the webhook key a customer could pay and never receive the plan.
-    return all(os.getenv(k) for k in ("DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", product_env))
 
 
 def inr_provider() -> str | None:
     razorpay = all(os.getenv(k) for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_PRO"))
-    dodo = _dodo_ready("DODO_PRODUCT_PRO_INR")
-    if dodo and os.getenv("TOKSNIP_BILLING_PROVIDER", "").lower() == "dodo":
-        return "dodo"
-    return "razorpay" if razorpay else "dodo" if dodo else None
+    return "razorpay" if razorpay else None
 
 
 def provider_for(currency) -> str | None:
@@ -120,14 +106,15 @@ def provider_for(currency) -> str | None:
 def offered(currency) -> list:
     """Paid plans that can be bought in a currency right now."""
     name = provider_for(currency)
-    return [plan for plan in PAID_PLANS if name and price_id(name, plan, currency)]
+    return [plan for plan in PAID_PLANS if name and price_id(name, plan)]
 
 
 def provider() -> str | None:
     stripe = bool(os.getenv("STRIPE_SECRET_KEY") and os.getenv("STRIPE_PRICE_PRO"))
     lemon = bool(os.getenv("LEMONSQUEEZY_API_KEY") and os.getenv("LEMONSQUEEZY_STORE_ID")
                  and os.getenv("LEMONSQUEEZY_VARIANT_PRO"))
-    dodo = _dodo_ready("DODO_PRODUCT_PRO")
+    # Without the webhook key a customer could pay and never receive the plan.
+    dodo = all(os.getenv(k) for k in ("DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "DODO_PRODUCT_PRO"))
     chosen = os.getenv("TOKSNIP_BILLING_PROVIDER", "").lower()
     if chosen == "dodo" and dodo:
         return "dodo"
@@ -340,7 +327,7 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
     if plan not in PAID_PLANS or currency not in CURRENCIES:
         raise HTTPException(status_code=400, detail="Unknown plan.")
     name = provider_for(currency)
-    if name is None or not price_id(name, plan, currency):
+    if name is None or not price_id(name, plan):
         raise HTTPException(status_code=503, detail="This plan is not open yet.")
     if has_paid_plan(user_id):
         raise HTTPException(status_code=409, detail="You are already on a paid plan. Use Manage billing.")
@@ -354,8 +341,10 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
         _save(user_id, provider="razorpay", subscription_id=reply["id"], status="incomplete")
         return reply["short_url"]
     if name == "dodo":
+        # No currency or country is sent: Dodo takes the country from the customer and applies the
+        # product's localized price for it (rupees in India).
         payload = {
-            "product_cart": [{"product_id": price_id("dodo", plan, currency), "quantity": 1}],
+            "product_cart": [{"product_id": price_id("dodo", plan), "quantity": 1}],
             "metadata": {"user_id": user_id, "plan": plan},
             # Dodo adds the outcome to this address (status=active, status=failed, ...).
             "return_url": f"{site_url()}/account?billing=returned",
@@ -366,8 +355,6 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
             payload["customer"] = {"customer_id": row["customer_id"]}
         elif email:
             payload["customer"] = {"email": email}
-        if currency == "inr":  # UPI is offered only for an Indian billing address
-            payload["billing_address"] = {"country": "IN"}
         return _dodo("checkouts", payload)["checkout_url"]
     if name == "stripe":
         fields = {

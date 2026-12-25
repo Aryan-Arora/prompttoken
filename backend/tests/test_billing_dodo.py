@@ -24,7 +24,6 @@ SECRET = "whsec_" + KEY
 ENV = {
     "DODO_PAYMENTS_API_KEY": "dodo_test_key", "DODO_PAYMENTS_WEBHOOK_KEY": SECRET,
     "DODO_PRODUCT_PRO": "pdt_pro", "DODO_PRODUCT_TEAM": "pdt_team",
-    "DODO_PRODUCT_PRO_INR": "pdt_pro_inr", "DODO_PRODUCT_TEAM_INR": "pdt_team_inr",
 }
 
 
@@ -69,10 +68,9 @@ def test_signature_checks():
             billing.verify_dodo(bad_body, bad_headers, secret, now=now)
 
 
-def test_both_currencies_are_offered(monkeypatch):
-    assert billing.provider_for("usd") == billing.provider_for("inr") == "dodo"
-    assert billing.public_plans()["currencies"] == {"usd": ["pro", "team"], "inr": ["pro", "team"]}
-    assert billing.plan_for_price("dodo", "pdt_team_inr") == "team"
+def test_one_product_for_every_country(monkeypatch):
+    assert billing.public_plans()["currencies"] == {"usd": ["pro", "team"], "inr": []}
+    assert billing.plan_for_price("dodo", "pdt_team") == "team"
     assert billing.plan_for_price("dodo", "pdt_pro") == "pro"
     assert billing.plan_for_price("dodo", "other") == "free"
     monkeypatch.delenv("DODO_PAYMENTS_WEBHOOK_KEY")  # paid but never upgraded: keep it closed
@@ -81,8 +79,8 @@ def test_both_currencies_are_offered(monkeypatch):
 
 def test_default_prices():
     plans = billing.plans()
-    assert plans["pro"]["price_label"] == "$12 a month" and plans["pro"]["price_label_inr"] == "₹499 a month"
-    assert plans["team"]["price_label"] == "$39 a month" and plans["team"]["price_label_inr"] == "₹3,000 a month"
+    assert plans["pro"]["price_label"] == "$12 a month" and plans["team"]["price_label"] == "$39 a month"
+    assert "₹" not in str(billing.public_plans())  # one dollar price; rupees appear only at checkout
 
 
 # --- With a disposable Postgres -------------------------------------------------------------------
@@ -109,7 +107,7 @@ def calls(monkeypatch):
     def fake_request(url, *, data=None, headers=None, method="POST"):
         made.append((url, json.loads(data) if data else None))
         if method == "GET":
-            return {"subscription_id": "sub_9", "product_id": "pdt_pro_inr", "status": "active", "metadata": {},
+            return {"subscription_id": "sub_9", "product_id": "pdt_pro", "status": "active", "metadata": {},
                     "customer": {"customer_id": "cus_9"}, "cancel_at_next_billing_date": False,
                     "next_billing_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()}
         return {"checkout_url": "https://test.checkout.dodopayments.com/s", "link": "https://portal.test/x"}
@@ -137,17 +135,16 @@ def send(client, user, status, *, sub="sub_1", product="pdt_pro", at=0, end=30, 
 @needs_db
 def test_subscription_lifecycle(account, calls, monkeypatch):
     client = TestClient(app)
-    checkout = client.post("/account/billing/checkout", json={"plan": "pro", "currency": "usd"})
+    checkout = client.post("/account/billing/checkout", json={"plan": "pro"})
     assert checkout.json()["url"] == "https://test.checkout.dodopayments.com/s"
     url, sent = calls[0]
     assert url == "https://test.dodopayments.com/checkouts"
     assert sent["product_cart"] == [{"product_id": "pdt_pro", "quantity": 1}]
     assert sent["metadata"] == {"user_id": account, "plan": "pro"} and sent["customer"] == {"email": "a@example.com"}
-    assert "billing_address" not in sent
+    assert "billing_address" not in sent and "billing_currency" not in sent  # Dodo decides by country
 
-    client.post("/account/billing/checkout", json={"plan": "team", "currency": "inr"})
-    assert calls[1][1]["product_cart"][0]["product_id"] == "pdt_team_inr"
-    assert calls[1][1]["billing_address"] == {"country": "IN"}
+    client.post("/account/billing/checkout", json={"plan": "team"})
+    assert calls[1][1]["product_cart"][0]["product_id"] == "pdt_team"
     monkeypatch.setenv("DODO_PAYMENTS_ENVIRONMENT", "live_mode")
     client.post("/account/billing/checkout", json={"plan": "pro"})
     assert calls[2][0] == "https://live.dodopayments.com/checkouts"
@@ -204,7 +201,7 @@ def test_first_payment_links_a_subscription_without_metadata(account, calls):
 def test_old_subscription_ending_keeps_the_new_one(account):
     client = TestClient(app)
     send(client, account, "active", cancel_at_next_billing_date=True)
-    assert send(client, account, "active", sub="sub_2", product="pdt_team_inr", at=1) == "active"
+    assert send(client, account, "active", sub="sub_2", product="pdt_team", at=1) == "active"
     assert send(client, account, "expired", at=2).startswith("ignored")
     assert send(client, account, "failed", sub="sub_3", at=3).startswith("ignored")
     assert client.get("/account/billing").json()["plan"] == "team"
