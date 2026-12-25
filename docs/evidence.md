@@ -394,6 +394,78 @@ shows the edit is well-formed. It does **not** show that a model still finds the
 (30 "fix this bug" prompts, with and without) has not been run, so function shortening stays at
 Aggressive and always warns with the names of the functions it cut.
 
+## 6l. Does the model still fix the bug? (checklist C2)
+
+**Written before any model run (2026-12-25).** `python backend/scripts/bugfix_check.py build`, then `run`.
+
+- **Cases:** 30, seed 0. Each puts one small random bug (flipped comparison, and/or, plus/minus, off by
+  one, missing `not`, min/max and similar) into one function of one Toksnip module. The bug counts only if
+  Toksnip's own tests then fail. At most one bug per function and five per module.
+- **Prompt:** the failing test's output and the whole file, with "find the bug and fix it". Sent once as
+  written and once as Auto returns it at Aggressive. Cases where Auto shortens nothing are left out,
+  before any model sees them, because both prompts would be the same.
+- **Score:** the function in the reply replaces the one in the buggy file, and the module's tests run
+  again. Fixed means they all pass. A reply with no usable function counts as not fixed.
+- **Model:** gpt-oss-20b (Q4_K_M, from Docker Hub's `ai/gpt-oss`), run locally with llama.cpp,
+  temperature 0, default reasoning effort, 6,000 tokens at most.
+- **Pass mark:** the shortened prompts must fix at least 90% as many bugs as the full ones. Also reported
+  whatever the outcome: the cases where the buggy function itself was cut.
+- **If it fails:** function shortening does not move to Medium, and its rule for what to keep is changed or
+  the feature is withdrawn.
+
+Known limits before starting: the bugs are injected, not taken from history; one model; 30 cases give wide
+intervals; all files are from one Python codebase.
+
+**Result (2026-12-25): the pass mark is met.** The model fixed 16 of 30 bugs from the full file and 17 of 30
+from the shortened one (106%; the mark was 90%). `python backend/scripts/bugfix_check.py report --model
+gpt-oss-20b-q4_K_M`; rows in `backend/results/bugfix_gpt-oss-20b-q4-K-M_n30_seed0.json`.
+
+| | Full file | Shortened |
+|---|---|---|
+| Bugs fixed | 16 of 30 (95% interval 36 to 70%) | 17 of 30 (39 to 73%) |
+| Wrong or unusable fix | 3 | 5 |
+| Ran out of its 6,000 tokens | 11 | 8 |
+| Prompt tokens, all 30 (o200k) | 125,801 | 91,896 (27.0% fewer) |
+
+- 10 bugs were fixed both ways, 6 only from the full file, 7 only from the shortened one, 7 neither way.
+- **What it does not show:** the difference is +3 points with an interval of about -20 to +27, so a real drop
+  of up to about 20 points is not ruled out. It only shows no sign of harm.
+- Where the model finished both answers (15 bugs), it fixed 12 from the full file and 11 from the shortened one.
+- Where shortening saved 15% or more of the tokens (16 bugs), 10 and 11. This split and the one above were
+  chosen after seeing the results.
+- The buggy function itself was cut in only 1 case, and that bug was fixed neither way. Whether the model
+  copes when Toksnip hides the wrong function is still unknown.
+- Python files only. JavaScript and TypeScript follow the same rules but were not put to a model.
+
+How it ran: one machine without a graphics card was too slow, so before any answer was scored the 30 cases
+were split over ten GitHub-hosted machines ([run](https://github.com/Aryan-Arora/prompttoken/actions/runs/51785597561)),
+each of which first confirmed that every bug still fails its test there. The cases, prompts and settings did
+not change. The step that saves the replies had a wrong file name, so the verdicts were read from the run
+logs and the reply texts are lost. The cases were built from commit `da44ce9`.
+
+**Decision:** function shortening stays at Aggressive only, with its warning. The mark is met, but 30 cases
+are too few to move an edit that drops code to Medium.
+
+## 6m. JavaScript and TypeScript functions on real files (2026-12-25)
+
+`npm ci` in `frontend/`, then `python backend/scripts/realdata/shrink_check.py` (seed 0, o200k tokens, Auto at
+Aggressive). Files come from the website's npm packages, at most 5 per package, under the script's size
+limit, with at least 5 named functions and no line over 400 characters. Each prompt is "Why does X fail?"
+plus the file, where X is a random function in it. Correct means the TypeScript compiler finds no new syntax
+error and X is byte for byte the same.
+
+| Files | Packages | Correct | Tokens saved, median | Range | All together |
+|---|---|---|---|---|---|
+| JavaScript, in a code block | 49 | 80 of 80 | 33.7% | 0 to 89.3% | 41.2% |
+| TypeScript, in a code block | 33 | 78 of 78 | 25.3% | 0 to 78.9% | 30.0% |
+| JavaScript, pasted plain | 49 | 80 of 80 | 33.8% | 0 to 89.6% | 41.3% |
+| TypeScript, pasted plain | 33 | 78 of 78 | 25.4% | 0 to 79.0% | 30.0% |
+
+The first run of the plain pastes had 3 failures: two compiled files were read as an article and one
+TypeScript file lost repeated lines. Both causes were fixed and the same files run again, so the last two
+rows are not an untouched test. The sample is library code; many files are compiled output, not
+hand-written. This measures size and correctness of the edit, not whether a model answers as well (6l).
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

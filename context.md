@@ -634,7 +634,14 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 - **Diffs (medium, aggressive):** context is cut to one line around each change, like `git diff -U1`. Hunks are split when that is shorter, and headers are recomputed so the patch still applies. A hunk whose counts do not add up, or that touches a protected span, is left alone. Stack traces inside a diff are no longer folded (it broke the line counts).
 - **Python functions (aggressive only):** when the question, traceback or question box names a function in a pasted file that parses, that function, everything it uses (repeatedly) and class set-up methods are kept exactly; other bodies of 3 or more lines become `...  # body omitted`. The result must parse or nothing is cut. It always adds the `functions_shortened` warning with the names.
 
-`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. No answer-quality check has been run for function shortening.
+`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. The answer-quality check came later: `docs/evidence.md` 6l.
+
+## JavaScript and TypeScript functions (2026-12-25, checklist C2)
+
+- `app/code_js.py` finds the functions with tree-sitter (two wheels, no model or network): declarations, methods, class fields, object members, `const x = () => {}`, wrapped ones such as `memo(fn)` and assignments. Unnamed callbacks are never cut. A file with any syntax error is left whole, and so is every JS/TS file if the parser is not installed. `code_shrink` applies the same rules as for Python: aggressive only, a function must be named, everything it uses stays, `functions_shortened` lists the rest. A cut body reads `{ /* body omitted */ }`.
+- **Files pasted without a code block:** if the text from the first code line to the end, or to the last code line, parses as one Python, JS or TS file, all of it now counts as code. Before, compiled files with long `exports.a = exports.b = ...` lines were read as an article and lost statements, and repeated TypeScript lines such as `Links extends LinksDef<Entities>,` were removed as duplicates, at Medium too.
+- **pytest's short tracebacks** (`app/x.py:47: in f`, `E   Error`) now count as code; prose cleanup used to drop lines of them.
+- Real-file numbers: `docs/evidence.md` 6m. The bug-fix check (6l) met its pass mark: 16 of 30 bugs fixed from full Python files, 17 of 30 from shortened ones, 27% fewer tokens. The interval is wide, so shortening stays Aggressive only. To run part of it on another machine: `bugfix_check.py verify` and `run` with `--shard 0/10`.
 
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 

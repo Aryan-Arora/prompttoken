@@ -13,8 +13,9 @@ app/code.py keeps code byte-for-byte; this module makes four exceptions, each ch
   Diffs          unchanged context is cut to DIFF_CONTEXT lines around each change, as
                  `git diff -U1` prints it. Hunk headers are recomputed, so the patch still applies;
                  every added and removed line stays. Medium and aggressive.
-  Functions      in a pasted Python file, functions that nothing outside the file names, and that no
-                 named function uses, keep their signature and lose their body. Aggressive only, and
+  Functions      in a pasted Python, JavaScript or TypeScript file (app/code_js.py), functions that
+                 nothing outside the file names, and that no named function uses, keep their
+                 signature and lose their body. Aggressive only, and
                  only when the question or traceback names at least one function in the file. This is
                  the one edit that drops code, so callers must show it (summary()["functions"]).
 
@@ -25,7 +26,7 @@ import ast
 import json
 import re
 
-from . import code
+from . import code, code_js
 
 DIFF_CONTEXT = 1    # unchanged lines kept on each side of a change
 MIN_BODY_LINES = 3  # shorten a function only if its body is at least this long
@@ -332,7 +333,7 @@ def diff_edits(text, code_spans, avoid=()):
 
 # --- Functions --------------------------------------------------------------------------------------
 
-_WORD = re.compile(r"[A-Za-z_]\w*")
+_WORD = re.compile(r"[A-Za-z_$][\w$]*")
 _TRACEBACK = re.compile(r"^Traceback \(most recent call last\):\n(?:[ \t][^\n]*\n)+[^\s][^\n]*(?:\n|\Z)", re.M)
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -393,17 +394,17 @@ def _uses(node):
 
 
 def _needed(functions, named):
-    """Indexes of functions to keep whole: the named ones and, repeatedly, whatever they use."""
-    keep = {k for k, (f, owner) in enumerate(functions) if f.name in named or owner in named}
+    """Indexes of functions to keep whole: the named ones and, repeatedly, whatever they use.
+    `functions` is [(name, enclosing class name or None, names it mentions)]."""
+    keep = {k for k, (name, owner, _) in enumerate(functions) if name in named or owner in named}
     by_name, setup = {}, {}  # setup: class name -> its set-up methods
-    for k, (f, owner) in enumerate(functions):
-        by_name.setdefault(f.name, []).append(k)
-        if owner and f.name in ("__init__", "__post_init__", "__new__"):
+    for k, (name, owner, _) in enumerate(functions):
+        by_name.setdefault(name, []).append(k)
+        if owner and name in ("__init__", "__post_init__", "__new__", "constructor"):
             setup.setdefault(owner, []).append(k)
     todo = list(keep)
     while todo:
-        f, owner = functions[todo.pop()]
-        used = _uses(f)
+        _, owner, used = functions[todo.pop()]
         # Building an object, or running a method on one, runs its set-up code.
         reached = [k for name in used for k in by_name.get(name, [])]
         reached += [k for name in used | {owner} for k in setup.get(name, [])]
@@ -415,16 +416,18 @@ def _needed(functions, named):
 
 
 def slice_edits(text, code_spans, hint=""):
-    """Edits that shorten functions the prompt does not ask about in pasted Python files."""
+    """Edits that shorten functions the prompt does not ask about in pasted Python, JavaScript and
+    TypeScript files."""
     edits = []
     for span in code_spans:
         found = _python_source(text, span["start"], span["end"])
         if not found:
+            edits += _js_slices(text, span["start"], span["end"], hint)
             continue
         start, end, tree = found
         functions = _functions(tree)
         named = set(_WORD.findall(text[:start] + "\n" + text[end:] + "\n" + hint))
-        keep = _needed(functions, named)
+        keep = _needed([(f.name, owner, _uses(f)) for f, owner in functions], named)
         if not keep:
             continue  # nothing says which function matters, so nothing is cut
         source = text[start:end]
@@ -451,6 +454,46 @@ def slice_edits(text, code_spans, hint=""):
             continue
         edits += [(s + start, e + start, new, kind) for s, e, new, kind in here]
     return edits
+
+
+def is_source(text):
+    """Whether the text is one complete Python, JavaScript or TypeScript file, with no fence around it
+    (JavaScript reads the backticks of two fenced blocks as strings)."""
+    if re.search(r"^[ \t]*(?:`{3,}|~{3,})", text, re.M):
+        return False
+    try:
+        ast.parse(text)
+        return True
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return code_js.parse(text) is not None
+
+
+def _js_slices(text, start, end, hint):
+    """slice_edits for one code span that is not Python."""
+    head = _FENCE_OPEN.match(text[start:end])
+    if head:
+        if not code_js.FENCE.match(head.group(0)):
+            return []  # fenced as some other language
+        tail = _FENCE_CLOSE.search(text[start:end])
+        start, end = start + head.end(), start + tail.start() if tail else end
+    pieces = [(start, end)]  # without an error's stack pasted above or below the file
+    for m in code_js.STACK.finditer(text, start, end):
+        lo, hi = pieces.pop()
+        pieces += [(lo, m.start()), (m.end(), hi)]
+    start, end = max(pieces, key=lambda p: p[1] - p[0])
+    source = text[start:end]
+    functions = code_js.functions(source)
+    if not functions:
+        return []
+    named = set(_WORD.findall(text[:start] + "\n" + text[end:] + "\n" + hint))
+    keep = _needed([(f.name, f.owner, f.uses) for f in functions], named)
+    if not keep:
+        return []
+    here = [(f.start, f.end, code_js.OMITTED, f"slice:{f.name}") for k, f in enumerate(functions)
+            if k not in keep and f.lines >= MIN_BODY_LINES]
+    if not here or code_js.parse(apply(source, here)) is None:
+        return []
+    return [(s + start, e + start, new, kind) for s, e, new, kind in here]
 
 
 # --- Applying edits ---------------------------------------------------------------------------------
