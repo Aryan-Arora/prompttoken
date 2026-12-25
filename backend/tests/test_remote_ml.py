@@ -80,6 +80,20 @@ def test_down_or_slow_server_falls_back_at_once_and_then_skips(monkeypatch):
     slow.server.shutdown()
 
 
+def test_long_prompts_skip_the_server_without_pausing_it(monkeypatch):
+    server = ScoreServer()
+    monkeypatch.setenv("TOKSNIP_ML_URL", server.url)
+    monkeypatch.setenv("TOKSNIP_ML_TOKEN", "t" * 20)
+    notes = " ".join(f"Please mention stall number {i} near the start of the article." for i in range(200))
+    assert len(notes) > remote_ml.MAX_CHARACTERS
+    long = services.compress_prompt(notes, tokenizer_ids=["gpt-4o"], method="auto")
+    assert long["auto"]["route"] == "rules" and "5,000 characters" in long["auto"]["reason"]
+    assert server.calls == []
+    short = services.compress_prompt(PROMPT, tokenizer_ids=["gpt-4o"], method="auto")
+    assert short["auto"]["route"] == "lm" and len(server.calls) == 1  # no cool-down
+    server.server.shutdown()
+
+
 def test_bad_offsets_are_refused(monkeypatch):
     monkeypatch.setenv("TOKSNIP_ML_URL", "http://unused")
     monkeypatch.setenv("TOKSNIP_ML_TOKEN", "t" * 20)
