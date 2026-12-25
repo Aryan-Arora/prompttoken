@@ -263,7 +263,7 @@ function Integrations({ navigate, accounts }) {
 // without JavaScript, and are replaced by the live labels when those load.
 const PRICES = {
   Pro: { usd: "$12 a month", inr: "₹499 a month" },
-  Team: { usd: "$39 a month", inr: "₹2,999 a month" },
+  Team: { usd: "$39 a month", inr: "₹3,000 a month" },
 };
 
 const plans = [

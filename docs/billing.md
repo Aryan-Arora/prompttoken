@@ -2,7 +2,7 @@
 
 Built, not switched on. Paid plans appear on the Account page once one payment provider is configured.
 The owner chose Dodo Payments for dollars and rupees on 2026-12-25. Prices: Pro $12 or ₹499, Team
-$39 or ₹2,999 a month. What a customer is charged is whatever the product in the provider's dashboard
+$39 or ₹3,000 a month. What a customer is charged is whatever the product in the provider's dashboard
 says, so keep it equal to the labels here.
 
 ## What it does
@@ -43,7 +43,7 @@ Do this once in **test mode**, then again in live mode after Dodo has verified t
 live have separate products, keys and webhooks.
 
 1. Products: create four monthly subscriptions: Pro $12 (USD), Team $39 (USD), Pro ₹499 (INR), Team
-   ₹2,999 (INR). Switch on tax-inclusive pricing if the customer should pay exactly that amount.
+   ₹3,000 (INR). Switch on tax-inclusive pricing if the customer should pay exactly that amount.
    Copy each product id (`pdt_...`).
 2. Developer → API keys: create a key.
 3. Developer → Webhooks: add `https://toksnip.com/api/billing/webhook/dodo`, select all
@@ -73,7 +73,7 @@ Razorpay is for an Indian business receiving rupees; it needs KYC (PAN, bank acc
 An individual can onboard without GST or a current account (savings account route). Razorpay reviews the website first: set the contact variables in `docs/legal/README.md` so the Terms, Refunds, Shipping and Contact pages show real details.
 
 1. In the Razorpay dashboard, enable Subscriptions and create two monthly plans in INR (for example
-   ₹499 Pro and ₹2,999 Team). Copy their plan ids (`plan_...`).
+   ₹499 Pro and ₹3,000 Team). Copy their plan ids (`plan_...`).
 2. Settings → API keys: create a key pair.
 3. Settings → Webhooks: add `https://toksnip.vercel.app/api/billing/webhook/razorpay` with a secret,
    and tick the `subscription.*` events (authenticated, activated, charged, pending, halted,

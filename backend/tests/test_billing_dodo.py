@@ -82,7 +82,7 @@ def test_both_currencies_are_offered(monkeypatch):
 def test_default_prices():
     plans = billing.plans()
     assert plans["pro"]["price_label"] == "$12 a month" and plans["pro"]["price_label_inr"] == "₹499 a month"
-    assert plans["team"]["price_label"] == "$39 a month"
+    assert plans["team"]["price_label"] == "$39 a month" and plans["team"]["price_label_inr"] == "₹3,000 a month"
 
 
 # --- With a disposable Postgres -------------------------------------------------------------------
