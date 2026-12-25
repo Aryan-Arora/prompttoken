@@ -6,7 +6,7 @@ Only counts are stored (tokens before and after, method, route), never prompt te
 import hashlib
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 from fastapi import HTTPException
@@ -181,6 +181,53 @@ def summary(user_id: str, days: int = 30) -> dict:
         "by_day": [to_int(r) for r in by_day],
         "by_source": [to_int(r) for r in by_source],
         "api_allowance": allowance(user_id),
+    }
+
+
+def _totals(rows) -> dict:
+    before, after = (sum(int(r[k]) for r in rows) for k in ("tokens_before", "tokens_after"))
+    return {"requests": sum(int(r["requests"]) for r in rows), "tokens_before": before, "tokens_after": after,
+            "tokens_saved": before - after}
+
+
+def week(user_id: str, tz: str = "UTC", now: datetime | None = None) -> dict:
+    """This calendar week (from Monday, in the reader's time zone) and all of last week.
+
+    Like every count here it covers signed-in website runs and API key calls. Toksnip running on
+    someone's own computer (Claude Code, Cursor, the Mac app) never reports to the server.
+    """
+    now = now or datetime.now(timezone.utc)
+    with connection() as conn, conn.cursor() as cur:
+        try:
+            cur.execute("SELECT (%s::timestamptz AT TIME ZONE %s)::date AS today", (now, tz))
+        except psycopg.errors.InvalidParameterValue:  # a zone this Postgres does not know
+            conn.rollback()
+            tz = "UTC"
+            cur.execute("SELECT (%s::timestamptz AT TIME ZONE %s)::date AS today", (now, tz))
+        today = cur.fetchone()["today"]
+        monday = today - timedelta(days=today.weekday())
+        cur.execute(
+            """
+            SELECT (created_at AT TIME ZONE %s)::date AS day, source, count(*) AS requests,
+                   sum(tokens_before) AS tokens_before, sum(tokens_after) AS tokens_after
+            FROM usage_events
+            WHERE user_id = %s AND created_at >= (%s::date::timestamp AT TIME ZONE %s) AND created_at <= %s
+            GROUP BY 1, 2
+            """,
+            (tz, user_id, monday - timedelta(days=7), tz, now),
+        )
+        rows = list(cur.fetchall())
+    current = [r for r in rows if r["day"] >= monday]
+    days = [monday + timedelta(days=i) for i in range(today.weekday() + 1)]
+    return {
+        "counter": COUNTER,
+        "timezone": tz,
+        "week_start": monday.isoformat(),
+        "today": today.isoformat(),
+        "this_week": _totals(current),
+        "last_week": _totals([r for r in rows if r["day"] < monday]),
+        "by_day": [{"day": d.isoformat(), **_totals([r for r in current if r["day"] == d])} for d in days],
+        "by_source": [{"source": s, **_totals([r for r in current if r["source"] == s])} for s in ("web", "api")],
     }
 
 

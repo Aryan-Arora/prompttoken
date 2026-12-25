@@ -533,6 +533,8 @@ Try it free focuses the homepage draft. Pressing Compress posts it to the existi
 
 The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt prints once and each benchmark draws on entry. Focus reveals the content immediately. Reduced motion shows the final state throughout.
 
+The account page opens with "Tokens saved this week" (2026-12-25, `WeekSavings.jsx`, `GET /account/usage/week?tz=`). The week starts on Monday in the browser's time zone and falls back to UTC for a zone Postgres does not know. It counts signed-in website runs and API key calls only. Claude Code, Cursor and the Mac app run locally and never report usage, and the panel says so. It states tokens, not money.
+
 The Savings panel uses the existing account usage data. It shows active dates only, with an accessible day selector, totals and a monthly allowance bar. Increases are labeled separately. Dollar estimates use a sample or user-selected rate. Keyboard and narrow-screen dashboard checks use synthetic usage fixtures.
 
 The tools focus results on success. Compression settings sit together with a savings bar per tokenizer and wrapping diff actions. The guide links expand the walkthrough, Feedback moved into the footer, and code examples wrap with a copy action. The MCP instructions use the PyPI command from main #48. Dashboard shortcuts lead to savings, keys, the plan, audit receipts and saved work. No backend, auth, storage or API contract changes. Design rationale in `docs/design-rationale.md`.

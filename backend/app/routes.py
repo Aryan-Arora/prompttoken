@@ -286,6 +286,13 @@ def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_
     return summary
 
 
+@router.get("/account/usage/week")
+def account_usage_week(tz: str = Query("UTC", max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$"),
+                       user: dict = Depends(get_current_user)):
+    """Tokens saved since Monday in the given IANA time zone, day by day, next to last week's total."""
+    return usage.week(user["sub"], tz)
+
+
 @router.get("/account/audit")
 def account_audit(limit: int = Query(100, ge=1, le=500), before: str | None = Query(None, max_length=40),
                   user: dict = Depends(get_current_user)):
