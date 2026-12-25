@@ -705,3 +705,7 @@ Razorpay and Stripe review the website before live payments, so the site now has
 `toksnip setup` (`app/cli.py`) connects the MCP server to Claude Code (user scope) and Cursor (`~/.cursor/mcp.json`), after checking that the server starts. It then shows the saving on a built-in, generated sample log (`app/sample_log.py`) and a sentence to paste into the assistant. `toksnip try [FILE|-]` shows the saving on any log without connecting anything. With no arguments and piped input, `toksnip` and `toksnip-mcp` are still the stdio server, so existing configurations keep working.
 
 The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.
+
+## Tokens saved this week on the person's own computer (2026-12-25)
+
+`toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server, and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
