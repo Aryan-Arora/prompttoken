@@ -113,19 +113,26 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
     if is_log or logs.looks_like_tool_output(text):
         # Test runs and build output lack timestamps, so they used to miss the log check and land on
         # the code route, which keeps them whole (0.1% saved on a pytest run, 2026-12-19).
-        edits = code_shrink.plan(text, level, [], avoid=_span_pairs(spans))
+        found = None if query.strip() else question_detect.find_log_question(text, logs.is_log_line)
+        # The question is never folded away. It does not steer what is kept: the log rules do that.
+        locked = list(spans) + ([{"start": found["start"], "end": found["end"]}] if found else [])
+        edits = code_shrink.plan(text, level, [], avoid=_span_pairs(locked))
         if edits:
             shrunk = code_shrink.apply(text, edits)
-            moved = [dict(zip(("start", "end"), code_shrink.map_span(s["start"], s["end"], edits))) for s in spans]
+            moved = [dict(zip(("start", "end"), code_shrink.map_span(s["start"], s["end"], edits))) for s in locked]
             result = _rebase(text, logs.preview(shrunk, level, moved), edits, spans, lines=True)
         else:
-            result = logs.preview(text, level, spans)
+            result = logs.preview(text, level, locked)
+        result["protected"] = compressor.protected_stats(
+            text, compressor._merge_spans(_span_pairs(spans), len(text)), result["compressed"])
         reason = ("This looks like a log: repeated lines were collapsed; every distinct warning and error "
                   "message is kept." if is_log else
                   "This looks like test or build output: passing tests and repeated lines were collapsed; "
                   "every failure, warning and error is kept.")
         result["auto"] = {"route": "logs", "rules_locked": {"total": 0, "intact": 0}, "strength_applied": True,
                           "reason": reason, "code_shrunk": code_shrink.summary(edits)}
+        if found:
+            result["auto"]["question"] = {"detected": True, "text": found["text"]}
         return result
     rules = improved.instruction_spans(text)
     code_spans = code.find_code_spans(text)
@@ -419,6 +426,12 @@ def compress_prompt(
     # error message is dropped) and scanning thousands of removed values would be slow and noisy.
     is_log = method == "logs" or result.get("auto", {}).get("route") == "logs"
     prose_segments = [seg for seg in result["segments"] if not seg.get("code_shrink")]
+    if is_log:
+        reformatted = bool(((result.get("auto") or {}).get("code_shrunk") or {}).get("json_blocks"))
+        asked = question_detect.find_log_question(text, logs.is_log_line) if "question" in (result.get("auto") or {}) else None
+        # "Why did it fail?" is the person's question, not one of the log's errors.
+        original = text[:asked["start"]] + text[asked["end"]:] if asked else text
+        result["error_check"] = logs.error_check(original, result["compressed"], reformatted)
     result["lost"] = [] if is_log else risk.find_lost(result["compressed"], prose_segments)
 
     counts, unavailable = _token_counts(text, result["compressed"], selected_tokenizers)

@@ -4,7 +4,7 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -215,13 +215,15 @@ def delete_account_data(user: dict = Depends(get_current_user)):
 
 
 @router.get("/billing/plans")
-def billing_plans():
-    return billing.public_plans()
+def billing_plans(response: Response, x_vercel_ip_country: str | None = Header(None)):
+    """Plans and prices, plus the visitor's country (set by Vercel) so the site can pick a currency."""
+    response.headers["Cache-Control"] = "private, no-store"  # one country's answer must not reach another
+    return {**billing.public_plans(), "country": x_vercel_ip_country}
 
 
 @router.get("/account/billing")
 def account_billing(user: dict = Depends(get_current_user)):
-    return {**billing.current(user["sub"]), "billing_enabled": billing.provider() is not None}
+    return {**billing.current(user["sub"]), "billing_enabled": billing.public_plans()["billing_enabled"]}
 
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
@@ -284,6 +286,13 @@ def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_
                         "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
                         "prices_as_of": pricing.AS_OF}
     return summary
+
+
+@router.get("/account/usage/week")
+def account_usage_week(tz: str = Query("UTC", max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$"),
+                       user: dict = Depends(get_current_user)):
+    """Tokens saved since Monday in the given IANA time zone, day by day, next to last week's total."""
+    return usage.week(user["sub"], tz)
 
 
 @router.get("/account/audit")

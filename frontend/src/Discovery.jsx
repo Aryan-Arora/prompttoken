@@ -62,6 +62,7 @@ function LogGuide({ navigate }) {
       <section id="private-logs">
         <h2>Can I process a log locally?</h2>
         <p>Yes. Remove secrets and identifiers first. The web compressor sends submitted text to the configured API. The <a href="/mcp" onClick={navigate}>local MCP server</a> can read a file in an allowed folder and return a shorter result to the host. The host may send that result to its model. Compression does not redact secrets.</p>
+        <p>If your logs are in Loki or Datadog, <a href="/connect-logs" onClick={navigate}>fetch them directly</a> instead of saving a file first.</p>
       </section>
     </>
   );
@@ -219,7 +220,88 @@ function McpGuide({ navigate }) {
   );
 }
 
+const LOG_SOURCES = {
+  loki: {
+    label: "Grafana Loki",
+    env: `export LOKI_URL=https://logs-prod-012.grafana.net
+export LOKI_USER=123456
+export LOKI_PASSWORD=your-access-policy-token`,
+    run: `uvx --from toksnip toksnip-logs loki --query '{app="api"}' --since 1h > incident.txt`,
+    names: ["LOKI_URL", "LOKI_USER", "LOKI_PASSWORD"],
+    ask: "Use Toksnip to fetch the last hour of {app=\"api\"} from Loki and tell me why payments failed.",
+  },
+  datadog: {
+    label: "Datadog",
+    env: `export DD_API_KEY=your-api-key
+export DD_APP_KEY=your-application-key
+export DD_SITE=datadoghq.com`,
+    run: "uvx --from toksnip toksnip-logs datadog --query 'service:api' --since 1h > incident.txt",
+    names: ["DD_API_KEY", "DD_APP_KEY", "DD_SITE"],
+    ask: "Use Toksnip to fetch the last hour of service:api from Datadog and tell me why payments failed.",
+  },
+  other: {
+    label: "Kubernetes and files",
+    run: `kubectl logs deploy/api --since=1h | uvx --from toksnip toksnip-logs file - > incident.txt
+
+uvx --from toksnip toksnip-logs file app.log > incident.txt`,
+  },
+};
+
+function ConnectLogs({ navigate }) {
+  const [source, setSource] = useState("loki");
+  const { env, run, names, ask } = LOG_SOURCES[source];
+  const options = Object.fromEntries(Object.entries(LOG_SOURCES).map(([id, { label }]) => [id, label]));
+  return (
+    <>
+      <section id="fetch">
+        <h2>Fetch and shorten logs in your terminal</h2>
+        <p>You need <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, which runs Toksnip without a separate install. The commands are for macOS and Linux shells.</p>
+        <Choice label="Where your logs are" options={options} selected={source} choose={setSource} />
+        {env && <>
+          <h3>1. Set your credentials</h3>
+          {source === "loki"
+            ? <p>In Grafana Cloud, open your stack and choose Details on the Loki card for the URL and user. The password is an access policy token with the <code>logs:read</code> scope. For your own Loki, set <code>LOKI_URL</code> and only the login it needs: a user and password, or <code>LOKI_TOKEN</code>.</p>
+            : <p>Create an API key and an application key in Datadog. The application key needs the <code>logs_read_data</code> permission. Change <code>DD_SITE</code> if your account is on another site, such as <code>datadoghq.eu</code>.</p>}
+          <Snippet text={env} />
+        </>}
+        <h3>{env ? "2. Fetch the logs" : "Shorten the output"}</h3>
+        <Snippet text={run} />
+        <p>The shorter log is saved in <code>incident.txt</code>. The terminal shows the token count before and after. Attach the file to your chat, or open it in your coding assistant.</p>
+        {env && <p>Leave error filters out of the query. Toksnip groups the routine lines and keeps the lines around each error, which often show the cause. It fetches up to 5,000 lines; add <code>--limit</code> for more, if your service allows it.</p>}
+      </section>
+      <section id="assistant">
+        <h2>Let Claude Code or Cursor fetch them</h2>
+        {names ? <>
+          <p>Set the credentials above first, then run this in the same terminal. If you already added Toksnip, remove it with <code>claude mcp remove toksnip</code> before you start.</p>
+          <Snippet text={`claude mcp add toksnip ${names.map(name => `--env ${name}="$${name}"`).join(" ")} -- uvx --from toksnip toksnip-mcp`} />
+          <p>Then ask, for example:</p>
+          <Snippet text={ask} />
+          <p>For Cursor, add the same names under <code>env</code> in the Toksnip entry of <code>mcp.json</code>. Both tools save these values in a settings file on your computer, so use keys that can only read logs.</p>
+        </> : <p>Save the output to a file in your project, then ask your assistant to read it with Toksnip. <a href="/mcp" onClick={navigate}>Set up the MCP server</a>.</p>}
+      </section>
+      <section id="browser-export">
+        <h2>Try it without installing anything</h2>
+        <p>In Grafana Explore, choose Download, then TXT. In Datadog’s Log Explorer, export as CSV. Remove secrets, then drop the file into the <a href="/compress" onClick={navigate}>compressor</a>. It takes up to 200,000 characters and sends the text to the Toksnip API.</p>
+      </section>
+      <section id="errors-kept">
+        <h2>Are any errors dropped?</h2>
+        <p>Toksnip keeps each different warning and error message at least once. Repeats that differ only in time, ID or address are grouped. After each log, the website compares the output with your text and shows how many of those messages are still there.</p>
+        <p>The check finds problems by their words, such as “error”, “failed” or “timeout”, by severity, and by HTTP 5xx status. A problem written as an ordinary line can still be grouped, so keep the original log. It also covers only the lines that were fetched.</p>
+      </section>
+      <section id="log-privacy">
+        <h2>Where do the logs go?</h2>
+        <p>The terminal command and the MCP server run on your computer. Your keys go only to Loki or Datadog, and Toksnip’s servers receive neither keys nor logs. Your assistant does send the shortened log to its AI model. Toksnip does not remove secrets or personal data.</p>
+        <p>We ran the Loki connection against Loki 3.5 on our own machine. The Datadog connection follows Datadog’s published API and is tested against a stand-in, not a live account. If it fails for you, <a href="/support" onClick={navigate}>tell us</a>. OpenTelemetry and all options are in the <a href={REPOSITORY_URL + "/blob/main/docs/log-integrations.md"}>full guide</a>.</p>
+      </section>
+    </>
+  );
+}
+
 export const discovery = {
+  "/connect-logs": {
+    title: "Connect Loki or Datadog logs", description: "Fetch logs where they already live, and give your AI assistant a shorter version with the errors still in it.",
+    body: ConnectLogs, sections: [["fetch", "Fetch in the terminal"], ["assistant", "Claude Code and Cursor"], ["browser-export", "Try without installing"], ["errors-kept", "Are errors dropped?"], ["log-privacy", "Where logs go"]],
+  },
   "/claude-code-limit": {
     title: "Make your Claude Code limit last longer", description: "See what fills your limit, shorten long files before Claude reads them, and check the measured difference.",
     body: LimitGuide, sections: [["what-counts", "What uses it up"], ["shorter-files", "Read files through Toksnip"], ["measured-room", "Measured difference"], ["other-habits", "Other habits"], ["limit-caveats", "When it won’t help"]],

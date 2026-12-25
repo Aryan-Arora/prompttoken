@@ -22,6 +22,10 @@ kubectl logs deploy/api --since=1h | toksnip-logs file -
 The compacted text goes to stdout and a summary to stderr:
 `[toksnip] loki: 4,812 lines, 96,140 -> 7,905 tokens (92% saved)`.
 
+Next to it, the command says how many different warnings and errors were in the fetched lines and how
+many of them are in the output, counted by comparing the two. It also says when the line limit was
+reached, because lines past it were never fetched, and when nothing matched the query.
+
 `--level light|medium|aggressive`, `--limit` (most lines fetched, default 5,000, at most 50,000).
 For Loki, multiple streams are merged in time order, and labels that differ between streams (say
 `pod=`) are kept in front of each line.
@@ -66,5 +70,6 @@ don't pay for two extra tool descriptions in every conversation. Example config:
 ## What was tested
 
 Request and response shapes follow the Loki `query_range` API, Datadog's Logs Search API (v2, with
-cursor paging) and OTLP/HTTP JSON. The tests run against fake servers speaking those formats. They
-were not run against live Loki or Datadog accounts.
+cursor paging) and OTLP/HTTP JSON. The tests run against fake servers speaking those formats. On
+2026-12-25 the Loki command and MCP tool were also run against a real Loki 3.5.0 on one machine,
+without a login. Grafana Cloud and Datadog accounts are untested.

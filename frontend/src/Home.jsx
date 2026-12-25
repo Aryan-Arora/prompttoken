@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { API_URL } from "./api.js";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
 import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
@@ -7,6 +8,7 @@ import useEntrance from "./useEntrance.js";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
+import { priceLabel, showsRupees } from "./prices.js";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -258,6 +260,13 @@ function Integrations({ navigate, accounts }) {
   );
 }
 
+// Same defaults as backend/app/billing.py plans(). They are in the page itself so that prices show
+// without JavaScript, and are replaced by the live labels when those load.
+const PRICES = [
+  { name: "Pro", price_label: "$12 a month", price_label_inr: "₹499 a month" },
+  { name: "Team", price_label: "$39 a month", price_label_inr: "₹3,000 a month" },
+];
+
 const plans = [
   ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
   ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
@@ -266,6 +275,31 @@ const plans = [
 
 function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
+  const [prices, setPrices] = useState(PRICES);
+  const [rupees, setRupees] = useState(false); // the prerendered page is the same for every country
+  const [onSale, setOnSale] = useState([]);
+  const open = accounts ? onSale : []; // buying needs an account
+
+  useLayoutEffect(() => setRupees(showsRupees()), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/billing/plans`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!body) return;
+        setPrices(body.plans);
+        setRupees(showsRupees(body.country));
+        setOnSale(body.plans.filter((p) => Object.values(body.currencies).some((ids) => ids.includes(p.id))).map((p) => p.name));
+      })
+      .catch(() => {}); // keep the printed prices and the early access form
+    return () => controller.abort();
+  }, []);
+
+  function price(name) {
+    const found = name !== "Free" && prices.find((p) => p.name === name);
+    return found ? priceLabel(found, rupees) : rupees ? "₹0" : "$0";
+  }
 
   function askFor(event, name) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -285,14 +319,21 @@ function Pricing({ navigate, accounts, signedIn }) {
           <article key={name} className={i === 1 ? "is-featured" : ""}>
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
+            <p className="pricing-price"><b>{price(name)}</b></p>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             {i === 0
               ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
+              : open.includes(name)
+              ? <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="/account" onClick={navigate}>Choose {name}</a>
               : <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="#early-access" onClick={(event) => askFor(event, name)}>Get early access</a>}
           </article>
         ))}
       </div>
-      <EarlyAccess plan={plan} setPlan={setPlan} />
+      <p className="pricing-note">
+        Your billing country sets the price at checkout.{" "}
+        <button type="button" onClick={() => setRupees(!rupees)}>{rupees ? "Billed outside India?" : "Billed in India?"}</button>
+      </p>
+      {plans.slice(1).some(([name]) => !open.includes(name)) && <EarlyAccess plan={plan} setPlan={setPlan} />}
     </section>
   );
 }
