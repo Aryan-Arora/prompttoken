@@ -57,7 +57,8 @@ def path() -> Path:
     return folder / "stats.db"
 
 
-def _off_by_environment() -> bool:
+def off_by_environment() -> bool:
+    """TOKSNIP_STATS=off wins over the switch in the app."""
     return os.getenv("TOKSNIP_STATS", "").strip().lower() in ("0", "off", "false", "no")
 
 
@@ -102,7 +103,7 @@ def _clean(name: str | None) -> str | None:
 
 def enabled() -> bool:
     """Whether new runs are counted: on unless TOKSNIP_STATS or the app's switch turns it off."""
-    if _off_by_environment():
+    if off_by_environment():
         return False
     return get_setting("enabled", "1") != "0"
 
@@ -169,6 +170,13 @@ def recent(limit: int = 50, before_id: int | None = None, warned_only: bool = Fa
         "SELECT * FROM runs WHERE (? IS NULL OR id < ?) AND (? = 0 OR warnings <> '') ORDER BY id DESC LIMIT ?",
         (before_id, before_id, int(warned_only), max(1, min(limit, 200))))
     return [{**dict(row), "warnings": [c for c in row["warnings"].split(",") if c]} for row in rows]
+
+
+def warned(days: int = 7) -> int:
+    """How many runs in the same days as `daily` had a warning."""
+    rows = _read("SELECT COUNT(*) AS runs FROM runs WHERE warnings <> '' "
+                 "AND date(at, 'unixepoch', 'localtime') >= ?", (_since(days),))
+    return rows[0]["runs"] if rows else 0
 
 
 def clear() -> None:
