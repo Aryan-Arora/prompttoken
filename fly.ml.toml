@@ -1,0 +1,26 @@
+# The model server (Dockerfile.ml) on Fly.io. Steps and costs: docs/hosted-ml.md
+#   fly deploy -c fly.ml.toml --ha=false
+# ML_TOKEN is a Fly secret and never goes in this file.
+app = "toksnip-ml"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.ml"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off" # a stopped machine needs tens of seconds to load the models again
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "120s"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

@@ -23,7 +23,7 @@ The typed-prompt figures were measured on a Mac and scaled; nothing has been mea
 
 | | |
 |---|---|
-| Memory | about 1.5 GB (2 GB machine) |
+| Memory | about 1 GB at peak with both models, measured on a Mac CPU (2 GB machine) |
 | CPU | 2 vCPUs: roughly 0.1 s per typed prompt, 0.5–0.8 s for 300–400 words |
 | GPU | none |
 | Cost | commonly about $10–30 a month for such a machine (check current prices) |
@@ -48,6 +48,25 @@ The typed-prompt figures were measured on a Mac and scaled; nothing has been mea
    text then passes through that company's machine.
 
 To switch it off, remove `TOKSNIP_ML_URL`.
+
+## On Fly.io
+
+`fly.ml.toml` holds the settings: one always-on `shared-cpu-2x` machine with 2 GB in Ashburn, Virginia. At
+Fly's prices on 2026-12-25 that is about $13.40 a month ($4.39, plus $6 for each extra GB of memory) before
+traffic. It needs a card on the account: on welcome credit Fly stops every machine after 5 minutes. Shared CPUs
+can be slowed down under steady load, so measure the times after the first deploy.
+
+From the repository root, after `fly auth login`:
+
+```bash
+fly apps create toksnip-ml
+fly secrets import -a toksnip-ml --stage   # type ML_TOKEN=<token>, Return, then Ctrl-D
+fly deploy -c fly.ml.toml --ha=false
+curl https://toksnip-ml.fly.dev/health
+```
+
+Use the token from step 2 above, and the same one in Vercel. Never commit it. `--ha=false` creates one machine
+instead of two.
 
 Self-hosting with Docker Compose: `docker compose --profile ml up -d` runs it next to the API.
 
