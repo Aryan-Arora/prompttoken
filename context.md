@@ -484,6 +484,7 @@ Auto now locks instruction sentences wherever the directive word sits and the wh
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
+- Hosted typed prompts: the LLMLingua-2 scorer runs on Fly.io as `toksnip-ml` (`fly.ml.toml`, `docs/hosted-ml.md`, 2026-12-25). The website uses it only while `TOKSNIP_ML_URL` and `TOKSNIP_ML_TOKEN` are set in Vercel Production, and falls back to rules when it is slow or down.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
 - HF downloads are unauthenticated (rate-limited); the first Llama-style tokenize call downloads files.
 
