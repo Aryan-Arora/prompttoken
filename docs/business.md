@@ -21,9 +21,9 @@ everything else keeps working.
 
 ## Billing (roadmap item 16): built, not switched on
 
-See `docs/billing.md`: Free and Pro plans, checkout, a manage-billing page and webhooks for Stripe or
-Lemon Squeezy, with the API allowance taken from the plan. It goes live when the owner opens a
-provider account and sets its keys in Vercel. Pro's default label is "$9 a month" for 50M input
+See `docs/billing.md`: Free and Pro plans, checkout, a manage-billing page and webhooks for Dodo
+Payments (the owner's choice, 2026-12-25), with the API allowance taken from the plan. It goes live when the owner opens a
+provider account and sets its keys in Vercel. Pro's default label is "$12 a month" for 50M input
 tokens: placeholders to revisit once friends have used it and typical volumes are known.
 
 ## Hosted ML compression (item 19): measured costs first

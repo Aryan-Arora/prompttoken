@@ -138,6 +138,8 @@
 .pricing-plans h3 { margin: .8rem 0 2rem; font-size: 1.5rem; }
 .pricing-plans article > strong { font-size: clamp(2.6rem, 4.25vw, 3.6rem); letter-spacing: -.03em; }
 .pricing-plans small { color: var(--subtle); }
+.pricing-price { margin: 1rem 0 0; color: var(--subtle); font-size: .9rem; }
+.pricing-price b { color: var(--accent-tertiary); }
 .pricing-plans ul { display: grid; gap: .8rem; margin: 2rem 0; padding: 0; list-style: none; }
 .pricing-plans li { display: flex; gap: .55rem; line-height: 1.5; color: var(--accent-tertiary); font-size: .9rem; }
 .pricing-plans .button { margin-top: auto; }

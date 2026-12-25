@@ -270,7 +270,7 @@ function Security({ navigate }) {
       </section>
       <section id="security-payments">
         <h2>Payments</h2>
-        <p>Card, bank and UPI details go to the payment provider's own checkout page (Stripe, Lemon Squeezy or Razorpay) and never reach Toksnip. Toksnip only receives signed notifications of plan changes, checks every signature, and applies each notification once.</p>
+        <p>Card, bank and UPI details go to the payment provider's own checkout page (Dodo Payments) and never reach Toksnip. Toksnip only receives signed notifications of plan changes, checks every signature, and applies each notification once.</p>
       </section>
       <section id="security-engineering">
         <h2>How it is built and checked</h2>
@@ -326,7 +326,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Stripe or Lemon Squeezy, or Razorpay for payments in Indian rupees, including UPI): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card, bank or UPI details. On a Team plan, the owner sees the email address of each member, which is removed when the member leaves or is removed. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Dodo Payments, in US dollars or Indian rupees, including UPI): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card, bank or UPI details. On a Team plan, the owner sees the email address of each member, which is removed when the member leaves or is removed. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>
@@ -373,7 +373,7 @@ function Terms({ navigate }) {
         <h2>Paid plans, prices and renewal</h2>
         <ul>
           <li>Paid plans (such as Pro and Team) are monthly subscriptions. The price, currency, allowance and any taxes are shown on the Account page before you pay.</li>
-          <li>Payments are processed by our payment providers: Razorpay for payments in Indian rupees (UPI Autopay, cards, netbanking), and Stripe or Lemon Squeezy for other currencies. Their own terms apply to the payment. Toksnip never receives or stores your card, bank or UPI details.</li>
+          <li>Payments are processed by Dodo Payments, which sells the plan to you as merchant of record, adds any taxes due and issues the receipt. Its own terms apply to the payment. Toksnip never receives or stores your card, bank or UPI details.</li>
           <li>A subscription renews automatically each month and is charged to the payment method you authorised, until you cancel. You can cancel at any time; see the <PageLink href="/refunds" navigate={navigate}>cancellation and refund policy</PageLink>.</li>
           <li>If a renewal payment fails, the provider retries it for a short period. If it still fails, the account returns to the Free plan.</li>
           <li>We may change prices for future billing periods. We will tell you by email or on the Account page before the change applies to you, and you can cancel before it does.</li>
@@ -427,7 +427,7 @@ function Refunds({ navigate }) {
       <Updated />
       <section id="refunds-cancel">
         <h2>Cancelling a plan</h2>
-        <p>You can cancel a paid plan at any time from the Account page: <strong>Cancel plan</strong> for Razorpay (₹) subscriptions, or <strong>Manage billing</strong> for Stripe and Lemon Squeezy ($). Cancelling stops future renewals. Your plan stays active until the end of the period you have already paid for, then the account returns to the Free plan. No cancellation fee is charged.</p>
+        <p>You can cancel a paid plan at any time from the Account page: choose <strong>Manage billing</strong> and cancel there. Cancelling stops future renewals. Your plan stays active until the end of the period you have already paid for, then the account returns to the Free plan. No cancellation fee is charged.</p>
       </section>
       <section id="refunds-eligible">
         <h2>When you get a refund</h2>

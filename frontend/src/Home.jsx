@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { API_URL } from "./api.js";
 import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
 import study from "./measurements.json";
 import SavingsPreview, { samples } from "./HomeSavings.jsx";
@@ -258,6 +259,13 @@ function Integrations({ navigate, accounts }) {
   );
 }
 
+// Same defaults as backend/app/billing.py plans(). They are in the page itself so that prices show
+// without JavaScript, and are replaced by the live labels when those load.
+const PRICES = {
+  Pro: { usd: "$12 a month", inr: "₹499 a month" },
+  Team: { usd: "$39 a month", inr: "₹2,999 a month" },
+};
+
 const plans = [
   ["Free", "2M", "No card required", ["Web compressor and analyzer", "Personal API key", "Local MCP server"]],
   ["Pro", "50M", "For production", ["Everything in Free", "25× the Free allowance", "One account for your apps"]],
@@ -266,6 +274,23 @@ const plans = [
 
 function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
+  const [prices, setPrices] = useState(PRICES);
+  const [onSale, setOnSale] = useState([]);
+  const open = accounts ? onSale : []; // buying needs an account
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/billing/plans`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!body) return;
+        setPrices(Object.fromEntries(body.plans.filter((p) => p.id !== "free")
+          .map((p) => [p.name, { usd: p.price_label, inr: p.price_label_inr }])));
+        setOnSale(body.plans.filter((p) => Object.values(body.currencies).some((ids) => ids.includes(p.id))).map((p) => p.name));
+      })
+      .catch(() => {}); // keep the printed prices and the early access form
+    return () => controller.abort();
+  }, []);
 
   function askFor(event, name) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -285,14 +310,17 @@ function Pricing({ navigate, accounts, signedIn }) {
           <article key={name} className={i === 1 ? "is-featured" : ""}>
             <span>{audience}</span><h3>{name}</h3>
             <strong>{amount}</strong><small>API input tokens / month</small>
+            <p className="pricing-price">{prices[name] ? <><b>{prices[name].usd}</b> or {prices[name].inr} in India</> : <b>$0</b>}</p>
             <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
             {i === 0
               ? <a className="button button-secondary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
+              : open.includes(name)
+              ? <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="/account" onClick={navigate}>Choose {name}</a>
               : <a className={`button ${i === 1 ? "button-primary" : "button-secondary"}`} href="#early-access" onClick={(event) => askFor(event, name)}>Get early access</a>}
           </article>
         ))}
       </div>
-      <EarlyAccess plan={plan} setPlan={setPlan} />
+      {plans.slice(1).some(([name]) => !open.includes(name)) && <EarlyAccess plan={plan} setPlan={setPlan} />}
     </section>
   );
 }
