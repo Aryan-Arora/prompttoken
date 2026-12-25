@@ -636,7 +636,7 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 - `app/code_js.py` finds the functions with tree-sitter (two wheels, no model or network): declarations, methods, class fields, object members, `const x = () => {}`, wrapped ones such as `memo(fn)` and assignments. Unnamed callbacks are never cut. A file with any syntax error is left whole, and so is every JS/TS file if the parser is not installed. `code_shrink` applies the same rules as for Python: aggressive only, a function must be named, everything it uses stays, `functions_shortened` lists the rest. A cut body reads `{ /* body omitted */ }`.
 - **Files pasted without a code block:** if the text from the first code line to the end, or to the last code line, parses as one Python, JS or TS file, all of it now counts as code. Before, compiled files with long `exports.a = exports.b = ...` lines were read as an article and lost statements, and repeated TypeScript lines such as `Links extends LinksDef<Entities>,` were removed as duplicates, at Medium too.
 - **pytest's short tracebacks** (`app/x.py:47: in f`, `E   Error`) now count as code; prose cleanup used to drop lines of them.
-- Real-file numbers: `docs/evidence.md` 6m. The bug-fix check: 6l.
+- Real-file numbers: `docs/evidence.md` 6m. The bug-fix check (6l) met its pass mark: 16 of 30 bugs fixed from full Python files, 17 of 30 from shortened ones, 27% fewer tokens. The interval is wide, so shortening stays Aggressive only. To run part of it on another machine: `bugfix_check.py verify` and `run` with `--shard 0/10`.
 
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 
