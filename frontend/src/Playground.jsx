@@ -6,16 +6,21 @@ import { samples } from "./HomeSavings.jsx";
 import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
+import NextStep from "./NextStep.jsx";
+import { errorCheckText, nextStep } from "./nextStep.js";
 import "./Playground.css";
 
-function ReviewNotes({ result }) {
+function ReviewNotes({ result, text }) {
   if (!result) return null;
   const route = result.auto?.route;
+  const checked = errorCheckText(result);
   return (
     <div className="play-review" role="status">
+      {checked && <p><strong>{checked}</strong> Counted by comparing the output with your text.</p>}
+      {result.auto?.question?.detected && <p>Question found in your text: <q>{result.auto.question.text}</q></p>}
       {route === "logs" && <p>Check identifiers and timings in grouped lines.</p>}
       {route === "query" && <p>Whole sentences were removed. Review the changes before using this answer context.</p>}
-      {result.auto && !result.count.saved && <p>{result.auto.reason}</p>}
+      {result.auto && !result.count.saved && !nextStep(text, result) && <p>{result.auto.reason}</p>}
       {result.warnings?.map((warning, i) => <p key={i}>{warning.message}</p>)}
       {!!result.lost?.length && <p>Check removed details including {result.lost.slice(0, 5).map(item => item.token).join(", ")}.</p>}
     </div>
@@ -50,7 +55,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
     editor.current?.focus({ preventScroll: true });
   }
 
-  async function compress() {
+  async function compress(query = "") {
     if (!draft.text.trim() || request.current) return;
     const controller = new AbortController();
     request.current = controller;
@@ -64,7 +69,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-        body: JSON.stringify({ text: draft.text, method: "auto", level: "medium", tokenizers: ["gpt-4o"] }),
+        body: JSON.stringify({ text: draft.text, query, method: "auto", level: "medium", tokenizers: ["gpt-4o"] }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -134,7 +139,9 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log ↗</a>
         </div>
       )}
-      {own && <ReviewNotes result={result} />}
+      {own && <ReviewNotes result={result} text={draft.text} />}
+      {own && result && <NextStep text={draft.text} result={result} ask={compress} pending={pending}
+        showSample={event => { event.preventDefault(); choose("logs"); }} />}
       {own && error && <p className="play-error" role="alert">{error}</p>}
       <div className="play-footer">
         <span id="play-note" role="status">
@@ -147,7 +154,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}
           {output && <CopyButton key={sampleId} text={output} />}
           {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text <span aria-hidden="true">→</span></button>}
-          {own && !result && <button className="button button-primary" onClick={compress} disabled={pending || !draft.text.trim()}>Compress</button>}
+          {own && !result && <button className="button button-primary" onClick={() => compress()} disabled={pending || !draft.text.trim()}>Compress</button>}
           {result && <a className="button button-primary" href="#savings">Monthly estimate ↓</a>}
         </div>
       </div>

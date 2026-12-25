@@ -101,6 +101,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 
 ## API contract (do not break without updating both sides)
 
+Replies on the logs route or method also carry `error_check: {found, kept}` (2026-12-25): different warning and error messages in the original, and how many are in the output, counted by comparing the two texts. `auto.question` can now appear on the logs route: the question is kept, but does not steer what is kept.
+
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
 `GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?, tokenizer?}` (starts a background run, one at a time, models allowlisted; tokenizer defaults to `"gpt-4o"`) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
