@@ -416,6 +416,26 @@ Aggressive and always warns with the names of the functions it cut.
 Known limits before starting: the bugs are injected, not taken from history; one model; 30 cases give wide
 intervals; all files are from one Python codebase.
 
+## 6m. JavaScript and TypeScript functions on real files (2026-12-25)
+
+`npm ci` in `frontend/`, then `python backend/scripts/realdata/shrink_check.py` (seed 0, o200k tokens, Auto at
+Aggressive). Files come from the website's npm packages, at most 5 per package, under the script's size
+limit, with at least 5 named functions and no line over 400 characters. Each prompt is "Why does X fail?"
+plus the file, where X is a random function in it. Correct means the TypeScript compiler finds no new syntax
+error and X is byte for byte the same.
+
+| Files | Packages | Correct | Tokens saved, median | Range | All together |
+|---|---|---|---|---|---|
+| JavaScript, in a code block | 49 | 80 of 80 | 33.7% | 0 to 89.3% | 41.2% |
+| TypeScript, in a code block | 33 | 78 of 78 | 25.3% | 0 to 78.9% | 30.0% |
+| JavaScript, pasted plain | 49 | 80 of 80 | 33.8% | 0 to 89.6% | 41.3% |
+| TypeScript, pasted plain | 33 | 78 of 78 | 25.4% | 0 to 79.0% | 30.0% |
+
+The first run of the plain pastes had 3 failures: two compiled files were read as an article and one
+TypeScript file lost repeated lines. Both causes were fixed and the same files run again, so the last two
+rows are not an untouched test. The sample is library code; many files are compiled output, not
+hand-written. This measures size and correctness of the edit, not whether a model answers as well (6l).
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

@@ -129,6 +129,15 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         return result
     rules = improved.instruction_spans(text)
     code_spans = code.find_code_spans(text)
+    if code_spans:
+        # If everything from the first code line to the end of the text, or to the last code line,
+        # parses as one file, it is one file and the detector only missed lines of it. Without this a
+        # file of long "exports.a = exports.b = ..." lines was taken for an article and lost statements.
+        start = code_spans[0]["start"]
+        for end in (len(text.rstrip()), code_spans[-1]["end"]):
+            if (len(code_spans) > 1 or end > code_spans[-1]["end"]) and code_shrink.is_source(text[start:end]):
+                code_spans = [{**code_spans[0], "end": end}]
+                break
     locked = list(spans) + rules + code_spans
     found = None
     if code_spans and code.code_share(text, code_spans) >= CODE_ROUTE_SHARE:
