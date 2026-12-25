@@ -1,6 +1,6 @@
-"""Shrink code without changing what it means (checklist C2, first part). No model, no network.
+"""Shrink code without breaking it (checklist C2). No model, no network.
 
-app/code.py keeps code byte-for-byte; this module makes two exceptions, each checked before use:
+app/code.py keeps code byte-for-byte; this module makes four exceptions, each checked before use:
 
   JSON           whitespace outside strings is removed. The result must parse to exactly the same
                  value, keys in the same order and duplicates included, or the block is left alone.
@@ -10,13 +10,27 @@ app/code.py keeps code byte-for-byte; this module makes two exceptions, each che
                  "[6 library frames omitted: django]". Kept as written: every frame in your own code,
                  the innermost frame, the library frame your code called into, every error and
                  "Caused by" / "During handling" line, and "... N more" lines. Medium and aggressive.
+  Diffs          unchanged context is cut to DIFF_CONTEXT lines around each change, as
+                 `git diff -U1` prints it. Hunk headers are recomputed, so the patch still applies;
+                 every added and removed line stays. Medium and aggressive.
+  Functions      in a pasted Python, JavaScript or TypeScript file (app/code_js.py), functions that
+                 nothing outside the file names, and that no named function uses, keep their
+                 signature and lose their body. Aggressive only, and
+                 only when the question or traceback names at least one function in the file. This is
+                 the one edit that drops code, so callers must show it (summary()["functions"]).
 
 Everything here returns edits on the original text, [(start, end, replacement, kind)], so callers can
 show a diff against what was pasted and keep their protected spans intact.
 """
+import ast
 import json
 import re
 
+from . import code, code_js
+
+DIFF_CONTEXT = 1    # unchanged lines kept on each side of a change
+MIN_BODY_LINES = 3  # shorten a function only if its body is at least this long
+OMITTED = "...  # body omitted"
 MIN_FOLD = 2  # fold a run of library frames only if it hides at least this many
 
 # --- JSON -------------------------------------------------------------------------------------------
@@ -201,19 +215,309 @@ def trace_edits(text):
     return edits
 
 
+# --- Diffs ------------------------------------------------------------------------------------------
+
+_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+
+
+def _lines(text):
+    """(start offset, line without its newline) for each line of `text`."""
+    out, pos = [], 0
+    for line in text.split("\n"):
+        out.append((pos, line))
+        pos += len(line) + 1
+    return out
+
+
+def _hunk_body(lines, i, old, new):
+    """Index just past the hunk whose body starts at `i`, or None if its lines do not add up to the
+    header's counts (a hand-edited or cut-off diff, which must be left alone)."""
+    while old > 0 or new > 0:
+        if i >= len(lines):
+            return None
+        kind = lines[i][1][:1]
+        if kind in ("", " "):  # editors strip the space from an empty context line
+            old, new = old - 1, new - 1
+        elif kind == "-":
+            old -= 1
+        elif kind == "+":
+            new -= 1
+        elif kind != "\\":
+            return None
+        i += 1
+    if old or new:
+        return None
+    while i < len(lines) and lines[i][1].startswith("\\ "):
+        i += 1
+    return i
+
+
+def _trim_hunk(lines, head, end):
+    """Edits that cut one hunk's context, or [] if there is nothing worth cutting."""
+    m = _HUNK.match(lines[head][1])
+    old, new = int(m.group(1)), int(m.group(3))
+    body = []  # (line index, kind, old line number, new line number)
+    for i in range(head + 1, end):
+        kind = lines[i][1][:1] or " "
+        body.append((i, kind, old, new))
+        old += kind in " -"
+        new += kind in " +"
+    changed = [k for k, row in enumerate(body) if row[1] in "+-"]
+    if not changed:
+        return []
+    keep = set()
+    for k in changed:
+        keep.add(k)
+        for step in (-1, 1):
+            left, j = DIFF_CONTEXT, k + step
+            while 0 <= j < len(body) and body[j][1] not in "+-" and left:
+                keep.add(j)
+                left -= body[j][1] == " "
+                j += step
+    for k, row in enumerate(body):  # a "\ No newline" marker goes with the line above it
+        if row[1] == "\\":
+            keep.add(k) if k - 1 in keep else keep.discard(k)
+
+    def header(rows, tail=""):
+        first = rows[0]
+        olds, news = sum(r[1] in " -" for r in rows), sum(r[1] in " +" for r in rows)
+        return f"@@ -{first[2]},{olds} +{first[3]},{news} @@{tail}"
+
+    # Groups of kept lines; a short gap costs less than the header that would replace it, so it stays.
+    groups = [[min(keep)]]
+    for k in sorted(keep)[1:]:
+        gap = body[groups[-1][-1] + 1:k]
+        if gap and sum(len(lines[row[0]][1]) + 1 for row in gap) > 40:
+            groups.append([k])
+        else:
+            groups[-1] += range(groups[-1][-1] + 1, k + 1)
+    if sum(len(g) for g in groups) == len(body):
+        return []
+    edits, line_end = [], lambda i: lines[i][0] + len(lines[i][1])
+    for n, group in enumerate(groups):
+        rows = [body[k] for k in group]
+        first = rows[0][0]
+        if n == 0:
+            gone = first - head - 1
+            edits.append((lines[head][0], line_end(first - 1), header(rows, m.group(5)), f"diff:{gone}"))
+        else:
+            before = body[groups[n - 1][-1]][0] + 1
+            edits.append((lines[before][0], line_end(first - 1), header(rows), f"diff:{first - before}"))
+    last = body[groups[-1][-1]][0]
+    if last + 1 < end:
+        edits.append((line_end(last), line_end(end - 1), "", f"diff:{end - last - 1}"))
+    return edits
+
+
+def diff_edits(text, code_spans, avoid=()):
+    """Edits that trim context in every well-formed hunk inside a code span. A hunk's edits depend on
+    each other (the header counts its lines), so it is trimmed whole or, if any edit would touch a
+    span in `avoid`, not at all."""
+    edits, lines = [], _lines(text)
+    i = 0
+    while i < len(lines):
+        m = _HUNK.match(lines[i][1])
+        if not m or not any(s["start"] <= lines[i][0] < s["end"] for s in code_spans):
+            i += 1
+            continue
+        end = _hunk_body(lines, i + 1, int(m.group(2) or 1), int(m.group(4) or 1))
+        if end is None:
+            i += 1
+            continue
+        hunk = _trim_hunk(lines, i, end)
+        if not any(_touches(e, avoid) for e in hunk):
+            edits += hunk
+        i = end
+    return edits
+
+
+# --- Functions --------------------------------------------------------------------------------------
+
+_WORD = re.compile(r"[A-Za-z_$][\w$]*")
+_TRACEBACK = re.compile(r"^Traceback \(most recent call last\):\n(?:[ \t][^\n]*\n)+[^\s][^\n]*(?:\n|\Z)", re.M)
+_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _python_source(text, start, end):
+    """(start, end, tree) of the Python file in a code span, without its fence or a traceback pasted
+    directly above or below it, or None."""
+    chunk = text[start:end]
+    head = _FENCE_OPEN.match(chunk)
+    if head:
+        tail = _FENCE_CLOSE.search(chunk)
+        start, end = start + head.end(), start + tail.start() if tail else end
+    pieces = [(start, end)]
+    for m in _TRACEBACK.finditer(text, start, end):
+        lo, hi = pieces.pop()
+        pieces += [(lo, m.start()), (m.end(), hi)]
+    for lo, hi in sorted(pieces, key=lambda p: p[0] - p[1]):
+        source = text[lo:hi]
+        if "\r" in source.replace("\r\n", "") or not source.strip():
+            continue
+        try:
+            return lo, hi, ast.parse(source)
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            continue
+    return None
+
+
+def _functions(tree):
+    """[(function node, enclosing class name or None)] for module functions and methods. Functions
+    nested in another function belong to it."""
+    out = []
+
+    def visit(body, owner):
+        for node in body:
+            if isinstance(node, _DEFS):
+                out.append((node, owner))
+            elif isinstance(node, ast.ClassDef):
+                visit(node.body, node.name)
+            else:  # definitions under a module-level if/try/with
+                for field in ("body", "orelse", "finalbody"):
+                    visit(getattr(node, field, None) or [], owner)
+                for handler in getattr(node, "handlers", None) or []:
+                    visit(handler.body, owner)
+
+    visit(tree.body, None)
+    return out
+
+
+def _uses(node):
+    """Every name and attribute a function mentions: calls, properties, callbacks, decorators."""
+    names = set()
+    for n in ast.walk(node):
+        if isinstance(n, ast.Name):
+            names.add(n.id)
+        elif isinstance(n, ast.Attribute):
+            names.add(n.attr)
+    return names
+
+
+def _needed(functions, named):
+    """Indexes of functions to keep whole: the named ones and, repeatedly, whatever they use.
+    `functions` is [(name, enclosing class name or None, names it mentions)]."""
+    keep = {k for k, (name, owner, _) in enumerate(functions) if name in named or owner in named}
+    by_name, setup = {}, {}  # setup: class name -> its set-up methods
+    for k, (name, owner, _) in enumerate(functions):
+        by_name.setdefault(name, []).append(k)
+        if owner and name in ("__init__", "__post_init__", "__new__", "constructor"):
+            setup.setdefault(owner, []).append(k)
+    todo = list(keep)
+    while todo:
+        _, owner, used = functions[todo.pop()]
+        # Building an object, or running a method on one, runs its set-up code.
+        reached = [k for name in used for k in by_name.get(name, [])]
+        reached += [k for name in used | {owner} for k in setup.get(name, [])]
+        for k in reached:
+            if k not in keep:
+                keep.add(k)
+                todo.append(k)
+    return keep
+
+
+def slice_edits(text, code_spans, hint=""):
+    """Edits that shorten functions the prompt does not ask about in pasted Python, JavaScript and
+    TypeScript files."""
+    edits = []
+    for span in code_spans:
+        found = _python_source(text, span["start"], span["end"])
+        if not found:
+            edits += _js_slices(text, span["start"], span["end"], hint)
+            continue
+        start, end, tree = found
+        functions = _functions(tree)
+        named = set(_WORD.findall(text[:start] + "\n" + text[end:] + "\n" + hint))
+        keep = _needed([(f.name, owner, _uses(f)) for f, owner in functions], named)
+        if not keep:
+            continue  # nothing says which function matters, so nothing is cut
+        source = text[start:end]
+        lines = _lines(source)
+
+        def at(line, col):  # ast columns are UTF-8 byte offsets
+            offset, body = lines[line - 1]
+            return offset + len(body.encode("utf-8")[:col].decode("utf-8"))
+
+        here = []
+        for k, (f, _) in enumerate(functions):
+            first, last = f.body[0], f.body[-1]
+            top = min([first.lineno] + [d.lineno for d in getattr(first, "decorator_list", [])])
+            offset, line = lines[top - 1]
+            begins = offset + len(line) - len(line.lstrip())
+            shares_line = top == first.lineno and at(top, first.col_offset) != begins  # "...): return x"
+            if k in keep or shares_line or last.end_lineno - top + 1 < MIN_BODY_LINES:
+                continue
+            here.append((begins, at(last.end_lineno, last.end_col_offset),
+                         OMITTED, f"slice:{f.name}"))
+        try:
+            ast.parse(apply(source, here))
+        except (SyntaxError, ValueError):
+            continue
+        edits += [(s + start, e + start, new, kind) for s, e, new, kind in here]
+    return edits
+
+
+def is_source(text):
+    """Whether the text is one complete Python, JavaScript or TypeScript file, with no fence around it
+    (JavaScript reads the backticks of two fenced blocks as strings)."""
+    if re.search(r"^[ \t]*(?:`{3,}|~{3,})", text, re.M):
+        return False
+    try:
+        ast.parse(text)
+        return True
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return code_js.parse(text) is not None
+
+
+def _js_slices(text, start, end, hint):
+    """slice_edits for one code span that is not Python."""
+    head = _FENCE_OPEN.match(text[start:end])
+    if head:
+        if not code_js.FENCE.match(head.group(0)):
+            return []  # fenced as some other language
+        tail = _FENCE_CLOSE.search(text[start:end])
+        start, end = start + head.end(), start + tail.start() if tail else end
+    pieces = [(start, end)]  # without an error's stack pasted above or below the file
+    for m in code_js.STACK.finditer(text, start, end):
+        lo, hi = pieces.pop()
+        pieces += [(lo, m.start()), (m.end(), hi)]
+    start, end = max(pieces, key=lambda p: p[1] - p[0])
+    source = text[start:end]
+    functions = code_js.functions(source)
+    if not functions:
+        return []
+    named = set(_WORD.findall(text[:start] + "\n" + text[end:] + "\n" + hint))
+    keep = _needed([(f.name, f.owner, f.uses) for f in functions], named)
+    if not keep:
+        return []
+    here = [(f.start, f.end, code_js.OMITTED, f"slice:{f.name}") for k, f in enumerate(functions)
+            if k not in keep and f.lines >= MIN_BODY_LINES]
+    if not here or code_js.parse(apply(source, here)) is None:
+        return []
+    return [(s + start, e + start, new, kind) for s, e, new, kind in here]
+
+
 # --- Applying edits ---------------------------------------------------------------------------------
 
-def plan(text, level, code_spans, avoid=()):
+def _touches(edit, avoid):
+    return any(s < edit[1] and edit[0] < t for s, t in avoid)
+
+
+def plan(text, level, code_spans, avoid=(), hint=""):
     """All edits for `text` at `level`, sorted, skipping any that touch a span in `avoid`
-    (the caller's protected spans and locked instructions)."""
+    (the caller's protected spans and locked instructions). `hint` is a question asked outside the
+    text; the functions it names are kept whole."""
     edits = json_edits(text, code_spans)
     if level != "light":
-        edits += trace_edits(text)
+        diffs = code.diff_blocks(text)  # folding a trace inside a patch would break its line counts
+        edits += [e for e in trace_edits(text) if not _touches(e, diffs)]
+        edits += diff_edits(text, code_spans, avoid)
+    if level == "aggressive":
+        edits += slice_edits(text, code_spans, hint)
     keep = []
     for e in sorted(edits):
         if keep and e[0] < keep[-1][1]:
             continue  # overlapping edits: the first wins
-        if any(s < e[1] and e[0] < t for s, t in avoid):
+        if _touches(e, avoid):
             continue
         keep.append(e)
     return keep
@@ -246,11 +550,19 @@ def map_span(start, end, edits):
 
 
 def summary(edits):
-    frames = 0
+    """What the edits did, for the reason line and the interface."""
+    frames = context = 0
+    functions = []
     for _, _, new, kind in edits:
+        kind, _, detail = kind.partition(":")
         if kind == "frames":
             frames += int(re.search(r"\[(\d+) ", new).group(1))
-    return {"json_blocks": sum(1 for e in edits if e[3] == "json"), "frames_omitted": frames}
+        elif kind == "diff":
+            context += int(detail)
+        elif kind == "slice":
+            functions.append(detail)
+    return {"json_blocks": sum(1 for e in edits if e[3] == "json"), "frames_omitted": frames,
+            "diff_lines_omitted": context, "functions_shortened": len(functions), "functions": functions}
 
 
 def mark_segments(segments, edits):

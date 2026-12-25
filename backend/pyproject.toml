@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toksnip"
-version = "0.2.1"
+version = "0.3.0"
 description = "Local prompt token counting and compression previews (MCP server and API)"
 readme = "README-package.md"
 requires-python = ">=3.11"
@@ -18,22 +18,25 @@ license = { text = "Apache-2.0" }
 dependencies = [
     "mcp>=2.3.0,<3.0.0",
     "tiktoken>=0.14.0",
-    "transformers>=5.24.1",
+    "transformers>=5.27.1",
     "pydantic>=2.9.2",
-    "pypdf>=6.0.0",
+    "pypdf>=7.4.0",
     "fastapi>=0.168.1",
     "uvicorn[standard]>=0.55.0",
     "psycopg[binary]>=3.3.10",
     "PyJWT[crypto]>=2.15.1",
     "python-dotenv>=1.2.4",
+    "tree-sitter>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
+    "tzdata>=2026.1",
 ]
 
 [project.optional-dependencies]
 api = []  # kept so `pip install ".[api]"` still works; everything is in the main list now
 
 [project.scripts]
-toksnip = "app.mcp_server:main"
-toksnip-mcp = "app.mcp_server:main"
+toksnip = "app.cli:main"
+toksnip-mcp = "app.cli:main"
 toksnip-prefetch = "app.prefetch:cli"
 
 [tool.setuptools.packages.find]

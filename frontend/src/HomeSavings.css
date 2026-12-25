@@ -1,0 +1,159 @@
+.savings-preview {
+  --strip: 6rem;
+  --slant: 5px;
+  padding-block: clamp(5rem, 9vw, 8rem) calc(var(--strip) + 5rem);
+}
+.savings-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 3rem;
+}
+.savings-pitch p { max-width: 38ch; margin: 1rem 0 2.25rem; color: var(--muted); }
+#volume-label { display: block; margin-bottom: .55rem; font-size: var(--home-small); font-weight: 600; }
+.receipt-volumes, .integration-tabs, .early-access-plans {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  gap: 3px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.receipt-volumes button, .integration-tabs button, .early-access-plans button {
+  min-height: 44px;
+  flex: 1 1 auto;
+  padding: .5rem clamp(.56rem, 1.5vw, 1.3rem);
+  border: 0;
+  border-radius: .5rem;
+  font-size: var(--home-small);
+  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+}
+.premium-home button[aria-pressed]:hover { color: var(--ink); background: var(--surface-hover); }
+.premium-home button[aria-pressed="true"] { color: var(--ink); background: #2a2a2d; box-shadow: inset 0 0 0 1px #48484b; }
+.savings-pitch > a { display: block; width: fit-content; margin-top: 1.75rem; }
+
+.receipt-printer {
+  --paper: #f2f0e8;
+  --release: 16px;
+  --stub: 8px;
+  --slot: calc(var(--release) + var(--stub));
+  position: relative;
+  width: min(100% - 1.5rem, 22rem);
+  justify-self: center;
+  color: #191918;
+  container-type: inline-size;
+}
+.receipt-printer::before {
+  content: "";
+  position: absolute;
+  inset: calc(-.55rem - var(--slot)) -.75rem auto;
+  height: .95rem;
+  background: #010101;
+  border: 1px solid #404043;
+  border-radius: 1rem;
+  box-shadow: inset 0 -2px #212123;
+}
+/* Reserve the gap above the finished paper inside the existing section padding. */
+.receipt-feed {
+  position: relative;
+  margin-top: calc(-1 * var(--slot));
+  padding-top: var(--slot);
+  clip-path: inset(0 -5rem -15rem);
+}
+/* The short end left in the slot and the receipt share one serrated cut. */
+.receipt-feed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--stub) + 4px);
+  background: var(--paper);
+  mask: conic-gradient(from 180deg at 50% 100%, transparent 133deg, black 137deg 223deg, transparent 227deg) 0 0 / 8px 100% repeat-x;
+}
+.receipt-feed::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--stub);
+  background: linear-gradient(#19191999, transparent);
+  pointer-events: none;
+}
+.receipt-roll { position: relative; filter: drop-shadow(0 10px 14px #0009); }
+.token-receipt {
+  position: relative;
+  background: linear-gradient(transparent 14px, var(--paper) 14px);
+  padding: 1.75rem 7.5cqw 2rem;
+  font-size: var(--home-small);
+  line-height: 1.5;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+}
+/* Flex only the paper above the ink. The printed figures stay level. */
+.token-receipt::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  transform-origin: top right;
+  background: var(--paper);
+  mask: conic-gradient(from 180deg at 50% 4px, black 133deg, transparent 137deg 223deg, black 227deg) 0 0 / 8px 100% repeat-x;
+}
+.receipt-heading { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
+.receipt-heading img { filter: invert(1); }
+.receipt-heading span { margin-left: auto; font-weight: 450; color: #51514e; }
+.receipt-lines {
+  margin: 1.25rem 0;
+  padding-block: 1.2rem;
+  display: grid;
+  gap: .65rem;
+  border-block: 1px dashed #82827b;
+}
+.receipt-lines > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .1rem .4rem; }
+.receipt-lines dd { margin: 0 0 0 auto; font: 600 .8125rem/1.6 var(--mono); }
+.receipt-lines > div:nth-child(3) { font-weight: 650; }
+.token-receipt output { display: grid; gap: .2rem; font-weight: 600; }
+.token-receipt output strong { font-size: min(var(--home-number), 11.5cqw, 134cqw / var(--digits)); }
+.token-receipt p { margin: 1rem 0 0; color: #55554e; }
+.receipt-offcut, .receipt-blade { position: absolute; left: 0; width: 100%; pointer-events: none; opacity: 0; }
+.receipt-offcut {
+  top: calc(100% - var(--slant) - 1px);
+  height: var(--strip);
+  background: var(--paper);
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+  padding: .9rem 7.5cqw;
+  font: 500 .75rem/1.35 var(--mono);
+  transform-origin: 15% 0;
+}
+.receipt-offcut del { display: block; overflow: clip; font-size: min(.75rem, 3.7cqw); white-space: nowrap; color: #888880; }
+.receipt-offcut span { display: block; margin-top: .35rem; font-weight: 700; }
+.receipt-blade {
+  bottom: -2px;
+  height: calc(var(--slant) + 4px);
+}
+.receipt-blade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #50504e;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 4px, 0 100%);
+}
+.receipt-blade::after {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  background: white;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 2px, 0 100%);
+}
+@media (max-width: 760px) {
+  .savings-layout { grid-template-columns: 100%; gap: 3.25rem; }
+  .savings-pitch p { margin-bottom: 1.5rem; }
+  .savings-pitch > a { margin-top: 1rem; }
+}
+@media (max-width: 370px) {
+  .receipt-volumes { width: 100%; }
+  .receipt-volumes button { padding-inline: .35rem; }
+  .receipt-heading { flex-wrap: wrap; }
+}

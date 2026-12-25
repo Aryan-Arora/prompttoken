@@ -4,6 +4,7 @@ import functools
 from typing import Annotated, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
@@ -13,8 +14,9 @@ import shlex
 import subprocess
 import time
 
-from . import file_reader, log_sources, logs, services, tokenizers
+from . import file_reader, local_stats, log_sources, logs, services, share, tokenizers
 from ._version import engine_version
+from .sample_log import SAMPLE_NAME, sample_log
 
 
 class ProtectedSpan(BaseModel):
@@ -66,6 +68,11 @@ class CompressionPreviewOutput(BaseModel):
     auto: dict | None = None
     warnings: list[dict] = []
     cache: dict | None = None
+    note: dict | None = None
+    sentences_removed: int | None = None
+    error_check: dict | None = None
+    meaning_changes: list[dict] = []
+    unavailable_tokenizers: dict[str, str] | None = None
 
 
 def _expected_errors(fn):
@@ -99,8 +106,10 @@ mcp = MCPServer(
         "compressed prompt without the user's explicit approval after they see the preview. "
         "Do not describe answer quality as measured for a single prompt. "
         "To save tokens, use read_file_compressed / read_files_compressed instead of reading long "
-        "files, logs or documents yourself, and run_command_compressed (when available) for test, "
-        "build or log commands with long output: the full text then never enters the conversation. "
+        "logs, saved command output or documents yourself, and run_command_compressed (when available) "
+        "for test, build or log commands with long output: the full text then never enters the "
+        "conversation. Read source code normally: it is kept as it is, so nothing is saved. After using "
+        "these tools, tell the user the before and after token counts from the first line of the reply. "
         "compress_prompt only helps with text that is not already in the conversation."
     ),
 )
@@ -237,6 +246,17 @@ def compress_prompt(
 LOG_MAX_CHARACTERS = 2_000_000  # line-based log compaction stays fast at this size
 
 
+def _count(ctx: Context | None, route: str | None, before: int, after: int, warnings=()) -> None:
+    """Add one run to the counts kept on this computer (`toksnip week` shows them). Only the tools below
+    do this: compress_prompt gets text the conversation has already paid for, so nothing is saved."""
+    try:
+        client = ctx.request_context.session.client_params.client_info.name
+    except (AttributeError, ValueError):  # called outside a request, or the client gave no name
+        client = None
+    local_stats.record("mcp", route, "gpt-4o", before, after, warnings, client)
+    share.send_in_background()  # does nothing unless the person switched sharing on
+
+
 class FileResult(BaseModel):
     path: str
     text: str
@@ -248,6 +268,7 @@ class FileResult(BaseModel):
     risky_items_removed: int = 0
     warnings: list[str] = []
     code_shrunk: dict[str, int] = {}
+    warning_codes: list[str] = []
 
 
 def _compress_read(text: str, is_log: bool, query: str, level: str) -> dict:
@@ -270,10 +291,14 @@ def _plain(f: "FileResult") -> str:
     if f.route:
         notes.append({"logs": "log: every distinct warning and error kept", "query": "relevant sentences",
                       "skip": "left unchanged", "code": "code kept exactly", "lm": "light pruning", "rules": "cleanup"}.get(f.route, f.route))
+    if f.code_shrunk.get("functions_shortened"):
+        notes[0] = "code"  # not "kept exactly": the warning below names what was cut
     if f.code_shrunk.get("json_blocks"):
         notes.append("JSON minified (same data)")
     if f.code_shrunk.get("frames_omitted"):
         notes.append(f"{f.code_shrunk['frames_omitted']} library stack frames folded")
+    if f.code_shrunk.get("diff_lines_omitted"):
+        notes.append(f"{f.code_shrunk['diff_lines_omitted']} unchanged diff lines trimmed")
     if f.question:
         notes.append(f"question: {f.question}")
     if f.risky_items_removed:
@@ -291,16 +316,23 @@ def _lean(path: str, result: dict) -> FileResult:
         question=(auto.get("question") or {}).get("text"),
         risky_items_removed=len(result["lost"]),
         warnings=[w["message"] for w in result.get("warnings", []) if w["code"] != "risky_items_removed"],
-        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v},
+        warning_codes=[w["code"] for w in result.get("warnings", [])],
+        code_shrunk={k: v for k, v in (auto.get("code_shrunk") or {}).items() if v and k != "functions"},
     )
 
 
-def _read_one(path: str, query: str, level: str, tail_lines: int) -> FileResult:
+def _read_one(path: str, query: str, level: str, tail_lines: int, ctx: Context | None) -> FileResult:
+    if path == SAMPLE_NAME and not (file_reader.allowed_roots()[0] / path).exists():
+        # `toksnip setup` suggests this name, so a first try works in any project.
+        # It is a demonstration, so it is not counted.
+        return _lean(f"{SAMPLE_NAME} (built-in sample)", _compress_read(sample_log(), True, query, level))
     try:
         target, text, is_log = file_reader.read_text(path, tail_lines)
     except file_reader.FileRefused as exc:
         raise services.ServiceInputError(str(exc)) from exc
-    return _lean(str(target), _compress_read(text, is_log, query, level))
+    result = _lean(str(target), _compress_read(text, is_log, query, level))
+    _count(ctx, result.route, result.tokens_before, result.tokens_after, result.warning_codes)
+    return result
 
 
 @mcp.tool(
@@ -314,12 +346,14 @@ def read_file_compressed(
     query: Annotated[str, Field(description="Optional question: keep only the parts that answer it")] = "",
     level: Literal["light", "medium", "aggressive"] = "medium",
     tail_lines: Annotated[int, Field(ge=0, description="Read only the last N lines (0 = whole file)")] = 0,
+    ctx: Context | None = None,
 ) -> str:
-    """Read a file and return a shortened version. Use this instead of reading a long file, log or
-    document directly: the full text never enters the conversation, which saves the tokens. Logs keep
+    """Read a file and return a shortened version. Use this instead of reading a long log, saved command
+    output or document directly: the full text never enters the conversation, which saves the tokens. Not
+    for source code, which is kept as it is. Logs keep
     every distinct warning and error and any unusual values; with a query, only relevant sentences stay.
     The reply is one summary line followed by the shortened text."""
-    return _plain(_read_one(path, query, level, tail_lines))
+    return _plain(_read_one(path, query, level, tail_lines, ctx))
 
 
 @mcp.tool(
@@ -331,20 +365,23 @@ def read_files_compressed(
     paths: Annotated[list[str], Field(min_length=1, max_length=20, description="Up to 20 files")],
     query: Annotated[str, Field(description="Optional question applied to every file")] = "",
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Read several files at once and return each shortened. Prefer this over reading them directly."""
-    files = [_read_one(p, query, level, 0) for p in paths]
+    files = [_read_one(p, query, level, 0, ctx) for p in paths]
     total = _summary(f"{len(files)} files", sum(f.tokens_before for f in files), sum(f.tokens_after for f in files))
     return total + "\n\n" + "\n\n".join(_plain(f) for f in files)
 
 
-def _remote_logs(label: str, fetch, level: str) -> str:
+def _remote_logs(label: str, fetch, level: str, limit: int, ctx: Context | None) -> str:
     try:
         lines = fetch()
     except log_sources.SourceError as exc:
         raise services.ServiceInputError(str(exc)) from exc
     compacted, counts = log_sources.compact_lines(lines, level)
-    return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + "\n" + compacted
+    _count(ctx, "logs", counts["before"], counts["after"])
+    notes = "".join(f"\n[toksnip] {note}" for note in log_sources.notes(lines, compacted, limit))
+    return _summary(f"{label} ({len(lines):,} lines)", counts["before"], counts["after"]) + notes + "\n" + compacted
 
 
 def loki_logs_compressed(
@@ -352,12 +389,13 @@ def loki_logs_compressed(
     since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
     limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Fetch log lines from Loki and return them compacted: repeats collapsed, every distinct warning
     and error kept. Uses LOKI_URL and LOKI_TOKEN (or LOKI_USER/LOKI_PASSWORD) from the MCP server's
     environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("loki " + query, lambda: log_sources.loki_lines(
-        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level)
+        os.getenv("LOKI_URL", ""), query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 def datadog_logs_compressed(
@@ -365,11 +403,12 @@ def datadog_logs_compressed(
     since: Annotated[str, Field(description="Time window back from now: 15m, 1h, 2d")] = "1h",
     limit: Annotated[int, Field(ge=1, le=log_sources.MAX_LINES)] = 5000,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Fetch logs from Datadog and return them compacted. Uses DD_API_KEY, DD_APP_KEY and DD_SITE from
     the MCP server's environment. Use this instead of asking the user to paste logs."""
     return _remote_logs("datadog " + query, lambda: log_sources.datadog_lines(
-        query, log_sources.parse_since(since), limit), level)
+        query, log_sources.parse_since(since), limit), level, limit, ctx)
 
 
 # Only listed when configured: every listed tool costs context tokens in each conversation.
@@ -388,9 +427,10 @@ def _commands_enabled() -> bool:
 def run_command_compressed(
     command: Annotated[str, Field(description="Command to run, for example 'npm test' or 'pytest -q'. "
                                               "No shell: pipes and redirects are not interpreted.")],
-    cwd: Annotated[str, Field(description="Folder to run in, inside the allowed folders (default: the first)")] = "",
+    cwd: Annotated[str, Field(description="Project folder to run in, as a full path (default: the first allowed folder)")] = "",
     timeout_seconds: Annotated[int, Field(ge=1, le=900)] = 120,
     level: Literal["light", "medium", "aggressive"] = "medium",
+    ctx: Context | None = None,
 ) -> str:
     """Run a command and return its output (stdout and stderr together) compacted: repeated lines are
     collapsed and every distinct error and warning is kept. Use this for test runs, builds and log
@@ -421,6 +461,7 @@ def run_command_compressed(
     result = services.compress_prompt(output, tokenizer_ids=["gpt-4o"], method="logs", level=level,
                                       max_characters=LOG_MAX_CHARACTERS)
     counts = result["tokens"]["gpt-4o"]
+    _count(ctx, "logs", counts["before"], counts["after"], [w["code"] for w in result.get("warnings", [])])
     status = "timed out" if timed_out else f"exit code {code}"
     seconds = round(time.monotonic() - started, 1)
     return _summary(command, counts["before"], counts["after"], f"; {status}; {seconds}s") + "\n" + result["compressed"]
@@ -434,7 +475,138 @@ if _commands_enabled():
     )(_expected_errors(run_command_compressed))
 
 
+def _benchmarks_enabled() -> bool:
+    return os.getenv("TOKSNIP_ENABLE_BENCHMARKS", "").strip().lower() in ("1", "true", "yes")
+
+
+BENCHMARK_SCOPE = ("Benchmark evidence for the dataset, sample, seed and answer model recorded here. It is not a "
+                   "quality measurement of any single prompt, and other prompts or models can behave differently.")
+
+
+class BenchmarkListOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    results: list[dict]
+
+
+class BenchmarkResultOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    name: str
+    kind: str | None
+    meta: dict
+    methods: dict[str, dict]
+
+
+class BenchmarkRunOutput(BaseModel):
+    evidence_scope: str = BENCHMARK_SCOPE
+    id: str
+    status: str
+    stage: str | None = None
+    done: int | None = None
+    total: int | None = None
+    task: str | None = None
+    n: int | None = None
+    result_name: str | None = None
+    error: str | None = None
+
+
+def list_benchmark_results(
+    task: Annotated[str, Field(description="Only this task, e.g. squad, gsm8k, hotpotqa, boolq or security")] = "",
+) -> BenchmarkListOutput:
+    """List recorded compression benchmarks: name, dataset, sample size, seed, answer model and date.
+    These are averages over benchmark datasets, never the quality of one prompt."""
+    from . import result_store
+
+    items = result_store.list_results()
+    if task:
+        items = [i for i in items if task in (i["meta"].get("task"), i["kind"])]
+    # The method notes are long and repeat in every file; get_benchmark_result has them.
+    shown = ("task", "dataset", "n", "seed", "metric", "answer_model", "date")
+    return BenchmarkListOutput(results=[
+        {"name": i["name"], "kind": i["kind"], **{k: i["meta"][k] for k in shown if k in i["meta"]}} for i in items])
+
+
+def get_benchmark_result(
+    name: Annotated[str, Field(description="A name from list_benchmark_results")],
+    examples: Annotated[int, Field(ge=0, le=5, description="Affected examples to include per method (long)")] = 0,
+) -> BenchmarkResultOutput:
+    """Read one recorded benchmark: uncompressed baseline, score, tokens saved, quality retained and its
+    95% confidence interval for each method. Report the baseline, sample size, seed and interval with
+    any figure, and never present it as the measured quality of the user's own prompt."""
+    from . import result_store
+
+    data = result_store.get_result(name)
+    if data is None:
+        raise services.ServiceInputError(f"No benchmark result named {name}. Use list_benchmark_results.")
+    methods = {}
+    for method, row in data.get("methods", {}).items():
+        row = {**row}
+        if "worst_examples" in row:
+            row["worst_examples"] = row["worst_examples"][:examples]
+        if "lost_rule_examples" in (row.get("guardrails") or {}):
+            row["guardrails"] = {**row["guardrails"],
+                                 "lost_rule_examples": row["guardrails"]["lost_rule_examples"][:examples]}
+        methods[method] = row
+    return BenchmarkResultOutput(name=name, kind=result_store.result_kind(data), meta=data.get("meta", {}),
+                                 methods=methods)
+
+
+def start_benchmark(
+    task: Literal["squad", "gsm8k", "hotpotqa", "boolq", "security"] = "squad",
+    n: Annotated[int, Field(ge=5, le=500, description="Number of examples")] = 50,
+    seed: int = 0,
+    model: Annotated[str | None, Field(description="Answer model; leave out for the task's default")] = None,
+    tokenizer: Annotated[str, Field(description="Tokenizer ID used to count tokens")] = "gpt-4o",
+) -> BenchmarkRunOutput:
+    """Start a benchmark on this computer, only when the user asks for one. It downloads a dataset and
+    models, can take many minutes, and writes a result file. One run at a time; follow it with
+    get_benchmark_run. The result describes the dataset, never one prompt."""
+    import importlib.util
+
+    from . import benchmark_jobs
+    from .api_models import RunRequest
+
+    missing = [m for m in ("torch", "datasets") if importlib.util.find_spec(m) is None]
+    if missing:
+        raise services.ServiceDependencyError(
+            f"Benchmarks need {' and '.join(missing)}: pip install -r requirements-ml.txt in a Toksnip checkout.")
+    try:
+        job_id = benchmark_jobs.start(RunRequest(task=task, n=n, seed=seed, model=model, tokenizer=tokenizer))
+    except benchmark_jobs.JobRejected as exc:
+        raise services.ServiceInputError(exc.detail) from exc
+    return get_benchmark_run(job_id)
+
+
+def get_benchmark_run(
+    run_id: Annotated[str, Field(description="The id returned by start_benchmark")],
+) -> BenchmarkRunOutput:
+    """Progress of a benchmark started here. When status is done, read result_name with
+    get_benchmark_result; it is evidence about a dataset, never the quality of one prompt."""
+    from . import benchmark_jobs
+
+    job = benchmark_jobs.get(run_id)
+    if job is None:
+        raise services.ServiceInputError(f"No benchmark run with id {run_id} since this server started.")
+    return BenchmarkRunOutput(id=run_id, **job)
+
+
+def add_benchmark_tools(server: MCPServer) -> None:
+    for tool, title in ((list_benchmark_results, "List recorded benchmarks"),
+                        (get_benchmark_result, "Read a recorded benchmark"),
+                        (get_benchmark_run, "Check a benchmark run")):
+        server.tool(title=title, annotations=READ_ONLY_LOCAL)(_expected_errors(tool))
+    server.tool(title="Start a benchmark on this computer",
+                annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True),
+                )(_expected_errors(start_benchmark))
+
+
+if _benchmarks_enabled():
+    # Off unless asked for: four more tool descriptions cost tokens in every conversation, and the PyPI
+    # package ships neither the recorded results nor the benchmark dependencies.
+    add_benchmark_tools(mcp)
+
+
 def main() -> None:
+    share.send_in_background()  # what earlier sessions could not send
     mcp.run(transport="stdio")
 
 

@@ -1,0 +1,42 @@
+.activity,.activity-empty { padding: clamp(1rem, 2vw, 1.6rem); background: var(--surface-inset); border-radius: .8rem; border: 1px solid var(--line); }
+.activity-empty,.activity-head,.activity-axis,.activity-reading { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap: wrap; }
+.activity h3,.activity-empty h3 { font-size: 1rem; margin: 0; letter-spacing: -.02em; color: var(--ink); }
+.activity-empty p,.activity p { color: var(--muted); margin-bottom:0; font-size: .9rem; }
+.activity-head,.activity-axis { color: var(--muted); font-size: .82rem; }
+.activity-plot {
+  isolation: isolate;
+  position: relative;
+  margin: 1.5rem 0 .5rem;
+  height: 9rem;
+  background: linear-gradient(var(--line) 1px, transparent 1px) top / 100% 25%;
+  border-bottom: 1px solid var(--line);
+}
+.activity-bars { height:100%; display: flex; }
+.activity-bars > div { flex: 1; display:flex; align-items:end; justify-content:center; }
+.activity-bars .is-current { background: #ffffff09; box-shadow: inset 0 -2px var(--ink); }
+.activity-bars span {
+  width: min(72%, 3.5rem);
+  background: linear-gradient(var(--muted), #46464b);
+  border-radius: .22rem .22rem 0 0;
+}
+.activity-bars .is-current span { background: var(--ink); }
+.activity-bars span.is-added { background: repeating-linear-gradient(135deg, var(--accent-secondary) 0 2px, var(--line) 2px 5px); }
+.activity-plot input[type=range] { position: absolute; inset: 0; opacity: 0; width:100%; height:100%; margin:0; padding:0; cursor: crosshair; }
+.activity-plot:focus-within { outline: 2px solid var(--signal); outline-offset: 3px; }
+.activity-axis,.activity-reading span { font: .8rem/1.5 var(--mono); }
+.activity-reading { margin-top: 1rem; font-size: .88rem; line-height:1.5; }
+.activity-reading span { color: var(--accent-tertiary); }
+.account-savings .account-stats div:first-child { background: var(--accent-secondary); color: var(--canvas); }
+.account-savings .account-stats div:first-child dt { color: #37373b; }
+.account-savings .account-stats dd { overflow-wrap: anywhere; }
+.account-savings .account-quota { display: grid; gap:.55rem; }
+.account-quota progress { appearance: none; height: .45rem; border:0; width:100%; border-radius: .4rem; overflow:hidden; background:var(--line); }
+.account-quota progress::-webkit-progress-bar { background:var(--line); }
+.account-quota progress::-webkit-progress-value { background:var(--accent-secondary); }
+.account-quota progress::-moz-progress-bar { background:var(--accent-secondary); }
+.account-usage-load { height: 11rem; padding:1rem; background: linear-gradient(110deg,var(--surface-raised),var(--surface)); border-radius: .8rem; }
+@media (max-width: 520px) {
+  .account-savings .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-savings .account-stats div { padding: .65rem; min-width: 0; min-height: 5.25rem; }
+  .account-savings .account-stats dd { font-size: clamp(1rem,4.5vw,1.4rem); }
+}

@@ -1,161 +1,41 @@
-.home-demo-comparison {
-  display: grid;
+/* The paper is already at its final size in the layout. Only the roll
+   moves through the slot. Without scripting the finished receipt is visible. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .receipt-printer[data-motion="waiting"] .receipt-roll { opacity: 0; }
+  .receipt-printer[data-motion="entered"] .receipt-roll {
+    --attached: translateY(calc(-1 * var(--release) - 1px));
+    animation: feed-paper 700ms var(--ease-out) both,
+               release-paper 220ms 1290ms ease-out forwards;
+  }
+  .receipt-printer[data-motion="entered"] .token-receipt::before {
+    animation: tear-edge 360ms 1150ms ease-out;
+  }
+  .receipt-printer[data-motion="entered"] .receipt-blade {
+    animation: cut-paper 250ms 850ms linear;
+  }
+  .receipt-printer[data-motion="entered"] .receipt-offcut {
+    animation: drop-strip 450ms 1100ms ease-in both;
+  }
 }
-
-.home-demo-comparison .home-demo-chips {
-  grid-area: 1 / 1;
-  align-content: start;
-  opacity: 1;
+.receipt-printer[data-cut="false"] :is(.receipt-offcut, .receipt-blade) { visibility: hidden; }
+@keyframes feed-paper {
+  from { transform: translateY(calc(-100% - var(--strip))); }
+  /* One pixel of overlap keeps the two edges sealed until the tear. */
+  to { transform: var(--attached); }
 }
-
-.home-demo-comparison [aria-hidden="true"].home-demo-chips {
-  opacity: 0;
-  pointer-events: none;
-  user-select: none;
+@keyframes tear-edge {
+  40% { transform: skewY(-1.25deg); }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .home-hero-copy[data-intro-motion] > * {
-    animation: home-copy-enter 520ms var(--ease-out) both;
-  }
-
-  .home-hero-copy[data-intro-motion] > :nth-child(2) { animation-delay: 55ms; }
-  .home-hero-copy[data-intro-motion] > :nth-child(3) { animation-delay: 110ms; }
-  .home-hero-copy[data-intro-motion] > :nth-child(4) { animation-delay: 165ms; }
-  .home-hero-copy[data-intro-motion] > :nth-child(5) { animation-delay: 220ms; }
-
-  .home-hero-visual[data-intro-motion] {
-    animation: home-frame-enter 520ms var(--ease-out) both;
-  }
-
-  .home-hero-visual[data-intro-motion] .home-demo {
-    animation: home-preview-enter 580ms var(--ease-out) 60ms both;
-  }
-
-  .home-hero-visual[data-intro-motion]:focus-within,
-  .home-hero-visual[data-intro-motion]:focus-within .home-demo {
-    animation: none;
-  }
-
-  .home-hero-sculpture-wrap {
-    animation: home-sculpture-drift 12s var(--ease-in-out) infinite alternate;
-  }
-
-  .home-hero-orbit-one { animation: home-orbit 28s linear infinite; }
-  .home-hero-orbit-two { animation: home-orbit 36s linear infinite reverse; }
-
-  .home-demo-comparison .home-demo-chips {
-    transition: transform 210ms var(--ease-out), opacity 180ms var(--ease-out);
-  }
-
-  .home-product-nav button {
-    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
-  }
-
-  .home-product-nav button:active { transform: scale(.98); }
-
-  .home-product-screenbody {
-    animation: home-stage-enter 260ms var(--ease-out) both;
-  }
-
-  .stage-tokenizer-table i {
-    animation: home-meter-enter 520ms var(--ease-out) both;
-  }
-
-  .stage-tokenizer-table > div:nth-child(2) i { animation-delay: 55ms; }
-  .stage-tokenizer-table > div:nth-child(3) i { animation-delay: 110ms; }
-
-  .home-demo-comparison [aria-hidden="true"].home-demo-chips {
-    transform: translateY(4px);
-  }
-
-  .home-demo-toggle:has(:focus-visible) + .home-demo-result .home-demo-chips {
-    transition: none;
-  }
-
-  .home [data-scroll-reveal] {
-    --reveal-duration: 520ms;
-    --reveal-delay: 0ms;
-    transition:
-      opacity var(--reveal-duration) var(--ease-out) var(--reveal-delay),
-      transform var(--reveal-duration) var(--ease-out) var(--reveal-delay);
-  }
-
-  .home [data-reveal-pending]:not(:focus-within) {
-    opacity: 0;
-    transform: translateY(12px);
-    transition: none;
-  }
-
-  .home [data-reveal-pending]:focus-within {
-    transition: none;
-  }
-
-  .home .home-trace-step[data-scroll-reveal] { --reveal-duration: 420ms; }
-
-  .home-trace-step::before {
-    transition: transform 700ms var(--ease-in-out) 120ms;
-  }
-
-  .home-trace-step[data-reveal-visible]::before {
-    transform: scaleX(1);
-  }
-
-  .home-benchmark-track > span {
-    clip-path: inset(0);
-    transition: clip-path 600ms var(--ease-out) var(--bar-delay, 120ms);
-  }
-
-  .home-benchmark-row:nth-of-type(3) { --bar-delay: 175ms; }
-  .home-benchmark-row:nth-of-type(4) { --bar-delay: 230ms; }
-
-  .home-evidence[data-reveal-pending]:not(:focus-within) .home-benchmark-track > span {
-    clip-path: inset(0 100% 0 0);
-    transition: none;
-  }
-
-  .home-evidence:focus-within .home-benchmark-track > span {
-    transition: none;
-  }
-
+@keyframes release-paper {
+  from { transform: var(--attached); }
+  to { transform: none; }
 }
-
-@keyframes home-copy-enter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
+@keyframes cut-paper {
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
 }
-
-@keyframes home-stage-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes home-meter-enter {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-@keyframes home-frame-enter {
-  from { opacity: .9; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes home-preview-enter {
-  from { opacity: .92; transform: perspective(900px) translateY(11px) rotateX(4deg) scale(.982); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes home-sculpture-drift {
-  from { transform: perspective(1000px) rotateX(7deg) rotateY(12deg) rotateZ(-8deg) scale(.94) translate3d(-1%, 1%, 0); }
-  to { transform: perspective(1000px) rotateX(3deg) rotateY(18deg) rotateZ(-4deg) scale(.98) translate3d(2%, -1%, 0); }
-}
-
-@keyframes home-orbit {
-  to { rotate: 1turn; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home [data-scroll-reveal] { opacity: 1; transform: none; }
-  .home-trace-step::before { transform: scaleX(1); }
-  .home-product-screenbody { animation: none; }
+@keyframes drop-strip {
+  0% { transform: none; opacity: 1; }
+  35% { opacity: 1; }
+  100% { transform: translateY(3rem) rotate(5deg); opacity: 0; }
 }

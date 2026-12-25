@@ -4,18 +4,71 @@ Toksnip exposes local prompt analysis and compression previews over MCP. The ser
 
 Some tokenizer or model choices download vocabulary or model files from their provider on first use. Those downloads do not include the prompt text. The MCP tools declare this possible external access so clients do not confuse local prompt processing with guaranteed offline operation.
 
-## Install and connect (copy and paste)
+## Install and connect
 
-Find [Toksnip in the official MCP Registry](https://registry.modelcontextprotocol.io/?q=toksnip) under `io.github.Aryan-Arora/toksnip`. Hosts that support the Registry can use the PyPI package listed there.
+### One command for Claude Code, Codex and Cursor (from 0.3.0)
+
+```bash
+uvx toksnip@latest setup
+```
+
+It checks that the server starts, connects every one of the three it finds for all your projects, then
+shows the saving on a built-in sample log and a sentence to paste into your assistant. Details:
+
+- Claude Code: runs `claude mcp add --scope user`. Undo with `claude mcp remove toksnip -s user`.
+- Codex: runs `codex mcp add`, which covers its terminal, editor and desktop versions. An entry you already have is
+  kept. Undo with `codex mcp remove toksnip`.
+- Cursor: adds one entry to `~/.cursor/mcp.json` and keeps the rest of the file. An entry you already
+  have is never changed, and a file that is not plain JSON is left alone with the entry printed instead.
+  Cursor does not document which folder it starts a server in, so the entry lets Toksnip read your home
+  folder (never secret-looking files). Narrow it with `TOKSNIP_ALLOWED_DIRS` in that entry.
+- `--commands` (or answering yes when asked) also switches on `run_command_compressed`, described below.
+- `uvx toksnip try FILE` shows the saving on your own log; `npm test 2>&1 | uvx toksnip try -` does the
+  same for a command. Neither sends anything.
+- Setup asks whether to share your token savings (see below). Without an answer, for example in a script, it stays off.
+
+Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
+Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
+
+### Tokens saved this week (from 0.3.0)
+
+`uvx toksnip@latest week` prints the tokens saved since Monday, per day and per tool (Claude Code, Codex, Cursor,
+the Mac app), and last week's total. `--off` stops counting, `--on` starts it again and `--clear` deletes the counts.
+
+- Counted: `read_file_compressed`, `read_files_compressed`, `run_command_compressed` and the Loki and Datadog tools.
+  Saved means the full text minus the shortened text, in GPT-4o tokens. It is not a bill, and it does not
+  subtract the tool descriptions each conversation carries.
+- Not counted: `compress_prompt` (the conversation already paid for that text), the built-in sample log and
+  `toksnip try`.
+- Kept in one SQLite file on the computer (`app/local_stats.py`): `~/Library/Application Support/Toksnip/stats.db`
+  on macOS, `%LOCALAPPDATA%\Toksnip` on Windows, `~/.local/share/toksnip` elsewhere. Each run stores a time,
+  the tool's name, the kind of text, token counts and warning codes, for a year. Never text, file names or
+  commands. Nothing leaves the computer unless you switch on sharing.
+- `TOKSNIP_STATS=off` turns counting off, and `TOKSNIP_STATS_DB` moves the file.
+
+### Share your savings (from 0.3.0, off unless you say yes)
+
+`toksnip setup` asks once whether to share your token savings. `toksnip share` shows whether it is on and prints the
+exact next message. `toksnip share on`, `off` and `delete` change it; `delete` also removes what this computer sent.
+
+- Sent: totals per UTC day and app, from the moment you agreed: runs and tokens saved. The app is one of
+  `claude-code`, `codex`, `cursor`, `mac-app` or `other`; an unknown tool's own name is never sent. A random id for
+  the computer keeps a day from being counted twice, and the server stores only its hash.
+- Never sent: prompts, code, file names, commands, warning codes or the Toksnip version.
+- When: in the background after a run or when the server starts, at most once an hour. If it fails or is slow, the tool
+  carries on and the totals go with a later try. After 31 days unsent totals are dropped.
+- `toksnip share connect CODE`, with a code from your account page, also shows the totals there.
+- `DO_NOT_TRACK=1` or `TOKSNIP_SHARE=off` keeps sharing off. Claude Code, Codex and Cursor may not pass your shell's
+  variables to the server, so to stop sharing that is already on, use `toksnip share off`.
+
+### By hand (copy and paste)
 
 Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
 first; `uvx` fetches and runs it:
 
 ```bash
-uvx toksnip@0.2.1
+uvx --from toksnip toksnip-mcp
 ```
-
-The existing `uvx --from toksnip toksnip-mcp` command still works. Both start a local stdio process that waits for an MCP host to connect.
 
 or with pip (Python 3.11+): `pip install toksnip`, which adds the `toksnip-mcp` command.
 
@@ -33,6 +86,7 @@ Then add it to your tool (uvx form; after `pip install toksnip` use just `toksni
 | Tool | Where | Snippet |
 |---|---|---|
 | Claude Code | terminal | `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
+| Codex | terminal | `codex mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
 | Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
@@ -77,7 +131,7 @@ byte-for-byte, so a provider's prompt cache, which matches an exact prefix, stil
 
 ## Check a Registry build before release
 
-The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in [0.2.1](https://pypi.org/project/toksnip/0.2.1/). Keep the explicit command above for users of 0.2.0.
+The [VS Code manifest parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) launches a versioned PyPI package by its package name. Both `toksnip` and `toksnip-mcp` start the same stdio server in the 0.2.1 candidate. Keep the explicit command above for users of 0.2.0.
 
 From the repository root with the build and MCP dependencies installed, run the following in a POSIX shell. The local wheel supplies the unreleased version. Dependencies can download during installation.
 
@@ -101,7 +155,7 @@ MCP does not provide a server with every keystroke typed into a chatbot. A host 
 - the server provides no paste, replace, forward, or submit tool;
 - clients are instructed to show the preview and ask before using it.
 
-Tool annotations are hints, not a security boundary. The server enforces the boundary by exposing no transmission action at all.
+Tool annotations are hints, not a security boundary. The server enforces the boundary by exposing no transmission action at all. The only thing the server itself sends to Toksnip is the daily totals above, and only after you agree.
 
 ## Install for development
 
@@ -148,6 +202,20 @@ The generated archive is a development build. Before public release, complete De
 - `list_tokenizers`: discover the local tokenizer catalog.
 - `analyze_prompt`: return token boundaries and lint findings without changing the prompt.
 - `compress_prompt`: return a protected compression preview, diff, risk findings, and token savings.
+
+With `TOKSNIP_ENABLE_BENCHMARKS=1` in the server's environment (off by default, because four more tool
+descriptions cost about 590 tokens in every conversation), and a repository checkout, which has the
+recorded results:
+
+- `list_benchmark_results(task?)`: recorded runs with dataset, sample size, seed, answer model and date.
+- `get_benchmark_result(name, examples?)`: baseline, scores, tokens saved, quality retained and 95%
+  confidence intervals for each method; `examples` adds affected examples.
+- `start_benchmark(task, n, seed, model?, tokenizer?)`: run one on this computer. Needs
+  `requirements-ml.txt`, downloads a dataset and models, and writes a result file.
+- `get_benchmark_run(run_id)`: progress, then the result's name.
+
+Every reply carries `evidence_scope`: the figures describe a benchmark dataset, never the quality of a
+single prompt.
 
 The local plugin manifest is in `plugin/toksnip/`. Its `mcp.json` targets this repository checkout and uses `uv` to resolve the base and MCP dependencies on first launch. The initial startup can therefore take longer. Model-based methods remain optional and require the ML dependencies separately.
 

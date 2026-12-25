@@ -1,7 +1,9 @@
+import Activity from "./Activity.jsx";
 import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL } from "./api.js";
+import { priceLabel, showsRupees } from "./prices.js";
 
 function number(value) {
   return Number(value || 0).toLocaleString();
@@ -18,7 +20,27 @@ function dollars(value) {
   return value > 0 ? "< $0.01" : "$0.00";
 }
 
-export function SavingsPanel() {
+function SavedTokens({ count }) {
+  const [shown, setShown] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? count : 0);
+  useEffect(() => {
+    if (!count || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(count);
+      return;
+    }
+    const start = performance.now();
+    let frame;
+    function tick(now) {
+      const t = Math.min(1, Math.max(0, (now - start) / 520));
+      setShown(Math.round(count * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [count]);
+  return <dd aria-label={number(count)}><span aria-hidden="true">{number(shown)}</span></dd>;
+}
+
+export function SavingsPanel({ navigate }) {
   const { apiFetch } = useAuth();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
@@ -30,6 +52,7 @@ export function SavingsPanel() {
   useEffect(() => {
     let live = true;
     setError("");
+    setData(null);
     apiFetch(`/account/usage?days=${days}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(await readError(response, "Could not load your savings."));
@@ -71,7 +94,6 @@ export function SavingsPanel() {
   }
 
   const money = data?.money?.dollars_saved ?? 0;
-  const peak = data ? Math.max(1, ...data.by_day.map((d) => d.tokens_before - d.tokens_after)) : 1;
   const allowance = data?.api_allowance;
   const presets = settings?.price_presets || [];
 
@@ -80,7 +102,7 @@ export function SavingsPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="savings-title">Savings</h2>
-          <p>Counted from compressions you ran while signed in, on this website or with an API key. Only token counts are kept, never the text.</p>
+          <p>Your signed-in web and API runs. Dollar estimates use a sample or custom input rate.</p>
         </div>
         <select aria-label="Period" value={days} onChange={(event) => setDays(Number(event.target.value))}>
           <option value={7}>Last 7 days</option>
@@ -89,14 +111,16 @@ export function SavingsPanel() {
         </select>
       </div>
       {error && <p className="account-error" role="alert">{error}</p>}
+      {!data && !error && <div className="account-usage-load" role="status">Loading savings…</div>}
       {data && (
         <>
           <dl className="account-stats">
-            <div><dt>Money saved</dt><dd>{dollars(money)}</dd></div>
-            <div><dt>Tokens saved</dt><dd>{number(data.tokens_saved)}</dd></div>
-            <div><dt>Shorter by</dt><dd>{data.tokens_before ? `${Math.round(100 * data.tokens_saved / data.tokens_before)}%` : "–"}</dd></div>
+            <div><dt>{data.tokens_saved < 0 ? "Tokens added" : "Tokens saved"}</dt><SavedTokens count={Math.abs(data.tokens_saved)} /></div>
+            <div><dt>{data.tokens_saved < 0 ? "Longer by" : "Shorter by"}</dt><dd>{data.tokens_before ? `${Number((100 * Math.abs(data.tokens_saved) / data.tokens_before).toFixed(1))}%` : "–"}</dd></div>
+            <div><dt>{money < 0 ? "Est. extra cost" : "Est. savings"}</dt><dd>{dollars(Math.abs(money))}</dd></div>
             <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
           </dl>
+          <Activity key={data.days} data={data} navigate={navigate} />
           {settings && (
             <div className="account-price-row">
               <label className="account-price">
@@ -125,21 +149,12 @@ export function SavingsPanel() {
               </label>
             </div>
           )}
-          {settings && <p className="account-muted">Prices are estimates from public price lists ({settings.prices_as_of}); pick your model or type what you pay.</p>}
-          {data.by_day.length > 0 ? (
-            <ol className="account-days" aria-label="Tokens saved per day">
-              {data.by_day.map((day) => {
-                const saved = day.tokens_before - day.tokens_after;
-                return (
-                  <li key={day.day} title={`${day.day}: ${number(saved)} tokens saved in ${day.requests} compressions`}>
-                    <span style={{ height: `${Math.max(4, (100 * saved) / peak)}%` }} />
-                  </li>
-                );
-              })}
-            </ol>
-          ) : <p className="account-muted">No compressions in this period yet. Compress something while signed in and it shows up here.</p>}
+          {settings && <p className="account-muted">Estimates use sample rates from {settings.prices_as_of}. Enter your provider rate for a closer estimate.</p>}
           {allowance?.monthly_tokens > 0 && (
-            <p className="account-muted">API allowance this month: {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens.</p>
+            <label className="account-muted account-quota">
+              Monthly API allowance · {number(allowance.used_this_month)} of {number(allowance.monthly_tokens)} input tokens
+              <progress value={allowance.used_this_month} max={allowance.monthly_tokens}/>
+            </label>
           )}
           {settings?.weekly_email_available && (
             <label className="account-weekly">
@@ -217,7 +232,7 @@ export function ApiKeysPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="keys-title">API keys</h2>
-          <p>Call Toksnip from your own code. Each key counts towards your free monthly allowance and your savings above.</p>
+          <p>Call Toksnip from your own code. Each key shares your monthly allowance.</p>
         </div>
       </div>
       <form className="account-key-form" onSubmit={create}>
@@ -239,7 +254,7 @@ export function ApiKeysPanel() {
             <li key={key.id}>
               <div><strong>{key.name}</strong><code>{key.prefix}…</code></div>
               <small>Created {new Date(key.created_at).toLocaleDateString()} · {key.last_used_at ? `last used ${new Date(key.last_used_at).toLocaleDateString()}` : "never used"}</small>
-              <button type="button" onClick={() => revoke(key.id)}>Revoke</button>
+              <button className="button button-secondary" type="button" onClick={() => revoke(key.id)}>Revoke</button>
             </li>
           ))}
         </ul>
@@ -252,25 +267,20 @@ export function ApiKeysPanel() {
   );
 }
 
-function prefersRupees() {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    return zone === "Asia/Kolkata" || zone === "Asia/Calcutta" || (navigator.language || "").endsWith("-IN");
-  } catch {
-    return false;
-  }
-}
-
 const PLAN_NAMES = { free: "Free", pro: "Pro", team: "Team" };
 
 export function PlanPanel() {
   const { apiFetch } = useAuth();
   const [state, setState] = useState(null);
   const [catalog, setCatalog] = useState({ plans: [], currencies: { usd: [], inr: [] } });
-  const [currency, setCurrency] = useState(() => (prefersRupees() ? "inr" : "usd"));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const returned = new URLSearchParams(window.location.search).get("billing");
+  const query = new URLSearchParams(window.location.search);
+  // Dodo sends people back to one address and adds the outcome as `status`.
+  const outcome = query.get("status");
+  const returned = query.get("billing") !== "returned" ? query.get("billing")
+    : ["active", "succeeded"].includes(outcome) ? "success"
+    : ["failed", "cancelled", "expired"].includes(outcome) ? "failed" : "waiting";
 
   useEffect(() => {
     let live = true;
@@ -284,10 +294,7 @@ export function PlanPanel() {
       .then(([billing, plans]) => {
         if (!live) return;
         setState(billing);
-        const currencies = plans.currencies || { usd: [], inr: [] };
-        setCatalog({ plans: plans.plans || [], currencies });
-        // Fall back to whichever currency is actually open.
-        setCurrency((wanted) => (currencies[wanted]?.length ? wanted : currencies.usd?.length ? "usd" : currencies.inr?.length ? "inr" : wanted));
+        setCatalog({ plans: plans.plans || [], currencies: plans.currencies || { usd: [], inr: [] }, country: plans.country });
       })
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
@@ -325,10 +332,9 @@ export function PlanPanel() {
     }
   }
 
+  const currency = catalog.currencies.usd?.length || !catalog.currencies.inr?.length ? "usd" : "inr";
   const open = catalog.currencies[currency] || [];
-  const both = (catalog.currencies.usd?.length || 0) > 0 && (catalog.currencies.inr?.length || 0) > 0;
   const paid = catalog.plans.filter((p) => p.id !== "free");
-  const label = (plan) => (currency === "inr" ? plan.price_label_inr : plan.price_label);
   const ends = state?.current_period_end ? new Date(state.current_period_end).toLocaleDateString() : null;
 
   return (
@@ -338,14 +344,10 @@ export function PlanPanel() {
           <h2 id="plan-title">Plan</h2>
           <p>Your plan sets how many input tokens a month your API keys can compress. The website stays free.</p>
         </div>
-        {both && state?.own_plan === "free" && (
-          <div className="account-currency" role="group" aria-label="Currency">
-            <button type="button" aria-pressed={currency === "inr"} onClick={() => setCurrency("inr")}>₹ INR · UPI</button>
-            <button type="button" aria-pressed={currency === "usd"} onClick={() => setCurrency("usd")}>$ USD</button>
-          </div>
-        )}
       </div>
-      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates here within a minute.</p>}
+      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates within a minute. Refresh this page if it still shows the old one.</p>}
+      {returned === "failed" && <p className="account-error" role="alert">The payment did not go through, so your plan has not changed. You can try again below.</p>}
+      {returned === "waiting" && <p className="account-muted" role="status">Your payment is still being confirmed. Refresh this page in a minute to see your plan.</p>}
       {returned === "cancelled" && <p className="account-muted" role="status">Checkout was cancelled. Nothing was charged.</p>}
       {error && <p className="account-error" role="alert">{error}</p>}
       {state && (
@@ -356,16 +358,17 @@ export function PlanPanel() {
             {ends && state.own_plan !== "free" && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
           </dl>
           {state.status === "past_due" && <p className="account-error">The last payment failed. Update your payment method under Manage billing to keep your plan.</p>}
+          {state.status === "on_hold" && <p className="account-error">Your paid plan is on hold, usually because a payment failed. Open Manage billing to restart it.</p>}
           <div className="account-plan-actions">
-            {state.own_plan === "free" && !state.team_owner && paid.map((plan) => (
+            {state.own_plan === "free" && state.status !== "on_hold" && !state.team_owner && paid.map((plan) => (
               open.includes(plan.id) ? (
-                <button key={plan.id} className={plan.id === "pro" ? "button" : "button button-secondary"} type="button" disabled={busy}
+                <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
-                  {plan.name} · {label(plan)} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
+                  {plan.name} · {priceLabel(plan, showsRupees(catalog.country))} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
                 </button>
               ) : null
             ))}
-            {state.own_plan === "free" && !state.team_owner && open.length === 0 && (
+            {state.own_plan === "free" && !state.team_owner && open.length === 0 && paid.length > 0 && (
               <p className="account-muted">Paid plans are coming soon: Pro ({number(paid[0]?.monthly_tokens)} API tokens a month) and Team (shared by up to {paid[1]?.seats || 5} people).</p>
             )}
             {state.can_manage && (
@@ -377,7 +380,10 @@ export function PlanPanel() {
               <button className="button button-secondary" type="button" disabled={busy} onClick={cancel}>Cancel plan</button>
             )}
           </div>
-          <p className="account-muted">Payments are handled by the payment provider{currency === "inr" ? " (Razorpay: UPI Autopay, cards, netbanking)" : ""}; Toksnip never sees your card or UPI details.</p>
+          {state.own_plan === "free" && !state.team_owner && open.length > 0 && (
+            <p className="account-muted">Your billing country sets the price at checkout: rupees in India, US dollars elsewhere. Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
+          )}
+          <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card or UPI details.</p>
         </>
       )}
     </section>
@@ -540,7 +546,7 @@ export function AuditPanel() {
       <div className="account-section-heading">
         <div>
           <h2 id="audit-title">Audit log</h2>
-          <p>A receipt for every compression counted to your account: what kind of change was made, the warnings shown, and SHA-256 fingerprints of the text before and after. The text itself is never stored, but anyone holding it can check it against a receipt.</p>
+          <p>Each receipt records the method, warnings and SHA-256 fingerprints of your input and output. Verify a match locally without storing the text in this log.</p>
         </div>
         {rows?.length > 0 && <button className="button button-secondary" type="button" onClick={download}>Download JSON</button>}
       </div>

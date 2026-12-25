@@ -4,7 +4,7 @@ diff --git a/backend/app/cache.py b/backend/app/cache.py
 index 3f2a1c9..8b7d0e4 100644
 --- a/backend/app/cache.py
 +++ b/backend/app/cache.py
-@@ -12,14 +12,18 @@ from . import tokenizers
+@@ -12,17 +12,22 @@ from . import tokenizers
  
  _CACHE = {}
  MAX_ITEMS = 512

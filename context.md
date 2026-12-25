@@ -55,7 +55,7 @@ frontend/              Vite + React, plain CSS
 desktop/               standalone Apple Silicon app, bundled runtime build, and local server
 ```
 
-Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origin `https://toksnip.vercel.app` and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+Run: backend `uvicorn app.main:app --port 8000` (venv in `backend/.venv`), frontend `npm run dev` (port 5173). CORS allows exactly the production origins `https://toksnip.com` and `https://www.toksnip.com` (added 2026-12-22 and 2026-12-23, before the domain was connected) and `https://toksnip.vercel.app`, and the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## Product frontend
 
@@ -100,6 +100,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 > Use case: stylized-concept. Create a premium monochrome 3D brand sculpture for a developer prompt-compression product. One unmistakable symbol only: two heavy, offset angular slabs together form an oblique diamond silhouette, divided by a broad clean diagonal slit of negative space. The upper-left silhouette has a single bold stair-step cut, the lower-right slab ends as a clean compact face. Keep the gap open and obvious. The planes have eased bevels, smoked black glass bodies, frosted silver highlights and controlled reflections. Straight-on three-quarter studio product shot, centered with plenty of breathing room against seamless charcoal-black, bright rim lighting, matte shadows, refined restrained industrial design. White, gray and black only. No text, no letters, no additional objects, no colored light, no watermark, no UI, no existing brand marks, no knotted or rounded ribbons. Square format.
 
 ## API contract (do not break without updating both sides)
+
+Replies on the logs route or method also carry `error_check: {found, kept}` (2026-12-25): different warning and error messages in the original, and how many are in the output, counted by comparing the two texts. `auto.question` can now appear on the logs route: the question is kept, but does not steer what is kept.
 
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
@@ -482,6 +484,7 @@ Auto now locks instruction sentences wherever the directive word sits and the wh
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
+- Hosted typed prompts: the LLMLingua-2 scorer runs on Fly.io as `toksnip-ml` (`fly.ml.toml`, `docs/hosted-ml.md`, 2026-12-25). The website uses it only while `TOKSNIP_ML_URL` and `TOKSNIP_ML_TOKEN` are set in Vercel Production, and falls back to rules when it is slow or down.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
 - HF downloads are unauthenticated (rate-limited); the first Llama-style tokenize call downloads files.
 
@@ -504,6 +507,14 @@ The landing runtime-boundary section was redesigned on 2026-12-03 as one cohesiv
 
 The full landing page received a presentation-led product pass on 2026-12-03. Its narrative now moves from the core promise and interactive compression example through trust signals, the product principle, Analyze/Compress/Benchmark workflow, measured SQuAD evidence, runtime boundaries, concrete local MCP usage, supported product surfaces, and a final Analyze/MCP call to action. The page adds no invented customers or quality claims; benchmark copy retains its baseline, sample size, answer model, seed, and confidence intervals.
 
+## Homepage walkthrough and workspace guides (2026-12-23)
+
+The product walkthrough follows the results section. Its Analyze and Compress views use the same example with a protected phrase. Only the Benchmarks view shows answer scores. Its medium settings come from `backend/results/squad_n200_seed0_distilbert-base-cased-distilled-squad.json`. The saved results selector prefers this seed when available and preserves a selected or newly completed run.
+
+The optional Analyze and Compress guides open at `#analyze-guide` and `#compress-guide`. Keyboard and pointer controls select the foreground example. The separate desktop scene retains its camera. Mobile navigation closes when crossing the desktop breakpoint.
+
+Both UI branches use the same domutils 4.1.2 override for htmlparser2 in the auth dependency tree. Check the production audit when upgrading that parent package.
+
 ## Premium homepage flythrough (2026-12-04)
 
 The experimental scroll flythrough was removed after review because the chapter planes read like a stack of flashcards. The homepage is static again: sections remain in the normal document flow, there is no scroll listener, and no section is transformed or faded while scrolling. The monochrome token sculpture and orbit lines remain as static hero artwork. Motion design is deferred until the frontend work resumes.
@@ -514,6 +525,32 @@ Owner review later on 2026-12-06 asked for a deeper black/bright-white presentat
 
 The follow-up product-led pass replaces the generic Analyze, Compress, and Benchmark card row with one interactive product theater. Visitors can switch between a tokenizer comparison, a protected compression diff, and recorded SQuAD evidence without leaving the landing page. The tokenizer counts are API-verified examples; the benchmark preview identifies its baseline, answer model, sample size, seed, and confidence-interval availability. Mode changes use short transform-and-opacity transitions, while reduced-motion users see the same complete information without animation. The theater remains a preview and never presents single-prompt quality as measured evidence.
 7. Write-up, UI redesign, CI, deploy.
+
+## Premium customer experience (2026-12-17, updated 2026-12-26)
+
+On `feature/frontend-homepage-cut`, the website keeps the home route behind the logo. Pricing goes to `/#pricing`. The Mac app still shows Start. Schibsted Grotesk is self-hosted. The homepage now goes from the hero and playground to the receipt, a three-row evidence table, MCP and REST API setup, flat pricing and early access. This supersedes the product theater and second sticky bar. The Claude Code limit guide is linked from setup. The SQuAD reference-answer check and file are in `/benchmarks#retrieved-passages`. It measures presence only. Prices still use the country or time zone and the live plan labels. Incomplete plan responses keep the printed defaults.
+
+The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. Only the artwork moves. Direct links to `/#playground`, `/#savings`, `/#pricing` and `/#early-access` scroll into position on mount.
+
+The playground displays precomputed outputs for the three synthetic editor examples. With the GPT-4o tokenizer, rule cleanup saved 14 tokens on the code review prompt (34 → 20), and Auto at Medium saved 1,061 tokens on the log (1,812 → 751) and 131 on the policy (333 → 202). See `frontend/src/promptExample.js` and `frontend/src/sampleOutputs.json`. Run `cd frontend && node scripts/check-home-samples.mjs http://127.0.0.1:8011` with a running API on that port to check exact output, counts and the removal ranges used for log and document playback. Token savings do not measure answer quality. The IFEval benchmark uses a separate method. The support-bot example still triggers the Auto math skip (284 → 284) and remains in the full editor only.
+
+Try a sample log selects the server log. Your text opens the draft. Pressing Compress posts it to the existing `/compress` API using Auto, Medium, GPT-4o and the optional account token. No submission on paste, tab change or sample selection. Opening the full editor transfers the original via React state. No prompt text in query parameters or browser storage. The receipt projects the selected result over repeated identical calls and clears custom estimates when the draft changes. The playground and full editor show edits, warnings and token deltas.
+
+The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt follows the playground and falls back to orders.log for an unfinished draft. It prints once as it enters view. The paper tears from the slot along a fine zigzag and settles below the matching stub. Only a positive difference produces the falling strip. Changing calls per month updates the count without replay. Focus in the section, reduced motion and disabled scripting show the finished receipt immediately. The evidence rows stay still.
+
+The account page opens with "Tokens saved this week" (2026-12-25, `WeekSavings.jsx`, `GET /account/usage/week?tz=`). The week starts on Monday in the browser's time zone and falls back to UTC for an unknown zone; day boundaries are worked out in Python (`tzdata`), because some Postgres builds lack names such as Asia/Calcutta. It counts signed-in website runs and API key calls only. Claude Code, Cursor and the Mac app run locally and never report usage, and the panel says so. It states tokens, not money.
+
+The Savings panel uses the existing account usage data. It shows active dates only, with an accessible day selector, totals and a monthly allowance bar. Increases are labeled separately. Dollar estimates use a sample or user-selected rate. Keyboard and narrow-screen dashboard checks use synthetic usage fixtures.
+
+The tools focus results on success. Compression settings sit together with a savings bar per tokenizer and wrapping diff actions. The guide links expand the walkthrough, Feedback moved into the footer, and code examples wrap with a copy action. The MCP instructions use the PyPI command from main #48. Dashboard shortcuts lead to savings, keys, the plan, audit receipts and saved work. No backend, auth, storage or API contract changes. Design rationale in `docs/design-rationale.md`.
+
+On 2026-12-19 the motion pass scored 100 performance and 100 automated accessibility with zero layout shift in a local mobile Lighthouse run. Across ten simulated viewport widths from 320 to 1920 pixels, checks found no overlapping playground labels, horizontal overflow or blur filters on the checked text. A synthetic custom prompt went from 28 to 15 tokens and the same result appeared after replay and diff review. Physical devices remain untested.
+
+Before the motion pass, two local mobile Lighthouse runs on the new homepage scored 100 performance and 100 accessibility with zero layout shift. Tested across nine Chromium viewports from 320 to 1920 pixels wide. Synthetic data covered 7, 30 and 90 day dashboard views. No physical device or live sign-in test.
+
+Earlier verification on the review branch used 320×640, 390×844, 844×390, 768×1024, 1024×768, 1366×768 and 1920×1080 browser viewports. The 11 public route entries scored 99–100 performance and 100 accessibility in local mobile Lighthouse with the production build and a loopback API proxy. These are lab checks. Account forms, synthetic savings and key layouts were checked separately in an isolated local test fixture. Physical devices, live authentication, key creation and billing were outside this pass.
+
+Verified [PR #47 preview](https://toksnip-7jh8845xp-aryan-arora-5794s-projects.vercel.app) at `b456b75` on 2026-12-18. The deployed API matched the two local log counts (1,061 and 1,517 tokens saved). Main and production remain unchanged.
 
 ## Sentence ranking by meaning (2026-12-07)
 
@@ -528,6 +565,15 @@ The follow-up product-led pass replaces the generic Analyze, Compress, and Bench
 IFEval held-out half (n=271): LLMLingua-2 at light is the only method that passed (16% saved, instructions followed unchanged); the earlier word pruning at medium kept 82%. `auto` now uses LLMLingua-2 light for prose (local ML install; rules otherwise). The development half of IFEval is still unused. Table: `docs/evidence.md` section 6d.
 
 
+## Search and generative discovery (2026-12-19)
+
+The web build on `feature/premium-product-experience` prerenders public routes with React 19 and Vite. The browser hydrates the same React tree. `frontend/src/search.js` defines public URLs and shared metadata using the current production origin `https://toksnip.vercel.app`. Update this list and the route CSS mapping in `frontend/scripts/prerender.mjs` when adding pages. Keep the public origin, robots.txt, security.txt, API examples and redirects aligned at domain migration. The desktop build skips generation.
+
+The build uses only signed-out, fixed inputs. It never fetches session data or benchmark runs. The account shell and missing page have noindex metadata. Explicit frontend service rewrites map known URLs to their HTML files and replace the frontend catch-all, the singular benchmark URL redirects to the plural form, and account and API responses are configured with noindex headers. The existing FastAPI service and API path handling are unchanged. Vercel Web Analytics loads only for hosted production-mode builds on Vercel. The benchmark explanation cites the fixed LogHub 2k results and held-out IFEval run. The evidence and MCP documentation are in the original HTML for readers and crawlers.
+
+Run `cd frontend && npm run build` to verify static output automatically. With `npm run preview -- --host 127.0.0.1 --port 4173`, run `node scripts/check-seo.mjs http://127.0.0.1:4173` in another frontend shell to check HTTP behavior. The local Vite preview serves static files only and needs a separately configured API URL for live data. Local mobile Lighthouse scored 100 SEO, performance, accessibility and best practices with CLS 0. These are local checks. Production approval, index verification and ongoing GEO work are tracked in checklist.md S3–S7.
+
+Verified the [protected Vercel preview](https://toksnip-4euyika8h-aryan-arora-5794s-projects.vercel.app) at `c7e6ecd`. Using service-level cleanUrls alone caused 404s for valid paths. Keep the explicit rewrites in `vercel.json` aligned with the public page list and the account path. All ten public URLs returned distinct HTML. Verified the account noindex tag, example canonical, both legacy and extension redirects, ten sitemap locations, robots file, social image, missing URL 404 and API health response. Preview-wide noindex is expected. No production release or domain change.
 ## Code is never cut (2026-12-19, checklist C1)
 
 Bug: with a question and pasted code, Auto took the question route and dropped "sentences" of code by word overlap. On a 26 KB Python file with "Why does checkout crash when currency is inr?", it reported 44% saved. The output had a syntax error, the body of the buggy function was gone, and there was no warning (main 1385350 did the same). Rule cleanup also touched unprotected code: it collapsed spaces and removed repeated lines.
@@ -582,7 +628,41 @@ Results on the code test set (o200k tokens saved, medium; before → after):
 
 The module and the diff stay byte-identical, as intended.
 
-Next: skip greetings in the question detector. Then Python function slicing, gated by the 30-prompt "is the fix still right?" check. Then diff context, then opt-in docstring removal.
+Next: skip greetings in the question detector, then opt-in docstring removal. Diff context and function shortening followed on 2026-12-22 (below).
+
+## Diff context and function shortening (2026-12-22, checklist C2 second part)
+
+`app/code_shrink.py` gained two edits on the code route:
+- **Diffs (medium, aggressive):** context is cut to one line around each change, like `git diff -U1`. Hunks are split when that is shorter, and headers are recomputed so the patch still applies. A hunk whose counts do not add up, or that touches a protected span, is left alone. Stack traces inside a diff are no longer folded (it broke the line counts).
+- **Python functions (aggressive only):** when the question, traceback or question box names a function in a pasted file that parses, that function, everything it uses (repeatedly) and class set-up methods are kept exactly; other bodies of 3 or more lines become `...  # body omitted`. The result must parse or nothing is cut. It always adds the `functions_shortened` warning with the names.
+
+`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. The answer-quality check came later: `docs/evidence.md` 6l.
+
+## JavaScript and TypeScript functions (2026-12-25, checklist C2)
+
+- `app/code_js.py` finds the functions with tree-sitter (two wheels, no model or network): declarations, methods, class fields, object members, `const x = () => {}`, wrapped ones such as `memo(fn)` and assignments. Unnamed callbacks are never cut. A file with any syntax error is left whole, and so is every JS/TS file if the parser is not installed. `code_shrink` applies the same rules as for Python: aggressive only, a function must be named, everything it uses stays, `functions_shortened` lists the rest. A cut body reads `{ /* body omitted */ }`.
+- **Files pasted without a code block:** if the text from the first code line to the end, or to the last code line, parses as one Python, JS or TS file, all of it now counts as code. Before, compiled files with long `exports.a = exports.b = ...` lines were read as an article and lost statements, and repeated TypeScript lines such as `Links extends LinksDef<Entities>,` were removed as duplicates, at Medium too.
+- **pytest's short tracebacks** (`app/x.py:47: in f`, `E   Error`) now count as code; prose cleanup used to drop lines of them.
+- Real-file numbers: `docs/evidence.md` 6m. The bug-fix check (6l) met its pass mark: 16 of 30 bugs fixed from full Python files, 17 of 30 from shortened ones, 27% fewer tokens. The interval is wide, so shortening stays Aggressive only. To run part of it on another machine: `bugfix_check.py verify` and `run` with `--shard 0/10`.
+
+## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
+
+- **G1:** the homepage, its search metadata and the share image lead with "Make your AI limits last longer." (owner decision 2026-12-23, replacing "Compress prompts. Cut token costs."). Keep it neutral across AI models. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
+- **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
+- **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
+
+## Launch website fixes (2026-12-22)
+
+- The homepage opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
+- Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
+- Password reset: "Forgot your password?" calls Neon's `requestPasswordReset`; the email returns to `/account?reset=1&token=…`. `resetLink.js` takes the token out of the address bar before page analytics starts. Neon's client reports a used or expired token as `bad_jwt`. The site's address must be in Neon Auth's trusted origins, so add `https://toksnip.com` there when the domain moves.
+- Removed the "Team activity log" plan claim (the audit log is per person). The docs say the Mac app has no download yet.
+
+## MCP benchmark tools, shared fixtures and smoke tests (2026-12-22, checklist M3, M4, L1)
+
+- **M3:** `list_benchmark_results`, `get_benchmark_result`, `start_benchmark` and `get_benchmark_run` in `app/mcp_server.py`, listed only with `TOKSNIP_ENABLE_BENCHMARKS=1`. They reuse `result_store` and `benchmark_jobs`, the same code as the website, and every reply states that it is benchmark evidence, not the quality of one prompt.
+- **M4:** `tests/fixtures/shared/cases.json` holds one set of requests and full answers for both transports. After an intended change to compression run `python -m tests.shared_fixtures` in `backend/` and review the diff. API v1 addition: warning `protected_span_out_of_range` when a protected range does not fit the text (it used to be ignored silently). MCP replies now also carry `note`, `sentences_removed`, `meaning_changes` and `unavailable_tokenizers`.
+- **L1, anonymous half:** `scripts/smoke_prod.py` also covers analyze, rules and query compress, protected spans (with an emoji before them, so offsets are really checked) and unchanged code. `tests/test_smoke_script.py` runs the same checks against the checkout.
 
 ## Reworded questions (2026-12-19)
 
@@ -598,14 +678,58 @@ The 0.2.1 candidate exposes `toksnip` alongside `toksnip-mcp` in the checkout an
 
 The published 0.2.0 package could not run `uvx toksnip@0.2.0`. The [VS Code parser](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/platform/mcp/common/mcpManagementService.ts#L148-L153) generated `uvx toksnip@0.2.1` from the updated draft. Tested that command with a fresh uv cache and the locally built wheel, plus the explicit legacy command, all four bundled counters, approval-required compression and an isolated Claude Code connection. This exercised the parser outside the editor. No public package or Registry listing was published. See [reproduction steps](docs/mcp.md#check-a-registry-build-before-release).
 
-## Toksnip 0.2.1 published (2026-12-20)
+## Real-data trial of the code routes (2026-12-19)
 
-[PR #63](https://github.com/Aryan-Arora/prompttoken/pull/63) merged to main at `9c10afd`. The [PyPI workflow](https://github.com/Aryan-Arora/prompttoken/actions/runs/50592979659) ran on tag `v0.2.1`. The [published package](https://pypi.org/project/toksnip/0.2.1/) has the ownership marker and both public files matched the workflow SHA-256 digests. The SDK remains 0.2.0. No Docker release or Registry submission.
+381 random outside samples (WildChat ChatGPT coding prompts, codeparrot Python files, GitHub PR diffs, failed GitHub Actions logs), checked automatically with `backend/scripts/realdata/`. Found and fixed: diff headers and empty context lines removed, diff-added SQL/Markdown cut, a dotted `if` line and comment spacing changed in Python files, Jupyter/Makefile code missed, pip/coloured/Actions logs merged as duplicate sentences. After: diffs unchanged 17→34 of 34, Python files unchanged 87→109 of 118 (rest: trailing blank lines), CI logs on the logs route 3→9 of 16; LogHub unchanged. Table: `docs/evidence.md` 6j. Open: indentation-stripped Python under 50% code on the question route; "please" removed inside quoted errors.
 
-The first install preceded PyPI index propagation. A clean retry without local wheels passed with `uvx toksnip@0.2.1` and `uvx --from toksnip toksnip-mcp`. Both reported 0.2.1, returned an approval-required compression preview and analyzed text with all four bundled counters. Claude Code connected in a temporary configuration. The published package is ready for Registry authentication and submission.
+## Generative search and discovery (2026-12-20)
+
+The current review branch includes launch branch e4d052c. Its query changes moved the synthetic policy example from 199 to 202 tokens after compression. The 300 euro allowance and 60-day deadline remain. The log and prompt counts stayed unchanged.
+
+Thirteen public URLs are now prerendered. The log comparison at /log-compressor reuses a synthetic fixture and links to the real editor. The /mcp guide generates uvx and pip settings for four hosts. The /research page includes baseline scores, favorable and unfavorable results, sample limits, evaluation code and aggregate JSON at /measurements.json. The pinned results represent fixed historical experiments. No new model benchmark or quality claim was made. The optional /llms.txt directory indexes these same public pages. The default robots policy is unchanged.
+
+The [discovery guide](docs/discovery/README.md) covers how to refresh the results and measure citations locally. Production, release, registry and measurement tasks remain open in checklist.md S3, S4 and S7–S10. No registry submission or package release was made. A local PyPI 0.2.0 smoke test exposed a server version mismatch and confirmed preview-only responses.
+
+Verified the [protected Vercel preview](https://toksnip-2wy2i6kta-aryan-arora-5794s-projects.vercel.app) at commit 460906e. The three public guides, 13-entry sitemap, llms.txt and the measurements download returned HTTP 200. Preview noindex is intentional.
+
+## Frontend production audit (2026-12-23)
+
+The auth dependency tree pulls in htmlparser2 8. The frontend pins its domutils dependency to 4.1.2 to pass the production audit. Use Node 22.19 or later as tested locally. Recheck the override when upgrading the parent packages.
+
+## Playground and MCP shortcuts (2026-12-23)
+
+The web navigation links to MCP setup and the integrations section links to the official Registry. The playground can load a sample into an empty draft and send edited text to the full editor without submitting it. The log example identifies the two diagnostic events and links to the inspection view. The shared install command stays aligned with the current setup guide and build check.
+
+## MCP Registry submission preflight (2026-12-20)
+
+The draft uses the [production MCP setup section](https://toksnip.vercel.app/start#start-mcp), which exists in both the main and preview builds. The standalone /mcp page is still in preview. Verified name, version and ownership against PyPI 0.2.1 and validated with mcp-publisher 1.8.41. Validation does not create a public listing.
 
 ## MCP Registry publication (2026-12-20)
 
 [Toksnip 0.2.1](https://registry.modelcontextprotocol.io/?q=toksnip) is active under `io.github.Aryan-Arora/toksnip`. The [public record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aryan-Arora%2Ftoksnip/versions/0.2.1) matched the submitted manifest. Search returned one result. Both the versioned and latest endpoints returned 0.2.1 at publication.
 
 A clean environment used the listing's PyPI identifier and version to run `uvx toksnip@0.2.1`. The MCP handshake reported 0.2.1, the compression preview required user approval, all four bundled tokenizer checks passed and Claude Code connected in a temporary configuration. Discovery in third-party marketplaces was not tested.
+
+## Legal and policy pages (2026-12-22)
+
+Razorpay and Stripe review the website before live payments, so the site now has Terms and conditions, Cancellation and refunds, Shipping and delivery, and Contact, all in `frontend/src/InfoPages.jsx` and linked from the footer. Contact details come only from build variables (no personal data in the repo); until the operator name and support email are set, the legal pages show the existing draft note. The refund window (7 days on a first payment), refund time (5–7 business days), reply time (2 business days), liability cap (3 months of fees) and jurisdiction are defaults for the owner to confirm. See `docs/legal/README.md`.
+
+## One-command setup and first run (2026-12-24)
+
+`toksnip setup` (`app/cli.py`) connects the MCP server to Claude Code (user scope) and Cursor (`~/.cursor/mcp.json`), after checking that the server starts. It then shows the saving on a built-in, generated sample log (`app/sample_log.py`) and a sentence to paste into the assistant. `toksnip try [FILE|-]` shows the saving on any log without connecting anything. With no arguments and piped input, `toksnip` and `toksnip-mcp` are still the stdio server, so existing configurations keep working.
+
+The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.
+
+## Payments with Dodo (2026-12-25)
+
+The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to new stores and Stripe's merchant-of-record product does not support India. `billing.py` has a `dodo` provider with one product per plan, signed webhooks and the customer portal; a plan Dodo puts on hold loses paid access and blocks a second checkout. Pro's default label is now $12. Visitors in India see ₹499 and ₹3,000, everyone else dollars (owner's decision); the products' localized India prices make Dodo charge the same. Prices show on the home page, and its plan buttons open checkout once billing is configured; until then the early access form stays. Not switched on: it needs the owner's verified Dodo account, keys in Vercel and a test-mode purchase (`docs/billing.md`). If the account id is missing from a subscription webhook, the first `payment.succeeded` links it. Checked against Dodo's own agent plugin (0.8.0) on 2026-12-25; only simulated webhooks have been tested.
+
+## Tokens saved this week on the person's own computer (2026-12-25)
+
+`toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server unless the person switches on sharing (next section), and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
+
+## Shared savings and the owner page (2026-12-25)
+
+Owner's request: see how many people saved how many tokens, including in Claude Code and Codex. `toksnip setup` now also connects Codex (`codex mcp add`; an existing entry is looked up first, because that command overwrites it) and asks once whether to share savings. Sharing is off unless the person says yes; no terminal means no question. `app/share.py` sends UTC-daily totals per app (runs, tokens saved) with a random id, in the background, at most once an hour, and ignores every failure. `toksnip share [on|off|connect CODE|delete]` shows the exact message and changes it. Do not add a field to that message without asking people again: setup, `toksnip share`, the privacy page and docs/mcp.md all list what is sent.
+
+Server: `POST /shared-savings`, `/shared-savings/connect` and `/shared-savings/delete` (open, capped, own rate limit), `GET`/`DELETE /account/shared-savings` and `POST /account/shared-savings/code`, tables in migration 009 (additive). Self-reported totals stay out of `usage_events`. `GET /owner/savings` and the unlisted, noindex `/owner` page are limited on the server to account ids in `TOKSNIP_OWNER_USER_IDS`. The `compress` event gained `signed_in`, and the home playground now sends that event, so signed-out runs can be counted. Setup and SQL for removing fake data: `docs/analytics.md`.

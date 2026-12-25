@@ -1,0 +1,44 @@
+# Premium customer experience — design rationale
+
+## What the reference products teach
+
+- **[Apple](https://www.apple.com/macbook-pro/)** — one idea per viewport, oversized type, long pauses between claims, and demonstrations of the product in use. Toksnip leads from a folding sculpture into a working compression example, then shows the token difference on a receipt.
+- **[Linear](https://linear.app/homepage)** — an unusually strict dark palette, compact navigation, disciplined copy, and product UI used as the visual language. Toksnip keeps the near-black system and lets diffs, metrics and terminal snippets do the visual work.
+- **[Stripe](https://stripe.com/)** — developer examples sit beside business value. Toksnip puts a next step within reach of the sample, integrations and plans.
+- **[Vercel](https://vercel.com/)** — short declarative headlines, sharp monochrome structure and real code surfaces. Toksnip pairs customer outcomes with API and MCP snippets.
+- **[Raycast](https://www.raycast.com/)** — emotional benefit first, then precise product proof and fast microinteractions. Toksnip shows how much room a specific input can free up. Copy confirms the action in place.
+- **[Arc](https://arc.net/)** — expressive depth and personality without losing task clarity. Toksnip uses tonal contrast and depth while leaving functional workspaces stable.
+
+## Homepage hierarchy
+
+The first action opens a real server log example. A visitor can switch to a prompt, a document or their own draft. That choice carries into one receipt. The same four choices used to appear twice. A single control beside the receipt now sets the number of calls per month.
+
+The header keeps the logo as the way home. Pricing links to the plans from any website route. The account action fits beside the phone menu. A second sticky bar, product preview and closing pitch all repeated actions that were already available. Removing them leaves space to read the playground, the receipt, one evidence table, install commands and prices.
+
+## Type and surfaces
+
+- Schibsted Grotesk Variable is bundled through `@fontsource-variable/schibsted-grotesk` under the SIL Open Font License. Preload Latin and let the browser request Latin Extended for ₹. The fallback is system UI. The serifs on the capital I distinguish it in AI.
+- `HomeHero.css` holds the homepage scale. The two-line headline is about 72 px at 1440 and 39 px at 390. Section headings are 44 and 30 px respectively. Subheadings stay at 20 px. Lead text ranges from 16 to 19 px. Body text is 16 px and small text is 14 px.
+- Prices and the monthly count use proportional figures up to 40 px. The count also scales with the available paper width and number of characters. Keep monospace for logs, commands and line items on the receipt.
+- Near-black and white frame the Foldcut sculpture. The receipt is the only light surface. Flat sections separate evidence and plans with rules. Actions use pill shapes. Controls have 8 to 10 px corners and panels have 14 px corners.
+- The evidence rows stack on phones. Each method, result and limitation stays together. The three plans share a baseline and the same space on desktop. Prices precede allowances. The free plan is available now.
+
+## Motion
+
+The sculpture folds toward the playground as the visitor scrolls. The playground can replay removals in place. The receipt is the only new entrance animation. Sections stay in normal flow.
+
+The paper feeds for 700 ms and pauses for 150 ms. A thin line crosses the five-pixel slope for 250 ms. The lower offcut drops and fades over 450 ms. As it falls, the top tears from left to right over 360 ms. Matching 4 px teeth on the paper and the stub show where they separated. Only the blank margin flexes. The receipt settles 16 px below the stub with the figures still level. The slot clips the moving paper. A wrapper casts the shadow. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
+
+The observer watches the paper so the stacked heading cannot start the cut early on phones. Focus anywhere in the section, reduced motion and disabled scripting show the finished state. The hidden strip stays hidden for unchanged or longer inputs. Changing the volume just updates the figures.
+
+## Evidence and trust
+
+The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 202. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The table reports the LogHub range, the IFEval interval and the share of SQuAD passages that still contain the answer. Benchmarks gives the IFEval baseline, experiment settings and results files.
+
+## Review captures
+
+Chrome measured 7,705 to 4,472 px at 1440 px wide and 9,772 to 6,658 px at 390 px wide. The first image in each pair is the live site captured before the change. The second uses the local production build. Both use reduced motion.
+
+- Desktop [before](images/homepage-cut/before1440.webp) and [after](images/homepage-cut/after1440.webp)
+- Phone [before](images/homepage-cut/before390.webp) and [after](images/homepage-cut/after390.webp)
+- [Receipt during the cut](images/homepage-cut/offcut.png)

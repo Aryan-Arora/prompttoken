@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Aryan-Arora/toksnip",
+  "title": "Toksnip",
+  "description": "Count tokens, compress prompts and preview shorter logs locally before using them in an AI host.",
+  "repository": {
+    "url": "https://github.com/Aryan-Arora/prompttoken",
+    "source": "github"
+  },
+  "websiteUrl": "https://toksnip.com/start#start-mcp",
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "toksnip",
+      "version": "0.3.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

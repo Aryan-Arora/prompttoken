@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL } from "./api.js";
+import { API_URL, MODEL_METHODS_AVAILABLE } from "./api.js";
+import { REPOSITORY_URL } from "./brand.js";
+import study from "./measurements.json";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Benchmark.css";
 
@@ -95,7 +97,7 @@ function displayRunLabel({ meta, name: filename }) {
   const name = modelName(meta.answer_model);
   const counter = meta.tokenizer_id && meta.tokenizer_id !== "gpt-4o" ? ` · ${meta.tokenizer_id}` : "";
   const runId = filename.match(/_([a-f0-9]{8})\.json$/)?.[1];
-  return `${name} · ${meta.n} examples · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
+  return `${name} · ${meta.n} · seed ${meta.seed}${counter}${runId ? ` · ${runId}` : ""}`;
 }
 
 function SeriesMarker({ series, x, y, children }) {
@@ -301,10 +303,13 @@ function BenchResults({ data }) {
           <table className="bench-table">
             <thead>
               <tr>
-                <th scope="col">Method</th><th scope="col">Tokens saved</th>
+                <th scope="col">Method</th><th scope="col" aria-sort={sortBy === "tokens_saved_pct" ? "descending" : undefined}>Tokens saved</th>
                 <th scope="col">{data.meta.metric === "accuracy" ? "Accuracy" : data.meta.metric}</th>
                 {hasExactMatch && <th scope="col">Exact match</th>}
-                <th scope="col">Quality retained <span className="bench-table-unit">95% CI</span></th><th scope="col">Examples hurt</th>
+                <th scope="col" aria-sort={sortBy === "quality_retained" ? "descending" : undefined}>
+                  Quality retained <span className="bench-table-unit">95% CI</span>
+                </th>
+                <th scope="col" aria-sort={sortBy === "examples_hurt" ? "descending" : undefined}>Examples hurt</th>
               </tr>
             </thead>
             <tbody>
@@ -448,7 +453,8 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   const [seed, setSeed] = useState(0);
   const [model, setModel] = useState(DISTILBERT);
   const [tokenizer, setTokenizer] = useState("gpt-4o");
-  const [jobId, setJobId] = useState(storedRun);
+  const [jobId, setJobId] = useState("");
+  useEffect(() => { setJobId(storedRun()); }, []);
   const [job, setJob] = useState(null);
   const [starting, setStarting] = useState(false);
   const requestPending = useRef(false);
@@ -461,7 +467,11 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
     fetchJson("/benchmark/results", { signal: controller.signal }).then(({ results }) => {
       const benchmarkRuns = results.filter((row) => row.kind === "benchmark");
       const securityRuns = results.filter((row) => row.kind === "security");
-      const preferred = benchmarkRuns.find((row) => row.meta.task === "squad" && row.meta.n === 200 && row.meta.answer_model === DISTILBERT);
+      // Start with the run shown in the homepage walkthrough when it is available.
+      const squadRuns = benchmarkRuns.filter(({ meta }) =>
+        meta.task === "squad" && meta.n === 200 && meta.answer_model === DISTILBERT
+      );
+      const preferred = squadRuns.find(({ meta }) => meta.seed === 0) || squadRuns[0];
       const complete = completedRun.current;
       setList(results);
       setHistoryError("");
@@ -600,14 +610,14 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
   return (
     <div className="bench-page">
       <ToolIntro title="Benchmarks"
-        description="Compare token savings and answer quality across datasets and compression methods." />
+        description="Compare token savings and answer quality across datasets." />
 
       <div className="bench-view-switch" role="group" aria-label="Benchmark workspace">
         <button type="button" aria-pressed={view === "evidence"} onClick={() => setView("evidence")}>
           Explore evidence <span>Recorded runs</span>
         </button>
         <button type="button" aria-pressed={view === "run"} onClick={() => setView("run")}>
-          Run locally <span>New experiment</span>
+          Run locally <span>{MODEL_METHODS_AVAILABLE ? "New experiment" : "Not on this site"}</span>
         </button>
       </div>
 
@@ -658,8 +668,11 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
         {view === "run" && (
         <section className="panel bench-panel bench-run" aria-labelledby="run-benchmark-title">
           <div className="bench-panel-heading"><h2 id="run-benchmark-title" tabIndex={-1}>Run a benchmark</h2></div>
+          {!MODEL_METHODS_AVAILABLE && (
+            <p className="bench-local-note" role="note">Benchmarks download datasets and run language models, so they only run on your own computer. <a href="/docs#local-setup">Run Toksnip locally</a> to use this form. The recorded runs are under Explore evidence.</p>
+          )}
           <form onSubmit={run}>
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || !MODEL_METHODS_AVAILABLE}>
               <label className="bench-field">
                 Dataset
                 <select value={task} onChange={(event) => {
@@ -712,6 +725,15 @@ export default function Benchmark({ tokenizerLabels = DEFAULT_TOKENIZERS }) {
         )}
       </div>
 
+      {view === "evidence" && (
+        <section className="panel bench-panel bench-study" aria-labelledby="study-heading">
+          <h2 id="study-heading">When does compression help?</h2>
+          <p id="log-compression"><strong>Repetitive logs.</strong> On eight fixed LogHub samples of 2,000 lines each, Medium saved 1.2% of input tokens on OpenSSH and 94.2% on Spark. No distinct warnings or errors were lost. These are sample results, not an estimate of debugging accuracy. <a href={study.logs.results}>LogHub measurements</a></p>
+          <p id="prompt-compression"><strong>Written instructions.</strong> Light LLMLingua-2 pruning saved 16.4% of tokens on 271 held-out IFEval prompts (seed 0). Qwen2.5-1.5B-Instruct followed 49.1% of instructions before compression. It retained 101% of that score (95% confidence interval 93–112%). The test could not rule out a loss. <a href={study.prompts.results}>IFEval measurements</a></p>
+          <p id="retrieved-passages"><strong>Retrieved passages.</strong> On 2,000 SQuAD questions (seed 0), Aggressive sentence selection used 46.2% fewer words. The reference answer was still in the text for 92.8% of questions. This doesn't measure answer quality. <a href={REPOSITORY_URL + "/blob/main/backend/results/selection_ceiling_squad_n2000.json"}>SQuAD results file</a></p>
+          <p>Token savings on one prompt tell you how much shorter it became. To measure answer quality, compare the original and compressed versions on the same test set. <a href="/research">Compare results and download data</a></p>
+        </section>
+      )}
       {view === "evidence" && data && <BenchResults data={data} key={selected} />}
       {view === "evidence" && securityRuns.length > 0 && <SecurityResults data={security} selected={securityName} onSelect={setSecurityName}
         runs={securityRuns} loading={!security && !securityError} error={securityError} onRetry={refreshResults} />}

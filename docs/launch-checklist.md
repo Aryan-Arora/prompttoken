@@ -31,8 +31,9 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 
 - [ ] Add request-size limits and rate limiting for public Analyze, Compress, account, and benchmark routes.
 - [ ] Add structured error logging and uptime/error alerts for the frontend, FastAPI, and Neon operations.
-- [ ] Add production smoke tests for anonymous Analyze, rule/query Compress, protected spans, auth, save, reopen, and delete.
-- [ ] Confirm that `protected.intact === protected.total` in production smoke tests.
+- [x] Add production smoke tests for anonymous Analyze, rule/query Compress and protected spans (`backend/scripts/smoke_prod.py`).
+- [ ] Add production smoke tests for auth, save, reopen, and delete (needs a test account).
+- [x] Check `protected.intact === protected.total` on every reply in the production smoke tests.
 - [ ] Add database retention and backup/restore decisions to the privacy notice.
 - [x] Add CSRF/origin review for account operations; repeat the exact-origin check after the final custom domain is chosen.
 - [ ] Pin and review the beta `@neondatabase/auth` dependency before the stable launch.

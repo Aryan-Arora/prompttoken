@@ -3,10 +3,11 @@
     "frontend": {
       "root": "frontend",
       "framework": "vite",
+      "trailingSlash": false,
       "rewrites": [
         {
-          "source": "/(.*)",
-          "destination": "/index.html"
+          "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|owner)",
+          "destination": "/:page.html"
         }
       ]
     },
@@ -72,6 +73,68 @@
           "value": "camera=(), microphone=(), geolocation=(), payment=()"
         }
       ]
+    },
+    {
+      "source": "/owner",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/account",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/account/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/api",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/benchmark",
+      "destination": "/benchmarks",
+      "permanent": true
+    },
+    {
+      "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|owner).html",
+      "destination": "/:page",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

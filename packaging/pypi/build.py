@@ -101,6 +101,8 @@ dependencies = [
     "transformers>=5.24.1",
     "pydantic>=2.9.2",
     "pypdf>=6.0.0",
+    "tree-sitter>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
 ]
 
 [project.optional-dependencies]
@@ -113,14 +115,14 @@ api = [
 ]
 
 [project.urls]
-Homepage = "https://toksnip.vercel.app"
+Homepage = "https://toksnip.com"
 Source = "https://github.com/Aryan-Arora/prompttoken"
 Documentation = "https://github.com/Aryan-Arora/prompttoken/blob/main/docs/mcp.md"
 Issues = "https://github.com/Aryan-Arora/prompttoken/issues"
 
 [project.scripts]
-toksnip = "toksnip.mcp_server:main"
-toksnip-mcp = "toksnip.mcp_server:main"
+toksnip = "toksnip.cli:main"
+toksnip-mcp = "toksnip.cli:main"
 toksnip-prefetch = "toksnip.prefetch:cli"
 toksnip-logs = "toksnip.log_sources:cli"
 

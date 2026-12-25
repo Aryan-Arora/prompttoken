@@ -1,0 +1,195 @@
+{
+  "tokenizer": "o200k_base",
+  "scope": "Fixed experiments. Savings are relative to original input. Only IFEval measures instruction following.",
+  "logs": {
+    "results": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/results/logs_loghub_2k.json",
+    "method": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/app/logs_eval.py",
+    "date": "2026-12-12",
+    "scope": "LogHub 2k samples. Fixed inputs, no answer model, sampling seed or confidence interval. No measure of debugging accuracy.",
+    "rows": [
+      {
+        "name": "Apache",
+        "lines": 2000,
+        "tokens": 64500,
+        "lightSavedPct": 19.9,
+        "mediumSavedPct": 20,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "BGL",
+        "lines": 2000,
+        "tokens": 141636,
+        "lightSavedPct": 5.3,
+        "mediumSavedPct": 17.9,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "HDFS",
+        "lines": 2000,
+        "tokens": 96898,
+        "lightSavedPct": 4.5,
+        "mediumSavedPct": 57.9,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "Linux",
+        "lines": 2000,
+        "tokens": 86361,
+        "lightSavedPct": 41.8,
+        "mediumSavedPct": 43.2,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "OpenSSH",
+        "lines": 2000,
+        "tokens": 84716,
+        "lightSavedPct": 1.2,
+        "mediumSavedPct": 1.2,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "OpenStack",
+        "lines": 2000,
+        "tokens": 298335,
+        "lightSavedPct": 19.2,
+        "mediumSavedPct": 40.4,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "Spark",
+        "lines": 2000,
+        "tokens": 70536,
+        "lightSavedPct": 18.9,
+        "mediumSavedPct": 94.2,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      },
+      {
+        "name": "Zookeeper",
+        "lines": 2000,
+        "tokens": 108318,
+        "lightSavedPct": 6.3,
+        "mediumSavedPct": 6.3,
+        "mediumDistinctWarningsOrErrorsLost": 0
+      }
+    ]
+  },
+  "prompts": {
+    "results": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/results/prose_ifeval_test_n271.json",
+    "method": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/app/prose_eval.py",
+    "date": "2026-12-08",
+    "dataset": "IFEval",
+    "split": "test",
+    "seed": 0,
+    "n": 271,
+    "answerModel": "Qwen/Qwen2.5-1.5B-Instruct",
+    "metric": "Fraction of instructions followed. Retained = score / original. 95% paired bootstrap interval, 2000 resamples.",
+    "baseline": 0.4906,
+    "rows": [
+      {
+        "id": "ll2_safe_light",
+        "name": "LLMLingua-2 · Light",
+        "savedPct": 16.44,
+        "score": 0.4977,
+        "retained": 1.0144,
+        "retainedCI95": [
+          0.9309,
+          1.1168
+        ]
+      },
+      {
+        "id": "lm_safe_medium",
+        "name": "Safe LM pruning · Medium",
+        "savedPct": 34.56,
+        "score": 0.4038,
+        "retained": 0.823,
+        "retainedCI95": [
+          0.7336,
+          0.9227
+        ]
+      },
+      {
+        "id": "random_medium",
+        "name": "Random removal · Medium",
+        "savedPct": 39.97,
+        "score": 0.3005,
+        "retained": 0.6124,
+        "retainedCI95": [
+          0.5253,
+          0.6995
+        ]
+      }
+    ]
+  },
+  "mcp": {
+    "results": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/results/mcp_file_tool_savings.json",
+    "method": "https://github.com/Aryan-Arora/prompttoken/blob/58063533740aea0a4a458703ed5e7cbcff0d1d36/backend/app/mcp_savings.py",
+    "scope": "Ten fixed inputs. File text versus tool arguments and reply. Excludes the tool description (about 300 tokens). No answer model, sampling seed or confidence interval.",
+    "rows": [
+      {
+        "input": "Apache log",
+        "without_tool": 64500,
+        "with_tool": 52266,
+        "saved_pct": 19
+      },
+      {
+        "input": "BGL log",
+        "without_tool": 141636,
+        "with_tool": 117304,
+        "saved_pct": 17.2
+      },
+      {
+        "input": "HDFS log",
+        "without_tool": 96898,
+        "with_tool": 42174,
+        "saved_pct": 56.5
+      },
+      {
+        "input": "Linux log",
+        "without_tool": 86361,
+        "with_tool": 49470,
+        "saved_pct": 42.7
+      },
+      {
+        "input": "OpenSSH log",
+        "without_tool": 84716,
+        "with_tool": 83823,
+        "saved_pct": 1.1
+      },
+      {
+        "input": "OpenStack log",
+        "without_tool": 298335,
+        "with_tool": 179271,
+        "saved_pct": 39.9
+      },
+      {
+        "input": "Spark log",
+        "without_tool": 70536,
+        "with_tool": 6842,
+        "saved_pct": 90.3
+      },
+      {
+        "input": "Zookeeper log",
+        "without_tool": 108318,
+        "with_tool": 101756,
+        "saved_pct": 6.1
+      },
+      {
+        "input": "pytest -v output",
+        "without_tool": 4200,
+        "with_tool": 2189,
+        "saved_pct": 47.9
+      },
+      {
+        "input": "handbook + question",
+        "without_tool": 4513,
+        "with_tool": 2828,
+        "saved_pct": 37.3
+      }
+    ],
+    "total": {
+      "without_tool": 960013,
+      "with_tool": 637923,
+      "saved_pct": 33.6
+    }
+  }
+}

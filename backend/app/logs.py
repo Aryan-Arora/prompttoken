@@ -49,14 +49,21 @@ CONTEXT = 3  # lines kept either side of a warning or error
 _IMPORTANT = re.compile(
     r"error|exception|fail|fatal|panic|warn|critical|severe|denied|refused|timeout|timed out|"
     r"traceback|caused by|segfault|abort|killed|unable|cannot|can't|invalid|unexpected|"
-    r"^\s*at\s+\S|^\s*File \"",
+    r"^\s*at\s+\S|^\s*File \"|"
+    # severities written as a field: level=err (syslog names), "level":50 (pino: 40 warn, 50 error, 60 fatal)
+    r"\b(?:level|lvl|severity)\"?\s*[=:]\s*\"?(?:err|crit|alert|emerg)\b|\"level\"\s*:\s*[456]0\b",
     re.I,
 )
+_KLOG_BAD = re.compile(r"^[WEF]\d{4}\s+\d{2}:\d{2}:\d{2}")  # Kubernetes components: W1220 10:02:11.1 ...
+# A request with its answer: 'GET /v1/orders 200 in 40ms' or '"GET /v1/orders HTTP/1.1" 200 512'.
+_HTTP = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/\S*(?:\s+HTTP/[\d.]+)?\"?\s+([1-5]\d\d)\b")
+_FRAME = re.compile(r"^\s*(?:at\s+\S|File \")")
 _VOLATILE = [
     # dates and times in the common shapes
     r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?",
     r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+"
     r"\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:\s+\d{4})?",
+    r"\b\d{2}/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/\d{4}:\d{2}:\d{2}:\d{2}(?:\s+[+-]\d{4})?",
     r"\b\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\b",
     r"\b\d{6}\s+\d{6}\b",
     # ids and addresses
@@ -72,7 +79,10 @@ def is_important(line):
     if _PASSING.search(line) and not _FAILING.search(line):
         # a passing test is routine whatever its name says ("test_rejects_invalid_token PASSED")
         return False
-    return bool(_IMPORTANT.search(line))
+    if _IMPORTANT.search(line) or _KLOG_BAD.search(line):
+        return True
+    answer = _HTTP.search(line)  # a server error is an error even when the line never says so
+    return bool(answer and answer.group(1).startswith("5"))
 
 
 def message_key(line):
@@ -89,7 +99,13 @@ _FAILING = re.compile(r"\b(?:FAIL(?:ED|URE)?|ERROR|ERRORED)\b|[✕✗×]")
 
 
 def shape(line):
-    """The message key with every number masked too, for routine lines."""
+    """The message key with every number masked too, for routine lines. The status of an HTTP request
+    stays part of it, so a run of 404s is never folded into the 200s around it."""
+    answer = _HTTP.search(line)
+    return _masked(line) + (f" status={answer.group(1)}" if answer else "")
+
+
+def _masked(line):
     if _PASSING.search(line) and not is_important(line):
         return "<passing test>"
     if _TEST_START.match(line):
@@ -189,7 +205,7 @@ def unusual_lines(lines):
     groups = {}
     for i, line in enumerate(lines):
         if line.strip() and not is_important(line):
-            groups.setdefault(shape(line), []).append(i)
+            groups.setdefault(_masked(line), []).append(i)
     keep = set()
     for members in groups.values():
         if len(members) < MIN_GROUP:
@@ -277,11 +293,26 @@ _LOG_LINE = re.compile(
     r"|\b\d{2}/\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}|\b\d{6}\s+\d{6}\b)"
     r"|^\s*\[?\d{2}:\d{2}:\d{2}|^\s*(?:at\s+[\w$.<>]+\(|File \"|Traceback )"
     r"|^.{0,100}?\b(?:INFO|DEBUG|WARN|WARNING|ERROR|TRACE|FATAL)\b"
+    # web servers: [20/Dec/2026:10:02:11 +0000]; Kubernetes components: I1220 10:02:11.123456
+    r"|^.{0,300}?\b\d{2}/" + _MONTH + r"/\d{4}:\d{2}:\d{2}:\d{2}|^[IWEF]\d{4}\s+\d{2}:\d{2}:\d{2}"
+    # a severity field near the start: level=info, "status":"error", "level":30. Not on lines that end in
+    # a comma: those are rows of one JSON document, which is data and must stay whole
+    r"|^(?!.*,\s*$).{0,300}?(?i:\b(?:level|lvl|severity|status|levelname)\"?\s*[=:]\s*\"?"
+    r"(?:trace|debug|info|notice|warn|warning|err|error|crit|critical|fatal)\b)"
+    r"|^.{0,300}?\"level\"\s*:\s*[1-6]0\b"
+    r"|^.{0,100}?" + _HTTP.pattern
 )
 
 
+_ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")
+
+
+def is_log_line(line):
+    return bool(_LOG_LINE.search(line) or _TOOL_LINE.search(line))
+
+
 def looks_like_log(text):
-    lines = [x for x in text.split("\n") if x.strip()]
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
     return len(lines) >= 8 and sum(bool(_LOG_LINE.search(x)) for x in lines) >= 0.5 * len(lines)
 
 
@@ -291,22 +322,44 @@ def missing_messages(original, compacted):
     return sorted({message_key(x) for x in original.split("\n") if is_important(x)} - kept)
 
 
+def error_check(original, compacted, reformatted=False):
+    """{"found", "kept"}: how many different warning and error messages the original has, and how many
+    of them are still in the compacted text. Counted on the two texts, not assumed from the rules above.
+
+    Stack frames are left out of the count: folded library frames are reported separately. Pass
+    reformatted=True when JSON inside the log was minified, so spacing does not count as a loss."""
+    found = {message_key(x) for x in original.split("\n") if is_important(x) and not _FRAME.search(x)}
+    missing = found - {message_key(x) for x in compacted.split("\n")}
+    if missing and reformatted:
+        squeezed = re.sub(r"\s+", "", message_key(compacted))
+        missing = {x for x in missing if re.sub(r"\s+", "", x) not in squeezed}
+    return {"found": len(found), "kept": len(found) - len(missing)}
+
+
 # Test runners and build tools print no timestamps, so their output misses looks_like_log; these are
 # the lines that give them away. Source code that defines tests ("def test_x():") does not match.
 _TOOL_LINE = re.compile(
     r"::\S+ (?:PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b"                     # pytest -v
     r"|^={3,} .*(?:test session starts|passed|failed|error|no tests ran).* ={3,}$"
-    r"|^(?:PASS|FAIL) +\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b"                       # jest / vitest suites
-    r"|^\s+[✓✔✕✗×] \S"                                                          # jest / vitest / mocha
+    r"|^\s*(?:PASS|FAIL) +(?:\S+ +)*?\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b"        # jest / vitest suites
+    r"|^\s*[✓✔✕✗×]\s+\S+\.(?:js|jsx|ts|tsx|mjs|cjs)\b|^\s+[✓✔✕✗×] \S"                                                          # jest / vitest / mocha
     r"|^=== (?:RUN|PAUSE|CONT) |^--- (?:PASS|FAIL|SKIP): |^(?:ok|FAIL)\s+\S+\s+[\d.]+s$"  # go test
     r"|^test \S+ \.\.\. (?:ok|FAILED|ignored)$|^running \d+ tests?$"             # cargo test
     r"|^npm (?:WARN|ERR!|error|warn) |^\[(?:INFO|WARNING|ERROR)\] |^> Task :"   # npm, maven, gradle
     r"|\berror TS\d+:|^\S+\.\w+:\d+:\d+: (?:error|warning|note):"                # tsc, gcc / clang
     r"|^(?:warning|error)(?:\[\w+\])?: |^\s+--> \S+:\d+:\d+$"                   # rustc / cargo
+    r"|^\s*(?:Collecting \S|Downloading \S|Using cached \S|Requirement already satisfied:|Successfully"
+    r" (?:installed|built) |Building wheels? for |Installing (?:build|backend|collected)|Getting requirements"
+    r" to build|Preparing metadata|ERROR: |error: subprocess-exited-with-error)"              # pip
+    r"|^CMake (?:Error|Warning)\b|^-- (?:The \w+ compiler|Detecting|Check|Looking for|Configuring|"
+    r"Generating|Build files)"                                                                # cmake
+    r"|^\s*(?:Tests|Test Suites|Snapshots|Time):\s+\d"                                      # jest summary
+    r"|^##\[(?:group|endgroup|error|warning|notice|debug)\]|^\[command\]|^shell: \S|^env:$"  # GitHub Actions
+    r"|^\S+ (?:build|test|lint|typecheck|dev)(?:\$ |: )"                                    # pnpm -r workspaces
 )
 
 
 def looks_like_tool_output(text):
     """Test-runner or build output: at least 8 lines, at least 30% of them tool lines."""
-    lines = [x for x in text.split("\n") if x.strip()]
+    lines = [x for x in _ANSI.sub("", text).split("\n") if x.strip()]
     return len(lines) >= 8 and sum(bool(_TOOL_LINE.search(x)) for x in lines) >= 0.3 * len(lines)
