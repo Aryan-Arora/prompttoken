@@ -394,6 +394,28 @@ shows the edit is well-formed. It does **not** show that a model still finds the
 (30 "fix this bug" prompts, with and without) has not been run, so function shortening stays at
 Aggressive and always warns with the names of the functions it cut.
 
+## 6l. Does the model still fix the bug? (checklist C2)
+
+**Written before any model run (2026-12-25).** `python backend/scripts/bugfix_check.py build`, then `run`.
+
+- **Cases:** 30, seed 0. Each puts one small random bug (flipped comparison, and/or, plus/minus, off by
+  one, missing `not`, min/max and similar) into one function of one Toksnip module. The bug counts only if
+  Toksnip's own tests then fail. At most one bug per function and five per module.
+- **Prompt:** the failing test's output and the whole file, with "find the bug and fix it". Sent once as
+  written and once as Auto returns it at Aggressive. Cases where Auto shortens nothing are left out,
+  before any model sees them, because both prompts would be the same.
+- **Score:** the function in the reply replaces the one in the buggy file, and the module's tests run
+  again. Fixed means they all pass. A reply with no usable function counts as not fixed.
+- **Model:** gpt-oss-20b (Q4_K_M, from Docker Hub's `ai/gpt-oss`), run locally with llama.cpp,
+  temperature 0, default reasoning effort, 6,000 tokens at most.
+- **Pass mark:** the shortened prompts must fix at least 90% as many bugs as the full ones. Also reported
+  whatever the outcome: the cases where the buggy function itself was cut.
+- **If it fails:** function shortening does not move to Medium, and its rule for what to keep is changed or
+  the feature is withdrawn.
+
+Known limits before starting: the bugs are injected, not taken from history; one model; 30 cases give wide
+intervals; all files are from one Python codebase.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.
