@@ -2,17 +2,17 @@
 
 Built, not switched on. Paid plans appear on the Account page once one payment provider is configured.
 The owner chose Dodo Payments for dollars and rupees on 2026-12-25. Prices: Pro $12, Team
-$39 a month. The site shows only those (owner's decision, 2026-12-25); customers in India are charged
-₹499 or ₹3,000 at checkout, a localized price set on the Dodo product. What a customer is charged is whatever the product in the provider's dashboard
+$39 a month. Visitors in India see and pay ₹499 and ₹3,000 instead (owner's decision, 2026-12-25), a localized price
+set on the Dodo product. What a customer is charged is whatever the product in the provider's dashboard
 says, so keep it equal to the labels here.
 
 ## What it does
 
 | Piece | Where |
 |---|---|
-| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` |
+| Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` (and `_INR` versions) |
 | Team seats | `backend/app/teams.py`: the owner creates single-use invite links (7 days); members join with their own accounts and share the owner's allowance (`/v1` checks the pooled use). Removing or leaving takes effect at once. Tables in `backend/migrations/006_teams.sql` |
-| Rupees | The site shows dollars to everyone. Dodo reads the customer's billing country and charges the product's India price in rupees, with UPI. We send no country or currency. (Razorpay still works for rupees, but the site uses it only when no dollar provider is configured.) Only plans whose price id is set are offered |
+| Rupees | Each visitor sees one price: rupees in India, dollars elsewhere. `/billing/plans` returns the country Vercel adds to the request (`x-vercel-ip-country`) and is never cached; without it the page uses the device time zone (`frontend/src/prices.js`). A link shows the other price. This is display only: Dodo reads the customer's billing country and charges the product's India price in rupees, with UPI. We send no country or currency. (Razorpay still works for rupees, but the site uses it only when no dollar provider is configured.) Only plans whose price id is set are offered |
 | Usage limit | `/v1/compress` checks the account's plan allowance (`usage.check_allowance`); 429 with a clear message when used up |
 | Checkout | Account → Plan → Upgrade: `POST /account/billing/checkout` returns the provider's hosted checkout page |
 | Manage billing | `POST /account/billing/portal`: the provider's own page for card changes, invoices and cancelling. Razorpay has no portal, so its subscribers get a Cancel plan button (`POST /account/billing/cancel`, cancels at the end of the paid period) |
@@ -87,7 +87,7 @@ An individual can onboard without GST or a current account (savings account rout
    and tick the `subscription.*` events (authenticated, activated, charged, pending, halted,
    cancelled, completed, paused, resumed).
 4. In Vercel set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-   `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_TEAM`. The site still shows the dollar labels.
+   `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_TEAM`. Set the `_INR` price labels to match.
 5. Apply `backend/migrations/006_teams.sql`, test in Razorpay test mode, then switch to live keys.
 
 For dollars, also create a Team price in Stripe (`STRIPE_PRICE_TEAM`) or Lemon Squeezy

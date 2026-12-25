@@ -26,8 +26,10 @@ what changed through a signed webhook. A webhook is applied once even if it is d
 Plans (allowances and labels can be changed without code):
   free  TOKSNIP_FREE_MONTHLY_TOKENS (2,000,000 input tokens a month through the API)
   pro   TOKSNIP_PRO_MONTHLY_TOKENS (50,000,000), shown as TOKSNIP_PRO_PRICE_LABEL ("$12 a month")
+        or TOKSNIP_PRO_PRICE_LABEL_INR ("₹499 a month")
   team  TOKSNIP_TEAM_MONTHLY_TOKENS (250,000,000) shared by up to TOKSNIP_TEAM_SEATS (5) people,
-        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month")
+        shown as TOKSNIP_TEAM_PRICE_LABEL ("$39 a month") or TOKSNIP_TEAM_PRICE_LABEL_INR ("₹3,000 a month")
+  The site shows rupees to visitors in India and dollars to everyone else.
   The real price is whatever the price/variant/plan in the provider's dashboard charges.
 """
 import base64
@@ -65,9 +67,11 @@ def plans() -> dict:
     return {
         "free": {"name": "Free", "price_label": "Free", "seats": 1,
                  "monthly_tokens": _int_env("TOKSNIP_FREE_MONTHLY_TOKENS", 2_000_000)},
-        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$12 a month"), "seats": 1,
+        "pro": {"name": "Pro", "price_label": os.getenv("TOKSNIP_PRO_PRICE_LABEL", "$12 a month"),
+                "price_label_inr": os.getenv("TOKSNIP_PRO_PRICE_LABEL_INR", "₹499 a month"), "seats": 1,
                 "monthly_tokens": _int_env("TOKSNIP_PRO_MONTHLY_TOKENS", 50_000_000)},
         "team": {"name": "Team", "price_label": os.getenv("TOKSNIP_TEAM_PRICE_LABEL", "$39 a month"),
+                 "price_label_inr": os.getenv("TOKSNIP_TEAM_PRICE_LABEL_INR", "₹3,000 a month"),
                  "seats": max(2, _int_env("TOKSNIP_TEAM_SEATS", 5)),
                  "monthly_tokens": _int_env("TOKSNIP_TEAM_MONTHLY_TOKENS", 250_000_000)},
     }
