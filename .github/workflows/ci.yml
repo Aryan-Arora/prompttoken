@@ -110,6 +110,9 @@ jobs:
       - name: Install the package
         run: python -m pip install ./backend
 
+      - name: Show the saving on the built-in sample log
+        run: toksnip try
+
       - name: Start toksnip-mcp and call its tools
         run: python backend/scripts/smoke_mcp.py
 

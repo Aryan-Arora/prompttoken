@@ -4,7 +4,30 @@ Toksnip exposes local prompt analysis and compression previews over MCP. The ser
 
 Some tokenizer or model choices download vocabulary or model files from their provider on first use. Those downloads do not include the prompt text. The MCP tools declare this possible external access so clients do not confuse local prompt processing with guaranteed offline operation.
 
-## Install and connect (copy and paste)
+## Install and connect
+
+### One command for Claude Code and Cursor (from the release after 0.2.1)
+
+```bash
+uvx toksnip@latest setup
+```
+
+It checks that the server starts, connects every one of the two it finds for all your projects, then
+shows the saving on a built-in sample log and a sentence to paste into your assistant. Details:
+
+- Claude Code: runs `claude mcp add --scope user`. Undo with `claude mcp remove toksnip -s user`.
+- Cursor: adds one entry to `~/.cursor/mcp.json` and keeps the rest of the file. An entry you already
+  have is never changed, and a file that is not plain JSON is left alone with the entry printed instead.
+  Cursor does not document which folder it starts a server in, so the entry lets Toksnip read your home
+  folder (never secret-looking files). Narrow it with `TOKSNIP_ALLOWED_DIRS` in that entry.
+- `--commands` (or answering yes when asked) also switches on `run_command_compressed`, described below.
+- `uvx toksnip try FILE` shows the saving on your own log; `npm test 2>&1 | uvx toksnip try -` does the
+  same for a command. Nothing is sent anywhere.
+
+Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
+Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
+
+### By hand (copy and paste)
 
 Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
 first; `uvx` fetches and runs it:
