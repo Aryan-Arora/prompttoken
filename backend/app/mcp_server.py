@@ -15,6 +15,7 @@ import time
 
 from . import file_reader, log_sources, logs, services, tokenizers
 from ._version import engine_version
+from .sample_log import SAMPLE_NAME, sample_log
 
 
 class ProtectedSpan(BaseModel):
@@ -103,8 +104,10 @@ mcp = MCPServer(
         "compressed prompt without the user's explicit approval after they see the preview. "
         "Do not describe answer quality as measured for a single prompt. "
         "To save tokens, use read_file_compressed / read_files_compressed instead of reading long "
-        "files, logs or documents yourself, and run_command_compressed (when available) for test, "
-        "build or log commands with long output: the full text then never enters the conversation. "
+        "logs, saved command output or documents yourself, and run_command_compressed (when available) "
+        "for test, build or log commands with long output: the full text then never enters the "
+        "conversation. Read source code normally: it is kept as it is, so nothing is saved. After using "
+        "these tools, tell the user the before and after token counts from the first line of the reply. "
         "compress_prompt only helps with text that is not already in the conversation."
     ),
 )
@@ -304,6 +307,9 @@ def _lean(path: str, result: dict) -> FileResult:
 
 
 def _read_one(path: str, query: str, level: str, tail_lines: int) -> FileResult:
+    if path == SAMPLE_NAME and not (file_reader.allowed_roots()[0] / path).exists():
+        # `toksnip setup` suggests this name, so a first try works in any project.
+        return _lean(f"{SAMPLE_NAME} (built-in sample)", _compress_read(sample_log(), True, query, level))
     try:
         target, text, is_log = file_reader.read_text(path, tail_lines)
     except file_reader.FileRefused as exc:
@@ -323,8 +329,9 @@ def read_file_compressed(
     level: Literal["light", "medium", "aggressive"] = "medium",
     tail_lines: Annotated[int, Field(ge=0, description="Read only the last N lines (0 = whole file)")] = 0,
 ) -> str:
-    """Read a file and return a shortened version. Use this instead of reading a long file, log or
-    document directly: the full text never enters the conversation, which saves the tokens. Logs keep
+    """Read a file and return a shortened version. Use this instead of reading a long log, saved command
+    output or document directly: the full text never enters the conversation, which saves the tokens. Not
+    for source code, which is kept as it is. Logs keep
     every distinct warning and error and any unusual values; with a query, only relevant sentences stay.
     The reply is one summary line followed by the shortened text."""
     return _plain(_read_one(path, query, level, tail_lines))
@@ -396,7 +403,7 @@ def _commands_enabled() -> bool:
 def run_command_compressed(
     command: Annotated[str, Field(description="Command to run, for example 'npm test' or 'pytest -q'. "
                                               "No shell: pipes and redirects are not interpreted.")],
-    cwd: Annotated[str, Field(description="Folder to run in, inside the allowed folders (default: the first)")] = "",
+    cwd: Annotated[str, Field(description="Project folder to run in, as a full path (default: the first allowed folder)")] = "",
     timeout_seconds: Annotated[int, Field(ge=1, le=900)] = 120,
     level: Literal["light", "medium", "aggressive"] = "medium",
 ) -> str:
