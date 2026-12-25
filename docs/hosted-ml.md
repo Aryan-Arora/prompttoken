@@ -9,7 +9,9 @@ and 700 MB, which don't fit on Vercel. This is built so that switching it on is 
 
 Pruning, protected text and the safety checks stay on the website. The scorer only returns
 keep-probabilities, keeps nothing, and logs no text. If it is slow or down, the website falls back to
-rule cleanup at once and doesn't try it again for 60 seconds, so an outage never slows requests.
+rule cleanup at once and doesn't try it again for 60 seconds, so an outage never slows requests. Prompts over 5,000 characters
+are not sent: on the Fly.io server 5,000 characters took 1.7–2.1 s and 7,500 took 2.8–3.2 s, against the
+3 s timeout (measured through toksnip.com, 2026-12-25).
 
 ## What it needs
 
