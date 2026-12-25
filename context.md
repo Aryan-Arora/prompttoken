@@ -629,7 +629,7 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 - **Diffs (medium, aggressive):** context is cut to one line around each change, like `git diff -U1`. Hunks are split when that is shorter, and headers are recomputed so the patch still applies. A hunk whose counts do not add up, or that touches a protected span, is left alone. Stack traces inside a diff are no longer folded (it broke the line counts).
 - **Python functions (aggressive only):** when the question, traceback or question box names a function in a pasted file that parses, that function, everything it uses (repeatedly) and class set-up methods are kept exactly; other bodies of 3 or more lines become `...  # body omitted`. The result must parse or nothing is cut. It always adds the `functions_shortened` warning with the names.
 
-`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. No answer-quality check has been run for function shortening.
+`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. The answer-quality check came later: `docs/evidence.md` 6l.
 
 ## JavaScript and TypeScript functions (2026-12-25, checklist C2)
 
