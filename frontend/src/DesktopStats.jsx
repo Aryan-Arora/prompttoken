@@ -373,9 +373,9 @@ function AccountRow() {
     <section className="panel desk-row">
       <div>
         <h2>{signedIn ? `Signed in as ${data.email || "your account"}` : "Not signed in"}</h2>
-        <p role="status">{notice || (signedIn ? "Your website and API totals are added to Stats. This Mac’s counts are not sent."
+        <p role="status">{notice || (signedIn ? "Your website and API totals are added to Stats. Signing in does not send this Mac’s counts."
           : data.state === "expired" ? "This Mac was disconnected from your account. Sign in again to see your website and API totals."
-            : "Sign in to add your website and API totals. This Mac’s counts are not sent.")}</p>
+            : "Sign in to add your website and API totals. Signing in does not send this Mac’s counts.")}</p>
       </div>
       {signedIn ? (
         <div className="desk-buttons">
@@ -426,6 +426,10 @@ export function Settings() {
             {data.locked ? "Turned off by the TOKSNIP_STATS setting in your environment."
               : "Counts only, never your text. Turn it off and nothing new is recorded."}
           </Switch>
+          {data.sharing && (
+            <p className="hint">Sharing is on: Toksnip receives daily totals from this Mac, including this app’s, but never your text.
+              To stop, run <code>uvx toksnip@latest share off</code> in Terminal.</p>
+          )}
           <Switch title="Show today’s total in the menu bar" on={data.menu_bar} onChange={(menu_bar) => change({ menu_bar })}>
             A small number beside the scissors icon.
           </Switch>
@@ -435,7 +439,7 @@ export function Settings() {
         <div>
           <h2>Clear stats from this Mac</h2>
           <p role="status">{clearing === "done" ? "Cleared. New compressions count from zero."
-            : clearing === "ask" ? "This deletes every count on this Mac. It cannot be undone."
+            : clearing === "ask" ? `This deletes every count on this Mac. It cannot be undone.${data?.sharing ? " Totals you already shared stay with Toksnip." : ""}`
               : "Deletes every count on this Mac. Your settings and your account’s stats stay."}</p>
         </div>
         {clearing === "ask" ? (

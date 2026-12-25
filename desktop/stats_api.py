@@ -2,7 +2,8 @@
 
 Only desktop/server.py adds these routes, behind its session check, and nothing here is on the website.
 Nothing here sends this Mac's counts anywhere. When the person signs in, the app reads the account's
-own website and API totals (see account.py).
+own website and API totals (see account.py). If the person switched on `toksnip share`, the MCP server
+and the command send daily totals from the same file, the app's own runs included.
 """
 import re
 import secrets
@@ -61,6 +62,7 @@ def _settings() -> dict:
         "enabled": local_stats.enabled(),
         "locked": local_stats.off_by_environment(),
         "menu_bar": local_stats.get_setting("menu_bar", "1") != "0",
+        "sharing": local_stats.get_setting("share") == "on",  # chosen with `toksnip share`, never here
     }
 
 

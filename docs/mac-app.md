@@ -26,11 +26,15 @@ today's total beside the scissors.
 
 - `backend/app/local_stats.py` keeps the counts in `stats.db` in the folder above: time, source, client,
   kind of text, token counts and warning codes. Never the text, a file name or a path. Rows older than
-  a year are removed. Nothing is sent to Toksnip.
+  a year are removed. The app sends none of it.
+- The choice made with `toksnip share` (off by default) is kept in the same file. When it is on, the MCP
+  server and the `toksnip` command send daily totals, and the app's runs are part of them. Settings then
+  says so. "Clear stats" keeps that choice.
 - `desktop/stats_api.py` adds the routes under `/local/` and counts the app's own runs. A shortcut run
   counts only when the user chooses Replace or Copy. A run in the app window always counts.
 - The MCP server can write to the same file, so Claude Code and Cursor runs show up next to the app's.
-- Signing in is optional and adds the account's website and API totals. This Mac's counts are not sent.
+- Signing in is optional and adds the account's website and API totals. Signing in does not send
+  this Mac's counts.
 - `TOKSNIP_STATS=off` stops counting, and `TOKSNIP_STATS_DB` moves the file.
 
 ## Sign-in

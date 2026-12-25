@@ -2,7 +2,7 @@
 
 The key is an ordinary API key that the website made for this Mac. The Mac app keeps it in the
 Keychain and hands it over at each start. Reading totals and ending the key are the only requests
-made with it. This Mac's own counts are never sent.
+made with it. This Mac's own counts are never sent with it.
 """
 import threading
 import time
