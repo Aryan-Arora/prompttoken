@@ -48,7 +48,7 @@ function LogGuide({ navigate }) {
           )}</code></pre>
         </div>
         <p role="status">{view === "events" ? "Filtered view of the compressed result. The totals above cover the entire log." : "Showing the " + view + " log."}</p>
-        <p><a className="study-action" href="/compress?example=logs" onClick={navigate}>Run this log in the editor →</a></p>
+        <p><a className="study-action" href="/compress?example=logs" onClick={navigate}>Run this log in the editor</a></p>
       </section>
       <section id="review-log">
         <h2>How do I check a compressed log?</h2>
@@ -120,7 +120,7 @@ function Research({ navigate }) {
       <section id="data">
         <h2>Reproduce the comparisons</h2>
         <p>The experiments use {study.tokenizer}. The links above pin the code and results to a repository revision. The download includes aggregate measurements and source links. It excludes raw prompts and log contents. Obtain LogHub data separately under its terms.</p>
-        <p><a className="study-action" href="/measurements.json" download>Download results as JSON ↓</a></p>
+        <p><a className="study-action" href="/measurements.json" download>Download results as JSON</a></p>
         <p><a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>Read the full evaluation notes</a> or <a href="/benchmarks" onClick={navigate}>explore saved runs and baselines</a>.</p>
       </section>
     </>

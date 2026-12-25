@@ -1,82 +1,28 @@
-/* Keep type on the page's native pixel grid. Keep movement on the illustration and controls. */
-@media (prefers-reduced-motion: no-preference) {
-  .premium-home :is(.button, .integration-tabs button, .integration-code button, .home-sticky-cta a) {
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-  }
-  .premium-home :is(.button, .integration-tabs button, .integration-code button, .home-sticky-cta a):active {
-    box-shadow: inset 0 0 0 2px var(--line-strong);
-  }
-  .home-product-nav button { transition: color 160ms ease, border-color 160ms ease; }
-  .stage-view[aria-hidden="false"] .stage-meter i { animation: draw-range 420ms var(--ease-out) both; }
-  .integration-copy a svg { transition: transform 180ms var(--ease-out); }
-  @media (hover: hover) and (pointer: fine) {
-    .integration-copy a:hover svg { transform: translateX(4px); }
-    .premium-actions .button svg { transition: transform 160ms var(--ease-out); }
-    .premium-actions .button-primary:hover svg { transform: translateX(3px); }
-  }
-}
-
-/* A paper edge and a recessed slot. The receipt keeps its exact layout box
-   while the clipping edge moves, including the perforations at the bottom. */
-.receipt-printer { position: relative; }
-.receipt-printer::before {
-  content: "";
-  position: absolute;
-  inset: -.45rem -.85rem auto;
-  height: .86rem;
-  border-radius: 1rem;
-  background: #030304;
-  border: 1px solid #37373b;
-  box-shadow: 0 -2px 0 #141416, inset 0 -2px 0 #ffffff14;
-}
-.receipt-printer .token-receipt { border-radius: 2px 2px 0 0; }
-.receipt-printer .token-receipt::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: .9rem;
-  pointer-events: none;
-  background: linear-gradient(#10101456, transparent);
-}
-
-/* The chart uses one horizontal scale, including the observed range for logs. */
-.proof-scale { margin-top: 1.5rem; }
-.proof-rail {
-  height: 1.25rem;
-  position: relative;
-  background: #303034;
-  mask: repeating-linear-gradient(90deg, #000 0 calc(2% - 2px), transparent calc(2% - 2px) 2%);
-}
-.proof-extent { position: absolute; inset-block: 0; }
-.proof-fill { height: 100%; background: var(--accent-secondary); transform-origin: left; }
-.proof-ticks {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  margin-top: .55rem;
-  font: 500 .72rem/1.2 var(--mono);
-  color: var(--muted);
-}
-.proof-ticks span:nth-child(2) { text-align: center; }
-.proof-ticks span:last-child { text-align: right; }
-
+/* The paper is already at its final size in the layout. Only the roll
+   moves through the slot. Without scripting the finished receipt is visible. */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .receipt-printer[data-motion="waiting"] .token-receipt { clip-path: inset(0 -1rem 100%); }
-  .receipt-printer[data-motion="entered"]:not(:focus-within) .token-receipt {
-    animation: print-paper 800ms var(--ease-in-out) backwards;
+  .receipt-printer[data-motion="waiting"] .receipt-roll { opacity: 0; }
+  .receipt-printer[data-motion="entered"] .receipt-roll {
+    animation: feed-paper 700ms var(--ease-out) backwards;
   }
-  .proof-story-result[data-motion="waiting"] .proof-fill { opacity: 0; }
-  .proof-story-result[data-motion="entered"] .proof-fill { animation: draw-range 800ms var(--ease-out) both; }
-  .proof-story-result[data-motion="entered"] strong { animation: read-result 500ms var(--ease-out) both; }
+  .receipt-printer[data-motion="entered"] .receipt-blade {
+    animation: cut-paper 250ms 850ms linear;
+  }
+  .receipt-printer[data-motion="entered"] .receipt-offcut {
+    animation: drop-strip 450ms 1100ms ease-in both;
+  }
 }
-@keyframes print-paper {
-  from { clip-path: inset(0 -2rem 100%); }
-  to { clip-path: inset(0 -2rem -10px); }
+.receipt-printer[data-cut="false"] :is(.receipt-offcut, .receipt-blade) { visibility: hidden; }
+@keyframes feed-paper {
+  from { transform: translateY(calc(-100% - var(--strip))); }
+  to { transform: translateY(0); }
 }
-@keyframes draw-range {
-  from { transform: scaleX(.005); opacity: .25; }
-  to { transform: scaleX(1); opacity: 1; }
+@keyframes cut-paper {
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
 }
-@keyframes read-result {
-  from { clip-path: inset(-.1em 100% -.1em -.1em); }
-  to { clip-path: inset(-.1em); }
+@keyframes drop-strip {
+  0% { transform: none; opacity: 1; }
+  35% { opacity: 1; }
+  100% { transform: translateY(3rem) rotate(5deg); opacity: 0; }
 }

@@ -1,16 +1,16 @@
-.early-access { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem 4rem; margin-top: 2.5rem; padding: 2rem; border: 1px solid #ffffff1c; border-radius: 1rem; background: var(--surface-inset); scroll-margin-top: calc(var(--site-header-height) + 5rem); }
-.early-access h3 { margin: 0 0 .6rem; font-size: 1.5rem; }
+.early-access { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem 4rem; margin-top: 2.5rem; padding: 2rem; border: 1px solid #ffffff1c; border-radius: var(--radius-panel); background: var(--surface-inset); scroll-margin-top: calc(var(--site-header-height) + 5rem); }
+.premium-home .early-access h3 { margin-bottom: .6rem; }
 .early-access p { margin: 0; color: var(--muted); line-height: 1.6; }
-.early-access form { display: grid; gap: .55rem; }
+.early-access form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
 .early-access label { color: var(--muted); font-size: .85rem; font-weight: 700; }
-.early-access-plans { display: flex; gap: .3rem; justify-self: start; padding: .25rem; border: 1px solid var(--line); border-radius: .6rem; }
-.early-access-plans button { min-height: 2.75rem; padding: .4rem 1.1rem; border: 0; border-radius: .4rem; color: var(--subtle); background: transparent; font-weight: 700; }
-.early-access-plans button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.early-access-plans { justify-self: start; }
 .early-access-row { display: flex; gap: .6rem; }
 .early-access input { flex: 1; min-width: 0; min-height: 3rem; padding: .7rem .9rem; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); background: var(--canvas); font-size: 1rem; }
 .early-access .early-access-error { color: var(--danger); }
 .early-access-done strong { display: block; color: var(--ink); font-size: 1.1rem; }
 @media (max-width: 760px) {
   .early-access { grid-template-columns: 1fr; padding: 1.35rem; }
+}
+@media (max-width: 960px) {
   .early-access-row { flex-direction: column; }
 }

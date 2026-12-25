@@ -83,7 +83,7 @@ export default function WeekSavings({ navigate }) {
               <h3>Nothing counted yet this week</h3>
               <p>{lastWeekLine(data.last_week)} Compress something while signed in to start this week's count.</p>
             </div>
-            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log →</a>
+            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log</a>
           </div>
         ) : (
           <div className="week-body">
