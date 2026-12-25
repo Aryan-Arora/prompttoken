@@ -154,3 +154,12 @@ def test_mcp_tools_appear_only_when_configured():
     assert "loki_logs_compressed" not in run(base)
     both = run({**base, "LOKI_URL": "http://loki.test", "DD_API_KEY": "k", "DD_APP_KEY": "a"})
     assert "loki_logs_compressed" in both and "datadog_logs_compressed" in both
+
+
+def test_notes_report_the_error_check_the_limit_and_an_empty_window():
+    compacted, _ = log_sources.compact_lines(NOISY)
+    assert log_sources.notes(NOISY, compacted, 5000) == [
+        "Checked: 1 of 1 different warnings and errors are in the output."]
+    assert "0 of 1" in log_sources.notes(NOISY, "nothing left", 5000)[0]
+    assert "Stopped at 401 lines" in log_sources.notes(NOISY, compacted, 401)[1]
+    assert log_sources.notes([], "", 5000)[0].startswith("No lines matched")

@@ -101,6 +101,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 
 ## API contract (do not break without updating both sides)
 
+Replies on the logs route or method also carry `error_check: {found, kept}` (2026-12-25): different warning and error messages in the original, and how many are in the output, counted by comparing the two texts. `auto.question` can now appear on the logs route: the question is kept, but does not steer what is kept.
+
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
 `GET /benchmark/results`, `GET /benchmark/results/{name}` (saved result JSON), `POST /benchmark` `{task: "squad"|"gsm8k"|"hotpotqa"|"boolq"|"security", n, seed, model?, tokenizer?}` (starts a background run, one at a time, models allowlisted; tokenizer defaults to `"gpt-4o"`) -> `{id}`, `GET /benchmark/runs/{id}` -> `{status, stage, done, total, result_name, error}`.
@@ -532,6 +534,8 @@ The playground displays precomputed outputs for the three synthetic editor examp
 Try it free focuses the homepage draft. Pressing Compress posts it to the existing `/compress` API using Auto, Medium, GPT-4o and the optional account token. No submission on paste, tab change or sample selection. Opening the full editor transfers the original via React state. No prompt text in query parameters or browser storage. The receipt projects the selected result over repeated identical calls and clears custom estimates when the draft changes. The playground and full editor show edits, warnings and token deltas.
 
 The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt prints once and each benchmark draws on entry. Focus reveals the content immediately. Reduced motion shows the final state throughout.
+
+The account page opens with "Tokens saved this week" (2026-12-25, `WeekSavings.jsx`, `GET /account/usage/week?tz=`). The week starts on Monday in the browser's time zone and falls back to UTC for an unknown zone; day boundaries are worked out in Python (`tzdata`), because some Postgres builds lack names such as Asia/Calcutta. It counts signed-in website runs and API key calls only. Claude Code, Cursor and the Mac app run locally and never report usage, and the panel says so. It states tokens, not money.
 
 The Savings panel uses the existing account usage data. It shows active dates only, with an accessible day selector, totals and a monthly allowance bar. Increases are labeled separately. Dollar estimates use a sample or user-selected rate. Keyboard and narrow-screen dashboard checks use synthetic usage fixtures.
 

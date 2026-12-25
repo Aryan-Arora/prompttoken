@@ -3,6 +3,7 @@ import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { clearResetLink, resetLink } from "./resetLink.js";
+import WeekSavings from "./WeekSavings.jsx";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Account.css";
 
@@ -210,12 +211,14 @@ function SavedWorkspace({ navigate, restoreText }) {
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
       <nav className="account-shortcuts" aria-label="Dashboard sections">
+        <a href="#week-title">This week</a>
         <a href="#savings-title">Savings</a>
         <a href="#keys-title">API keys</a>
         <a href="#plan-title">Plan</a>
         <a href="#audit-title">Audit log</a>
         <a href="#saved-work-title">Saved work</a>
       </nav>
+      <WeekSavings navigate={navigate} />
       <SavingsPanel navigate={navigate} />
       <ApiKeysPanel />
       <PlanPanel />

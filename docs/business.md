@@ -10,7 +10,7 @@ nothing here has been bought, signed up for, or switched on.
 | API keys | Account page, `POST /account/api-keys` | Hashed, shown once, revocable, 10 per account |
 | Usage-based API | `POST /v1/compress` | Same body as `/compress`; counts towards a free monthly allowance |
 | Free allowance | `TOKSNIP_FREE_MONTHLY_TOKENS` (default 2,000,000 input tokens) | 429 with a clear message when used up; resets on the 1st |
-| Savings dashboard | Account page, `GET /account/usage` | Tokens and money saved (at the user's own price per million tokens), per day, website and API |
+| Savings dashboard | Account page, `GET /account/usage`, `GET /account/usage/week` | Tokens and money saved (at the user's own price per million tokens), per day, website and API |
 | Python SDK | `sdk/python` (`toksnip-sdk`) | Wraps OpenAI and Anthropic clients; hosted or fully local |
 | Prompt-cache friendly | `stable_prefix_chars`; the SDK leaves system prompts alone | Compression no longer breaks provider prefix caching |
 | MCP everywhere | `pip`/`uvx` package, Docker image, macOS runtime | CI installs and calls it on Linux, Windows and macOS |
