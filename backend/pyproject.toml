@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toksnip"
-version = "0.2.1"
+version = "0.3.0"
 description = "Local prompt token counting and compression previews (MCP server and API)"
 readme = "README-package.md"
 requires-python = ">=3.11"
