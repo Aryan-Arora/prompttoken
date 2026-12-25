@@ -27,6 +27,22 @@ shows the saving on a built-in sample log and a sentence to paste into your assi
 Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
 Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
 
+### Tokens saved this week (from the release after 0.3.0)
+
+`uvx toksnip@latest week` prints the tokens saved since Monday, per day and per tool (Claude Code, Cursor, the
+Mac app), and last week's total. `--off` stops counting, `--on` starts it again and `--clear` deletes the counts.
+
+- Counted: `read_file_compressed`, `read_files_compressed`, `run_command_compressed` and the Loki and Datadog tools.
+  Saved means the full text minus the shortened text, in GPT-4o tokens. It is not a bill, and it does not
+  subtract the tool descriptions each conversation carries.
+- Not counted: `compress_prompt` (the conversation already paid for that text), the built-in sample log and
+  `toksnip try`.
+- Kept in one SQLite file on the computer (`app/local_stats.py`): `~/Library/Application Support/Toksnip/stats.db`
+  on macOS, `%LOCALAPPDATA%\Toksnip` on Windows, `~/.local/share/toksnip` elsewhere. Each run stores a time,
+  the tool's name, the kind of text, token counts and warning codes, for a year. Never text, file names or
+  commands, and nothing is sent anywhere.
+- `TOKSNIP_STATS=off` turns counting off, and `TOKSNIP_STATS_DB` moves the file.
+
 ### By hand (copy and paste)
 
 Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install

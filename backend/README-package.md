@@ -15,6 +15,13 @@ See what it saves on your own log or test output, without connecting anything:
     uvx toksnip try app.log
     npm test 2>&1 | uvx toksnip try -
 
+See how many tokens it saved this week in Claude Code, Cursor and other tools on this computer:
+
+    uvx toksnip@latest week               # --off stops counting, --clear deletes the counts
+
+The counts stay in one small file on your computer: a time, the tool, the kind of text, token counts and
+warning codes for each run. They never include the text, file names or commands. `TOKSNIP_STATS=off` also turns this off.
+
 For other MCP tools, the server command is `uvx --from toksnip toksnip-mcp`. It works best on long logs,
 test runs, build output and documents with a question; source code is kept as it is.
 
