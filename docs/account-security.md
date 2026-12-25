@@ -13,6 +13,7 @@ The checked mutations are:
 - `POST /account/runs`
 - `DELETE /account/runs/{run_id}`
 - `DELETE /account`
+- `POST /account/shared-savings/code` and `DELETE /account/shared-savings` (2026-12-25)
 
 Tests prove the production origins are accepted, an untrusted origin is rejected without invoking persistence, and a non-browser request remains accepted. CORS preflight tests cover the production and local origins.
 

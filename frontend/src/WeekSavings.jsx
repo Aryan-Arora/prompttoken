@@ -83,7 +83,7 @@ export default function WeekSavings({ navigate }) {
               <h3>Nothing counted yet this week</h3>
               <p>{lastWeekLine(data.last_week)} Compress something while signed in to start this week's count.</p>
             </div>
-            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log →</a>
+            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log</a>
           </div>
         ) : (
           <div className="week-body">
@@ -104,7 +104,7 @@ export default function WeekSavings({ navigate }) {
         )
       )}
       <div className="week-notes">
-        <p><strong>Not counted here:</strong> Claude Code, Cursor and anything else that runs Toksnip on your own computer. That usage is never sent to us, so this number leaves it out.</p>
+        <p><strong>Not counted here:</strong> Claude Code, Codex, Cursor and anything else that runs Toksnip on your own computer. That use reaches us only if you share it, and then it has <a href="#computers-title">its own section</a>.</p>
         <p><strong>Will my bill go down?</strong> This counts the tokens Toksnip cut, not what you were charged. It affects a pay-per-token bill only when you send the shorter text to the model. To check, compare input tokens on your AI provider's usage page.</p>
       </div>
     </section>

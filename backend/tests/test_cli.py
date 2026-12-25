@@ -19,6 +19,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "server_command", lambda: COMMAND)
     monkeypatch.setattr(cli, "check_server", lambda command, env: None)
     monkeypatch.setattr(cli, "find_claude", lambda: None)
+    monkeypatch.setattr(cli, "find_codex", lambda: None)
     monkeypatch.setattr(sys, "stdin", open(os.devnull))
     return tmp_path
 
@@ -75,12 +76,28 @@ def test_claude_code_is_connected_for_every_project(home, monkeypatch, capsys, r
         "mcp", "add", "--scope", "user", "--env", "TOKSNIP_ENABLE_COMMANDS=1", "--transport", "stdio", "toksnip", "--", *COMMAND]
 
 
+@pytest.mark.skipif(os.name != "posix", reason="uses a shell script as a stand-in for codex")
+@pytest.mark.parametrize("exists", [False, True])
+def test_codex_is_connected_and_an_existing_entry_is_kept(home, monkeypatch, capsys, exists):
+    fake = home / "codex"
+    fake.write_text(f'#!/bin/sh\necho "$@" >> "{home}/args"\n[ "$2" = get ] && exit {0 if exists else 1}\nexit 0\n')
+    fake.chmod(0o755)
+    monkeypatch.setattr(cli, "find_codex", lambda: str(fake))
+    assert cli.main(["setup", "--commands"]) == 0
+    calls = (home / "args").read_text().splitlines()
+    assert calls[0] == "mcp get toksnip"
+    add = "mcp add toksnip --env TOKSNIP_ENABLE_COMMANDS=1 -- " + " ".join(COMMAND)
+    assert calls[1:] == ([] if exists else [add])
+    assert ("already had" if exists else "Codex: connected") in capsys.readouterr().out
+
+
 def test_a_server_that_does_not_start_changes_nothing(cursor, monkeypatch, capsys):
     monkeypatch.undo()
     monkeypatch.setenv("HOME", str(cursor.parent.parent))
     monkeypatch.setenv("USERPROFILE", str(cursor.parent.parent))
     monkeypatch.setattr(sys, "stdin", open(os.devnull))
     monkeypatch.setattr(cli, "find_claude", lambda: None)
+    monkeypatch.setattr(cli, "find_codex", lambda: None)
     monkeypatch.setattr(cli, "server_command", lambda: [sys.executable, "-c", "raise SystemExit(3)"])
     assert cli.main(["setup"]) == 1
     assert not cursor.exists() and "nothing was changed" in capsys.readouterr().err

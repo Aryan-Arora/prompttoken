@@ -2,13 +2,14 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 // Only wait for the first approach. Scrolling back never hides something
 // someone is reading. Keyboard focus and reduced motion bypass the reveal.
-export default function useEntrance(threshold = 0.12) {
+export default function useEntrance(threshold = 0.12, focusScope) {
   const ref = useRef(null);
   const [phase, setPhase] = useState("waiting");
   useLayoutEffect(() => {
     const node = ref.current;
+    const scope = focusScope?.current ?? node;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches || !window.IntersectionObserver) {
+    if (reduced.matches || !window.IntersectionObserver || scope.matches(":focus-within")) {
       setPhase("instant");
       return;
     }
@@ -29,12 +30,12 @@ export default function useEntrance(threshold = 0.12) {
     }
     observer.observe(node);
     reduced.addEventListener("change", finish);
-    node.addEventListener("focusin", finish);
+    scope.addEventListener("focusin", finish);
     return () => {
       observer.disconnect();
       reduced.removeEventListener("change", finish);
-      node.removeEventListener("focusin", finish);
+      scope.removeEventListener("focusin", finish);
     };
-  }, [threshold]);
+  }, [threshold, focusScope]);
   return [ref, phase];
 }

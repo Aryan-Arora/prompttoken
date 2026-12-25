@@ -9,7 +9,7 @@
   display: inline-flex; align-items: center; background: var(--ink); color: var(--canvas);
   border-color: var(--ink); text-decoration: none;
 }
-.info-content .study-action { font-weight: 640; border-radius: .55rem; min-height: 2.85rem; padding: .65rem 1.1rem; }
+.info-content .study-action { font-weight: 640; border-radius: var(--radius-action); min-height: 2.85rem; padding: .65rem 1.1rem; }
 .info-content .study-action:hover { background: var(--accent-tertiary); }
 .info-content .study-counts {
   display: grid; grid-template-columns: 1fr 1.2fr 1fr; margin: 1.25rem 0 .6rem;

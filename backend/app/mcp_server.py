@@ -14,7 +14,7 @@ import shlex
 import subprocess
 import time
 
-from . import file_reader, local_stats, log_sources, logs, services, tokenizers
+from . import file_reader, local_stats, log_sources, logs, services, share, tokenizers
 from ._version import engine_version
 from .sample_log import SAMPLE_NAME, sample_log
 
@@ -254,6 +254,7 @@ def _count(ctx: Context | None, route: str | None, before: int, after: int, warn
     except (AttributeError, ValueError):  # called outside a request, or the client gave no name
         client = None
     local_stats.record("mcp", route, "gpt-4o", before, after, warnings, client)
+    share.send_in_background()  # does nothing unless the person switched sharing on
 
 
 class FileResult(BaseModel):
@@ -605,6 +606,7 @@ if _benchmarks_enabled():
 
 
 def main() -> None:
+    share.send_in_background()  # what earlier sessions could not send
     mcp.run(transport="stdio")
 
 

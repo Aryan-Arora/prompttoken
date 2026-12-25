@@ -25,7 +25,7 @@ SAVED_BUCKETS = {"0", "1-9", "10-24", "25-49", "50-74", "75-100"}
 # event name -> {property: allowed values (a set) or a validator}
 EVENTS = {
     "compress": {"method": METHODS, "level": LEVELS, "route": ROUTES, "saved": SAVED_BUCKETS,
-                 "warned": {"yes", "no"}},
+                 "warned": {"yes", "no"}, "signed_in": {"yes", "no"}},
     "compress_failed": {"method": METHODS, "status": {"400", "413", "429", "503", "504", "5xx", "network"}},
     "analyze": {"tokenizers": {"1", "2", "3", "4+"}, "offline_missing": {"yes", "no"}},
     "copy_result": {"page": PAGES},

@@ -1,9 +1,10 @@
 """The `toksnip` command.
 
-    toksnip setup       connect Toksnip to Claude Code and Cursor, then show it working on a sample log
+    toksnip setup       connect Toksnip to Claude Code, Codex and Cursor, then show it working on a sample log
     toksnip try [FILE]  show what Toksnip saves on a log or command output (- reads standard input)
-    toksnip week        tokens saved this week by Claude Code, Cursor and the Mac app on this computer
-    toksnip             the MCP server itself; Claude Code, Cursor and other tools start it this way
+    toksnip week        tokens saved this week by Claude Code, Codex, Cursor and the Mac app on this computer
+    toksnip share       see, start or stop sharing daily token savings with Toksnip (off unless you say yes)
+    toksnip             the MCP server itself; Claude Code, Codex, Cursor and other tools start it this way
 """
 import argparse
 import asyncio
@@ -13,6 +14,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import urllib.error
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -87,6 +89,30 @@ def connect_claude(claude: str, command: list[str], env: dict[str, str]) -> str:
     raise SetupProblem(said or f"claude mcp add stopped with code {done.returncode}")
 
 
+def find_codex() -> str | None:
+    return shutil.which("codex")
+
+
+def connect_codex(codex: str, command: list[str], env: dict[str, str]) -> str:
+    """Codex keeps one list of servers for its terminal, editor and desktop versions."""
+    def run(*args):
+        try:
+            return subprocess.run([codex, "mcp", *args], capture_output=True, text=True, timeout=60,
+                                  stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SetupProblem(f"could not run {codex}: {exc}") from exc
+
+    # `codex mcp add` replaces an entry of the same name without asking, so look first.
+    if run("get", SERVER).returncode == 0:
+        return ("already had a toksnip entry, so it was left as it is. To replace it: "
+                "codex mcp remove toksnip, then run setup again")
+    settings = [part for key, value in env.items() for part in ("--env", f"{key}={value}")]
+    done = run("add", SERVER, *settings, "--", *command)
+    if done.returncode == 0:
+        return "connected, in every project. Undo: codex mcp remove toksnip"
+    raise SetupProblem((done.stderr + done.stdout).strip() or f"codex mcp add stopped with code {done.returncode}")
+
+
 def cursor_config() -> Path:
     return Path.home() / ".cursor" / "mcp.json"
 
@@ -153,26 +179,50 @@ def _ask(question: str) -> bool:
         return False
 
 
+SHARED = "daily totals: how many runs, how many tokens were saved, and which app (such as Claude Code or Codex)"
+NOT_SHARED = "Never your prompts, code, file names or commands."
+
+
+def ask_to_share() -> None:
+    """Ask once. Without a person at the keyboard nothing is asked and sharing stays off."""
+    from . import local_stats, share
+
+    try:
+        if not sys.stdin.isatty() or share.blocked_by() or not local_stats.enabled() or share.answered():
+            return
+        print()
+        if _ask(f"Share your token savings with Toksnip? It sends {SHARED}, with a random id for this computer.\n"
+                f"{NOT_SHARED} Change it any time: toksnip share"):
+            share.turn_on()
+            print("Sharing is on. See exactly what is sent, or stop it: toksnip share")
+        else:
+            share.turn_off()
+            print("Sharing is off.")
+    except (sqlite3.Error, OSError):
+        pass  # an unreadable counts file must not spoil setup, and it leaves sharing off
+
+
 def setup(commands: bool) -> int:
     from .sample_log import SAMPLE_REQUEST, sample_log
 
-    claude, cursor = find_claude(), cursor_config().parent.is_dir()
+    claude, codex, cursor = find_claude(), find_codex(), cursor_config().parent.is_dir()
     command = server_command()
-    if not claude and not cursor:
+    if not claude and not codex and not cursor:
         entry = {"mcpServers": {SERVER: {"command": command[0], "args": command[1:]}}}
-        print("Claude Code and Cursor were not found on this computer. For another tool, add this to its MCP settings:")
+        print("Claude Code, Codex and Cursor were not found on this computer. For another tool, add this to its MCP settings:")
         print(json.dumps(entry, indent=2))
         return 1
 
     if not commands:
         commands = _ask("Let your assistant run tests and builds through Toksnip, so their long output is shortened?\n"
-                        "By default, Claude Code and Cursor ask you before each command.")
+                        "By default, these tools ask you before each command.")
     env = {"TOKSNIP_ENABLE_COMMANDS": "1"} if commands else {}
 
     print("Checking that Toksnip starts...")
     check_server(command, env)
     connected = 0
     for name, connect in (("Claude Code", claude and (lambda: connect_claude(claude, command, env))),
+                          ("Codex", codex and (lambda: connect_codex(codex, command, env))),
                           ("Cursor", cursor and (lambda: connect_cursor(command, env)))):
         if not connect:
             continue
@@ -186,7 +236,8 @@ def setup(commands: bool) -> int:
 
     print("\nWhat it does to a long log:")
     show_saving(sample_log(), "Built-in sample log")
-    print("\nNow start a new Claude Code session or restart Cursor, and paste this:\n"
+    ask_to_share()
+    print("\nNow start a new Claude Code or Codex session, or restart Cursor, and paste this:\n"
           f"  {SAMPLE_REQUEST}")
     if commands:
         print("\nThen, in your own project:\n  Run this project's tests with Toksnip's run_command_compressed, in this project's folder, and tell me what failed.")
@@ -218,6 +269,8 @@ def _where(row: dict) -> str:
     name = row["client"] or "Other tools"
     if name.lower() == "claude-code":
         return "Claude Code"
+    if name.lower().startswith("codex"):
+        return "Codex"
     return "Cursor" if name.lower().startswith("cursor") else name
 
 
@@ -227,7 +280,7 @@ def _change(saved: int) -> str:
 
 def week(today: date | None = None) -> int:
     """This calendar week from Monday, in local time, from the counts kept on this computer."""
-    from . import local_stats
+    from . import local_stats, share
 
     today = today or date.today()
     monday = today - timedelta(days=today.weekday())
@@ -242,12 +295,12 @@ def week(today: date | None = None) -> int:
     print(f"This week, since Monday {monday.day} {monday:%B}")
     if not current:
         print(f"  Nothing counted yet. {last_line}")
-        print("  Ask Claude Code or Cursor to read a long log with Toksnip, then run this again.")
+        print("  Ask Claude Code, Codex or Cursor to read a long log with Toksnip, then run this again.")
     else:
         total, before = saved(current), sum(r["tokens_before"] for r in current)
         runs = sum(r["runs"] for r in current)
-        share = f", {abs(100 * total / before):.0f}% {'longer' if total < 0 else 'shorter'}" if before else ""
-        print(f"  {_change(total)}{share}, in {runs:,} {'run' if runs == 1 else 'runs'}. {last_line}\n")
+        shorter = f", {abs(100 * total / before):.0f}% {'longer' if total < 0 else 'shorter'}" if before else ""
+        print(f"  {_change(total)}{shorter}, in {runs:,} {'run' if runs == 1 else 'runs'}. {last_line}\n")
         days = [monday + timedelta(days=i) for i in range(today.weekday() + 1)]
         per_day = {d: saved(r for r in current if r["day"] == d.isoformat()) for d in days}
         peak = max(1, *map(abs, per_day.values()))
@@ -262,7 +315,11 @@ def week(today: date | None = None) -> int:
     print("\nThis compares the shortened text with the full text (GPT-4o token count). It is not your bill.")
     if not local_stats.enabled():
         print("Counting is off. Turn it on with: toksnip week --on")
-    print(f"Counted on this computer only and never sent anywhere. No text or file names are kept: {local_stats.path()}")
+    print(f"Counted on this computer, without text or file names: {local_stats.path()}")
+    if share.enabled():
+        print("Sharing is on, so daily totals also go to Toksnip. See what is sent, or stop it: toksnip share")
+    else:
+        print("Nothing is sent anywhere.")
     return 0
 
 
@@ -285,6 +342,70 @@ def week_action(action: str | None) -> int:
     return 0
 
 
+def share_status() -> None:
+    from . import local_stats, share
+
+    blocked, on = share.blocked_by(), share.enabled()
+    print(f"Sharing is {'on' if on else 'off'}{f', because {blocked} is set' if blocked else ''}.")
+    print(f"When it is on, Toksnip gets {SHARED}, with a random id for this computer. {NOT_SHARED}")
+    if on:
+        message = share.payload()
+        print(f"\nThe next message to {share.url()}, at most one an hour:")
+        print(json.dumps(message, indent=2) if message["days"] else "  Nothing to send yet.")
+        if not local_stats.enabled():
+            print("Counting is off, so nothing new is added. Turn it on with: toksnip week --on")
+        print("\nStop sharing:                   toksnip share off"
+              "\nStop and delete what was sent:  toksnip share delete"
+              "\nShow it on your account page:   https://toksnip.com/account#computers-title")
+    elif not blocked:
+        print("Start sharing: toksnip share on")
+
+
+def share_action(action: str | None, code: str | None) -> int:
+    from . import local_stats, share
+
+    try:
+        if action is None:
+            share_status()
+        elif action == "off":
+            share.turn_off()
+            print("Sharing is off. Nothing more is sent. To also delete what was sent: toksnip share delete")
+        elif action == "delete":
+            share.delete()
+            print("Sharing is off, and what this computer shared was deleted from Toksnip.")
+        else:
+            if share.blocked_by():
+                raise SetupProblem(f"{share.blocked_by()} is set, so sharing stays off until you remove it.")
+            if action == "on":
+                share.turn_on()
+                share_status()
+            elif not code:
+                raise SetupProblem("Get your code at https://toksnip.com/account, then run: toksnip share connect CODE")
+            else:
+                already = share.enabled()
+                if not already:
+                    print(f"This turns sharing on. It sends {SHARED}, with a random id for this computer. {NOT_SHARED}")
+                    if not _ask("Turn it on and connect it to your account?"):
+                        raise SetupProblem("Nothing was changed. To agree without a question, run toksnip share on first.")
+                    share.turn_on()
+                share.connect(code)
+                print("Connected. This computer's shared savings now show at https://toksnip.com/account")
+                try:
+                    share.send()
+                except OSError:
+                    pass  # they go with the next try
+    except urllib.error.HTTPError as exc:
+        if action == "connect" and exc.code == 404:
+            raise SetupProblem("That code is wrong, already used or older than 15 minutes. Get a new one at "
+                               "https://toksnip.com/account") from exc
+        raise SetupProblem(f"Toksnip's server answered with an error ({exc.code}). Try again later.") from exc
+    except urllib.error.URLError as exc:
+        raise SetupProblem(f"Could not reach {share.url()}: {exc.reason}. Try again when you are online.") from exc
+    except (sqlite3.Error, OSError) as exc:
+        raise SetupProblem(f"Could not finish ({exc}). Settings are kept in {local_stats.path()}") from exc
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv and not sys.stdin.isatty():
@@ -295,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="toksnip", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="action")
-    add = sub.add_parser("setup", help="connect Toksnip to Claude Code and Cursor")
+    add = sub.add_parser("setup", help="connect Toksnip to Claude Code, Codex and Cursor")
     add.add_argument("--commands", action="store_true",
                      help="also let the assistant run commands through Toksnip (off by default)")
     one = sub.add_parser("try", help="show what Toksnip saves on a log or command output")
@@ -304,6 +425,10 @@ def main(argv: list[str] | None = None) -> int:
     choice = weekly.add_mutually_exclusive_group()
     for name, text in (("off", "stop counting"), ("on", "start counting again"), ("clear", "delete every count")):
         choice.add_argument(f"--{name}", dest="change", action="store_const", const=name, help=text)
+    sharing = sub.add_parser("share", help="see, start or stop sharing daily token savings with Toksnip")
+    sharing.add_argument("change", nargs="?", choices=("on", "off", "connect", "delete"),
+                         help="leave out to see whether it is on and exactly what is sent")
+    sharing.add_argument("code", nargs="?", help="with connect: the one-time code from your account page")
     args = parser.parse_args(argv)
     if args.action is None:
         parser.print_help()
@@ -313,6 +438,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.action == "week":
             return week_action(args.change)
+        if args.action == "share":
+            return share_action(args.change, args.code)
         return setup(args.commands) if args.action == "setup" else try_file(args.file)
     except (SetupProblem, ValueError, RuntimeError) as exc:
         print(f"toksnip: {exc}", file=sys.stderr)

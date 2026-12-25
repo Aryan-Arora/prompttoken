@@ -472,6 +472,7 @@ export default function Compress({ text, setText, tokenizerLabels, navigate }) {
         method, level, route: data.auto?.route,
         saved: Object.values(data.tokens || {})[0]?.saved_pct,
         warned: data.warnings?.length ? "yes" : "no",
+        signed_in: data.receipt ? "yes" : "no",
       });
     } catch (failure) {
       if (timedOut) {
