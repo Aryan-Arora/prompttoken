@@ -95,6 +95,7 @@
 .desk .desk-switches { padding-block: .5rem; }
 .desk-switch { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1rem; cursor: pointer; }
 .desk-switch ~ .desk-switch { border-top: 1px solid var(--line); }
+.desk-switches .hint { margin: 0; padding-bottom: 1rem; }
 .desk-switch strong { display: block; font-weight: 600; }
 .desk-switch strong + span { display: block; margin-top: .25rem; color: var(--muted); font-size: .875rem; line-height: 1.5; }
 .desk-switch input { flex: none; appearance: none; width: 3.5rem; height: 2rem; margin: 0; padding: .25rem; border-radius: 1rem; background: var(--line-strong); cursor: inherit; }
