@@ -30,6 +30,8 @@ rule cleanup at once and doesn't try it again for 60 seconds, so an outage never
 3. Deploy the image with `ML_TOKEN=<token>`:
    - from a release: `ghcr.io/aryan-arora/toksnip-ml:<version>` (published by `publish.yml`), or
    - build it: `docker build -f Dockerfile.ml -t toksnip-ml .`
+   - on Fly.io: `fly deploy -c fly.ml.toml --ha=false` builds it and runs one 2 GB machine near the
+     website's API ($13.39 a month on Fly's price list, December 2026).
    It listens on port 8080; `GET /health` answers once the model is loaded (about 10–30 s).
 4. In Vercel (the backend), set `TOKSNIP_ML_URL=https://<your scorer>` and `TOKSNIP_ML_TOKEN=<token>`.
    Optionally set `TOKSNIP_ML_TIMEOUT` (seconds, default 3).
