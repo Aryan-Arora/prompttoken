@@ -245,7 +245,8 @@ def _opcodes(a, b):
 def _windowed(a, b, emit):
     """Word diff of two long token lists, a window at a time."""
     i = j = 0
-    while len(a) - i > _WINDOW or len(b) - j > _WINDOW:
+    # stop once either side is used up: what is left is then only removed or only added
+    while i < len(a) and j < len(b) and (len(a) - i > _WINDOW or len(b) - j > _WINDOW):
         x, y = a[i:i + _WINDOW], b[j:j + _WINDOW]
         ops = _opcodes(x, y)
         # commit up to the last real match in the first three quarters; the rest is re-diffed
