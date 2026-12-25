@@ -3,6 +3,7 @@ import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL } from "./api.js";
+import { priceLabel, showsRupees } from "./prices.js";
 
 function number(value) {
   return Number(value || 0).toLocaleString();
@@ -293,7 +294,7 @@ export function PlanPanel() {
       .then(([billing, plans]) => {
         if (!live) return;
         setState(billing);
-        setCatalog({ plans: plans.plans || [], currencies: plans.currencies || { usd: [], inr: [] } });
+        setCatalog({ plans: plans.plans || [], currencies: plans.currencies || { usd: [], inr: [] }, country: plans.country });
       })
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
@@ -331,7 +332,6 @@ export function PlanPanel() {
     }
   }
 
-  // One dollar price is shown to everyone; the checkout page charges rupees in India.
   const currency = catalog.currencies.usd?.length || !catalog.currencies.inr?.length ? "usd" : "inr";
   const open = catalog.currencies[currency] || [];
   const paid = catalog.plans.filter((p) => p.id !== "free");
@@ -364,7 +364,7 @@ export function PlanPanel() {
               open.includes(plan.id) ? (
                 <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
-                  {plan.name} · {plan.price_label} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
+                  {plan.name} · {priceLabel(plan, showsRupees(catalog.country))} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
                 </button>
               ) : null
             ))}
@@ -381,7 +381,7 @@ export function PlanPanel() {
             )}
           </div>
           {state.own_plan === "free" && !state.team_owner && open.length > 0 && (
-            <p className="account-muted">Prices are in US dollars. In India, checkout shows the price in rupees. Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
+            <p className="account-muted">Your billing country sets the price at checkout: rupees in India, US dollars elsewhere. Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
           )}
           <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card or UPI details.</p>
         </>

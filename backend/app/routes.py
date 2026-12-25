@@ -4,7 +4,7 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -215,8 +215,10 @@ def delete_account_data(user: dict = Depends(get_current_user)):
 
 
 @router.get("/billing/plans")
-def billing_plans():
-    return billing.public_plans()
+def billing_plans(response: Response, x_vercel_ip_country: str | None = Header(None)):
+    """Plans and prices, plus the visitor's country (set by Vercel) so the site can pick a currency."""
+    response.headers["Cache-Control"] = "private, no-store"  # one country's answer must not reach another
+    return {**billing.public_plans(), "country": x_vercel_ip_country}
 
 
 @router.get("/account/billing")

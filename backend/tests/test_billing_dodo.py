@@ -80,7 +80,15 @@ def test_one_product_for_every_country(monkeypatch):
 def test_default_prices():
     plans = billing.plans()
     assert plans["pro"]["price_label"] == "$12 a month" and plans["team"]["price_label"] == "$39 a month"
-    assert "₹" not in str(billing.public_plans())  # one dollar price; rupees appear only at checkout
+    assert plans["pro"]["price_label_inr"] == "₹499 a month" and plans["team"]["price_label_inr"] == "₹3,000 a month"
+
+
+def test_plans_say_the_visitors_country_and_are_never_cached():
+    client = TestClient(app)
+    india = client.get("/billing/plans", headers={"X-Vercel-IP-Country": "IN"})
+    assert india.json()["country"] == "IN"
+    assert client.get("/billing/plans").json()["country"] is None
+    assert india.headers["cache-control"] == "private, no-store"
 
 
 # --- With a disposable Postgres -------------------------------------------------------------------
