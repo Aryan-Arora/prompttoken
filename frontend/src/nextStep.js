@@ -1,16 +1,18 @@
 // What to suggest after a compression that saved little, so a first try does not end at "0%".
 const LONG = 1500; // characters; below this there is too little for a question to cut
 const LITTLE = 10; // percent of tokens saved
-// Languages where keeping only the relevant sentences was seen to work. Hindi and Chinese end
-// sentences with marks the sentence splitter does not know, so a question saves nothing there.
-const SENTENCES_WORK = ["en", "es", "fr", "de", "pt", "it", "hi-Latn"];
+// Languages where keeping only the relevant sentences was seen to work (docs/evidence.md 6n for the
+// ones after hi-Latn). In others, Japanese and Tamil for example, a question changes nothing.
+const SENTENCES_WORK = ["en", "es", "fr", "de", "pt", "it", "hi-Latn",
+  "hi", "zh", "ar", "ru", "el", "bn", "pa", "gu", "or", "te", "kn", "ml"];
 
 // "question": ask what the document is for. "sample": show where the savings are. "": nothing to add.
 export function nextStep(text, result) {
   const auto = result?.auto;
   if (!auto || !["rules", "lm", "skip"].includes(auto.route)) return "";
   const language = auto.language || "en";
-  if (auto.route === "rules" && text.length > LONG && SENTENCES_WORK.includes(language)) return "question";
+  const long = language === "zh" ? LONG / 2 : LONG; // Chinese says as much in half the characters
+  if (auto.route === "rules" && text.length > long && SENTENCES_WORK.includes(language)) return "question";
   const count = result.tokens?.["gpt-4o"] || Object.values(result.tokens || {})[0];
   return language !== "en" || !count || count.saved_pct < LITTLE ? "sample" : "";
 }

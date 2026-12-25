@@ -7,6 +7,8 @@ normalize whitespace. Protected text is copied through byte-for-byte.
 import re
 from difflib import SequenceMatcher
 
+from . import writing
+
 # (pattern, replacement). Order matters: longer phrases first.
 FILLER_RULES = [
     # "I was wondering if you could (please) help" -> "Help": dropping only "if you could please" left
@@ -85,7 +87,12 @@ NEGATIONS = {"not", "no", "never", "cannot", "without", "none", "nor"}
 DUP_CONTAINMENT = 0.8
 DUP_MIN_WORDS = 4
 
-_SENTENCE = re.compile(r".*?(?:[.!?]+(?:\s+|$)|\n+|$)", re.S)
+# Full stops of other scripts end a sentence without a space after them: Hindi and other Indian
+# languages (danda), Chinese and Japanese, Urdu and Arabic. A stop inside closing quotes does not,
+# because the sentence often goes on ("..." he said).
+_STOPS = "\u0964\u0965\u3002\uff61\uff01\uff1f\u06d4\u061f"
+_CLOSERS = "\u300d\u300f\u201d\u2019\uff09)\u3011\u300b\"'"
+_SENTENCE = re.compile(rf".*?(?:[.!?]+(?:\s+|$)|[{_STOPS}]+(?![{_CLOSERS}{_STOPS}.!?])\s*|\n+|$)", re.S)
 # A full stop after one of these is not the end of a sentence ("Dr. Smith", "e.g. logs", "J. Doe").
 _ABBREVIATIONS = {
     "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "eg", "ie", "no",
@@ -179,6 +186,8 @@ def _signature(sentence):
         "nums": {w for w in words if any(c.isdigit() for c in w)},
         "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
         "n": len(words),
+        # Words in other scripts are not in "set", so sentences that differ there are never merged.
+        "other": writing.other_words(sentence),
         "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
 
@@ -195,7 +204,8 @@ def _near_duplicate(a, b):
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
-    if a["neg"] != b["neg"] or a["nums"] != b["nums"] or a["names"] != b["names"]:
+    if a["neg"] != b["neg"] or a["nums"] != b["nums"] or a["names"] != b["names"] \
+            or a["other"] != b["other"]:
         return False
     overlap = len(a["set"] & b["set"]) / min(len(a["set"]), len(b["set"]))
     return overlap >= DUP_CONTAINMENT
