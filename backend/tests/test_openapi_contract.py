@@ -38,6 +38,8 @@ def test_public_http_routes_are_frozen():
         "/tokenize": ["post"],
         "/tokenizers": ["get"],
         "/v1/compress": ["post"],
+        "/v1/key": ["delete"],
+        "/v1/usage": ["get"],
     }
 
 

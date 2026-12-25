@@ -184,6 +184,28 @@ def summary(user_id: str, days: int = 30) -> dict:
     }
 
 
+def breakdown(user_id: str, days: int, timezone: str) -> list[dict]:
+    """Counts per day in `timezone` (today included), source, API key name and kind of text."""
+    with connection() as conn, conn.cursor() as cur:
+        try:
+            cur.execute(
+                """
+                SELECT to_char(u.created_at AT TIME ZONE %(tz)s, 'YYYY-MM-DD') AS day,
+                       u.source, k.name AS key_name, coalesce(u.route, u.method) AS route,
+                       count(*) AS runs, sum(u.tokens_before) AS tokens_before, sum(u.tokens_after) AS tokens_after
+                FROM usage_events u LEFT JOIN api_keys k ON k.id = u.api_key_id
+                WHERE u.user_id = %(user)s
+                  AND u.created_at >= ((now() AT TIME ZONE %(tz)s)::date - %(back)s::int)::timestamp AT TIME ZONE %(tz)s
+                GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+                """,
+                {"tz": timezone, "user": user_id, "back": days - 1},
+            )
+        except psycopg.errors.InvalidParameterValue as exc:
+            raise HTTPException(status_code=400, detail="Unknown time zone.") from exc
+        counts = ("runs", "tokens_before", "tokens_after")
+        return [{**row, **{name: int(row[name]) for name in counts}} for row in cur.fetchall()]
+
+
 def delete_all(user_id: str) -> None:
     with connection() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM usage_events WHERE user_id = %s", (user_id,))

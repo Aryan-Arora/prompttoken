@@ -78,6 +78,7 @@
 .desk-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .desk-row p, .desk-cards p { margin-top: .25rem; }
 .desk-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.desk-sign-in { display: grid; justify-items: start; gap: .75rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
 .desk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
 .desk-cards .panel { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
 .desk-cards p { flex: 1; }

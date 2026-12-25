@@ -39,6 +39,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
     private var statusItem: NSStatusItem?
     private let todayItem = NSMenuItem(title: "Nothing saved yet today", action: nil, keyEquivalent: "")
     private var todayTimer: Timer?
+    private let account = AccountConnection()
     private var stopping = false
     private var quitting = false
 
@@ -159,10 +160,51 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     func menuWillOpen(_ menu: NSMenu) { refreshToday() }
 
-    /// The Settings page says that a switch changed or the counts were cleared.
+    /// Messages from the app's own pages: counts or switches changed, or a sign-in button was pressed.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url, isLocal(url) else { return }
-        refreshToday()
+        switch message.body as? String {
+        case "stats-changed": refreshToday()
+        case "sign-in": signIn()
+        case "signed-out": AccountConnection.forget()  // the page has already ended the key
+        default: break
+        }
+    }
+
+    // MARK: - Account
+
+    private func signIn() {
+        account.signIn { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .connected(let credentials):
+                AccountConnection.save(credentials)
+                self.handOver(credentials)
+                self.showWindow()
+            case .cancelled:
+                break
+            case .failed(let message):
+                let alert = NSAlert()
+                alert.messageText = "Toksnip is not signed in"
+                alert.informativeText = message
+                alert.runModal()
+            }
+        }
+    }
+
+    /// Gives the key to the local service, which reads the account's totals with it, then refreshes the page.
+    private func handOver(_ credentials: AccountConnection.Credentials) {
+        guard let localURL else { return }
+        var request = URLRequest(url: localURL.appendingPathComponent("local/account"), timeoutInterval: 10)
+        request.httpMethod = "PUT"
+        request.httpShouldHandleCookies = false
+        request.setValue("toksnip_session=\(launchKey)", forHTTPHeaderField: "Cookie")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(credentials)
+        Task { @MainActor [weak self] in
+            _ = try? await URLSession.shared.data(for: request)
+            self?.webView.evaluateJavaScript("window.dispatchEvent(new Event('focus'))", completionHandler: nil)
+        }
     }
 
     @objc private func openStats() {
@@ -368,6 +410,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
             showStatus("Starting Toksnip", "Loading the workspace…", busy: true)
             loadAuthenticatedHome()
             refreshToday()
+            if let saved = AccountConnection.load() { handOver(saved) }
             return
         }
         if outputBuffer.count > 65_536 { outputBuffer.removeAll() }

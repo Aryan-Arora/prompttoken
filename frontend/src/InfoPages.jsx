@@ -298,6 +298,7 @@ function Privacy() {
         <dl className="info-details">
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
           <div><dt>Mac app stats</dt><dd>The app keeps a count of each compression in a file on your Mac: the time, where it ran, the kind of text, token counts and warning types. It never holds your text or file names, and Toksnip does not receive it. You can turn it off or clear it in the app’s Settings.</dd></div>
+          <div><dt>Signing in on the Mac app</dt><dd>Signing in is optional. It happens in your browser and creates an API key for that Mac, which the app keeps in the macOS Keychain. The app uses it to read your account’s website and API token totals. It does not send the counts kept on the Mac. Signing out in the app ends the key.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
       </section>

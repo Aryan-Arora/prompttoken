@@ -7,7 +7,7 @@ build_dir="$desktop_dir/.build"
 dist_dir="$desktop_dir/dist"
 final_app="$dist_dir/Toksnip.app"
 python_version="${TOKSNIP_PYTHON_VERSION:-3.13.5}"
-swift_sources=(Toksnip Shortcut HotKey ShortcutSettings PreviewPanel)
+swift_sources=(Toksnip Account Shortcut HotKey ShortcutSettings PreviewPanel)
 
 fail() {
     printf '%s\n' "$*" >&2
@@ -19,7 +19,7 @@ fail() {
 for tool in uv npm xcrun codesign file; do
     command -v "$tool" >/dev/null || fail "Install $tool to build Toksnip."
 done
-for source in Info.plist server.py stats_api.py generate-icon.swift; do
+for source in Info.plist server.py stats_api.py account.py generate-icon.swift; do
     [[ -f "$desktop_dir/$source" ]] || fail "Missing desktop/$source."
 done
 for source in "${swift_sources[@]}"; do
@@ -74,7 +74,7 @@ MACOSX_DEPLOYMENT_TARGET=14.0 uv pip install --no-config --python "$bundled_pyth
     -r "$repo_dir/backend/requirements.txt"
 
 /usr/bin/install -m 0644 "$repo_dir"/backend/app/*.py "$backend/app/"
-/usr/bin/install -m 0644 "$desktop_dir/server.py" "$desktop_dir/stats_api.py" "$backend/"
+/usr/bin/install -m 0644 "$desktop_dir/server.py" "$desktop_dir/stats_api.py" "$desktop_dir/account.py" "$backend/"
 while IFS= read -r -d '' path; do
     git -C "$repo_dir" show "HEAD:$path" > "$backend/results/${path##*/}"
 done < <(git -C "$repo_dir" ls-tree -r -z --name-only HEAD -- backend/results)

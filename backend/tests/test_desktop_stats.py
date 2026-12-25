@@ -47,6 +47,37 @@ out["on_again"] = c.put("/local/settings", json={"enabled": True, "menu_bar": Fa
 out["clear"] = c.delete("/local/stats").status_code
 out["cleared"] = c.get("/local/stats").json()
 out["kept_settings"] = c.get("/local/settings").json()
+
+import account, requests
+KEY = "tks_" + "a" * 43
+sent, reply = [], {}
+class Reply:
+    def __init__(self, status, body=None): self.status_code, self.body = status, body
+    def json(self): return self.body
+def fake(method, url, **options):
+    sent.append([method, url, options["headers"]["Authorization"] == f"Bearer {KEY}", options["allow_redirects"]])
+    if isinstance(reply["now"], Exception): raise reply["now"]
+    return Reply(204) if method == "DELETE" else reply["now"]
+requests.request = fake
+row = {"day": out["stats"]["days"][-1]["day"], "source": "api", "key_name": "bot", "route": "logs",
+       "runs": 2, "tokens_before": 500, "tokens_after": 100}
+out["signed_out"] = c.get("/local/stats").json()["account"]
+out["sent_signed_out"] = len(sent)
+out["bad_key"] = c.put("/local/account", json={"key": "nope", "email": "a@example.com"}).status_code
+out["connected"] = c.put("/local/account", json={"key": KEY, "email": "a@example.com"}).text
+c.post("/compress", json=body)
+reply["now"] = requests.ConnectionError()
+out["offline"] = c.get("/local/stats?days=7").json()
+reply["now"] = Reply(200, {"rows": [row]})
+out["views"] = {v: c.get(f"/local/stats?days=7&view={v}&timezone=Asia/Kolkata").json() for v in ("all", "mac", "account")}
+out["sent"] = list(sent)
+out["disconnect"] = [c.delete("/local/account").json(), c.get("/local/account").json(), sent[-1][:2]]
+c.put("/local/account", json={"key": KEY, "email": "a@example.com"})
+reply["now"] = Reply(401)
+out["revoked"] = c.get("/local/stats?days=7").json()["account"]
+c.put("/local/account", json={"key": KEY, "email": "a@example.com"})
+reply["now"] = requests.ConnectionError()
+out["offline_sign_out"] = [c.delete("/local/account").json(), c.get("/local/account").json()["state"]]
 (root / "data" / "stats.db").write_bytes(b"damaged" * 200)
 out["damaged"] = c.get("/local/stats").status_code
 out["compress_when_damaged"] = c.post("/compress", json=body).status_code
@@ -115,3 +146,29 @@ def test_switches_and_clear(out):
 def test_a_damaged_file_is_an_error_not_a_zero(out):
     assert out["damaged"] == 503
     assert out["compress_when_damaged"] == 200
+
+
+def test_nothing_is_requested_before_sign_in(out):
+    assert out["signed_out"] == {"state": "none", "email": "", "problem": ""}
+    assert out["sent_signed_out"] == 0 and out["bad_key"] == 422
+    assert "tks_" not in out["connected"]  # the key is never given back
+
+
+def test_account_totals_join_the_macs(out):
+    runs = {view: stats["total"]["runs"] for view, stats in out["views"].items()}
+    assert runs == {"all": 3, "mac": 1, "account": 2}
+    assert ("api", "bot") in {(p["source"], p["client"]) for p in out["views"]["all"]["places"]}
+    # One request after the failed one: the second view uses the fresh copy. Only a read, and no redirects.
+    assert out["sent"] == [["GET", "https://toksnip.com/api/v1/usage", True, False]] * 2
+
+
+def test_offline_keeps_the_macs_own_counts(out):
+    assert out["offline"]["total"]["runs"] == 1
+    assert out["offline"]["account"]["state"] == "connected" and out["offline"]["account"]["problem"]
+
+
+def test_sign_out_ends_the_key(out):
+    assert out["disconnect"] == [{"revoked": True}, {"state": "none", "email": ""},
+                                 ["DELETE", "https://toksnip.com/api/v1/key"]]
+    assert out["revoked"]["state"] == "expired"
+    assert out["offline_sign_out"] == [{"revoked": False}, "none"]

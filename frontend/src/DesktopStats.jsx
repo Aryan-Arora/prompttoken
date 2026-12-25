@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL, friendlyError } from "./api.js";
+import { origin } from "./search.js";
 
-// The Mac app's own screens. They read the counts desktop/stats_api.py keeps on this Mac.
+// The Mac app's own screens. They read the counts desktop/stats_api.py keeps on this Mac and, once the
+// person signs in, their account's website and API totals.
 
 const PERIODS = [7, 30, 90];
 const KINDS = {
@@ -23,6 +25,7 @@ const CLIENTS = { "claude-code": "Claude Code", cursor: "Cursor", "cursor-vscode
 
 const kindOf = (route) => KINDS[route] || "Other";
 const placeOf = ({ source, client }) => source === "app" ? "App window" : source === "shortcut" ? "Shortcut"
+  : source === "web" ? "Website" : source === "api" ? (client ? `API: ${client}` : "API")
   : CLIENTS[client?.toLowerCase()] || client || "Other assistants";
 const count = (n) => n.toLocaleString();
 const short = (n) => n < 10_000 ? count(n) : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -88,10 +91,13 @@ function useLocal(path) {
   return { ...state, reload };
 }
 
-/** Tells the menu bar to read today's total again. Only exists inside the Mac app. */
-function tellMenuBar() {
-  window.webkit?.messageHandlers?.toksnip?.postMessage("stats-changed");
+/** Asks the Mac app for something the page cannot do: "stats-changed", "sign-in" or "signed-out". */
+function tellApp(message) {
+  window.webkit?.messageHandlers?.toksnip?.postMessage(message);
 }
+
+const VIEWS = [["all", "Everything"], ["mac", "This Mac"], ["account", "Website and API"]];
+const timezone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 
 function Heading({ title, children, actions }) {
   return (
@@ -172,7 +178,7 @@ function DailyChart({ days }) {
   );
 }
 
-function FirstVisit({ enabled, navigate }) {
+function FirstVisit({ enabled, signedIn, navigate }) {
   return (
     <>
       <Heading title="Stats">{enabled ? "Nothing counted yet. Your first compression shows up here."
@@ -188,6 +194,13 @@ function FirstVisit({ enabled, navigate }) {
           <p>They read long logs and files through Toksnip on this Mac. With a current version, those runs appear here too.</p>
           <a className="button button-secondary" href="/mcp" onClick={navigate}>See the setup steps</a>
         </section>
+        {!signedIn && (
+          <section className="panel">
+            <h2>Already have an account?</h2>
+            <p>Sign in to see your website and API savings next to this Mac.</p>
+            <button className="button button-secondary" type="button" onClick={() => tellApp("sign-in")}>Sign in with your browser</button>
+          </section>
+        )}
       </div>
     </>
   );
@@ -195,20 +208,30 @@ function FirstVisit({ enabled, navigate }) {
 
 export function Stats({ navigate }) {
   const [days, setDays] = useState(30);
-  const { data, error, reload } = useLocal(`/stats?days=${days}`);
+  const [view, setView] = useState("all");
+  const { data, error, reload } = useLocal(`/stats?days=${days}&view=${view}&timezone=${timezone}`);
   if (error) return <><Heading title="Stats">What Toksnip shortened on this Mac.</Heading><Problem message={error} reload={reload} /></>;
   if (!data) return null;
-  if (!data.ever) return <FirstVisit enabled={data.enabled} navigate={navigate} />;
+  if (!data.ever) return <FirstVisit enabled={data.enabled} signedIn={data.account.state === "connected"} navigate={navigate} />;
 
-  const { total } = data;
+  const { total, account } = data;
+  const signedIn = account.state === "connected";
+  const about = !signedIn || view === "mac" ? "What Toksnip shortened on this Mac."
+    : view === "account" ? "What you shortened on the website and through your API keys."
+      : "This Mac, the website and your API keys.";
   const kinds = grouped(data.kinds, (row) => kindOf(row.route));
   const most = Math.max(1, ...kinds.map(saved));
   return (
     <>
-      <Heading title="Stats" actions={<Choices label="Period" value={days} onChange={setDays}
-        options={PERIODS.map((n) => [n, `${n} days`])} />}>
-        {data.enabled ? "What Toksnip shortened on this Mac." : "Counting is off, so new compressions are not added."}
+      <Heading title="Stats" actions={(
+        <div className="desk-buttons">
+          {signedIn && <Choices label="Where it ran" value={view} onChange={setView} options={VIEWS} />}
+          <Choices label="Period" value={days} onChange={setDays} options={PERIODS.map((n) => [n, `${n} days`])} />
+        </div>
+      )}>
+        {data.enabled ? about : "Counting on this Mac is off, so new compressions here are not added."}
       </Heading>
+      {account.problem && <div className="workspace-notice"><p role="status">{account.problem}</p></div>}
       <section className="panel desk-main">
         <div className="desk-totals">
           <div>
@@ -221,7 +244,7 @@ export function Stats({ navigate }) {
             <div><dt>Before and after</dt><dd>{short(total.tokens_before)} → {short(total.tokens_after)}</dd></div>
           </dl>
         </div>
-        <DailyChart key={days} days={data.days} />
+        <DailyChart key={`${days} ${view}`} days={data.days} />
       </section>
       {total.runs > 0 && (
         <div className="desk-split">
@@ -243,13 +266,19 @@ export function Stats({ navigate }) {
                 <li key={place.name}><span>{place.name}</span><span>{count(saved(place))} saved</span></li>
               ))}
             </ul>
+            {!signedIn && (
+              <div className="desk-sign-in">
+                <p>Sign in to add what you compress on the website and through your API keys.</p>
+                <button className="button button-secondary" type="button" onClick={() => tellApp("sign-in")}>Sign in with your browser</button>
+              </div>
+            )}
           </section>
         </div>
       )}
       {data.warned > 0 && (
         <section className="panel desk-row">
           <div>
-            <h2>{plural(data.warned, "result")} had a warning</h2>
+            <h2>{plural(data.warned, "result")} on this Mac had a warning</h2>
             <p>Check what was cut before you use the text.</p>
           </div>
           <a className="button button-secondary" href="/activity?warned=1" onClick={navigate}>Review</a>
@@ -281,7 +310,7 @@ export function Runs() {
     <>
       <Heading title="Activity" actions={<Choices label="Show" value={warned} onChange={setWarned}
         options={[[false, "All"], [true, "With a warning"]]} />}>
-        Every compression, as token counts. Your text is never kept.
+        Every compression on this Mac, as token counts. Your text is never kept.
       </Heading>
       {error && <Problem message={error} reload={reload} />}
       {data && !runs.length && <section className="panel desk-row"><p>{warned ? "No result had a warning." : "Nothing counted yet."}</p></section>}
@@ -318,6 +347,46 @@ function Switch({ title, children, on, disabled, onChange }) {
   );
 }
 
+function AccountRow() {
+  const { data, error, reload } = useLocal("/account");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  if (error) return <Problem message={error} reload={reload} />;
+  if (!data) return null;
+  const signedIn = data.state === "connected";
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      const { revoked } = await local("/account", { method: "DELETE" });
+      tellApp("signed-out");
+      setNotice(revoked ? "" : "Signed out here, but Toksnip could not be reached. Revoke this Mac’s key on your account page.");
+    } catch (issue) {
+      setNotice(issue.message);
+    } finally {
+      setBusy(false);
+      reload();
+    }
+  }
+
+  return (
+    <section className="panel desk-row">
+      <div>
+        <h2>{signedIn ? `Signed in as ${data.email || "your account"}` : "Not signed in"}</h2>
+        <p role="status">{notice || (signedIn ? "Your website and API totals are added to Stats. This Mac’s counts are not sent."
+          : data.state === "expired" ? "This Mac was disconnected from your account. Sign in again to see your website and API totals."
+            : "Sign in to add your website and API totals. This Mac’s counts are not sent.")}</p>
+      </div>
+      {signedIn ? (
+        <div className="desk-buttons">
+          <a className="button button-secondary" href={`${origin}/account`} target="_blank" rel="noreferrer">Open account</a>
+          <button className="button button-secondary" type="button" disabled={busy} onClick={signOut}>{busy ? "Signing out…" : "Sign out"}</button>
+        </div>
+      ) : <button className="button button-primary" type="button" onClick={() => { setNotice(""); tellApp("sign-in"); }}>Sign in with your browser</button>}
+    </section>
+  );
+}
+
 export function Settings() {
   const { data: stored, error, reload } = useLocal("/settings");
   // A switch moves at once; the next read from the Mac confirms it or puts it back.
@@ -331,7 +400,7 @@ export function Settings() {
     setProblem("");
     try {
       await local(path, options);
-      tellMenuBar();
+      tellApp("stats-changed");
       return true;
     } catch (issue) {
       setProblem(issue.message);
@@ -348,6 +417,7 @@ export function Settings() {
   return (
     <>
       <Heading title="Settings">Toksnip for Mac</Heading>
+      <AccountRow />
       {error && <Problem message={error} reload={reload} />}
       {problem && !error && <p className="error" role="alert">{problem}</p>}
       {data && (
@@ -366,7 +436,7 @@ export function Settings() {
           <h2>Clear stats from this Mac</h2>
           <p role="status">{clearing === "done" ? "Cleared. New compressions count from zero."
             : clearing === "ask" ? "This deletes every count on this Mac. It cannot be undone."
-              : "Deletes every count. Your settings stay."}</p>
+              : "Deletes every count on this Mac. Your settings and your account’s stats stay."}</p>
         </div>
         {clearing === "ask" ? (
           <div className="desk-buttons">

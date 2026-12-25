@@ -171,3 +171,9 @@
   .account-stats div { min-height: auto; }
   .account-page .account-mode button { font-size: .875rem; padding-inline: .35rem; }
 }
+
+.account-connect { display: grid; justify-items: start; gap: 1rem; max-width: 44rem; padding: 1.75rem; }
+.account-connect h2, .account-connect p { margin: 0; }
+.account-connect p { color: var(--muted); line-height: 1.55; }
+.account-connect strong { color: var(--ink); }
+.account-connect > div { display: flex; flex-wrap: wrap; gap: .75rem; }

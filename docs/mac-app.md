@@ -30,7 +30,26 @@ today's total beside the scissors.
 - `desktop/stats_api.py` adds the routes under `/local/` and counts the app's own runs. A shortcut run
   counts only when the user chooses Replace or Copy. A run in the app window always counts.
 - The MCP server can write to the same file, so Claude Code and Cursor runs show up next to the app's.
+- Signing in is optional and adds the account's website and API totals. This Mac's counts are not sent.
 - `TOKSNIP_STATS=off` stops counting, and `TOKSNIP_STATS_DB` moves the file.
+
+## Sign-in
+
+1. "Sign in with your browser" opens `toksnip.com/account?connect=mac&state=…&name=…` through
+   `ASWebAuthenticationSession` (`desktop/Account.swift`). `state` is a new random code each time.
+2. The person signs in there and presses "Connect this Mac". The page makes an ordinary API key named
+   "Mac app: <Mac name>" and opens `toksnip://connected?state=…&key=…&email=…`. macOS gives that address
+   only to the session that asked. The app ignores an answer with another `state`.
+3. The key is kept in the Keychain and handed to the local server, which holds it in memory
+   (`desktop/account.py`). It is used for `GET /v1/usage` and `DELETE /v1/key` on toksnip.com only.
+4. "Sign out" ends the key on the server and removes it from the Keychain. Offline, it is only removed
+   from the Mac, and the app says to revoke it on the account page.
+
+The key can also call `/v1/compress` and takes one of the account's 10 places. A stats-only key needs a
+new database column. The website and API changes must be live before an app with sign-in is released.
+
+Because each build has a new ad-hoc signature, macOS can ask for the Keychain password after an update.
+A Developer ID signature removes that.
 
 ## Building the app locally
 
@@ -188,6 +207,14 @@ Stats
 - [ ] Settings: the menu bar switch hides and shows the number at once. "Clear stats" removes it.
 - [ ] Menu bar icon → "Open Stats" opens the window on Stats, also when the window was closed.
 
+Sign-in
+- [ ] Settings → "Sign in with your browser" opens the default browser on "Connect your Mac". Try Safari
+      and Chrome.
+- [ ] After Connect, the app comes to the front and Settings shows the email address.
+- [ ] Closing the browser page instead leaves the app signed out, with no error.
+- [ ] Stats has "Everything", "This Mac" and "Website and API". Quit and open the app: still signed in.
+- [ ] Sign out: the key is gone from API keys on the website.
+
 Window closed and quit
 - [ ] Close the app window. The shortcut still works, and the menu bar icon is still there.
 - [ ] Quit from the menu bar icon. The shortcut stops working, and no `toksnip-api` process is left
@@ -201,6 +228,7 @@ Window closed and quit
 - `desktop/make-dmg.sh`: makes the disk image and its checksum.
 - `desktop/server.py`: the local server the app starts.
 - `desktop/stats_api.py`: its Stats, Activity and Settings routes.
+- `desktop/Account.swift`, `desktop/account.py`: browser sign-in, and reading the account's totals.
 - `.github/workflows/mac-app.yml`: builds on pull requests, manual runs and releases.
 - `backend/tests/test_desktop_server.py`: tests the session check of `desktop/server.py`.
 - `backend/tests/test_desktop_stats.py`: tests the counts and the `/local/` routes.

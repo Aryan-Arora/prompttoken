@@ -1,28 +1,37 @@
 """Stats, Activity and Settings for the Mac app, read from the counts kept on this Mac.
 
-Only desktop/server.py adds these routes, behind its session check. Nothing here is on the website,
-and nothing here sends a count anywhere.
+Only desktop/server.py adds these routes, behind its session check, and nothing here is on the website.
+Nothing here sends this Mac's counts anywhere. When the person signs in, the app reads the account's
+own website and API totals (see account.py).
 """
+import re
 import secrets
 import sqlite3
 from collections import OrderedDict
 from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import account
 from app import local_stats, routes
 from app.api_models import CompressRequest
 
 COUNTER = "gpt-4o"
 PERIODS = (7, 30, 90)
 MAX_PENDING = 20
+VIEWS = ("all", "mac", "account")
 
 
 class SettingsChange(BaseModel):
     enabled: bool | None = None
     menu_bar: bool | None = None
+
+
+class SignIn(BaseModel):
+    key: str = Field(pattern=r"^tks_[A-Za-z0-9_-]{20,90}$", repr=False)
+    email: str = Field(max_length=320)
 
 
 def _readable(fn, *args, **kwargs):
@@ -91,10 +100,19 @@ def build_router() -> APIRouter:
                 "menu_bar": _readable(_settings)["menu_bar"]}
 
     @router.get("/local/stats")
-    def stats(days: int = 30):
-        if days not in PERIODS:
-            raise HTTPException(status_code=400, detail="Choose 7, 30 or 90 days.")
-        rows = _readable(local_stats.daily, days)
+    def stats(days: int = 30, view: str = "all", timezone: str = "UTC"):
+        if days not in PERIODS or view not in VIEWS or not re.fullmatch(r"[A-Za-z0-9_+/-]{1,64}", timezone):
+            raise HTTPException(status_code=400, detail="Unknown period, view or time zone.")
+        mac = view != "account"
+        rows = _readable(local_stats.daily, days) if mac else []
+        kinds = _readable(local_stats.by_route, days) if mac else []
+        online, problem = [], ""
+        if view != "mac" and account.state()["state"] == "connected":
+            try:
+                online = [{**row, "client": row.get("key_name")} for row in account.usage(days, timezone)]
+            except account.AccountError as exc:
+                problem = str(exc)
+        rows, kinds = rows + online, kinds + online
         first = date.today() - timedelta(days=days - 1)
         by_day = {(first + timedelta(days=n)).isoformat(): [] for n in range(days)}
         places: dict[tuple, list] = {}
@@ -102,16 +120,32 @@ def build_router() -> APIRouter:
             by_day.setdefault(row["day"], []).append(row)
             places.setdefault((row["source"], row["client"]), []).append(row)
         return {
-            "days": [{"day": day, **_total(found)} for day, found in by_day.items()],
+            "days": [{"day": day, **_total(found)} for day, found in sorted(by_day.items())],
             "total": _total(rows),
-            "kinds": _readable(local_stats.by_route, days),
+            "kinds": [{key: row[key] for key in ("route", "runs", "tokens_before", "tokens_after")} for row in kinds],
             "places": [{"source": source, "client": client, **_total(found)}
                        for (source, client), found in places.items()],
-            "warned": _readable(local_stats.warned, days),
+            "warned": _readable(local_stats.warned, days) if mac else 0,
             # Tells "nothing yet" from "nothing in this period".
             "ever": bool(rows) or bool(_readable(local_stats.recent, 1)),
             "enabled": _readable(local_stats.enabled),
+            "account": {**account.state(), "problem": problem},
         }
+
+    @router.get("/local/account")
+    def account_state():
+        return account.state()
+
+    @router.put("/local/account")
+    def sign_in(body: SignIn):
+        """The Mac app hands over the key it keeps in the Keychain. It stays in memory here."""
+        account.connect(body.key, body.email)
+        return account.state()
+
+    @router.delete("/local/account")
+    def sign_out():
+        """Forgets the key, and ends it on the server when that can be reached."""
+        return {"revoked": account.disconnect()}
 
     @router.get("/local/activity")
     def activity(warned: bool = False, before: int | None = None):
