@@ -19,12 +19,20 @@ This is a heuristic, not understanding; tests/test_question_detect.py pins its b
 """
 import re
 
+from . import writing
+
 MIN_CHARACTERS = 400
 EDGE = 0.15
 MAX_QUESTION_CHARACTERS = 300
 
 _LABELLED = re.compile(r"^[ \t]*(?:question|query|q)\s*[:.)\-]\s*(?P<q>\S[^\n]*)$", re.I | re.M)
-_ASKING = re.compile(r"[^.!?\n]*[^.!?\n\s][^.!?\n]*\?", re.M)
+_STOPS = r".!?\n\u0964\u0965\u3002\uff61\uff01\uff1f\u06d4\u061f"  # full stops and question marks, including Hindi, Chinese and Arabic ones
+_ASKING = re.compile(rf"[^{_STOPS}]*[^{_STOPS}\s][^{_STOPS}]*[?\uff1f\u061f]", re.M)
+# The same label in Hindi, Chinese and Japanese. These words also mean "problem", so a "?" is needed.
+_LABELLED_OTHER = re.compile(r"^[ \t]*(?:प्रश्न|सवाल|问题|問題|提问|提問|質問)\s*[:：]\s*(?P<q>\S[^\n]*[?？])[ \t]*$", re.M)
+# Question words that make a last line without "?" a question, as _UNMARKED does for English.
+_ASKS_OTHER = re.compile(r"(?<!\S)(?:क्या|कौन|किस|किसने|कब|कहाँ|कहां|कैसे|क्यों|कितना|कितनी|कितने|कौनसा|कौनसी)(?!\S)"
+                         r"|什么|什麼|谁|誰|哪[里裡个個些]|多少|多久|多长|多長|为何|為何|如何|怎么|怎麼|吗$|嗎$|何[時日人]|いつ|どこ|どの|どう|なぜ|いくら|ですか$|ますか$")
 
 _ASK = r"(?:tell me|show me|explain|find out|can you (?:tell me|explain))\s+"
 _WH = r"(?:what|which|who|whom|whose|when|where|why|how)\b"
@@ -33,16 +41,18 @@ LOG_EDGE_LINES = 3
 
 
 def _acceptable(text):
-    words = len(text.split())
+    words = writing.size(text)  # a Chinese or Japanese character counts as a word
     return 3 <= words <= 60 and len(text) <= MAX_QUESTION_CHARACTERS
 
 
 def find_question(text):
     """Return {"text", "start", "end"} for the question inside `text`, or None."""
-    if len(text) < MIN_CHARACTERS:
+    # Chinese and Japanese say as much in half the characters.
+    if len(text) < MIN_CHARACTERS and (len(text) < MIN_CHARACTERS / 2 or writing.main_script(text) != "cjk"):
         return None
 
-    labelled = [m for m in _LABELLED.finditer(text) if _acceptable(m.group("q"))]
+    labelled = [m for m in _LABELLED.finditer(text) if _acceptable(m.group("q"))] \
+        or [m for m in _LABELLED_OTHER.finditer(text) if _acceptable(m.group("q"))]
     if labelled:
         m = labelled[-1]
         return {"text": m.group("q").strip(), "start": m.start(), "end": m.end()}
@@ -62,6 +72,10 @@ def find_question(text):
     start = body.rfind("\n\n") + 2
     last = body[start:].strip()
     if start > 1 and "\n" not in last and len(last.split()) >= 4 and _acceptable(last) and _UNMARKED.match(last):
+        start = body.rindex(last)
+        return {"text": last, "start": start, "end": start + len(last)}
+    if (start > 1 and "\n" not in last and _acceptable(last) and _ASKS_OTHER.search(last)
+            and not re.search(rf"[{_STOPS}|]", last)):
         start = body.rindex(last)
         return {"text": last, "start": start, "end": start + len(last)}
     head = [q for q in asked if q["end"] <= EDGE * n]

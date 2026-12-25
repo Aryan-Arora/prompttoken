@@ -11,13 +11,15 @@ import time
 from typing import Literal
 
 from . import (code, code_shrink, compressor, improved, language, lint, lm_pruner, logs, prose, question_detect, ranker, remote_ml, risk,
-               router, tokenizers)
+               router, tokenizers, writing)
 
 MAX_TEXT_CHARACTERS = 300_000  # the website accepts 200,000; this leaves room for API callers
 ENGLISH_TESTED = {"en"}  # languages word pruning has passed its tests on
 LANGUAGE_NAMES = {"es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese", "it": "Italian",
                   "hi": "Hindi", "hi-Latn": "Hindi in Latin letters (Hinglish)", "zh": "Chinese",
-                  "ja": "Japanese", "ko": "Korean", "ar": "Arabic", "ru": "Russian"}
+                  "ja": "Japanese", "ko": "Korean", "ar": "Arabic", "ru": "Russian", "ur": "Urdu",
+                  "bn": "Bengali", "pa": "Punjabi", "gu": "Gujarati", "or": "Odia", "ta": "Tamil",
+                  "te": "Telugu", "kn": "Kannada", "ml": "Malayalam", "el": "Greek"}
 
 CompressionMethod = Literal["rules", "lm", "query", "question_lm", "hybrid", "auto", "logs"]
 CompressionLevel = Literal["light", "medium", "aggressive"]
@@ -220,12 +222,18 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         route = "rules"
         reason = (f"This prompt looks like {LANGUAGE_NAMES.get(lang, 'a language other than English')}. Word "
                   "pruning has only been tested on English, so only politeness words and repeats were removed.")
+    if route == "query" and not lm_pruner.comparable(text, query):
+        # Matching works on shared words, so a question in another script than the text finds nothing.
+        route = "rules"
+        reason = ("The question could not be matched to this text, because they are in different scripts or the "
+                  "language has not been tested, so only politeness words and repeats were removed. Asking in "
+                  "the language of the text can save more.")
     sentence_ranker = None
     if route == "query":
         # The meaning-based ranker passed its test only at aggressive (docs/evidence.md), so the
         # other levels, and installs without the ML packages or model, keep word matching.
         result, sentence_ranker = None, "words"
-        if level == "aggressive":
+        if level == "aggressive" and not writing.main_script(text):  # the ranking model reads English
             try:
                 result = ranker.select(text, query, level, locked, **ranker.PRESETS["rank_small"])
                 sentence_ranker = "meaning"

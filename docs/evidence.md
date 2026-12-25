@@ -466,6 +466,22 @@ TypeScript file lost repeated lines. Both causes were fixed and the same files r
 rows are not an untouched test. The sample is library code; many files are compiled output, not
 hand-written. This measures size and correctness of the edit, not whether a model answers as well (6l).
 
+## 6n. Hindi, Chinese and other scripts (2026-12-25)
+
+Before: with a question about a Hindi or Chinese document, Toksnip saved nothing. Sentences were only split at
+"." "!" "?", and only a-z and 0-9 counted as words, so nothing could match except numbers and Latin names. Now
+`compressor.sentence_units` knows the full stops of these scripts and `app/writing.py` finds their words
+(Chinese and Japanese: pairs of characters). Everything else is the careful selection of 6i, unchanged.
+
+Command: `python backend/scripts/languages_eval.py --data DIR --half dev|test LANGUAGES`. Data: XQuAD (Hindi,
+Chinese, Arabic, Russian, Greek, and the same questions in English), XQuAD-IN (other Indian languages and Urdu),
+JSQuAD (Japanese). The rules were chosen on the first half of the articles.
+
+**Pass mark, written before the second half was run:** at Medium, on the second half, for single paragraphs and
+for whole articles, the answer is kept at least 95% of the time and no more than 2 points less often than in
+English, with at least 10% of tokens saved. A script that fails is taken out of `writing.MATCHED`, and its text
+is then left as it is.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

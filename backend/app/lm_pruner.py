@@ -21,7 +21,7 @@ import math
 import re
 from functools import lru_cache
 
-from . import compressor, risk
+from . import compressor, risk, writing
 
 LM_MODEL = "distilgpt2"
 QUESTION_LM_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
@@ -221,6 +221,15 @@ def _stem(word):
     return word
 
 
+def comparable(text, query):
+    """Whether the question can be matched to the text by shared words. A question in another script
+    shares only numbers and names with the text, which is too weak to cut on."""
+    script = writing.main_script(text)
+    if not script:
+        return not writing.main_script(query)
+    return script in writing.MATCHED and writing.has_script(query, script)
+
+
 def select_sentences(text, query, level="medium", protected_spans=(), careful=True):
     """Keep the sentences that match `query`, dropping up to LEVELS[level] of the words.
 
@@ -237,14 +246,18 @@ def select_sentences(text, query, level="medium", protected_spans=(), careful=Tr
     if len(units) <= 1:
         return _protected_result(text, spans, text)
 
+    script = writing.main_script(text) if careful else ""
+    if careful and not comparable(text, query):
+        return _protected_result(text, spans, text)
     norm = _stem if careful else (lambda w: w)
-    sets = [{norm(t) for t in _terms(u[2])} for u in units]
+    words_of = (lambda s: writing.terms(s, script)) if script else (lambda s: {norm(t) for t in _terms(s)})
+    sets = [words_of(u[2]) for u in units]
     n = len(units)
     df = {}
     for s in sets:
         for t in s:
             df[t] = df.get(t, 0) + 1
-    q_terms = {norm(t) for t in _terms(query)}
+    q_terms = words_of(query)
     idf = lambda t: math.log((n + 1) / (df.get(t, 0) + 0.5))
     scores = [sum(idf(t) for t in q_terms & s) for s in sets]
     if careful:
@@ -262,7 +275,7 @@ def select_sentences(text, query, level="medium", protected_spans=(), careful=Tr
         confidence = max(own) / (sum(idf(t) for t in q_terms) or 1)
         if confidence < CAREFUL_CONFIDENCE:
             ratio *= confidence / CAREFUL_CONFIDENCE
-    counts = [len(u[2].split()) for u in units]
+    counts = [writing.size(u[2]) if script else len(u[2].split()) for u in units]
     total = sum(counts)
     sentence_count = sum(count > 0 for count in counts)
     locked = [_overlaps(u[0], u[1], spans) for u in units]
