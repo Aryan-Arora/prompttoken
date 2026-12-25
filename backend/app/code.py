@@ -58,6 +58,11 @@ _CODE_PATTERNS = [
     r"^\s+at [\w$.<>]+ \(.*:\d+:\d+\)|^\s+at .*:\d+:\d+$",
     r"^[\w.]*(?:Error|Exception|Warning)(?::|$)",
     r"^\s*\^+\s*$",
+    # pytest: "app/router.py:47: in choose", "E   IndexError: ..." and the ^^^ or ~~~ marker line
+    r"^\S+\.py:\d+: (?:in \S+|[A-Z]\w*(?:Error|Exception|Exit|Interrupt)?)$",
+    r"^E {2,}\S|^E$",
+    r"^\s*[~^]+[~^ ]*$",
+    r"^_{1,} ?(?:ERROR at \w+ of )?test\w*[^\n]* _+$",
     # IPython / Jupyter tracebacks
     r"Traceback \(most recent call last\)",
     r"^-*> ?\d+\s",

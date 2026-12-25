@@ -101,6 +101,8 @@ dependencies = [
     "transformers>=5.24.1",
     "pydantic>=2.9.2",
     "pypdf>=6.0.0",
+    "tree-sitter>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
 ]
 
 [project.optional-dependencies]
