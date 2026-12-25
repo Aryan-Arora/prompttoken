@@ -1,5 +1,5 @@
 # Toksnip on your own server: the API with Postgres for accounts, API keys and usage, and optionally
-# the LLMLingua-2 scorer for typed prompts.
+# the models for typed prompts (LLMLingua-2) and documents (a reranker).
 #   docker compose up -d                          # API on http://localhost:8000
 #   docker compose --profile ml up -d             # also the ML scorer (about 1.5 GB of memory)
 # Set the secrets in a .env file next to this one (see the variables below); never commit it.

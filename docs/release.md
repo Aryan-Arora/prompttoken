@@ -7,7 +7,7 @@ Three things are published from this repository:
 | `toksnip`: MCP server, local compression, offline token counting | PyPI | `packaging/pypi/build.py` (copies `backend/app` as `toksnip`, bundles the vocabularies) |
 | `toksnip-sdk`: OpenAI/Anthropic wrappers for the API | PyPI | `sdk/python/pyproject.toml` |
 | Docker image (API and MCP) | `ghcr.io/aryan-arora/toksnip` | `Dockerfile` |
-| Docker image (LLMLingua-2 scorer, optional) | `ghcr.io/aryan-arora/toksnip-ml` | `Dockerfile.ml` |
+| Docker image (LLMLingua-2 and the reranker, optional) | `ghcr.io/aryan-arora/toksnip-ml` | `Dockerfile.ml` |
 
 `toksnip` also installs the `toksnip-logs` command; `toksnip-sdk` installs `toksnip-proxy`.
 `docker-compose.yml` runs the API with Postgres (and the scorer with `--profile ml`) on your own server.
