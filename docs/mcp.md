@@ -46,7 +46,7 @@ is sent until you press Enter in Claude Code. Shortening runs on your computer.
 
 ### Files Claude Code opens by itself (after 0.3.0)
 
-Setup also adds a hook (`app/claude_hook.py`) that runs after Claude Code's Read tool opens a `.log`, `.out`, `.err`,
+Off unless you run `toksnip auto on`. That adds a hook (`app/claude_hook.py`) that runs after Claude Code's Read tool opens a `.log`, `.out`, `.err`,
 `.trace`, `.txt`, `.md`, `.markdown`, `.rst` or `.pdf` file, and gives the model the shortened text instead.
 `toksnip auto off` removes it; `toksnip auto` shows whether it is on.
 

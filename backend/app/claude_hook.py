@@ -1,6 +1,6 @@
 """Shorten long logs and documents that Claude Code opens, before the model gets them.
 
-`toksnip setup` adds this to ~/.claude/settings.json; `toksnip auto off` takes it out. Claude Code then
+`toksnip auto on` adds this to ~/.claude/settings.json and `toksnip auto off` takes it out. Setup does not. Claude Code then
 runs `toksnip hook` after its Read tool has opened one of FILES, and sends the model what the hook returns
 instead of the file (`updatedToolOutput`, https://code.claude.com/docs/en/hooks). Claude Code's own file
 permissions have been applied by then. Source code never starts the hook.

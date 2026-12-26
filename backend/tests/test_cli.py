@@ -75,8 +75,8 @@ def test_claude_code_is_connected_for_every_project(home, monkeypatch, capsys, r
     assert expected in capsys.readouterr().out
     assert (home / "args").read_text().split() == [
         "mcp", "add", "--scope", "user", "--env", "TOKSNIP_ENABLE_COMMANDS=1", "--transport", "stdio", "toksnip", "--", *COMMAND]
-    # Long files are shortened without asking only once Claude Code is connected.
-    assert (home / ".claude" / "settings.json").exists() == ("Something" not in reply)
+    # Setup changes Claude Code's settings only after a yes: no shortcut, no automatic shortening.
+    assert not (home / ".claude" / "settings.json").exists()
 
 
 @pytest.mark.skipif(os.name != "posix", reason="uses a shell script as a stand-in for codex")

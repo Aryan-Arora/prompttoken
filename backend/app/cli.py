@@ -3,7 +3,7 @@
     toksnip setup       connect Toksnip to Claude Code, Codex and Cursor, then show it working on a sample log
     toksnip try [FILE]  show what Toksnip saves on a log or command output (- reads standard input)
     toksnip week        tokens saved this week by Claude Code, Codex, Cursor and the Mac app on this computer
-    toksnip auto        see, start or stop shortening long files that Claude Code opens (setup switches it on)
+    toksnip auto        see, start or stop shortening long files that Claude Code opens (off until you turn it on)
     toksnip shortcut    see, add or remove Ctrl+G in Claude Code: shorten the prompt you typed, then choose
     toksnip share       see, start or stop sharing daily token savings with Toksnip (off unless you say yes)
     toksnip             the MCP server itself; Claude Code, Codex, Cursor and other tools start it this way
@@ -321,15 +321,13 @@ def setup(commands: bool) -> int:
     if not connected:
         return 1
     if claude:
-        try:
-            print(f"Files Claude Code opens are shortened automatically: {auto_on()}")
-        except SetupProblem as exc:
-            print(f"Files Claude Code opens are not shortened automatically. {exc}")
         if _ask(f"Add a shortcut to Claude Code? {SHORTCUT}. It replaces Ctrl+G's usual job of opening your editor."):
             try:
                 shortcut_action("on")
             except SetupProblem as exc:
                 print(f"The shortcut was not added. {exc}")
+        else:
+            print(f"To add the Ctrl+G shortcut later: {'uvx toksnip@latest' if len(command) > 1 else 'toksnip'} shortcut on")
 
     print("\nWhat it does to a long log:")
     show_saving(sample_log(), "Built-in sample log")
