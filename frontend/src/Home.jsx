@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { API_URL } from "./api.js";
-import { CLAUDE_MCP_COMMAND } from "./brand.js";
+import { SETUP_COMMAND } from "./brand.js";
 import SavingsPreview from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import Fold from "./Fold.jsx";
@@ -76,8 +76,8 @@ function Evidence({ navigate }) {
 
 const modes = {
   mcp: {
-    name: "MCP", label: "Claude Code requires uv for this command.",
-    snippet: CLAUDE_MCP_COMMAND,
+    name: "MCP", label: "Needs uv. Connects Claude Code, Codex and Cursor.",
+    snippet: SETUP_COMMAND,
     action: "Set up Claude or Cursor", href: "/mcp",
   },
   api: {
