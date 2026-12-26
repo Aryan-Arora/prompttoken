@@ -157,7 +157,14 @@ final class CompressShortcut {
             wait.cancel()
             guard run == generation else { return nil }
             switch reading {
-            case .box(let box):
+            case .box(var box):
+                if box.mayBeCut {
+                    guard let whole = await copyWhole(box) else {
+                        preview.showMessage("\(TextBox.longText), then press \(keyName).", seconds: 4)
+                        return nil
+                    }
+                    box.text = whole
+                }
                 return Source(text: box.text, kind: .textBox, box: box)
             case .empty:
                 if let text = longClipboard() { return Source(text: text, kind: .clipboard) }
@@ -198,6 +205,28 @@ final class CompressShortcut {
             return nil
         }
         return Source(text: text, kind: .selection)
+    }
+
+    /// The full text of a box that reports only its start: select everything, copy, and let go of the selection.
+    private func copyWhole(_ box: TextBox) async -> String? {
+        await waitForModifierRelease()
+        guard await selectAll(box) else { return nil }
+        let pasteboard = NSPasteboard.general
+        let saved = snapshot(pasteboard)
+        let before = pasteboard.changeCount
+        press("c")
+        for _ in 0..<50 where pasteboard.changeCount == before {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        var text: String?
+        if pasteboard.changeCount != before {
+            text = pasteboard.string(forType: .string)
+            restore(pasteboard, saved)
+        }
+        // The right arrow puts the cursor at the end. Left selected, the next key typed would delete it all.
+        post(CGKeyCode(kVK_RightArrow), flags: [])
+        guard let text, box.isWhole(text) else { return nil }
+        return text
     }
 
     private static func isBlank(_ text: String) -> Bool {
@@ -424,14 +453,18 @@ final class CompressShortcut {
     @discardableResult
     private func press(_ letter: Character) -> Bool {
         guard let key = keyCode(for: letter) else { return false }
+        post(key, flags: .maskCommand)
+        return true
+    }
+
+    private func post(_ key: CGKeyCode, flags: CGEventFlags) {
         // A private source: with a shared one, macOS goes on thinking ⌘ is held down after the paste.
         let source = CGEventSource(stateID: .privateState)
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
-            event?.flags = .maskCommand
+            event?.flags = flags
             event?.post(tap: .cghidEventTap)
         }
-        return true
     }
 
     private func keyCode(for letter: Character) -> CGKeyCode? {

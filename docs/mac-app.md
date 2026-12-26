@@ -32,7 +32,8 @@ and how to check a download. The manual test list at the end is for every change
 4. If the box is not safe to take whole, nothing happens except a message that asks for a selection.
    That is the case for password boxes, windows that show a file, known document and code editors, document
    websites such as Google Docs, and more than 10,000 characters outside the known AI chats. In those chats
-   the box is always the prompt, so the limit is 200,000. The lists are in `TextBox.swift`.
+   the box is always the prompt, so the limit is 200,000. Apps built on Chromium report only the first 10,000
+   characters of a box, so for a longer prompt the app selects everything and copies it instead. The lists are in `TextBox.swift`.
 
 Without the Accessibility permission the shortcut reads the clipboard. In terminals it needs a
 selection and only offers Copy.
