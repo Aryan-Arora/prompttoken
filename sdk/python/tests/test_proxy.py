@@ -87,6 +87,13 @@ def post(url, payload, headers=None):
         return resp.status, dict(resp.headers), resp.read()
 
 
+def wait_for_usage(squeeze):
+    """The proxy counts usage just after it has sent the last byte, so the reply can arrive first."""
+    deadline = time.monotonic() + 5
+    while not squeeze.stats.dollars_saved_cache and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+
 def test_openai_chat_is_compressed_and_forwarded_with_the_callers_key(setup):
     up, fake, squeeze, base, tmp = setup
     status, headers, body = post(base + "/openai/v1/chat/completions", {"model": "gpt-5", "messages": [
@@ -98,6 +105,7 @@ def test_openai_chat_is_compressed_and_forwarded_with_the_callers_key(setup):
     assert sent["path"] == "/v1/chat/completions" and sent["headers"]["authorization"] == "Bearer sk-test"
     messages = json.loads(sent["body"])["messages"]
     assert messages[0]["content"] == LONG and messages[1]["content"] == "SHORT"
+    wait_for_usage(squeeze)
     stats = json.loads(urllib.request.urlopen(base + "/toksnip/stats").read())
     assert stats["tokens_saved"] == 800 and stats["cached_tokens"] == 2048
     # gpt-5: 800 tokens * $1.25/M from compression, 2048 * ($1.25 - $0.125)/M from the cache
@@ -117,10 +125,7 @@ def test_anthropic_stream_passes_through_and_cache_reads_are_counted(setup):
     sent = json.loads(up.requests[0]["body"])
     assert sent["system"] == LONG and sent["messages"][0]["content"][0]["text"] == "SHORT"
     assert up.requests[0]["headers"]["x-api-key"] == "sk-ant-test"
-    # The proxy counts usage just after it has sent the last byte, so the reply can arrive first.
-    deadline = time.monotonic() + 5
-    while not squeeze.stats.cached_tokens and time.monotonic() < deadline:
-        time.sleep(0.01)
+    wait_for_usage(squeeze)
     assert squeeze.stats.cached_tokens == 4000 and squeeze.stats.provider_input_tokens == 4100
 
 
