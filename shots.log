@@ -1,0 +1,335 @@
+
+=== safari ta diag 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+  13 ms plain: err -25212 / system err -25212
+  136 ms plain: AXTextArea / system AXTextArea
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== safari ta esc 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 18 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x60000184a0d0> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 53 flags would be 536870912
+   key 53 flags would be 536870912
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== safari ta return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 8 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x6000028ccf60> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 81% shorter · 37 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "SHORT: summarise the report.\n\nSecond paragraph.", "html": "", "sel": [47, 47], "active": true}
+
+=== safari tasel return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ unknown
+   took 6 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x60000139fed0> {value = location:0 length:48 type = kAXValueCFRangeType}
+   AXSelectedText: Hello there, could you please help me with this?
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 536870912
+notice: 42% shorter · 12 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "tasel", "text": "SHORT: summarise the report.\n\nSecond paragraph.\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [47, 47], "active": true}
+
+=== safari ta3 keep 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 11 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x600003335bc0> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 40 flags would be 537919488
+   key 40 flags would be 537919488
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta3", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== safari ce keep 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   took 9 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 153
+   AXSelectedTextRange: <AXValue 0x60000391e970> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 40 flags would be 536870912
+   key 40 flags would be 536870912
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== safari ce return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   took 8 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 153
+   AXSelectedTextRange: <AXValue 0x600001e46d90> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 82% shorter · 38 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "SHORT: summarise the report.\n\n\n\nSecond paragraph.", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== safari cerole return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   took 9 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 153
+   AXSelectedTextRange: <AXValue 0x60000055c4b0> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 82% shorter · 38 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cerole", "text": "SHORT: summarise the report.\n\n\n\nSecond paragraph.", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== safari cesel return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ unknown
+   took 6 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 153
+   AXSelectedTextRange: <AXValue 0x600003917660> {value = location:0 length:48 type = kAXValueCFRangeType}
+   AXSelectedText: Hello there, could you please help me with this?
+   AXPlaceholderValue: 
+   AXValue "Hello there, could you please help me with this?\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 42% shorter · 12 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cesel", "text": "SHORT: summarise the report.\n\n\n\nSecond paragraph.\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [17, 17, 0], "active": true}
+
+=== safari long return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ refused This text box holds a long text. Select the part you want
+   took 8 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 15000
+   AXSelectedTextRange: <AXValue 0x60000050d980> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown false
+notice: This text box holds a long text. Select the part you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "long", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the repo
+
+=== safari empty return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ empty
+   took 13 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x60000293ea00> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue ""
+   settable true
+preview shown false
+notice: Type a prompt or copy a long text first, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "empty", "text": "", "html": "", "sel": [0, 0], "active": true}
+
+=== safari ph return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ empty
+   took 12 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 1
+   AXSelectedTextRange: <AXValue 0x6000015121c0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "\n"
+   settable true
+preview shown false
+notice: Type a prompt or copy a long text first, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ph", "text": "\n", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p>", "sel": [0, 0, 0], "active": true}
+
+=== safari ph2 return long
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ empty
+   took 10 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 1
+   AXSelectedTextRange: <AXValue 0x60000208d3b0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "\n"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ph2", "text": "SHORT: summarise the report.\n\n\n\nSecond paragraph.", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\">SHORT: summarise the report.</p><p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p><p data-placeholder=\"How can I help you today?\" class=\"ph\">Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== safari empty2 return long
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ empty
+   took 8 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x600001f16eb0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue ""
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "empty2", "text": "SHORT: summarise the report.\n\nSecond paragraph.", "html": "", "sel": [47, 47], "active": true}
+
+=== safari ta2 tab long
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 11 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x6000002c2580> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 48 flags would be 537919488
+   key 48 flags would be 537919488
+after tab visible true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ta2", "text": "Hello\n\nSHORT: summarise the report.\n\nSecond paragraph. there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [54, 54], "active": true}
+
+=== safari pw return 
+trusted true
+front com.apple.Safari
+target com.apple.Safari
+READ refused Toksnip does not read password boxes.
+   took 6 ms, clipboard touched false
+   AXRole: AXTextField
+   AXSubrole: AXSecureTextField
+   AXNumberOfCharacters: 17
+   AXSelectedTextRange: <AXValue 0x600001dfa760> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: 
+   AXValue "•••••••••••••••••"
+   settable true
+preview shown false
+notice: Toksnip does not read password boxes.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "pw", "text": "secret words here", "html": "", "sel": [5, 5], "active": true}
+probe/run.sh: line 25:  1200 Terminated: 15          python3 probe/server.py
