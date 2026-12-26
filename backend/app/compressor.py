@@ -163,21 +163,28 @@ def _merge_spans(spans, n):
     return merged
 
 
-def _words(sentence):
-    return re.findall(r"[a-z0-9']+", sentence.lower())
-
-
 def _is_negation(word):
     return word in NEGATIONS or word.endswith("n't")
 
 
+# Include the first name, initials, non-ASCII words, signs and decimal parts.
+# A reminder prefix is optional in otherwise identical instructions.
+_REMINDER = re.compile(r"^\s*remember:\s*", re.I)
+_FACT_WORD = re.compile(r"[+−-]?\d+(?:[.,]\d+)*%?|[\w'’]+")
+
+
 def _signature(sentence):
-    words = _words(sentence)
+    words = _FACT_WORD.findall(_REMINDER.sub("", sentence))
+    facts = []
+    for index, word in enumerate(words):
+        normalized = word.lower().replace("’", "'")
+        if _is_negation(normalized):
+            facts.append((index, normalized))
+        elif not word.isascii() or any(c.isdigit() or c.isupper() for c in word):
+            facts.append((index, word))
     return {
-        "set": set(words),
-        "neg": {w for w in words if _is_negation(w)},
-        "nums": {w for w in words if any(c.isdigit() for c in w)},
-        "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
+        "set": {word.lower() for word in words},
+        "facts": facts,
         "n": len(words),
         "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
@@ -195,7 +202,7 @@ def _near_duplicate(a, b):
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
-    if a["neg"] != b["neg"] or a["nums"] != b["nums"] or a["names"] != b["names"]:
+    if a["facts"] != b["facts"]:
         return False
     overlap = len(a["set"] & b["set"]) / min(len(a["set"]), len(b["set"]))
     return overlap >= DUP_CONTAINMENT
