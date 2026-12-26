@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -116,6 +117,10 @@ def test_anthropic_stream_passes_through_and_cache_reads_are_counted(setup):
     sent = json.loads(up.requests[0]["body"])
     assert sent["system"] == LONG and sent["messages"][0]["content"][0]["text"] == "SHORT"
     assert up.requests[0]["headers"]["x-api-key"] == "sk-ant-test"
+    # The proxy counts usage just after it has sent the last byte, so the reply can arrive first.
+    deadline = time.monotonic() + 5
+    while not squeeze.stats.cached_tokens and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert squeeze.stats.cached_tokens == 4000 and squeeze.stats.provider_input_tokens == 4100
 
 
