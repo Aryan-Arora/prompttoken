@@ -10,10 +10,10 @@ import "./Account.css";
 
 const EXPIRED = "That reset link has expired or was already used. Enter your email to get a new one.";
 const HEADINGS = {
-  signin: ["Your saved workspace", "Welcome back"],
-  signup: ["Private by default", "Create your workspace"],
-  forgot: ["Password reset", "Get a reset link"],
-  reset: ["Password reset", "Choose a new password"],
+  signin: "Welcome back",
+  signup: "Create your workspace",
+  forgot: "Get a reset link",
+  reset: "Choose a new password",
 };
 const ACTIONS = { signin: "Sign in", signup: "Create account", forgot: "Email me a link", reset: "Change password" };
 
@@ -82,7 +82,6 @@ function AuthForm({ navigate, link, onLinkUsed }) {
   return (
     <div className="account-auth-layout">
       <aside className="account-value" aria-label="Why create an account">
-        <span className="account-kicker">Optional workspace</span>
         <h2>See what you save.</h2>
         <p>Start with 2 million API input tokens every month for free.</p>
         <ul>
@@ -103,8 +102,7 @@ function AuthForm({ navigate, link, onLinkUsed }) {
         </div>
         <form id="account-auth-panel" aria-labelledby="account-auth-title" onSubmit={submit}>
           <div className="account-form-heading">
-            <span>{HEADINGS[mode][0]}</span>
-            <h2 id="account-auth-title">{HEADINGS[mode][1]}</h2>
+            <h2 id="account-auth-title">{HEADINGS[mode]}</h2>
             {mode === "forgot" ? <p>Enter the email you signed up with.</p>
               : tab === mode && <p>Your prompts remain unsaved until you choose <strong>Save to account</strong>.</p>}
           </div>
@@ -244,7 +242,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div className="account-run-grid">
           {runs.map((run) => (
             <article className="panel account-run" key={run.id}>
-              <div><span className="account-kind">{run.kind}</span><time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time></div>
+              <div><span className="account-kind">{run.kind === "analysis" ? "Analysis" : "Compression"}</span><time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time></div>
               <h3>{run.title}</h3>
               <p>Prompt content stays unloaded until you choose to open this saved item.</p>
               <div className="account-run-actions">
