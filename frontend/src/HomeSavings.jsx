@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { promptExample } from "./promptExample.js";
 import useEntrance from "./useEntrance.js";
 import outputs from "./sampleOutputs.json";
@@ -54,10 +54,60 @@ function Receipt({ sample, calls }) {
   );
 }
 
+// The roll moves, but the printer stays at the final cut line. Measure that
+// stationary edge so scrolling during the feed cannot start the blade early.
+function useReceipt(section) {
+  const [paper, entrance] = useEntrance(0.5, section);
+  const [step, setStep] = useState(null);
+  const phase = entrance === "instant" ? "instant" : step ?? entrance;
+
+  useLayoutEffect(() => {
+    if (phase === "instant") return;
+    const printer = paper.current;
+    const strip = printer.querySelector(".receipt-offcut");
+    const blade = printer.querySelector(".receipt-blade");
+    const header = document.querySelector(".site-header");
+
+    function checkPosition() {
+      const line = printer.getBoundingClientRect().bottom;
+      const top = header?.getBoundingClientRect().bottom ?? 0;
+      // A jump can skip every intersection threshold, including the print.
+      if (line <= top) {
+        setStep("instant");
+      } else if (phase === "waiting" && line <= window.innerHeight) {
+        // A short screen or a fast jump can land directly on the bottom
+        // of the paper without ever showing half of it.
+        setStep("entered");
+      } else if (phase === "printed") {
+        const fall = 3 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const fits = strip.getBoundingClientRect().bottom + fall <= window.innerHeight;
+        // Keep the blade below the sticky header even in landscape.
+        if (fits || line <= top + blade.offsetHeight * 2) setStep("cutting");
+      }
+    }
+
+    checkPosition();
+    window.addEventListener("scroll", checkPosition, { passive: true });
+    window.addEventListener("resize", checkPosition);
+    return () => {
+      window.removeEventListener("scroll", checkPosition);
+      window.removeEventListener("resize", checkPosition);
+    };
+  }, [paper, phase]);
+
+  function advance(event) {
+    if (event.animationName === "feed-paper") {
+      setStep(event.currentTarget.dataset.cut === "true" ? "printed" : "instant");
+    }
+    if (event.animationName === "drop-strip") setStep("instant");
+  }
+  return [paper, phase, advance];
+}
+
 export default function SavingsPreview({ navigate, result, sampleId }) {
   const [calls, setCalls] = useState(1000);
   const section = useRef(null);
-  const [paper, phase] = useEntrance(0.5, section);
+  const [paper, phase, advance] = useReceipt(section);
   const selected = samples.find(sample => sample.id === sampleId);
   const draft = sampleId === "draft" && Boolean(result);
   const sample = draft ? { ...selected, ...result.count }
@@ -80,7 +130,8 @@ export default function SavingsPreview({ navigate, result, sampleId }) {
             {sample.action}
           </a>
         </div>
-        <div className="receipt-printer" ref={paper} data-motion={phase} data-cut={sample.before > sample.after}>
+        <div className="receipt-printer" ref={paper} onAnimationEnd={advance}
+          data-motion={phase} data-cut={sample.before > sample.after}>
           <Receipt sample={sample} calls={calls} />
         </div>
       </div>

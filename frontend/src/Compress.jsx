@@ -316,11 +316,10 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
   );
 }
 
-export default function Compress({ text, setText, tokenizerLabels, navigate }) {
+export default function Compress({ text, setText, spans, setSpans, tokenizerLabels, navigate }) {
   const labels = { ...DEFAULT_COUNTERS, ...tokenizerLabels };
   const requestRef = useRef(null);
   const editorRef = useRef(null);
-  const [spans, setSpans] = useState([]);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -341,24 +340,34 @@ export default function Compress({ text, setText, tokenizerLabels, navigate }) {
     (span) => span.start === selection.start && span.end === selection.end
   );
 
-  useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => () => {
+    requestRef.current?.abort();
+    uploadRef.current += 1;
+  }, []);
 
   const clearResult = () => {
     setResult(null);
     setError("");
   };
 
-  const changeText = (value) => {
+  const changeText = (value, exampleId) => {
+    // Keep refresh and shared links on the selected example. Never put a
+    // draft, a file name or the contents of an upload in the URL.
+    if (exampleId || window.location.search.includes("example=")) {
+      const url = new URL(window.location.href);
+      if (exampleId) url.searchParams.set("example", exampleId);
+      else url.searchParams.delete("example");
+      if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+    }
     uploadRef.current += 1; // a file still being read must not overwrite newer text
     setUpload({ reading: false, note: "", error: "" });
     setText(value);
     setSelection({ start: 0, end: 0 });
-    setSpans([]);
     clearResult();
   };
 
   const loadExample = (example, focus = true) => {
-    changeText(example.text);
+    changeText(example.text, example.id);
     setMethod(example.method ?? "auto");
     setQuery("");
     track("sample_used", { page: "compress" });
@@ -377,11 +386,12 @@ export default function Compress({ text, setText, tokenizerLabels, navigate }) {
     if (!file || loading) return;
     uploadRef.current += 1;
     const ticket = uploadRef.current;
+    clearResult();
     setUpload({ reading: true, note: "", error: "" });
     try {
       const { text: content, kind } = await readDocument(file);
-      track("upload_file", { type: fileType(file.name) });
       if (ticket !== uploadRef.current) return;
+      track("upload_file", { type: fileType(file.name) });
       changeText(content);
       const advice = kind === "pdf" ? " Check the text: tables and columns can come out jumbled."
         : "";
@@ -410,7 +420,8 @@ export default function Compress({ text, setText, tokenizerLabels, navigate }) {
     clearResult();
   };
 
-  const missingInput = !text.trim() ? "Enter a prompt to start."
+  const missingInput = upload.reading ? "Reading the new file…"
+    : !text.trim() ? "Enter a prompt to start."
     : config.needsQuery && !query.trim() ? "Enter the question the prompt should answer."
     : !counters.length ? "Select at least one token counter."
     : "";
