@@ -1,0 +1,183 @@
+
+=== chrome ta esc 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 591 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== chrome ta return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 559 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== chrome tasel return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 558 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Nothing to shorten here.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "tasel", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [0, 48], "active": true}
+
+=== chrome ce keep 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 528 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== chrome ce return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 562 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== chrome cerole return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 553 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cerole", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== chrome cesel return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 537 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Nothing to shorten here.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cesel", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [0, 48, 48], "active": true}
+
+=== chrome long return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 558 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "long", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the repo
+
+=== chrome empty return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 542 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "empty", "text": "", "html": "", "sel": [0, 0], "active": true}
+
+=== chrome ph return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 565 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ph", "text": "\n", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p>", "sel": [0, 0, 0], "active": true}
+
+=== chrome ph2 return long
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 563 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown true
+notice: 
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ph2", "text": "\n", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p>", "sel": [0, 0, 0], "active": true}
+
+=== chrome empty2 return long
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 569 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown true
+notice: 
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "empty2", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== chrome ta2 tab long
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 565 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown true
+after tab visible true
+notice: 
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ta2", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== chrome pw return 
+trusted true
+front com.google.Chrome
+target com.google.Chrome
+READ unknown
+   took 572 ms, clipboard touched false
+   AXFocusedUIElement: error -25212
+preview shown false
+notice: Select the text you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "pw", "text": "secret words here", "html": "", "sel": [5, 5], "active": true}
