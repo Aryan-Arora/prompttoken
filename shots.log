@@ -1,0 +1,32 @@
+/dev/disk5s1        	Apple_HFS                      	/Volumes/Toksnip
+Applications
+Read me first.txt
+Toksnip.app
+== typed prompt, Return
+page ta: {"c": "ta", "full": 94, "end": " the report.", "text": "Could you help me with this?\n\nI would really like you to write a short summary of the report.\n", "html": "", "sel": [94, 94], "active": true}
+clip: CLIP
+== undo
+page ta: {"c": "ta", "full": 150, "end": " in advance!", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [0, 150], "active": true}
+== document from clipboard, then K
+page empty3: {"c": "empty3", "full": 0, "end": "", "text": "", "html": "", "sel": [0, 0], "active": true}
+== document, Return
+page empty3: {"c": "empty3", "full": 644, "end": "avel Policy.", "text": "Acme Travel Policy. Employees must book flights at least 14 days in advance. The policy applies to all full-time staff in India and Singapore.\n\nMeals are reimbu", "html": "", "sel": [644, 644], "active": true}
+== stats
+total 40
+drwxr-xr-x   5 runner  staff    160 Dec 26 16:18 .
+drwx------+ 34 runner  staff   1088 Dec 26 16:17 ..
+drwx------  51 runner  staff   1632 Dec 26 16:17 results
+-rw-------   1 runner  staff  20480 Dec 26 16:18 stats.db
+drwx------   4 runner  staff    128 Dec 26 16:17 tiktoken-cache
+    tokens_before INTEGER NOT NULL,
+    tokens_after INTEGER NOT NULL,
+    warnings TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX runs_at ON runs (at);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+1|1798301905|shortcut||rules|gpt-4o|33|21|
+2|1798301931|shortcut||rules|gpt-4o|532|147|
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+== quit leaves nothing
+probe/e2e.sh: line 23:  3826 Terminated: 15          /Applications/Toksnip.app/Contents/MacOS/Toksnip > shots/app.log 2>&1
+none
