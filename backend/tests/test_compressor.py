@@ -91,3 +91,23 @@ def test_sentence_units_keep_abbreviations_and_list_numbers_together():
 def test_dropping_a_sentence_keeps_the_paragraph_break():
     units = compressor.sentence_units("One. Two.\n\nThree.")
     assert compressor.join_kept(units, [True, False, True]) == "One.\n\nThree."
+
+
+def test_distinct_assignments_are_not_duplicates_in_lint_or_compression():
+    from app import lint
+
+    pairs = [
+        ("Alice should prepare", "Bob should prepare"),
+        ("Élodie should prepare", "Émile should prepare"),
+        ("J Lee should prepare", "T Lee should prepare"),
+        ("Ask Alice to help Bob prepare", "Ask Bob to help Alice prepare"),
+        ("Use 10 pages and 20 charts for", "Use 20 pages and 10 charts for"),
+        ("Record -4 for", "Record +4 for"),
+        ("Do not sign but do print", "Do sign but do not print"),
+        ("You can’t share", "You can share"),
+    ]
+    for first, second in pairs:
+        tail = " the quarterly inventory report before the team meeting on Friday."
+        text = first + tail + " " + second + tail
+        assert compress(text)["compressed"] == text
+        assert not any(flag["kind"] == "repeated" for flag in lint.lint(text)["flags"])

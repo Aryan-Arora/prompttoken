@@ -13,11 +13,13 @@ const Compress = lazy(() => import("./Compress.jsx"));
 const DesktopStats = lazy(() => import("./DesktopStats.jsx"));
 const Feedback = lazy(() => import("./Feedback.jsx"));
 const InfoPages = lazy(() => import("./InfoPages.jsx"));
+const Owner = lazy(() => import("./Owner.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 if (DESKTOP_BUILD) import("./Desktop.css");
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
+  { path: "/connect-logs", label: "Connect Loki or Datadog" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
@@ -41,17 +43,18 @@ const pages = DESKTOP_BUILD ? [
   { path: "/mcp", label: "MCP" },
 ];
 const desktopPaths = DESKTOP_BUILD ? ["/", "/activity", "/settings"] : [];
+const navigation = DESKTOP_BUILD ? pages : pages.filter(({ path }) => path !== "/");
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
 
 const sample = "Please, kindly summarize the report in order to save time.";
 const fallbackLabels = {
   "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
-  "gpt-oss": "OpenAI gpt-oss (o200k_harmony)",
+  "openai-harmony": "OpenAI gpt-oss (o200k_harmony)",
   "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4 (cl100k_base)",
   llama: "Llama-style comparison (TinyLlama 1.1B)",
   qwen3: "Qwen 3 (Qwen3-0.6B tokenizer)",
-  mistral: "Mistral v3 (Mistral-7B-Instruct-v0.3)",
+  "mistral-v3": "Mistral v3 (Mistral-7B-Instruct-v0.3)",
   bert: "BERT base uncased (WordPiece)",
   gpt2: "GPT-2 legacy tokenizer",
 };
@@ -74,14 +77,16 @@ export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
   const [path, setPath] = useState(() => initialPath ?? currentPath());
   const [visited, setVisited] = useState(() => [path]);
-  const [text, setText] = useState(sample);
+  const [text, setDraftText] = useState(sample);
+  const [spans, setSpans] = useState([]);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const infoPage = infoPages.find((entry) => entry.path === path);
   const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
-  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || notFound;
+  const ownerPage = path === "/owner" && !DESKTOP_BUILD ? { path: "/owner", label: "Owner" } : null;
+  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || ownerPage || notFound;
   const isHome = page.path === "/";
   const isWorkspace = workspacePaths.includes(page.path);
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
@@ -134,6 +139,13 @@ export default function App({ initialPath }) {
     return () => controller.abort();
   }, [catalogAttempt, needsCatalog]);
 
+  // Protection belongs to the shared draft, even while Compress is unmounted.
+  // Offsets stop being valid as soon as either editor replaces the text.
+  function setText(value) {
+    if (value !== text) setSpans([]);
+    setDraftText(value);
+  }
+
   function retryCatalog() {
     setCatalogError(false);
     setCatalogAttempt((attempt) => attempt + 1);
@@ -147,7 +159,7 @@ export default function App({ initialPath }) {
 
   function openPage({ pathname: next, search = "", hash = "" }) {
     const destination = `${next}${search}${hash}`;
-    if (next === path && !hash) {
+    if (next === path && !hash && !window.location.hash) {
       setMenuOpen(false);
       window.scrollTo(0, 0);
       return;
@@ -157,7 +169,11 @@ export default function App({ initialPath }) {
     setPath(next);
     setMenuOpen(false);
     if (anchor) {
-      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
+      requestAnimationFrame(() => {
+        const target = document.getElementById(anchor);
+        target?.scrollIntoView();
+        if (anchor === "pricing") target?.focus({ preventScroll: true });
+      });
     } else {
       window.scrollTo(0, 0);
     }
@@ -186,24 +202,16 @@ export default function App({ initialPath }) {
             </button>
           )}
           <nav id="main-navigation" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-            {pages.map((entry) => (
+            {navigation.map((entry) => (
               <a key={entry.path} href={entry.path} onClick={navigate}
                 aria-current={page.path === entry.path ? "page" : undefined}>
                 {entry.label}
               </a>
             ))}
-            {!DESKTOP_BUILD && authConfigured && (
-              <a className="site-nav-account" href="/account" onClick={navigate}
-                aria-current={page.path === "/account" ? "page" : undefined}>
-                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
-              </a>
-            )}
-            {!DESKTOP_BUILD && !authConfigured && (
-              <a className="site-nav-account" href="/start" onClick={navigate}>Get started</a>
-            )}
+            {!DESKTOP_BUILD && <a href="/#pricing" onClick={navigate}>Pricing</a>}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className={authLoading || user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+            <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
               {user && <span className="header-account-dot" aria-hidden="true" />}
               {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
             </a>
@@ -218,7 +226,7 @@ export default function App({ initialPath }) {
       <main id="main-content" className={isHome && !DESKTOP_BUILD ? "home" : "workspace"} tabIndex={-1}>
         {isWorkspace && catalogError && (
           <div className="workspace-notice">
-            <p role="status">The tokenizer list couldn’t load. Check the local API connection.</p>
+            <p role="status">The tokenizer list couldn’t load. You can still try the built-in list.</p>
             <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
           </div>
         )}
@@ -228,7 +236,10 @@ export default function App({ initialPath }) {
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} />}
+        {page.path === "/compress" && (
+          <Compress text={text} setText={setText} spans={spans} setSpans={setSpans}
+            tokenizerLabels={tokenizerLabels} navigate={navigate} />
+        )}
         {(page.path === "/benchmarks" || visited.includes("/benchmarks")) && (
           <div hidden={page.path !== "/benchmarks"}>
             <Benchmark tokenizerLabels={tokenizerLabels} />
@@ -245,6 +256,7 @@ export default function App({ initialPath }) {
         )}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
+        {ownerPage && <Owner navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}

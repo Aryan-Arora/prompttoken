@@ -8,8 +8,6 @@
   align-items: stretch;
   overflow: hidden;
   border-color: color-mix(in srgb, var(--signal) 12%, var(--line));
-  background: linear-gradient(135deg, var(--surface) 0 55%, var(--surface-inset));
-  box-shadow: 0 24px 70px #0003, inset 0 1px #ffffff08;
 }
 
 .cp-form-section {
@@ -185,7 +183,6 @@
 .cp-small-button.button {
   min-height: 2.3rem;
   padding: .45rem .8rem;
-  border-radius: .55rem;
   font-size: .86rem;
   white-space: nowrap;
 }
@@ -696,7 +693,7 @@
   font-size: 0.875rem;
 }
 
-.cp-panel { border-color: #ffffff1b; background: linear-gradient(160deg, #111115, #0b0b0e); box-shadow: 0 24px 70px #0005, inset 0 1px #ffffff0b; }
+.cp-panel { border-color: #ffffff1b; background: var(--surface); }
 .cp-panel-heading h2, .cp-panel-heading h3 { letter-spacing: -.035em; }
 .cp-output-grid .cp-panel { min-height: 22rem; }
 .cp-output-text { line-height: 1.75; }
@@ -754,7 +751,7 @@
   letter-spacing:0;
   padding:.38rem .52rem;
 }
-.cp-stat { background: linear-gradient(150deg, var(--surface-raised), var(--surface)); gap: .7rem; }
+.cp-stat { background: var(--surface); gap: .7rem; }
 .cp-stat .cp-token-counts dd { font-family: inherit; font-size: clamp(1.55rem, 2.5vw, 2.25rem); }
 .cp-token-counts > div + div { padding-left:1.25rem; border-left:1px solid var(--line); }
 .cp-savings-track { mask-image: repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 9px); height:.5rem; margin: 0; }
@@ -762,5 +759,5 @@
 .cp-form .cp-editor-field:focus-within { border-color: var(--signal); }
 @media (max-width: 420px) {
   .cp-examples { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .cp-examples .button { min-height: 2.5rem; }
+  .cp-examples .button { min-height: 2.75rem; }
 }

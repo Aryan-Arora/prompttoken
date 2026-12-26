@@ -192,6 +192,10 @@
      "functions": []
     }
    },
+   "error_check": {
+    "found": 1,
+    "kept": 1
+   },
    "lost": [],
    "meaning_changes": [],
    "tokens": {
@@ -242,6 +246,10 @@
    "protected": {
     "total": 0,
     "intact": 0
+   },
+   "error_check": {
+    "found": 1,
+    "kept": 1
    },
    "lost": [],
    "meaning_changes": [],

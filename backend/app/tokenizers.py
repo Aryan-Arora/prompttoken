@@ -117,20 +117,34 @@ def tokenize(text: str, tokenizer_id: str) -> dict:
 
     if spec["family"] == "tiktoken":
         enc = load(tokenizer_id)
-        ids = enc.encode(text)
-        tokens = [{"id": tid, "text": enc.decode([tid])} for tid in ids]
+        # A pasted transcript is user text, even if it contains a chat delimiter.
+        ids = enc.encode_ordinary(text)
+        source, starts = enc.decode_with_offsets(ids)
+        tokens = _source_tokens(source, ids, starts)
         return {"tokens": tokens, "count": len(tokens)}
 
     if spec["family"] == "hf":
         tok = load(tokenizer_id)
-        ids = tok.encode(text, add_special_tokens=False)
-        pieces = tok.convert_ids_to_tokens(ids)
-        # Common BPE tokenizers expose visible whitespace markers. Swap them
-        # back so the highlighter remains readable across model families.
-        tokens = [
-            {"id": tid, "text": piece.replace("▁", " ").replace("Ġ", " ").replace("Ċ", "\n")}
-            for tid, piece in zip(ids, pieces)
-        ]
+        if tokenizer_id != "bert" and tok.is_fast:
+            # Byte-level vocabularies can expose raw UTF-8 bytes or artificial
+            # leading spaces. Use the original string for the display instead.
+            encoded = tok.backend_tokenizer.encode(text, add_special_tokens=False)
+            tokens = _source_tokens(text, encoded.ids, [start for start, _ in encoded.offsets])
+        else:
+            # Preserve WordPiece's explicit continuation markers.
+            ids = tok.encode(text, add_special_tokens=False)
+            tokens = [{"id": tid, "text": piece}
+                      for tid, piece in zip(ids, tok.convert_ids_to_tokens(ids))]
         return {"tokens": tokens, "count": len(tokens)}
 
     raise ValueError(f"unhandled tokenizer family for '{tokenizer_id}'")
+
+
+def _source_tokens(source, ids, starts):
+    """Show each character once, even when its bytes span several tokens.
+
+    Repeated start offsets give the earlier pieces empty text. Keep every ID
+    and let the last piece display the completed character.
+    """
+    return [{"id": tid, "text": source[start:end]}
+            for tid, start, end in zip(ids, starts, starts[1:] + [len(source)])]

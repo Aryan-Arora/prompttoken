@@ -1,3 +1,4 @@
+import { track } from "./analytics.js";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL, friendlyError } from "./api.js";
@@ -6,16 +7,21 @@ import { samples } from "./HomeSavings.jsx";
 import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
+import NextStep from "./NextStep.jsx";
+import { errorCheckText, nextStep } from "./nextStep.js";
 import "./Playground.css";
 
-function ReviewNotes({ result }) {
+function ReviewNotes({ result, text }) {
   if (!result) return null;
   const route = result.auto?.route;
+  const checked = errorCheckText(result);
   return (
     <div className="play-review" role="status">
+      {checked && <p><strong>{checked}</strong> Counted by comparing the output with your text.</p>}
+      {result.auto?.question?.detected && <p>Question found in your text: <q>{result.auto.question.text}</q></p>}
       {route === "logs" && <p>Check identifiers and timings in grouped lines.</p>}
       {route === "query" && <p>Whole sentences were removed. Review the changes before using this answer context.</p>}
-      {result.auto && !result.count.saved && <p>{result.auto.reason}</p>}
+      {result.auto && !result.count.saved && !nextStep(text, result) && <p>{result.auto.reason}</p>}
       {result.warnings?.map((warning, i) => <p key={i}>{warning.message}</p>)}
       {!!result.lost?.length && <p>Check removed details including {result.lost.slice(0, 5).map(item => item.token).join(", ")}.</p>}
     </div>
@@ -50,7 +56,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
     editor.current?.focus({ preventScroll: true });
   }
 
-  async function compress() {
+  async function compress(query = "") {
     if (!draft.text.trim() || request.current) return;
     const controller = new AbortController();
     request.current = controller;
@@ -64,7 +70,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-        body: JSON.stringify({ text: draft.text, method: "auto", level: "medium", tokenizers: ["gpt-4o"] }),
+        body: JSON.stringify({ text: draft.text, query, method: "auto", level: "medium", tokenizers: ["gpt-4o"] }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -75,6 +81,8 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
       const count = body.tokens?.["gpt-4o"];
       if (!count) throw new Error("The GPT-4o tokenizer is unavailable. Try another counter in the full editor.");
       setDraft({ text: draft.text, result: { ...body, count } });
+      track("compress", { method: "auto", level: "medium", route: body.auto?.route, saved: count.saved_pct,
+        warned: body.warnings?.length ? "yes" : "no", signed_in: body.receipt ? "yes" : "no" });
     } catch (issue) {
       setError(controller.signal.aborted ? friendlyError(null, 504) : friendlyError(issue));
     } finally {
@@ -85,7 +93,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   }
 
   return (
-    <section id="playground" aria-label="Compression playground" className="play site-width">
+    <section id="playground" aria-label="Compression playground" className="play site-width" data-sample={sampleId}>
       <div className="play-signal" aria-hidden="true" />
       <div className="play-toolbar">
         <div role="group" aria-label="Choose text to compress" className="play-tabs">
@@ -98,11 +106,10 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
         {own ? (
           <button type="button" className="play-open" onClick={editDraft}>
             {draft.text.trim() ? "Open full editor" : "Load a sample prompt"}
-            <span aria-hidden="true">{draft.text.trim() ? "↗" : "↙"}</span>
           </button>
         ) : (
           <a className="play-open" href={"/compress?example=" + sampleId} onClick={navigate}>
-            Open full editor <span aria-hidden="true">↗</span>
+            Open full editor
           </a>
         )}
       </div>
@@ -131,24 +138,26 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           <span>Kept in this sample</span>
           <strong>2,384 ms slow query</strong>
           <strong>502 payment timeout</strong>
-          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log ↗</a>
+          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log</a>
         </div>
       )}
-      {own && <ReviewNotes result={result} />}
+      {own && <ReviewNotes result={result} text={draft.text} />}
+      {own && result && <NextStep text={draft.text} result={result} ask={compress} pending={pending}
+        showSample={event => { event.preventDefault(); choose("logs"); }} />}
       {own && error && <p className="play-error" role="alert">{error}</p>}
       <div className="play-footer">
         <span id="play-note" role="status">
           {own ? pending ? "Compressing your text…" : result
-            ? `${count.before.toLocaleString()} → ${count.after.toLocaleString()} tokens${room && ` · ${room} for this text`} · Auto · GPT-4o tokenizer`
+            ? `${count.before.toLocaleString()} to ${count.after.toLocaleString()} tokens${room && `, ${room} for this text`}. Auto with the GPT-4o tokenizer.`
             : "Remove secrets first. Pressing Compress sends this text to the Toksnip API."
-            : `Sample · ${sample.method === "rules" ? "Rule-based cleanup" : "Auto · Medium"}${room && ` · ${room} for this text`} · GPT-4o tokenizer${sampleId === "logs" ? ". The slow query and the failed payment stay in the output." : ""}`}
+            : `${sample.method === "rules" ? "Rule-based cleanup" : "Auto at Medium"}${room && `, ${room} for this text`}. GPT-4o tokenizer.`}
         </span>
         <div>
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}
           {output && <CopyButton key={sampleId} text={output} />}
-          {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text <span aria-hidden="true">→</span></button>}
-          {own && !result && <button className="button button-primary" onClick={compress} disabled={pending || !draft.text.trim()}>Compress</button>}
-          {result && <a className="button button-primary" href="#savings">Monthly estimate ↓</a>}
+          {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text</button>}
+          {own && !result && <button className="button button-primary" onClick={() => compress()} disabled={pending || !draft.text.trim()}>Compress</button>}
+          {result && <a className="button button-primary" href="#savings">Monthly estimate</a>}
         </div>
       </div>
     </section>

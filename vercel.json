@@ -6,7 +6,7 @@
       "trailingSlash": false,
       "rewrites": [
         {
-          "source": "/:page(analyze|compress|benchmarks|log-compressor|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account)",
+          "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|owner)",
           "destination": "/:page.html"
         }
       ]
@@ -75,6 +75,15 @@
       ]
     },
     {
+      "source": "/owner",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/account",
       "headers": [
         {
@@ -118,7 +127,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(analyze|compress|benchmarks|log-compressor|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account).html",
+      "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|owner).html",
       "destination": "/:page",
       "permanent": true
     },

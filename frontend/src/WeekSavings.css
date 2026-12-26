@@ -1,0 +1,23 @@
+.week-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.5rem; align-items: stretch; }
+.week-total { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+.week-total > strong { font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.week-total p { margin: 0; color: var(--muted); }
+.week-total dl { display: grid; margin: 0; }
+.week-total dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+.week-total dt { color: var(--muted); }
+.week-total dd { margin: 0; font-variant-numeric: tabular-nums; }
+.week-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 13rem; margin: 0; padding: 1rem; list-style: none; background: var(--surface-inset); border: 1px solid var(--line); border-radius: .8rem; }
+.week-bars li { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: .4rem; }
+.week-bars li:hover { background: #ffffff09; }
+.week-plot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: .35rem; border-bottom: 1px solid var(--line-strong); }
+.week-plot small { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.week-plot i { width: min(60%, 1.5rem); border-radius: 4px 4px 0 0; background: var(--subtle); }
+.is-today .week-plot i { background: var(--ink); }
+.week-plot i.is-added { background: repeating-linear-gradient(135deg, var(--accent-secondary) 0 2px, var(--line) 2px 5px); }
+.week-day { padding-top: .5rem; color: var(--muted); font-size: .78rem; text-align: center; }
+.is-today .week-day, .is-today .week-plot small { color: var(--ink); font-weight: 650; }
+.week-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.week-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.week-notes p { margin: 0; color: var(--muted); font-size: .85rem; }
+.week-notes strong { color: var(--ink); }
+@media (max-width: 760px) { .week-body, .week-notes { grid-template-columns: minmax(0, 1fr); } .week-notes { gap: .8rem; } }

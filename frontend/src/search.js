@@ -3,8 +3,8 @@
 export const origin = "https://toksnip.com";
 export const pages = {
   "/": [
-    "Prompt & Log Compression for Developers | Toksnip",
-    "Cut input tokens before sending prompts, logs or documents to an LLM. See every edit, protect instructions and compare token savings in Toksnip.",
+    "Make Your AI Limits Last Longer: Prompt Compression | Toksnip",
+    "Shorten prompts, logs and documents before you send them to ChatGPT, Claude, Gemini or any AI model. See every edit and compare token counts.",
   ],
   "/claude-code-limit": [
     "Claude Code Usage Limit: How to Make It Last | Toksnip",
@@ -13,6 +13,10 @@ export const pages = {
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
     "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
+  ],
+  "/connect-logs": [
+    "Send Loki and Datadog Logs to Claude With Fewer Tokens | Toksnip",
+    "Fetch Grafana Loki or Datadog logs from your terminal or Claude Code, group the repeated lines and check that every distinct warning and error is still there.",
   ],
   "/mcp": [
     "Local MCP Server for Claude Code, Cursor and VS Code | Toksnip",
@@ -78,13 +82,13 @@ export function metadata(path) {
   const page = Object.hasOwn(pages, path) && pages[path];
   if (!page) {
     return {
-      title: path === "/account" ? "Account | Toksnip" : "Page not found | Toksnip",
+      title: { "/account": "Account | Toksnip", "/owner": "Owner | Toksnip" }[path] || "Page not found | Toksnip",
       meta: { robots: "noindex" },
     };
   }
   const [title, description] = page;
   const canonical = origin + path;
-  const imageAlt = "Toksnip. Compress prompts. Cut token costs.";
+  const imageAlt = "Toksnip. Make your AI limits last longer.";
   const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/" };
   const graph = [website, {
     "@type": path === "/docs" ? "TechArticle" : "WebPage",

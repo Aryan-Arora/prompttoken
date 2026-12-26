@@ -18,7 +18,7 @@ earlier result used. A method is "adopted" only if it passes; otherwise it stays
 import math
 import re
 
-from . import compressor, lm_pruner
+from . import compressor, lm_pruner, writing
 
 K1, B = 1.2, 0.75
 NEIGHBOUR_WEIGHT = 0.5
@@ -156,10 +156,44 @@ def has_material_block(text):
     return False
 
 
+# The same for text that is not in Latin letters. Hindi and Chinese have their own patterns.
+# For every script, a short first or last paragraph is kept whole, because that is where people type
+# what they want done with the text they pasted.
+_INSTRUCTION_OTHER = re.compile(
+    r"^\s*(?:कृपया|केवल|सिर्फ|सिर्फ़|आप एक|तुम एक)(?!\S)"
+    r"|(?<!\S)(?:करें|कीजिए|कीजिये|करो|दें|दीजिए|दीजिये|लिखें|लिखिए|लिखो|बताएं|बताएँ|बताइए|बताओ|रखें|रखिए|बनाएं|बनाएँ|"
+    r"बदलें|जोड़ें|हटाएं|हटाएँ)\s*[।.!|]*\s*$"
+    r"|^\s*(?:请|請|你是|您是|你的任务|你的任務|务必|務必)"
+    r"|(?:只|仅|僅)(?:能|可|需|要)?(?:根据|根據|依据|依據|基于|基於|使用|用|回答|输出|輸出|参考|參考)"
+    r"|(?:不要|请勿|請勿|切勿|禁止|不得|不可|不能|别)(?:自行|随意|隨意)?(?:编造|編造|透露|泄露|洩露|猜|假设|假設|添加|修改|更改|改变|改變|"
+    r"省略|提及|提到|回答|输出|輸出|翻译|翻譯|重复|重複|解释|解釋|包含)"
+    r"|如果[^。！？\n]{0,60}(?:请|請|就说|就說|则回答|則回答|回答|回复|回覆|告诉我|告訴我)"
+    r"|(?:用|以|使用)\s*(?:中文|英文|英语|英語|JSON|Markdown|表格|列表|要点|要點)"
+    r"|(?:不超过|不超過|最多|少于|少於|控制在)\s*\d+\s*(?:个|個)?(?:字|词|詞|句|条|條|点|點|段)",
+    re.I,
+)
+SHORT_PARAGRAPH = 60  # words, or Chinese characters
+
+
+def other_script_spans(text):
+    if not writing.main_script(text):
+        return []
+    spans = []
+    for start, _, piece in compressor.sentence_units(text):
+        if _INSTRUCTION_OTHER.search(piece):
+            lead = len(piece) - len(piece.lstrip())
+            spans.append({"start": start + lead, "end": start + len(piece.rstrip())})
+    lines = [m for m in re.finditer(r"[^\n]+", text) if m.group().strip()]
+    if len(lines) > 1:
+        spans += [{"start": m.start(), "end": m.end()} for m in (lines[0], lines[-1])
+                  if writing.size(m.group()) <= SHORT_PARAGRAPH]
+    return spans
+
+
 def instruction_spans(text):
     """Spans the Auto route must never drop: directive sentences (rule_spans), sentences that set a
     constraint anywhere in them, and the instruction block that precedes a "Context:"-style header."""
-    spans = rule_spans(text)
+    spans = rule_spans(text) + other_script_spans(text)
     for m in re.finditer(r"[^.!?\n]+[.!?]*", text):
         piece = m.group()
         if piece.strip() and _INSTRUCTION.search(piece):

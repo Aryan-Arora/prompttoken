@@ -9,4 +9,4 @@ export const SUPPORT_EMAIL = import.meta.env.VITE_TOKSNIP_SUPPORT_EMAIL?.trim() 
 export const OPERATOR_ADDRESS = import.meta.env.VITE_TOKSNIP_OPERATOR_ADDRESS?.trim() || "";
 export const CONTACT_PHONE = import.meta.env.VITE_TOKSNIP_CONTACT_PHONE?.trim() || "";
 export const LEGAL_JURISDICTION = import.meta.env.VITE_TOKSNIP_JURISDICTION?.trim() || "";
-export const LEGAL_UPDATED = "22 December 2026";
+export const LEGAL_UPDATED = "25 December 2026";

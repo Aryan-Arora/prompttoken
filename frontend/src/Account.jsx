@@ -3,6 +3,8 @@ import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { clearResetLink, resetLink } from "./resetLink.js";
+import SharedComputers from "./SharedComputers.jsx";
+import WeekSavings from "./WeekSavings.jsx";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Account.css";
 
@@ -124,6 +126,7 @@ function AuthForm({ navigate, link, onLinkUsed }) {
 function SavedWorkspace({ navigate, restoreText }) {
   const { user, signOut, deleteAccount, apiFetch } = useAuth();
   const [runs, setRuns] = useState([]);
+  const [owner, setOwner] = useState(false);
   const [nextCursor, setNextCursor] = useState(null);
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
@@ -133,6 +136,14 @@ function SavedWorkspace({ navigate, restoreText }) {
   const [deletePassword, setDeletePassword] = useState("");
   const [accountDeleteError, setAccountDeleteError] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    // Only decides whether to show the link: the server checks again before it sends any numbers.
+    apiFetch("/account").then((response) => response.ok ? response.json() : null)
+      .then((body) => { if (active) setOwner(body?.owner === true); }).catch(() => {});
+    return () => { active = false; };
+  }, [apiFetch]);
 
   useEffect(() => {
     let active = true;
@@ -210,13 +221,18 @@ function SavedWorkspace({ navigate, restoreText }) {
         <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
       </section>
       <nav className="account-shortcuts" aria-label="Dashboard sections">
+        <a href="#week-title">This week</a>
         <a href="#savings-title">Savings</a>
+        <a href="#computers-title">Your computers</a>
         <a href="#keys-title">API keys</a>
         <a href="#plan-title">Plan</a>
         <a href="#audit-title">Audit log</a>
         <a href="#saved-work-title">Saved work</a>
+        {owner && <a href="/owner" onClick={navigate}>Everyone's savings</a>}
       </nav>
+      <WeekSavings navigate={navigate} />
       <SavingsPanel navigate={navigate} />
+      <SharedComputers />
       <ApiKeysPanel />
       <PlanPanel />
       <TeamPanel />
@@ -249,7 +265,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div>
           <span>Account controls</span>
           <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, your usage counts and API keys, then removes your Neon sign-in identity. This cannot be undone.</p>
+          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then removes your Neon sign-in identity. This cannot be undone.</p>
         </div>
         {!showAccountDelete ? (
           <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>

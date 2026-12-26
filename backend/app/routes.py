@@ -4,14 +4,14 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, pricing, result_store, saved_runs,
-               services, teams, usage, weekly_email)
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, owner, pricing, result_store, saved_runs,
+               services, shared_savings, teams, usage, weekly_email)
 from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, FeedbackRequest, LintRequest, RunRequest,
-                         SavedRunRequest, TeamJoinRequest,
+                         SavedRunRequest, SharedComputerRequest, SharedConnectRequest, SharedSavingsRequest, TeamJoinRequest,
                          TokenizeRequest)
 from .auth import get_current_user, verify_access_token
 from .origins import require_trusted_browser_origin
@@ -160,6 +160,49 @@ def event_summary(days: int = Query(30, ge=1, le=365), authorization: str | None
     return events.summary(days)
 
 
+@router.get("/owner/savings", include_in_schema=False)
+def owner_savings(response: Response, days: int = Query(30, ge=1, le=90), user: dict = Depends(owner.require_owner)):
+    """Totals for the owner page. Everyone else gets the same 404 as for a page that does not exist."""
+    response.headers["Cache-Control"] = "private, no-store"
+    return owner.summary(days)
+
+
+@router.post("/shared-savings", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def share_savings(req: SharedSavingsRequest):
+    """Daily totals from a computer whose owner switched sharing on (see app/share.py)."""
+    shared_savings.record(str(req.id), req.days)
+
+
+@router.post("/shared-savings/connect", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def connect_shared_computer(req: SharedConnectRequest):
+    shared_savings.connect(str(req.id), req.code)
+
+
+@router.post("/shared-savings/delete", status_code=204, include_in_schema=False,
+             dependencies=[Depends(require_trusted_browser_origin)])
+def delete_shared_computer(req: SharedComputerRequest):
+    """Whoever holds the random id can delete what was sent under it."""
+    shared_savings.delete_computer(str(req.id))
+
+
+@router.get("/account/shared-savings")
+def account_shared_savings(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_current_user)):
+    """Savings shared by the computers this account connected. Self-reported, so never part of /account/usage."""
+    return shared_savings.for_account(user["sub"], days)
+
+
+@router.post("/account/shared-savings/code", status_code=201, dependencies=[Depends(require_trusted_browser_origin)])
+def create_shared_code(user: dict = Depends(get_current_user)):
+    return shared_savings.create_code(user["sub"])
+
+
+@router.delete("/account/shared-savings", status_code=204, dependencies=[Depends(require_trusted_browser_origin)])
+def disconnect_shared_computers(user: dict = Depends(get_current_user)):
+    shared_savings.disconnect(user["sub"])
+
+
 @router.get("/tokenizers")
 def list_tokenizers():
     return services.tokenizer_catalog()
@@ -190,7 +233,7 @@ def get_result(name: str):
 
 @router.get("/account")
 def account(user: dict = Depends(get_current_user)):
-    return {"id": user["sub"], "email": user.get("email")}
+    return {"id": user["sub"], "email": user.get("email"), "owner": owner.is_owner(user["sub"])}
 
 
 @router.delete(
@@ -207,7 +250,7 @@ def delete_account_data(user: dict = Depends(get_current_user)):
     saved_runs.delete_all_runs(user["sub"])
     usage.delete_all(user["sub"])
     api_keys.delete_all(user["sub"])
-    for remove in (billing.delete, account_settings.delete, teams.delete_all):
+    for remove in (billing.delete, account_settings.delete, teams.delete_all, shared_savings.delete_all):
         try:
             remove(user["sub"])
         except HTTPException:
@@ -215,13 +258,15 @@ def delete_account_data(user: dict = Depends(get_current_user)):
 
 
 @router.get("/billing/plans")
-def billing_plans():
-    return billing.public_plans()
+def billing_plans(response: Response, x_vercel_ip_country: str | None = Header(None)):
+    """Plans and prices, plus the visitor's country (set by Vercel) so the site can pick a currency."""
+    response.headers["Cache-Control"] = "private, no-store"  # one country's answer must not reach another
+    return {**billing.public_plans(), "country": x_vercel_ip_country}
 
 
 @router.get("/account/billing")
 def account_billing(user: dict = Depends(get_current_user)):
-    return {**billing.current(user["sub"]), "billing_enabled": billing.provider() is not None}
+    return {**billing.current(user["sub"]), "billing_enabled": billing.public_plans()["billing_enabled"]}
 
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
@@ -284,6 +329,13 @@ def account_usage(days: int = Query(30, ge=1, le=365), user: dict = Depends(get_
                         "dollars_saved": round(summary["tokens_saved"] * per_million / 1_000_000, 4),
                         "prices_as_of": pricing.AS_OF}
     return summary
+
+
+@router.get("/account/usage/week")
+def account_usage_week(tz: str = Query("UTC", max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$"),
+                       user: dict = Depends(get_current_user)):
+    """Tokens saved since Monday in the given IANA time zone, day by day, next to last week's total."""
+    return usage.week(user["sub"], tz)
 
 
 @router.get("/account/audit")

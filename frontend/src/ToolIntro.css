@@ -45,4 +45,3 @@
 }
 
 .tool-intro h1 { font-weight: 685; letter-spacing: -.047em; }
-.tool-intro .tool-intro-link::after { content: "↓"; margin-inline-start: .6rem; }
