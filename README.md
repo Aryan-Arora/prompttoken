@@ -17,11 +17,13 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 
 ## Use Toksnip with Claude Code
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run this command in the project directory.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```sh
-claude mcp add toksnip -- uvx --from toksnip toksnip-mcp
+uvx toksnip@latest setup
 ```
+
+It connects Toksnip to Claude Code, Codex and Cursor and shows the saving on a sample log. To add it to Claude Code by hand instead: `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`.
 
 Ask the host to use `read_file_compressed` on a non-sensitive log before pasting the text. The [PyPI server](https://pypi.org/project/toksnip/) processes it locally and returns a preview. The host can pass that result to its model. The MCP server cannot paste into chat or submit messages.
 
