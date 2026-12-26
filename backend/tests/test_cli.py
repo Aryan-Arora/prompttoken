@@ -16,6 +16,7 @@ COMMAND = ["/opt/uv/uvx", "--from", "toksnip", "toksnip-mcp"]
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.setattr(cli, "server_command", lambda: COMMAND)
     monkeypatch.setattr(cli, "check_server", lambda command, env: None)
     monkeypatch.setattr(cli, "find_claude", lambda: None)
@@ -74,6 +75,8 @@ def test_claude_code_is_connected_for_every_project(home, monkeypatch, capsys, r
     assert expected in capsys.readouterr().out
     assert (home / "args").read_text().split() == [
         "mcp", "add", "--scope", "user", "--env", "TOKSNIP_ENABLE_COMMANDS=1", "--transport", "stdio", "toksnip", "--", *COMMAND]
+    # Long files are shortened without asking only once Claude Code is connected.
+    assert (home / ".claude" / "settings.json").exists() == ("Something" not in reply)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="uses a shell script as a stand-in for codex")

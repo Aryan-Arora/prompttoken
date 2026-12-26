@@ -15,6 +15,10 @@ See what it saves on your own log or test output, without connecting anything:
     uvx toksnip try app.log
     npm test 2>&1 | uvx toksnip try -
 
+Setup also shortens long logs and documents that Claude Code opens (`toksnip auto off` stops that), and offers a
+shortcut: Ctrl+G in Claude Code shows the prompt you typed next to a shorter one, and you choose which to send
+(`uvx toksnip@latest shortcut on`).
+
 See how many tokens it saved this week in Claude Code, Codex, Cursor and other tools on this computer:
 
     uvx toksnip@latest week               # --off stops counting, --clear deletes the counts

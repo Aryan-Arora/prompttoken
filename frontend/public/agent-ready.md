@@ -38,6 +38,8 @@ Say, for the tools you found:
 
 - Setup downloads Toksnip from PyPI and connects **every one** of Claude Code, Codex and Cursor it finds, in all projects.
 - Claude Code: adds one entry with `claude mcp add --scope user`. Codex: adds one entry with `codex mcp add`.
+- Claude Code, in versions after 0.3.0: also adds a hook to `~/.claude/settings.json`, so long logs and documents that
+  Claude Code opens are shortened first. `uvx toksnip@latest auto off` removes it.
 - Cursor: adds one entry to `~/.cursor/mcp.json`. That entry lets Toksnip read files in the home folder, except ones
   that look like secrets.
 - Other entries, and a `toksnip` entry that is already there, are left as they are.

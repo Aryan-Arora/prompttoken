@@ -728,6 +728,8 @@ Razorpay and Stripe review the website before live payments, so the site now has
 
 ## One-command setup and first run (2026-12-24)
 
+Shortening before the model gets the text (branch `feature/claude-code-hook`, not released): `app/prompt_review.py` is the Ctrl+G screen (`toksnip shortcut on|off`), and `app/claude_hook.py` shortens long logs and documents Claude Code opens (`toksnip auto on|off`). Both only edit `~/.claude/settings.json`. Details and limits: `docs/mcp.md`. A Claude Code `UserPromptSubmit` hook cannot replace a prompt, and a local proxy is ruled out for Claude subscriptions by Anthropic's credential rules.
+
 `toksnip setup` (`app/cli.py`) connects the MCP server to Claude Code (user scope) and Cursor (`~/.cursor/mcp.json`), after checking that the server starts. It then shows the saving on a built-in, generated sample log (`app/sample_log.py`) and a sentence to paste into the assistant. `toksnip try [FILE|-]` shows the saving on any log without connecting anything. With no arguments and piped input, `toksnip` and `toksnip-mcp` are still the stdio server, so existing configurations keep working.
 
 The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.
