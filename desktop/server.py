@@ -18,9 +18,12 @@ import uvicorn
 
 HOST = "127.0.0.1"
 SESSION_COOKIE = "toksnip_session"
+# Every path the desktop frontend opens (see frontend/src/App.jsx), so a reload on any of them works.
 PAGES = (
-    "/", "/analyze", "/compress", "/benchmark", "/benchmarks",
-    "/docs", "/support", "/privacy", "/terms", "/refunds", "/shipping", "/contact",
+    "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account",
+    "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
+    "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
+    "/claude-code-limit",
 )
 BUNDLED_DATA = Path(__file__).resolve().parent
 
@@ -44,7 +47,7 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
     results = data_dir / "results"
     seed_files(BUNDLED_DATA / "results", results, "*.json")
     token_cache = data_dir / "tiktoken-cache"
-    seed_files(BUNDLED_DATA / "tiktoken-cache", token_cache, "*")
+    seed_files(BUNDLED_DATA / "app" / "vocab" / "tiktoken", token_cache, "*")
     os.environ["TIKTOKEN_CACHE_DIR"] = str(token_cache)
     os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
 
@@ -52,6 +55,7 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
     from app.main import app
 
     benchmark.RESULTS_DIR = results
+    page_paths = set(PAGES)
     authority = f"{HOST}:{port}"
     origin = f"http://{authority}"
     key_bytes = key.encode()
@@ -75,7 +79,13 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
         if not is_launch and not secrets.compare_digest(session.encode(), key_bytes):
             return PlainTextResponse("Forbidden", status_code=403)
 
-        response = await call_next(request)
+        # Desktop pages always get the app shell, even where an API route shares the path (for example
+        # GET /account, which needs a sign-in). FastAPI nests included routers, so route removal alone
+        # cannot reach those; this check runs before routing.
+        if request.method in ("GET", "HEAD") and request.url.path in page_paths:
+            response = index()
+        else:
+            response = await call_next(request)
         if is_launch:
             response.set_cookie(SESSION_COOKIE, key, httponly=True, samesite="strict")
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -89,6 +99,12 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
     def index():
         return FileResponse(web_dir / "index.html", headers={"Cache-Control": "no-cache"})
 
+    # FastAPI registers its own GET /docs (Swagger UI) before this module runs, so drop any GET route
+    # that a desktop page uses. API routes such as POST /compress stay, even where a page shares the path.
+    app.router.routes[:] = [
+        route for route in app.router.routes
+        if not (getattr(route, "path", None) in page_paths and "GET" in (getattr(route, "methods", None) or ()))
+    ]
     for page in PAGES:
         app.add_api_route(page, index, methods=["GET", "HEAD"], include_in_schema=False)
     app.mount("/", StaticFiles(directory=web_dir), name="desktop-assets")

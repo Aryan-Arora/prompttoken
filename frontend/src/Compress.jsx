@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError, shortTokenizerName } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, THIS_BUILD, friendlyError, shortTokenizerName } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
@@ -640,7 +640,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               }} aria-describedby="compress-method-help">
                 {MODEL_METHODS_AVAILABLE ? Object.entries(METHODS).map(([id, { label }]) => (
                   <option value={id} key={id}>{label}</option>
-                )) : [["Runs on this site", false], ["Local only", true]].map(([group, local]) => (
+                )) : [[`Runs in ${THIS_BUILD}`, false], ["Local only", true]].map(([group, local]) => (
                   <optgroup label={group} key={group}>
                     {Object.entries(METHODS).filter(([, { modelBacked }]) => Boolean(modelBacked) === local).map(([id, { label }]) => (
                       <option value={id} key={id} disabled={local}>{label}{local && " · local only"}</option>
@@ -652,7 +652,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
             </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
-                Methods marked “local only” need a language model that this site does not run. <a href="/docs#local-setup">Run Toksnip locally</a> to use them.
+                Methods marked “local only” need a language model that {THIS_BUILD} does not include. <a href="/docs#local-setup">Run Toksnip locally</a> to use them.
                 {method === "auto" && " Without that model, Auto gives ordinary prompts rule-based cleanup only."}
               </div>
             )}

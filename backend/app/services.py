@@ -448,9 +448,11 @@ def compress_prompt(
     result["lost"] = [] if is_log else risk.find_lost(result["compressed"], prose_segments)
 
     counts, unavailable = _token_counts(text, result["compressed"], selected_tokenizers)
-    if result["compressed"] != text and (len(result["compressed"]) > len(text)
-                                         or any(c["saved"] < 0 for c in counts.values())):
-        # Never hand back something longer than what came in (seen once in the 2026-12-14 simulation).
+    emptied = bool(text.strip()) and not result["compressed"].strip()
+    if emptied or (result["compressed"] != text and (len(result["compressed"]) > len(text)
+                                                     or any(c["saved"] < 0 for c in counts.values()))):
+        # Never hand back something longer than what came in (seen once in the 2026-12-14 simulation), or
+        # nothing at all: "Hello" alone is all filler, and pasting an empty result would delete it.
         route_info = result.get("auto")
         result = _unchanged(text, spans)
         result["protected"] = compressor.protected_stats(
@@ -458,7 +460,8 @@ def compress_prompt(
         result["lost"] = []
         if route_info is not None:
             result["auto"] = {**route_info, "route": "skip", "strength_applied": False,
-                              "reason": "Compressing this would not have made it shorter, so it was left "
+                              "reason": "The whole text is filler, so it was left unchanged." if emptied else
+                                        "Compressing this would not have made it shorter, so it was left "
                                         "unchanged."}
         counts, unavailable = _token_counts(text, text, selected_tokenizers)
 
