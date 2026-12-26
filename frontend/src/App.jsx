@@ -19,7 +19,7 @@ if (DESKTOP_BUILD) import("./Desktop.css");
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
-  { path: "/connect-logs", label: "Connect Loki or Datadog" },
+  { path: "/connect-logs", label: "Connect Loki or Datadog" }, { path: "/download", label: "Mac app" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },

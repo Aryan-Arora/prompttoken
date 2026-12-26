@@ -1,3 +1,4 @@
+import MacGuide, { macSections } from "./MacGuide.jsx";
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
@@ -153,8 +154,8 @@ function Documentation({ navigate }) {
         <p>Useful fields: <code>query</code> (the question, when the text is a document), <code>level</code> (<code>light</code>, <code>medium</code>, <code>aggressive</code>), <code>protected_spans</code> (character ranges kept exactly), and <code>stable_prefix_chars</code> (keep a system prompt byte-for-byte so your provider’s prompt cache still hits). The reply has <code>compressed</code>, <code>tokens</code>, <code>lost</code> (risky items removed) and <code>warnings</code>. Python users can wrap an OpenAI or Anthropic client with the <code>toksnip-sdk</code> package in the repository.</p>
       </section>
       <section id="mac-shortcut">
-        <h2>Shorten text anywhere on your Mac{!DESKTOP_BUILD && ": coming soon"}</h2>
-        {!DESKTOP_BUILD && <p><strong>There is no Mac app to download yet.</strong> Until there is, you can build it yourself on an Apple Silicon Mac with macOS 14 or later, using the steps in the <a href={REPOSITORY_URL + "#build-the-macos-app"}>project README</a>. This is how the shortcut works.</p>}
+        <h2>Shorten text anywhere on your Mac</h2>
+        {!DESKTOP_BUILD && <p><PageLink href="/download" navigate={navigate}>Download the Mac app</PageLink> for Apple Silicon Macs with macOS 14 or later.</p>}
         <p>With the Toksnip Mac app running, type in any app, such as a chat box or an email, and press your shortcut. Toksnip takes the text box you are typing in. For a long document, copy it, click in the chat box and press your shortcut instead of ⌘V. In a document you are editing, select the part you want first. You choose it when you first open the app, and can change it from the scissors icon in the menu bar. A preview shows the long and the short version side by side, with the left-out parts in red. Press Return to use the short one, K to keep the long one or ⌘C to copy the short one. Nothing is sent until you send it. ⌘Z undoes a replacement in most apps.</p>
         <p>Reading and replacing your text directly needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press your shortcut, choose Copy Short and paste. Do the same in a terminal, including Claude Code. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
       </section>
@@ -525,7 +526,12 @@ const pageContent = {
     title: "Documentation",
     description: "Analyze, compress, benchmark, and connect Toksnip to compatible agent workflows through local MCP.",
     body: Documentation,
-    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", DESKTOP_BUILD ? "Mac shortcut" : "Mac shortcut (coming soon)"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+    sections: [["what-is-toksnip", "What Toksnip does"], ["analyze-prompt", "Analyze a prompt"], ["compress-prompt", "Compress a prompt"], ["read-benchmarks", "Read and run benchmarks"], ["api", "Use the API"], ["mac-shortcut", "Mac shortcut"], ["local-setup", "Run Toksnip locally"], ["mcp-direction", "Use in Claude, Cursor, VS Code"]],
+  },
+  "/download": {
+    title: "Toksnip for Mac",
+    description: "Press a shortcut in Claude, ChatGPT or any other app, see your prompt long and short side by side, and choose which one to use.",
+    body: MacGuide, sections: macSections,
   },
   "/support": {
     title: "Support",

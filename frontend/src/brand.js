@@ -1,5 +1,7 @@
 export const PRODUCT_NAME = "Toksnip";
 export const REPOSITORY_URL = "https://github.com/Aryan-Arora/prompttoken";
+/** Works only while the newest GitHub release has the Mac disk image attached. */
+export const APP_DOWNLOAD_URL = `${REPOSITORY_URL}/releases/latest/download/Toksnip-macos-arm64.dmg`;
 export const SETUP_COMMAND = "uvx toksnip@latest setup";
 export const CLAUDE_MCP_COMMAND = "claude mcp add toksnip -- uvx --from toksnip toksnip-mcp";
 export const OPERATOR_NAME = import.meta.env.VITE_TOKSNIP_OPERATOR_NAME?.trim() || "";
