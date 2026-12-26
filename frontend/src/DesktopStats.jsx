@@ -191,7 +191,7 @@ function FirstVisit({ enabled, signedIn, navigate }) {
         </section>
         <section className="panel">
           <h2>Add it to Claude Code or Cursor</h2>
-          <p>They read long logs and files through Toksnip on this Mac. With a current version, those runs appear here too.</p>
+          <p>They read long logs and files through Toksnip on this Mac. With version 0.3.0 or later, those runs appear here too.</p>
           <a className="button button-secondary" href="/mcp" onClick={navigate}>See the setup steps</a>
         </section>
         {!signedIn && (

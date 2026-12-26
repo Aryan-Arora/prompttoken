@@ -15,7 +15,9 @@ from starlette.responses import JSONResponse
 DEFAULT_MAX_REQUEST_BYTES = 1_000_000
 DEFAULT_MAX_SAVE_BYTES = 3_500_000
 DEFAULT_MAX_EVENT_BYTES = 2_000  # an analytics event is a name and a few short properties
+DEFAULT_MAX_SHARE_BYTES = 20_000  # a month of daily totals for every app fits well inside
 DEFAULT_RATE_REQUESTS = 60
+SHARE_RATE_REQUESTS = 10  # each computer sends at most once an hour, and several can share an address
 DEFAULT_RATE_WINDOW_SECONDS = 60
 
 _LIMITED_PREFIXES = (
@@ -29,6 +31,8 @@ _LIMITED_PREFIXES = (
     "/events",
     "/feedback",
     "/lint",
+    "/owner",
+    "/shared-savings",
     "/tokenize",
     "/v1",
 )
@@ -82,6 +86,8 @@ def _max_bytes(scope) -> int:
         return DEFAULT_MAX_SAVE_BYTES
     if path == "/events":
         return DEFAULT_MAX_EVENT_BYTES
+    if path.startswith("/shared-savings"):
+        return DEFAULT_MAX_SHARE_BYTES
     return DEFAULT_MAX_REQUEST_BYTES
 
 
@@ -107,7 +113,11 @@ class RequestLimitsMiddleware:
             "TOKSNIP_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_RATE_WINDOW_SECONDS
         )
 
-        if not _rate_windows.allow(_client_key(scope), rate_requests, rate_window):
+        client = _client_key(scope)
+        if scope.get("path", "").startswith("/shared-savings"):
+            # Open to anyone and written to the database, so it gets its own, smaller allowance.
+            client, rate_requests = "share:" + client, min(rate_requests, SHARE_RATE_REQUESTS)
+        if not _rate_windows.allow(client, rate_requests, rate_window):
             await JSONResponse(
                 {"detail": "Too many requests. Try again later."},
                 status_code=429,

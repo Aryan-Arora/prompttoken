@@ -4,7 +4,8 @@ Used to pick filler rules for that language, and to keep methods that were only 
 (LLMLingua-2 word pruning) away from other languages until they pass a test there.
 
 Codes: en, es, fr, de, pt, it, hi (Devanagari), hi-Latn (Hindi or Hinglish in Latin letters), zh, ja,
-ko, ar, ru, other. Short or unclear text counts as "en", which keeps today's behaviour.
+ko, ar, ur, ru, el, bn (Bengali script), pa, gu, or, ta, te, kn, ml, other. A code names the script's main
+language: Marathi and Nepali also come out as hi. Short or unclear text counts as "en", which keeps today's behaviour.
 """
 import re
 
@@ -15,9 +16,13 @@ SCRIPTS = [  # (code, regex of the script's letters)
     ("zh", r"[一-鿿]"),
     ("ar", r"[؀-ۿ]"),
     ("ru", r"[Ѐ-ӿ]"),
-    ("other", r"[฀-๿ঀ-৿਀-੿઀-૿଀-୿஀-௿ఀ-౿ಀ-೿ഀ-ൿ֐-׿Ͱ-Ͽ]"),
+    ("bn", r"[\u0980-\u09ff]"), ("pa", r"[\u0a00-\u0a7f]"), ("gu", r"[\u0a80-\u0aff]"),
+    ("or", r"[\u0b00-\u0b7f]"), ("ta", r"[\u0b80-\u0bff]"), ("te", r"[\u0c00-\u0c7f]"),
+    ("kn", r"[\u0c80-\u0cff]"), ("ml", r"[\u0d00-\u0d7f]"), ("el", r"[\u0370-\u03ff]"),
+    ("other", r"[\u0e00-\u0e7f\u0590-\u05ff]"),
 ]
 _SCRIPTS = [(code, re.compile(rx)) for code, rx in SCRIPTS]
+_URDU = re.compile("[\u0679\u0688\u0691\u06ba\u06d2]")  # letters Urdu adds to the Arabic script
 _LETTER = re.compile(r"[^\W\d_]", re.UNICODE)
 _WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?", re.UNICODE)
 
@@ -48,6 +53,8 @@ def detect(text: str) -> str:
     if best / len(letters) >= 0.3:
         if code == "zh" and counts["ja"]:
             return "ja"  # Japanese mixes kanji with kana
+        if code == "ar" and _URDU.search(text[:5000]):
+            return "ur"
         return code
     words = [w.lower() for w in _WORD.findall(text[:5000])]
     if len(words) < 4:

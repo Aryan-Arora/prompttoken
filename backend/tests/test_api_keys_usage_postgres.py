@@ -178,6 +178,9 @@ def test_a_connected_mac_reads_its_account_and_ends_its_own_key(db):
         ("api", "bot", "logs", 1, 100, 40), ("web", None, "rules", 1, 100, 40)]
     india = client.get("/v1/usage", params={"days": 7, "timezone": "Asia/Kolkata"}, headers=mac).json()["rows"]
     assert india[0]["day"] > utc[0]["day"]
+    # The older name, which browsers on Macs in India may still send, gives the same days.
+    old_name = client.get("/v1/usage", params={"days": 7, "timezone": "Asia/Calcutta"}, headers=mac)
+    assert old_name.json()["rows"] == india
     assert client.get("/v1/usage?timezone=Mars/Base", headers=mac).status_code == 400
     assert client.get("/v1/usage?days=91", headers=mac).status_code == 422
     assert client.get("/v1/usage").status_code == 401

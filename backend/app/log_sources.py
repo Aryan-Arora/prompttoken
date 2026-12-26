@@ -251,6 +251,23 @@ def _summary(label, n_lines, counts):
     return f"[toksnip] {label}: {n_lines:,} lines, {counts['before']:,} -> {counts['after']:,} tokens ({pct}% saved)"
 
 
+def notes(lines, compacted, limit=None):
+    """What to know before trusting the result: whether every error is still there, and whether the
+    service had more lines than were fetched."""
+    from . import logs
+
+    if not lines:
+        return ["No lines matched. Check the query, or look further back with a longer time window."]
+    out = []
+    check = logs.error_check("\n".join(lines), compacted)
+    if check["found"]:
+        out.append(f"Checked: {check['kept']:,} of {check['found']:,} different warnings and errors are in the output.")
+    if limit and len(lines) >= min(limit, MAX_LINES):
+        out.append(f"Stopped at {len(lines):,} lines, so some lines in this window were not fetched. "
+                   "Narrow the query or the time window to cover all of it.")
+    return out
+
+
 def cli(argv=None):
     parser = argparse.ArgumentParser(prog="toksnip-logs", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -271,6 +288,8 @@ def cli(argv=None):
             p.add_argument("--port", type=int, default=4318)
             p.add_argument("--keep", type=int, default=20_000, help="newest lines kept (default 20000)")
     args = parser.parse_args(argv)
+    # Terminal output only: hide the "PyTorch was not found" notice, which reads like an error.
+    os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
 
     if args.source == "otel-receive":
         receiver = OtlpReceiver(args.keep)
@@ -296,6 +315,8 @@ def cli(argv=None):
         return 1
     compacted, counts = compact_lines(lines, args.level)
     print(_summary(args.source, len(lines), counts), file=sys.stderr)
+    for note in notes(lines, compacted, getattr(args, "limit", None)):
+        print(f"[toksnip] {note}", file=sys.stderr)
     print(compacted)
     return 0
 

@@ -2,8 +2,9 @@
 
 The Mac app and the MCP server both write here, so one screen (or `toksnip week`) can show the whole
 machine. Each row holds a time, where the text was shortened, the kind of text, token counts and
-warning codes. It never holds the text, a file name, a path or a command, and nothing here is sent
-anywhere. The hosted website does not use this module.
+warning codes. It never holds the text, a file name, a path or a command. This module sends nothing:
+daily totals leave the computer only if the person switches on sharing (share.py). The hosted website
+does not use this module.
 
 Only the standard library is used. `record` never raises, because a lost count is better than a
 failed compression. Reads never create the file; a file that cannot be read raises `sqlite3.Error`,
@@ -152,6 +153,15 @@ def daily(days: int = 7) -> list[dict]:
         "SELECT date(at, 'unixepoch', 'localtime') AS day, source, client, COUNT(*) AS runs, "
         "SUM(tokens_before) AS tokens_before, SUM(tokens_after) AS tokens_after "
         "FROM runs WHERE day >= ? GROUP BY day, source, client ORDER BY day, source, client", (_since(days),))
+    return [dict(row) for row in rows]
+
+
+def utc_days(since: int) -> list[dict]:
+    """Totals per UTC day, source and client for runs at or after `since` (seconds), oldest first."""
+    rows = _read(
+        "SELECT date(at, 'unixepoch') AS day, source, client, COUNT(*) AS runs, "
+        "SUM(tokens_before) AS tokens_before, SUM(tokens_after) AS tokens_after "
+        "FROM runs WHERE at >= ? GROUP BY day, source, client ORDER BY day, source, client", (since,))
     return [dict(row) for row in rows]
 
 

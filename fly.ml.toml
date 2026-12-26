@@ -1,0 +1,27 @@
+# The model server for typed prompts (Dockerfile.ml, docs/hosted-ml.md) on Fly.io.
+#   fly secrets set ML_TOKEN=<token> -a toksnip-ml
+#   fly deploy -c fly.ml.toml --ha=false
+# One shared-cpu-2x machine with 2 GB in Ashburn, next to the website's API on Vercel (iad1).
+app = "toksnip-ml"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.ml"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "90s"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

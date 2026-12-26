@@ -1,0 +1,13 @@
+.shared { display: grid; gap: 1.1rem; }
+.shared p { margin: 0; }
+.shared-total { color: var(--muted); }
+.shared-total strong { color: var(--ink); font-size: 1.7rem; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.shared-apps { display: grid; margin: 0; }
+.shared-apps div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+.shared-apps dt { color: var(--muted); }
+.shared-apps dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.shared-apps small { color: var(--muted); margin-left: .6rem; }
+.shared-start, .shared-link > .button { justify-self: start; }
+.shared-link { display: grid; gap: .8rem; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface-inset); }
+.shared-link > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.shared-link code { overflow-wrap: anywhere; }
