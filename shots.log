@@ -1,0 +1,64 @@
+[34m==>[0m [1mMoving App 'Claude.app' to '/Applications/Claude.app'[0m
+🍺  claude was successfully installed!
+19.9903.1
+Unable to find application named 'Claude'
+
+=== claude none none 
+trusted true
+front com.apple.finder
+target com.apple.finder
+READ unknown
+   took 27 ms, clipboard touched false
+   AXRole: AXGroup
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x6000025604b0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: error -25212
+   AXValue: error -25212
+   AXValue "nil"
+   settable false
+exit 0
+page: null
+
+=== claude none2 return long
+trusted true
+front com.apple.finder
+target com.apple.finder
+READ unknown
+   took 4 ms, clipboard touched false
+   AXRole: AXGroup
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x600000aacdb0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: error -25212
+   AXPlaceholderValue: error -25212
+   AXValue: error -25212
+   AXValue "nil"
+   settable false
+preview shown true
+notice: 
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: null
+37:127: execution error: TextEdit got an error: AppleEvent timed out. (-1712)
+
+=== textedit none return 
+trusted true
+front com.apple.TextEdit
+target com.apple.TextEdit
+READ refused This looks like a document. Select the part you want
+   took 6 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25205
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x600002582a00> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25205
+   AXValue ""
+   settable true
+preview shown false
+notice: This looks like a document. Select the part you want, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: null
