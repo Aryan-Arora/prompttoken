@@ -1,4 +1,17 @@
+import os
+
 import pytest
+
+# Importing app.auth normally loads the developer's local service settings.
+# Tests use only the explicitly supplied disposable database and test doubles.
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+
+
+@pytest.fixture(autouse=True)
+def independent_request_budget():
+    from app.limits import reset_rate_limits
+
+    reset_rate_limits()
 
 
 @pytest.fixture(autouse=True)

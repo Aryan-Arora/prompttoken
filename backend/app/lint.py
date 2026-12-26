@@ -19,7 +19,7 @@ _EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]+")
 
 
 def _count(s):
-    return len(tokenizers._tiktoken_encoding("o200k_base").encode(s))
+    return len(tokenizers._tiktoken_encoding("o200k_base").encode_ordinary(s))
 
 
 def _flag(kind, full, start, end, message, replacement=None):

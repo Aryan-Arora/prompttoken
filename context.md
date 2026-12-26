@@ -8,6 +8,12 @@ A prompt-compression developer tool: paste a prompt, see how it tokenizes across
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
+## Website input checks (2026-12-26)
+
+Transcripts may contain literal chat markers. Analysis, lint and compression count them as ordinary text. GPT counters and fast byte tokenizers now display text from character offsets. When several tokens share a character, earlier pieces can have empty text. Preserve their IDs and the full token count. BERT retains its WordPiece labels.
+
+The duplicate check in compression and lint compares ordered positions of capitalized words, numbers and negations, including the first word. This is a conservative heuristic. It can retain more text. It does not identify every name or infer meaning. The test suite ignores local dotenv files, isolates request budgets per test and uses `TEST_DATABASE_URL` for disposable Postgres integration tests.
+
 ## Status
 
 | Week | Scope | State |
