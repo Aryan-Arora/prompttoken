@@ -96,7 +96,7 @@
 .account-key-form input { flex: 1; min-width: 12rem; }
 .account-fresh-key { display: grid; gap: .5rem; padding: .85rem; border: 1px solid var(--line); border-radius: 10px; }
 .account-fresh-key code { word-break: break-all; }
-.account-fresh-key .button { justify-self: start; }
+.account-fresh-key-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .account-key-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .account-key-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; }
 .account-key-list li > div { display: flex; flex-wrap: wrap; gap: .6rem; align-items: baseline; }

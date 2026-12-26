@@ -181,6 +181,8 @@ export function ApiKeysPanel() {
   const [keys, setKeys] = useState(null);
   const [name, setName] = useState("");
   const [fresh, setFresh] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -204,6 +206,8 @@ export function ApiKeysPanel() {
       });
       if (!response.ok) throw new Error(await readError(response, "Could not create a key."));
       setFresh(await response.json());
+      setCopied(false);
+      setConfirming(false);
       track("api_key_created");
       setName("");
       await load();
@@ -212,6 +216,29 @@ export function ApiKeysPanel() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function copyKey() {
+    try {
+      await navigator.clipboard.writeText(fresh.key);
+      setCopied(true);
+      setConfirming(false);
+      setStatus("Key copied. Press Done to hide it.");
+    } catch {
+      setStatus("Copy failed. Select the key and copy it.");
+    }
+  }
+
+  // The key can't be shown again, so ask first unless the copy button worked.
+  function hideKey(event) {
+    if (event.detail > 1) return; // the second half of a double click must not answer the question
+    if (!copied && !confirming) {
+      setConfirming(true);
+      setStatus("Have you saved this key? You can't see it again after you hide it.");
+      return;
+    }
+    setFresh(null);
+    setStatus("Key hidden.");
   }
 
   async function revoke(id) {
@@ -244,7 +271,10 @@ export function ApiKeysPanel() {
         <div className="account-fresh-key" role="status">
           <strong>Copy this key now. It is shown only once.</strong>
           <code>{fresh.key}</code>
-          <button className="button button-secondary" type="button" onClick={() => navigator.clipboard.writeText(fresh.key).then(() => setStatus("Key copied."), () => setStatus("Copy failed. Select the key and copy it."))}>Copy key</button>
+          <div className="account-fresh-key-actions">
+            <button className="button button-secondary" type="button" onClick={copyKey}>Copy key</button>
+            <button className="button button-secondary" type="button" onClick={hideKey}>{confirming ? "I saved it, hide it" : "Done"}</button>
+          </div>
         </div>
       )}
       {status && <p className="account-status" role="status">{status}</p>}
