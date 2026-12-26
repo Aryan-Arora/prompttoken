@@ -189,7 +189,9 @@ function McpGuide({ navigate }) {
       <section id="setup">
         <h2>Where does compression happen?</h2>
         <p>Claude Code, Cursor or another MCP host starts Toksnip as a local process. Ask it to read a file through <code>read_file_compressed</code> before pasting the file into chat. Compressing a message after you send it cannot recover tokens already spent.</p>
-        <p>Choose how the host starts Toksnip. The commands below update together.</p>
+        <p>Quickest: one command connects Claude Code, Codex and Cursor, then shows the saving on a sample log. It needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
+        <Snippet text={SETUP_COMMAND} />
+        <p>To add Toksnip to one host by hand instead, choose how the host starts it.</p>
         <Choice label="Installation method" options={{ uvx: "Run with uvx", pip: "Install with pip" }} selected={install} choose={setInstall} />
         {viaUv ? <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The first run fetches <a href="https://pypi.org/project/toksnip/">Toksnip from PyPI</a> and its dependencies.</p> : <><p>Use Python 3.11 or later. Make sure your MCP host can find the installed executable.</p><Snippet text="python -m pip install toksnip" /></>}
       </section>
