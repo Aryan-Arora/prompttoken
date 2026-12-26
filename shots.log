@@ -1,0 +1,32 @@
+/dev/disk7s1        	Apple_HFS                      	/Volumes/Toksnip
+Applications
+Read me first.txt
+Toksnip.app
+== typed prompt, Return
+page ta: {"c": "ta", "text": "Could you help me with this?\n\nI would really like you to write a short summary of the report.\n", "html": "", "sel": [94, 94], "active": true}
+clip: CLIP
+== undo
+page ta: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [0, 150], "active": true}
+== document from clipboard, then K
+page empty3: {"c": "empty3", "text": "", "html": "", "sel": [0, 0], "active": true}
+== document, Return
+page empty3: {"c": "empty3", "text": "Acme Travel Policy. Employees must book flights at least 14 days in advance. The policy applies to all full-time staff in India and Singapore.\n\nMeals are reimbursed up to 1,500 rupees per day. Receipts are required for every meal above 300 rupees. Alcohol is not reimbursed.\n\nHotels must cost less than 6,000 rupees per night unless a manager approves. Note that it is important to remember that the travel desk is closed on public holidays.\n\nTaxis are allowed after 9 pm. Trains should be used for journeys under 300 km. The finance team pays claims within 21 days of submission.\n\nAcme Travel Policy.\n\nAcme Travel Policy.\n\nAcme Travel Policy.\n", "html": "", "sel": [644, 644], "active": true}
+== stats
+total 40
+drwxr-xr-x   5 runner  staff    160 Dec 26 14:50 .
+drwx------+ 31 runner  staff    992 Dec 26 14:49 ..
+drwx------  51 runner  staff   1632 Dec 26 14:49 results
+-rw-------   1 runner  staff  20480 Dec 26 14:50 stats.db
+drwx------   4 runner  staff    128 Dec 26 14:49 tiktoken-cache
+    tokens_before INTEGER NOT NULL,
+    tokens_after INTEGER NOT NULL,
+    warnings TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX runs_at ON runs (at);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+1|1798296600|shortcut||rules|gpt-4o|33|21|
+2|1798296625|shortcut||rules|gpt-4o|532|147|
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+== quit leaves nothing
+probe/e2e.sh: line 23:  3404 Terminated: 15          /Applications/Toksnip.app/Contents/MacOS/Toksnip > shots/app.log 2>&1
+none
