@@ -1,0 +1,31 @@
+name: Shortcut probe
+on: {push: {branches: [claude/mac-shortcut-probe]}}
+permissions: {contents: write}
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    strategy: {fail-fast: false, matrix: {app: [chrome, claude], os: [macos-26, macos-14]}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bash probe/run.sh ${{ matrix.app }} 2>&1 | tee shots.log
+      - if: always()
+        run: |
+          mkdir -p shots; cp shots.log shots/
+          cd shots; for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
+          git init -q -b out; git add -A
+          git -c user.name=probe -c user.email=probe@localhost commit -qm "probe ${{ matrix.app }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/mac-shortcut-probe-out-${{ matrix.app }}
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: "22"}
+      - run: npm ci --prefix frontend
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - run: bash desktop/build-macos.sh && bash desktop/make-dmg.sh
+      - uses: actions/upload-artifact@v7
+        with: {name: Toksnip-macos-arm64, path: desktop/dist/Toksnip-macos-arm64.dmg*}
