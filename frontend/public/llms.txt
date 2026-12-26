@@ -4,6 +4,7 @@
 
 ## Use the product
 
+- [Agent setup](https://toksnip.com/agent-ready.md) — Steps and safety rules for an AI agent asked to set up Toksnip.
 - [Prompt compressor](https://toksnip.com/compress) — Protect exact text and inspect edits before copying.
 - [Log comparison](https://toksnip.com/log-compressor) — Compare an original log, compressed log and warning/error lines.
 - [Loki and Datadog logs](https://toksnip.com/connect-logs) — Fetch and shorten logs from the terminal or an MCP host. Credentials stay on your computer.
