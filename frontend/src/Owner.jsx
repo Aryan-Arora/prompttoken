@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { APPS } from "./SharedComputers.jsx";
+import SignInRefused from "./SignInRefused.jsx";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Account.css";
 import "./Owner.css";
@@ -138,7 +139,7 @@ function Report({ data }) {
 
 // The server decides who may read this: everyone but the owner gets a 404 from /owner/savings.
 export default function Owner({ navigate }) {
-  const { user, loading, apiFetch } = useAuth();
+  const { user, loading, refused, apiFetch } = useAuth();
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -164,6 +165,7 @@ export default function Owner({ navigate }) {
       <ToolIntro title="Tokens saved by everyone" description="Private. Only the owner's account can load these numbers." />
       {loading ? <div className="account-usage-load" role="status">Checking your session…</div>
         : !user ? <p>Sign in on the <a href="/account" onClick={navigate}>account page</a>, then come back here.</p>
+        : refused ? <SignInRefused />
         : error ? <p className="account-error" role="alert">{error}</p>
         : (
           <>

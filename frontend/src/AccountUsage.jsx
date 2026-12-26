@@ -116,7 +116,7 @@ export function SavingsPanel({ navigate }) {
         <>
           <dl className="account-stats">
             <div><dt>{data.tokens_saved < 0 ? "Tokens added" : "Tokens saved"}</dt><SavedTokens count={Math.abs(data.tokens_saved)} /></div>
-            <div><dt>{data.tokens_saved < 0 ? "Longer by" : "Shorter by"}</dt><dd>{data.tokens_before ? `${Number((100 * Math.abs(data.tokens_saved) / data.tokens_before).toFixed(1))}%` : "–"}</dd></div>
+            <div><dt>{data.tokens_saved < 0 ? "Longer by" : "Shorter by"}</dt><dd>{data.tokens_before ? `${Number((100 * Math.abs(data.tokens_saved) / data.tokens_before).toFixed(1))}%` : "0%"}</dd></div>
             <div><dt>{money < 0 ? "Est. extra cost" : "Est. savings"}</dt><dd>{dollars(Math.abs(money))}</dd></div>
             <div><dt>Compressions</dt><dd>{number(data.requests)}</dd></div>
           </dl>
@@ -178,7 +178,7 @@ export function SavingsPanel({ navigate }) {
 
 export function ApiKeysPanel() {
   const { apiFetch } = useAuth();
-  const [keys, setKeys] = useState([]);
+  const [keys, setKeys] = useState(null);
   const [name, setName] = useState("");
   const [fresh, setFresh] = useState(null);
   const [status, setStatus] = useState("");
@@ -221,7 +221,7 @@ export function ApiKeysPanel() {
     await load();
   }
 
-  const active = keys.filter((key) => !key.revoked_at);
+  const active = keys?.filter((key) => !key.revoked_at) || [];
   const example = `curl ${API_URL.startsWith("http") ? API_URL : `${window.location.origin}${API_URL}`}/v1/compress \\
   -H "Authorization: Bearer ${fresh?.key || "tks_your_key"}" \\
   -H "Content-Type: application/json" \\
@@ -248,6 +248,7 @@ export function ApiKeysPanel() {
         </div>
       )}
       {status && <p className="account-status" role="status">{status}</p>}
+      {keys && active.length === 0 && <p className="account-muted">No keys yet. Name one above to create your first. You only need a key to call Toksnip from your own code.</p>}
       {active.length > 0 && (
         <ul className="account-key-list">
           {active.map((key) => (
