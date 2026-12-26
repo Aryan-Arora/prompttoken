@@ -150,3 +150,42 @@ def test_audit_receipts_hash_the_text_and_survive_a_missing_migration(db):
     finally:
         with psycopg.connect(db, autocommit=True) as conn:
             conn.execute("ALTER TABLE usage_events RENAME COLUMN receipt_id_hidden TO receipt_id")
+
+
+def test_a_connected_mac_reads_its_account_and_ends_its_own_key(db):
+    client = TestClient(app)
+    owner, other = f"owner-{uuid.uuid4()}", f"other-{uuid.uuid4()}"
+    keys = {}
+    for user, name in ((owner, "Mac app: Desk"), (owner, "bot"), (other, "theirs")):
+        as_user(user)
+        keys[name] = client.post("/account/api-keys", json={"name": name}).json()
+    app.dependency_overrides.clear()
+    # 20:00 UTC two days ago is already the next day in India; the last row is outside a 7-day view.
+    with psycopg.connect(db) as conn:
+        for user, key, source, route, ago in (
+            (owner, keys["bot"]["id"], "api", "logs", 2), (owner, None, "web", None, 2),
+            (other, keys["theirs"]["id"], "api", "logs", 2), (owner, None, "web", "code", 20),
+        ):
+            conn.execute(
+                """INSERT INTO usage_events (user_id, api_key_id, source, method, route, tokens_before, tokens_after, created_at)
+                   VALUES (%s, %s, %s, 'rules', %s, 100, 40,
+                           (date_trunc('day', now() AT TIME ZONE 'UTC') - make_interval(days => %s) + interval '20 hours') AT TIME ZONE 'UTC')""",
+                (user, key, source, route, ago))
+    mac = {"Authorization": f"Bearer {keys['Mac app: Desk']['key']}"}
+
+    utc = client.get("/v1/usage?days=7", headers=mac).json()["rows"]
+    assert [(r["source"], r["key_name"], r["route"], r["runs"], r["tokens_before"], r["tokens_after"]) for r in utc] == [
+        ("api", "bot", "logs", 1, 100, 40), ("web", None, "rules", 1, 100, 40)]
+    india = client.get("/v1/usage", params={"days": 7, "timezone": "Asia/Kolkata"}, headers=mac).json()["rows"]
+    assert india[0]["day"] > utc[0]["day"]
+    # The older name, which browsers on Macs in India may still send, gives the same days.
+    old_name = client.get("/v1/usage", params={"days": 7, "timezone": "Asia/Calcutta"}, headers=mac)
+    assert old_name.json()["rows"] == india
+    assert client.get("/v1/usage?timezone=Mars/Base", headers=mac).status_code == 400
+    assert client.get("/v1/usage?days=91", headers=mac).status_code == 422
+    assert client.get("/v1/usage").status_code == 401
+
+    assert client.delete("/v1/key", headers=mac).status_code == 204
+    assert client.get("/v1/usage", headers=mac).status_code == 401
+    still = {"Authorization": f"Bearer {keys['bot']['key']}"}
+    assert client.get("/v1/usage", headers=still).status_code == 200  # only the key that was sent ends

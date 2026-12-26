@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
+import { AGENT_PROMPT } from "./brand.js";
 import "./InfoPages.css";
 
 function ExampleCode({ children }) {
@@ -73,10 +74,15 @@ function GetStarted({ navigate }) {
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
+        <p>The quickest way is to paste this into Claude Code, Codex or Cursor. The page asks your agent to tell you what will change, and wait for your yes, before it sets anything up.</p>
+        <ExampleCode>{AGENT_PROMPT}</ExampleCode>
+        <p>To do it yourself instead:</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
-          <li>Add Toksnip to your tool.</li>
+          <li>Run this. It connects Claude Code, Codex and Cursor, then shows the saving on a sample log.</li>
         </ol>
+        <ExampleCode>{SETUP_COMMAND}</ExampleCode>
+        <p>To add it by hand instead:</p>
         <h3>Claude Code</h3>
         <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
         <h3>Cursor</h3>
@@ -149,8 +155,8 @@ function Documentation({ navigate }) {
       <section id="mac-shortcut">
         <h2>Shorten text anywhere on your Mac{!DESKTOP_BUILD && ": coming soon"}</h2>
         {!DESKTOP_BUILD && <p><strong>There is no Mac app to download yet.</strong> Until there is, you can build it yourself on an Apple Silicon Mac with macOS 14 or later, using the steps in the <a href={REPOSITORY_URL + "#build-the-macos-app"}>project README</a>. This is how the shortcut works.</p>}
-        <p>With the Toksnip Mac app running, select text in any app, such as a chat box, an email or a document, and press your shortcut. You choose it when you first open the app, and can change it from the scissors icon in the menu bar. A preview shows the shorter text and the tokens saved. Press Return to replace your selection, ⌘C to copy or Esc to cancel. ⌘Z undoes a replacement in most apps.</p>
-        <p>Replacing your selection needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press your shortcut, choose Copy and paste. Do the same in a terminal, including Claude Code. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
+        <p>With the Toksnip Mac app running, type in any app, such as a chat box or an email, and press your shortcut. Toksnip takes the text box you are typing in. For a long document, copy it, click in the chat box and press your shortcut instead of ⌘V. In a document you are editing, select the part you want first. You choose it when you first open the app, and can change it from the scissors icon in the menu bar. A preview shows the long and the short version side by side, with the left-out parts in red. Press Return to use the short one, K to keep the long one or ⌘C to copy the short one. Nothing is sent until you send it. ⌘Z undoes a replacement in most apps.</p>
+        <p>Reading and replacing your text directly needs the Accessibility permission: System Settings → Privacy &amp; Security → Accessibility → turn on Toksnip. Without it, copy the text, press your shortcut, choose Copy Short and paste. Do the same in a terminal, including Claude Code. The shortcut keeps working after you close the window; quit from the scissors icon in the menu bar.</p>
       </section>
       <section id="local-setup">
         <h2>Run Toksnip locally</h2>
@@ -172,7 +178,7 @@ npm run dev`}</ExampleCode>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text. Your text is never sent to Toksnip’s servers. If you switch on <PageLink href="/privacy#shared-savings" navigate={navigate}>sharing</PageLink>, daily totals of tokens saved are; it is off unless you say yes. The server only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
-          <li>Add it to your tool with one of the snippets below.</li>
+          <li>Run <code>{SETUP_COMMAND}</code> to connect Claude Code, Codex and Cursor in one go, or add it to your tool with one of the snippets below.</li>
           <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
         </ol>
         <h3>Claude Code</h3>
@@ -299,6 +305,7 @@ function Privacy() {
           <div><dt>Hosted website and API</dt><dd>Requests are processed on Vercel. When Auto shortens an ordinary typed prompt, its text is also sent over an encrypted connection to a Toksnip server at Fly.io in the United States, where a model scores which words matter. That server keeps the text in memory only while it scores it, and does not store or log it.</dd></div>
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
           <div><dt>Mac app stats</dt><dd>The app keeps a count of each compression in a file on your Mac: the time, where it ran, the kind of text, token counts and warning types. It never holds your text or file names, and the app does not send it. Daily totals reach Toksnip only if you switch on sharing with the <code>toksnip share</code> command. You can turn the count off or clear it in the app’s Settings.</dd></div>
+          <div><dt>Signing in on the Mac app</dt><dd>Signing in is optional. It happens in your browser and creates an API key for that Mac, which the app keeps in the macOS Keychain. The app uses it to read your account’s website and API token totals. Signing in does not send the counts kept on the Mac. Signing out in the app ends the key.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
       </section>

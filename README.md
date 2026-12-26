@@ -17,11 +17,13 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 
 ## Use Toksnip with Claude Code
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run this command in the project directory.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```sh
-claude mcp add toksnip -- uvx --from toksnip toksnip-mcp
+uvx toksnip@latest setup
 ```
+
+It connects Toksnip to Claude Code, Codex and Cursor and shows the saving on a sample log. To add it to Claude Code by hand instead: `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp`.
 
 Ask the host to use `read_file_compressed` on a non-sensitive log before pasting the text. The [PyPI server](https://pypi.org/project/toksnip/) processes it locally and returns a preview. The host can pass that result to its model. The MCP server cannot paste into chat or submit messages.
 
@@ -38,7 +40,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 - **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
   and prints the compacted logs; the MCP server can fetch them itself. [Setup page](https://toksnip.com/connect-logs), [full guide](docs/log-integrations.md)
-- **Mac app (Apple Silicon, macOS 14 or later):** select text in any app and press a shortcut you choose. A preview shows the shorter text and the tokens saved, with Replace, Copy and Cancel. [docs/mac-app.md](docs/mac-app.md)
+- **Mac app (Apple Silicon, macOS 14 or later):** type or select text in any app and press a shortcut you choose. A preview shows the long and the short version side by side, and you choose which one to use. [docs/mac-app.md](docs/mac-app.md)
 
 ## Architecture
 

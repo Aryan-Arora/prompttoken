@@ -108,6 +108,20 @@ async def compress_with_key(req: CompressRequest, key: dict = Depends(api_keys.r
     return {**result, "receipt": receipt}
 
 
+@router.get("/v1/usage")
+def usage_with_key(days: int = Query(30, ge=1, le=90),
+                   timezone: str = Query("UTC", pattern=r"^[A-Za-z0-9_+/-]{1,64}$"),
+                   key: dict = Depends(api_keys.require_api_key)):
+    """This account's token counts per local day, place and kind of text. Used by the Mac app."""
+    return {"days": days, "timezone": timezone, "rows": usage.breakdown(key["user_id"], days, timezone)}
+
+
+@router.delete("/v1/key", status_code=204)
+def revoke_own_key(key: dict = Depends(api_keys.require_api_key)):
+    """End the key that was sent. Used when a Mac signs out."""
+    api_keys.revoke_presented(key["id"])
+
+
 @router.post("/lint")
 def lint_prompt(req: LintRequest):
     return services.lint_prompt(req.text)

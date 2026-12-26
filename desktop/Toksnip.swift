@@ -39,6 +39,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
     private var statusItem: NSStatusItem?
     private let todayItem = NSMenuItem(title: "Nothing saved yet today", action: nil, keyEquivalent: "")
     private var todayTimer: Timer?
+    private let account = AccountConnection()
     private var stopping = false
     private var quitting = false
 
@@ -94,9 +95,9 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
         let alert = NSAlert()
         alert.messageText = "Shorten text anywhere with \(key)"
         let access = CompressShortcut.hasAccessibility
-            ? "Select text in any app and press \(key). Toksnip shows the shorter version with the token count before and after. Return replaces the selection, ⌘C copies the shorter text, Esc cancels. ⌘Z undoes a replace in most apps."
+            ? "Type in any app and press \(key). Toksnip takes the text box you are typing in and shows the long and the short version side by side. Return uses the short one, K keeps the long one, ⌘C copies the short one.\n\nFor a long document, copy it, click in the chat box and press \(key) instead of ⌘V. In a document you are editing, select the part you want first. ⌘Z undoes a replace in most apps."
             : "Toksnip does not have the Accessibility permission, so it cannot read or replace selected text. Copy text, press \(key), then choose Copy in the preview and paste. To replace selected text directly, allow Toksnip in System Settings → Privacy & Security → Accessibility."
-        alert.informativeText = access + "\n\nTerminals, including Claude Code, cannot have selected text replaced. Use Copy there, then paste.\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere."
+        alert.informativeText = access + "\n\nTerminals, including Claude Code, cannot have text replaced. Select it, use Copy there, then paste.\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere."
         alert.runModal()
     }
 
@@ -159,10 +160,51 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     func menuWillOpen(_ menu: NSMenu) { refreshToday() }
 
-    /// The Settings page says that a switch changed or the counts were cleared.
+    /// Messages from the app's own pages: counts or switches changed, or a sign-in button was pressed.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url, isLocal(url) else { return }
-        refreshToday()
+        switch message.body as? String {
+        case "stats-changed": refreshToday()
+        case "sign-in": signIn()
+        case "signed-out": AccountConnection.forget()  // the page has already ended the key
+        default: break
+        }
+    }
+
+    // MARK: - Account
+
+    private func signIn() {
+        account.signIn { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .connected(let credentials):
+                AccountConnection.save(credentials)
+                self.handOver(credentials)
+                self.showWindow()
+            case .cancelled:
+                break
+            case .failed(let message):
+                let alert = NSAlert()
+                alert.messageText = "Toksnip is not signed in"
+                alert.informativeText = message
+                alert.runModal()
+            }
+        }
+    }
+
+    /// Gives the key to the local service, which reads the account's totals with it, then refreshes the page.
+    private func handOver(_ credentials: AccountConnection.Credentials) {
+        guard let localURL else { return }
+        var request = URLRequest(url: localURL.appendingPathComponent("local/account"), timeoutInterval: 10)
+        request.httpMethod = "PUT"
+        request.httpShouldHandleCookies = false
+        request.setValue("toksnip_session=\(launchKey)", forHTTPHeaderField: "Cookie")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(credentials)
+        Task { @MainActor [weak self] in
+            _ = try? await URLSession.shared.data(for: request)
+            self?.webView.evaluateJavaScript("window.dispatchEvent(new Event('focus'))", completionHandler: nil)
+        }
     }
 
     @objc private func openStats() {
@@ -368,6 +410,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
             showStatus("Starting Toksnip", "Loading the workspace…", busy: true)
             loadAuthenticatedHome()
             refreshToday()
+            if let saved = AccountConnection.load() { handOver(saved) }
             return
         }
         if outputBuffer.count > 65_536 { outputBuffer.removeAll() }
