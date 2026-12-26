@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL, SETUP_COMMAND } from "./brand.js";
 import { EXAMPLES } from "./examples.js";
 import examples from "./sampleOutputs.json";
 import study from "./measurements.json";
@@ -139,8 +139,8 @@ function LimitGuide({ navigate }) {
       <section id="shorter-files">
         <h2>Read long files through Toksnip</h2>
         <p>Toksnip’s local MCP server reads a file on your computer and gives Claude Code a shorter version. Repeated log lines are grouped, and every distinct warning and error stays.</p>
-        <Snippet text={CLAUDE_MCP_COMMAND} />
-        <p>Then ask, for example, “Read logs/app.log with Toksnip and tell me why the payments failed.” For Cursor and other tools, see <a href="/mcp" onClick={navigate}>MCP setup</a>.</p>
+        <Snippet text={SETUP_COMMAND} />
+        <p>It connects Claude Code, Codex and Cursor. Then ask, for example, “Read logs/app.log with Toksnip and tell me why the payments failed.” For Cursor and other tools, see <a href="/mcp" onClick={navigate}>MCP setup</a>.</p>
       </section>
       <section id="measured-room">
         <h2>How much more room did it make?</h2>
@@ -189,7 +189,9 @@ function McpGuide({ navigate }) {
       <section id="setup">
         <h2>Where does compression happen?</h2>
         <p>Claude Code, Cursor or another MCP host starts Toksnip as a local process. Ask it to read a file through <code>read_file_compressed</code> before pasting the file into chat. Compressing a message after you send it cannot recover tokens already spent.</p>
-        <p>Choose how the host starts Toksnip. The commands below update together.</p>
+        <p>Quickest: one command connects Claude Code, Codex and Cursor, then shows the saving on a sample log. It needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
+        <Snippet text={SETUP_COMMAND} />
+        <p>To add Toksnip to one host by hand instead, choose how the host starts it.</p>
         <Choice label="Installation method" options={{ uvx: "Run with uvx", pip: "Install with pip" }} selected={install} choose={setInstall} />
         {viaUv ? <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The first run fetches <a href="https://pypi.org/project/toksnip/">Toksnip from PyPI</a> and its dependencies.</p> : <><p>Use Python 3.11 or later. Make sure your MCP host can find the installed executable.</p><Snippet text="python -m pip install toksnip" /></>}
       </section>

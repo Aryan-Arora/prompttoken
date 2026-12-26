@@ -98,3 +98,17 @@
 @media (max-width: 384px) {
   .premium-actions .button { width: 100%; white-space: normal; }
 }
+.agent-prompt { margin-top: 1.5rem; }
+.premium-hero-copy .agent-prompt p { margin: 0 0 .5rem; color: var(--muted); font-size: .875rem; }
+.agent-prompt > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .35rem .5rem .35rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.agent-prompt code { min-width: 0; font: 500 .8125rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.agent-prompt .copy-button { flex: none; }
