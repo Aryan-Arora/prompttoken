@@ -113,7 +113,7 @@ It should print `Toksnip-macos-arm64.dmg: OK`.
 ## Releasing the app
 
 The app's version is `CFBundleShortVersionString` in `desktop/Info.plist`. The release tag must be
-`v` followed by that version, for example `v0.3.0`.
+`v` followed by that version, for example `v0.4.0`.
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `desktop/Info.plist`. Merge.
 2. Optional: Actions → "Mac app" → Run workflow. This builds the disk image and keeps it as a

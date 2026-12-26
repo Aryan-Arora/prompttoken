@@ -91,23 +91,27 @@ def _docx_text(path: Path) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def text_of(target: Path) -> str:
+    """The text of a file the caller may already read: no folder or secret checks here."""
+    suffix = target.suffix.lower()
+    if suffix == ".pdf":
+        return _pdf_text(target)
+    if suffix == ".docx":
+        return _docx_text(target)
+    if suffix == ".doc":
+        raise FileRefused("Old .doc files are not supported. Save it as .docx.")
+    raw = target.read_bytes()
+    if b"\x00" in raw[:8192]:
+        raise FileRefused(f"{target.name} does not look like a text file.")
+    return raw.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
 def read_text(path: str, tail_lines: int = 0) -> tuple[Path, str, bool]:
     """(resolved path, text, looks like a log by its name)."""
     target = resolve(path)
-    suffix = target.suffix.lower()
-    if suffix == ".pdf":
-        text = _pdf_text(target)
-    elif suffix == ".docx":
-        text = _docx_text(target)
-    elif suffix == ".doc":
-        raise FileRefused("Old .doc files are not supported. Save it as .docx.")
-    else:
-        raw = target.read_bytes()
-        if b"\x00" in raw[:8192]:
-            raise FileRefused(f"{target.name} does not look like a text file.")
-        text = raw.decode("utf-8", "replace").replace("\r\n", "\n")
+    text = text_of(target)
     if tail_lines > 0:
         text = "\n".join(text.split("\n")[-tail_lines:])
     if not text.strip():
         raise FileRefused(f"{target.name} has no text.")
-    return target, text, suffix in LOG_SUFFIXES
+    return target, text, target.suffix.lower() in LOG_SUFFIXES

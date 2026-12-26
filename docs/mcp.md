@@ -30,6 +30,35 @@ shows the saving on a built-in sample log and a sentence to paste into your assi
 Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
 Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
 
+### Choose before you send: Ctrl+G (from 0.4.0)
+
+The model has already been sent whatever you paste, so an MCP tool is too late to save it. `toksnip shortcut on` (setup
+asks, and the default is no) makes **Ctrl+G** in Claude Code show the prompt you typed, with collapsed pastes written
+out, next to a shorter version. Enter takes the short one, `k` keeps the long one, `e` opens your own editor. Nothing
+is sent until you press Enter in Claude Code. Shortening runs on your computer.
+
+- How: it sets `VISUAL` under `env` in `~/.claude/settings.json`, the documented setting behind Ctrl+G. The editor you
+  had is remembered in `TOKSNIP_EDITOR`; Git and other programs that start an editor from Claude Code still get it.
+  `toksnip shortcut off` puts everything back. Another key: bind `chat:externalEditor` in Claude Code's `/keybindings`.
+- Codex: Ctrl+G works the same way, but Codex reads `VISUAL` from your shell only. Start it with
+  `VISUAL="uvx --from toksnip~=0.4 toksnip edit" codex`. Setup does not change your shell.
+- Cursor: no such shortcut in its chat box, and its hooks can stop a prompt but not change it.
+
+### Files Claude Code opens by itself (from 0.4.0)
+
+Off unless you run `toksnip auto on`. That adds a hook (`app/claude_hook.py`) that runs after Claude Code's Read tool opens a `.log`, `.out`, `.err`,
+`.trace`, `.txt`, `.md`, `.markdown`, `.rst` or `.pdf` file, and gives the model the shortened text instead.
+`toksnip auto off` removes it; `toksnip auto` shows whether it is on.
+
+- Logs: repeats collapsed, every distinct warning and error kept. Documents: cut only when your message is one short,
+  narrow question; for "summarise", "fix the typos" or "what are the main risks" the whole text goes through.
+- Left alone: under 6,000 characters, savings under 20%, source code, `CLAUDE.md`, `requirements.txt` and similar, and any read
+  where Claude asks for exact lines or pages. The first line tells Claude what was cut and how to get the original.
+- A PDF loses its images and layout. Files over Claude Code's own size limit get a pointer to `read_file_compressed`.
+- Not covered: text you paste and files named with `@`, which Claude Code sends in full. Use Ctrl+G for a paste, and
+  leave out the `@` for a file.
+- If anything fails, Claude gets the full file.
+
 ### Tokens saved this week (from 0.3.0)
 
 `uvx toksnip@latest week` prints the tokens saved since Monday, per day and per tool (Claude Code, Codex, Cursor,
