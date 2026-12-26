@@ -186,7 +186,7 @@ function FirstVisit({ enabled, signedIn, navigate }) {
       <div className="desk-cards">
         <section className="panel">
           <h2>Use the shortcut in any app</h2>
-          <p>Select some text and press your shortcut. Toksnip shows a shorter version before anything changes.</p>
+          <p>Type a prompt and press your shortcut. Toksnip shows the long and the short version side by side before anything changes. For a long document, copy it and press your shortcut in the chat box instead of ⌘V.</p>
           <a className="button button-primary" href="/compress?example=prompt" onClick={navigate}>Try it on a sample</a>
         </section>
         <section className="panel">

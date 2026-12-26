@@ -1,7 +1,7 @@
 # The macOS app
 
 Toksnip for macOS is a small menu bar app. It runs the same web app and API as the website, on
-this Mac only, and adds one keyboard shortcut that shortens the text you select in any app.
+this Mac only, and adds one keyboard shortcut that shortens the text you type or select in any app.
 
 This page is for the maintainer: how the app is built, how the disk image is made and released,
 and how to check a download. The manual test list at the end is for every change to the shortcut.
@@ -17,6 +17,25 @@ and how to check a download. The manual test list at the end is for every change
   launch makes a new random key, requests need the matching cookie, and the Host and Origin headers
   must match.
 - Keeps its data in `~/Library/Application Support/Toksnip`.
+
+## What the shortcut takes
+
+1. If text is selected, the selection. The app presses ⌘C, reads the text and puts the clipboard back.
+2. If nothing is selected, the text box the cursor is in (`desktop/TextBox.swift`), read through the
+   Accessibility permission. It is not selected or changed until the user chooses "Use Short".
+   Just before that, the app checks that the box still holds the same text. If not, it copies instead.
+3. If the box is empty, or its text has nothing to shorten, a long text on the clipboard (1,500 characters
+   or more). "Use Short" then pastes the short text at the cursor. This is the way to add a document in chat
+   apps that turn a long paste into an attachment: the shortcut stands in for ⌘V. When the box has text of
+   its own, "Clipboard Instead" (Tab) switches to the document. A short question typed in the box is used to
+   choose which parts of the document to keep. Text that a password manager marks as secret is never read.
+4. If the box is not safe to take whole, nothing happens except a message that asks for a selection.
+   That is the case for password boxes, windows that show a file, known document and code editors, document
+   websites such as Google Docs, and more than 10,000 characters outside the known AI chats. In those chats
+   the box is always the prompt, so the limit is 200,000. The lists are in `TextBox.swift`.
+
+Without the Accessibility permission the shortcut reads the clipboard. In terminals it needs a
+selection and only offers Copy.
 
 ## Stats
 
@@ -180,7 +199,14 @@ Accessibility
       Copy puts the shorter text on the clipboard.
 - [ ] Without Accessibility: copy text first, then press the shortcut. The preview opens with the
       clipboard text.
-- [ ] With Accessibility: the preview offers Replace, Copy and Cancel.
+- [ ] With Accessibility: the preview offers Use Short, Copy Short and Keep Long.
+- [ ] With Accessibility and nothing selected: in ChatGPT, Claude (website and app), Slack and Mail, type a
+      prompt and press the shortcut. The preview says "the whole text box" and shows exactly what was typed.
+- [ ] Return then replaces the whole box, once. ⌘Z brings the typed text back.
+- [ ] In Claude and ChatGPT: copy a long document, click in the empty box and press the shortcut. Return pastes the
+      short version. With a question typed first, Tab switches to the document.
+- [ ] K and Esc leave the text and the cursor where they were.
+- [ ] Nothing selected in TextEdit, Notes, Word, Google Docs or VS Code: only a message, no preview.
 - [ ] After removing and re-adding Toksnip in Accessibility (the step after an update), the
       shortcut replaces text again.
 
@@ -188,11 +214,11 @@ Preview choices
 - [ ] Return replaces the selected text. Undo (⌘Z) in the app restores the original.
 - [ ] ⌘C copies the compressed text and leaves the document unchanged.
 - [ ] Esc closes the preview and leaves the document unchanged.
-- [ ] The preview shows the original, the compressed text, tokens before and after, and the
+- [ ] The preview shows the original and the compressed text side by side, tokens before and after, and the
       percentage saved.
 
 Terminal
-- [ ] In Terminal and in iTerm, selected text is not replaced. The preview offers Copy, and Copy
+- [ ] In Terminal and in iTerm, selected text is not replaced. The preview offers Copy Short, and Copy
       then paste works.
 - [ ] Claude Code in a terminal: the same as Terminal.
 
@@ -230,6 +256,8 @@ Window closed and quit
 - `desktop/Info.plist`: name and version.
 - `desktop/build-macos.sh`: builds `desktop/dist/Toksnip.app`.
 - `desktop/make-dmg.sh`: makes the disk image and its checksum.
+- `desktop/Shortcut.swift`, `desktop/TextBox.swift`, `desktop/PreviewPanel.swift`: the shortcut, reading a text box, and
+  the preview.
 - `desktop/server.py`: the local server the app starts.
 - `desktop/stats_api.py`: its Stats, Activity and Settings routes.
 - `desktop/Account.swift`, `desktop/account.py`: browser sign-in, and reading the account's totals.

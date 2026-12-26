@@ -5,15 +5,27 @@ struct PreviewContent {
     let compressed: String
     let before: Int
     let after: Int
+    /// Where the long text came from.
+    var source = Source.selection
+    /// The parts of the long text that the short one leaves out.
+    var removed: [NSRange] = []
+    /// Numbers, names and rules among those parts.
+    var lost = 0
+    /// True when the clipboard holds another long text the user can switch to.
+    var offersClipboard = false
+
+    enum Source { case selection, textBox, clipboard }
 }
 
 enum PreviewChoice {
     case replace
     case copy
     case cancel
+    /// Shorten the text on the clipboard instead.
+    case clipboard
 }
 
-/// Shows the shortened text before anything in the user's document changes.
+/// Shows the original and the shortened text side by side before anything in the user's document changes.
 /// The panel never activates Toksnip, so the app the user was typing in stays frontmost
 /// and can receive a paste after the user chooses.
 @MainActor
@@ -45,7 +57,7 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
     }
 
     enum Key: Equatable {
-        case escape, returnKey, copy
+        case escape, returnKey, copy, keep, tab
 
         init?(_ event: NSEvent) {
             guard event.type == .keyDown else { return nil }
@@ -56,6 +68,10 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
                 self = .returnKey
             } else if flags == .command, event.charactersIgnoringModifiers == "c" {
                 self = .copy
+            } else if flags.isEmpty, event.charactersIgnoringModifiers == "k" {
+                self = .keep
+            } else if event.keyCode == 48, flags.isEmpty {
+                self = .tab
             } else {
                 return nil
             }
@@ -64,19 +80,21 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
 
     private enum Mode { case hidden, loading, result }
 
-    private static let width: CGFloat = 620
+    private static let width: CGFloat = 860
+    private static let columnGap: CGFloat = 16
+    private static let columnWidth = (width - 40 - columnGap) / 2
     private var mode = Mode.hidden
     private var continuation: CheckedContinuation<PreviewChoice, Never>?
     private var canReplace = false
+    private var offersClipboard = false
     private var compressedText = ""
-    private var originalText = ""
     private var noticeTask: Task<Void, Never>?
     /// The app the user was in when the preview opened. Focus goes back to it before show() returns.
     private var previousApp: NSRunningApplication?
     /// Counts show() and showLoading() calls, so an earlier show() does not hand focus back over a newer one.
     private var showGeneration = 0
 
-    let window = KeyWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 300),
+    let window = KeyWindow(contentRect: NSRect(x: 0, y: 0, width: 860, height: 300),
                            styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: true)
     private let notice = NoticeWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 40),
@@ -93,11 +111,13 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
     private let compressedView = NSTextView()
     private let originalScroll = NSScrollView()
     private let originalView = NSTextView()
-    private let toggle = NSButton(checkboxWithTitle: "Show original text", target: nil, action: nil)
+    private let originalTitle = NSTextField(labelWithString: "")
+    private let compressedTitle = NSTextField(labelWithString: "")
     private let hint = NSTextField(wrappingLabelWithString: "")
-    private let replaceButton = NSButton(title: "Replace  ↩", target: nil, action: nil)
-    private let copyButton = NSButton(title: "Copy  ⌘C", target: nil, action: nil)
-    private let cancelButton = NSButton(title: "Cancel  Esc", target: nil, action: nil)
+    private let replaceButton = NSButton(title: "Use Short  ↩", target: nil, action: nil)
+    private let copyButton = NSButton(title: "Copy Short  ⌘C", target: nil, action: nil)
+    private let cancelButton = NSButton(title: "Keep Long  K", target: nil, action: nil)
+    private let clipboardButton = NSButton(title: "Clipboard Instead  ⇥", target: nil, action: nil)
     private let noticeBox = NSVisualEffectView()
     private let noticeLabel = NSTextField(wrappingLabelWithString: "")
 
@@ -133,6 +153,8 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
                 root.addSubview(resultStack)
             }
             fitResult()
+            // After the layout: before it, a long text would open at its end.
+            for view in [originalView, compressedView] { view.scroll(.zero) }
             window.makeKeyAndOrderFront(nil)
             _ = window.makeFirstResponder(compressedView)
         }
@@ -248,8 +270,11 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
             return true
         case .result:
             switch key {
-            case .escape:
+            case .escape, .keep:
                 finish(.cancel)
+            case .tab:
+                guard offersClipboard else { return false }
+                finish(.clipboard)
             case .returnKey:
                 if canReplace { finish(.replace) } else { copyAndFinish() }
             case .copy:
@@ -261,15 +286,8 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
 
     @objc private func replaceTapped() { finish(.replace) }
     @objc private func copyTapped() { copyAndFinish() }
+    @objc private func clipboardTapped() { finish(.clipboard) }
     @objc private func cancelTapped() { finish(.cancel) }
-
-    @objc private func toggleOriginal() {
-        let showOriginal = toggle.state == .on
-        // Filled only while shown, so the original is not held in a text view otherwise.
-        originalView.string = showOriginal ? originalText : ""
-        originalScroll.isHidden = !showOriginal
-        fitResult()
-    }
 
     // MARK: - Content
 
@@ -279,19 +297,53 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
             ? max(0, Int((Double(saved) / Double(content.before) * 100).rounded()))
             : 0
         headline.stringValue = "\(percent)% shorter"
-        summary.stringValue = "\(content.before.formatted()) → \(content.after.formatted()) tokens · \(saved.formatted()) saved"
+        summary.stringValue = "\(content.before.formatted()) → \(content.after.formatted()) tokens. Nothing has been sent or changed yet."
+        let source: String
+        switch content.source {
+        case .selection: source = "Long"
+        case .textBox: source = "Long: the whole text box"
+        case .clipboard: source = "Long: from your clipboard"
+        }
+        originalTitle.stringValue = content.removed.isEmpty ? source : "\(source) (red is left out)"
+        compressedTitle.stringValue = "Short"
         compressedView.string = content.compressed
-        compressedView.scrollToBeginningOfDocument(nil)
-        originalText = content.original
-        originalView.string = ""
-        originalScroll.isHidden = true
-        toggle.state = .off
+        originalView.string = content.original
+        mark(content.removed)
 
+        offersClipboard = content.offersClipboard
+        clipboardButton.isHidden = !content.offersClipboard
         replaceButton.isHidden = !canReplace
-        hint.isHidden = canReplace
-        hint.stringValue = "Replace needs the Accessibility permission and does not work in terminals."
+        let action: String
+        switch content.source {
+        case .selection: action = "Replaces the text you selected."
+        case .textBox: action = "Replaces everything in the text box you were typing in."
+        case .clipboard: action = "Pastes the short text where you were typing."
+        }
+        replaceButton.toolTip = action
+        replaceButton.setAccessibilityLabel("Use Short, Return key. \(action)")
+        var notes: [String] = []
+        if content.lost > 0 { notes.append("The short one leaves out \(content.lost.formatted()) numbers, names or rules. Check the red parts.") }
+        if content.source == .clipboard, canReplace {
+            notes.append("Return pastes the short text where you were typing. If you already pasted the long one, remove it first.")
+        }
+        if !canReplace { notes.append("Use Short needs the Accessibility permission and does not work in terminals.") }
+        hint.stringValue = notes.joined(separator: " ")
+        hint.isHidden = notes.isEmpty
         copyButton.keyEquivalent = canReplace ? "c" : "\r"
         copyButton.keyEquivalentModifierMask = canReplace ? .command : []
+    }
+
+    /// Red and struck through, so the marks do not depend on colour alone.
+    private func mark(_ removed: [NSRange]) {
+        guard let storage = originalView.textStorage else { return }
+        let all = NSRange(location: 0, length: storage.length)
+        storage.beginEditing()
+        storage.setAttributes([.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.labelColor], range: all)
+        for range in removed where NSMaxRange(range) <= all.length {
+            storage.addAttributes([.foregroundColor: NSColor.systemRed,
+                                   .strikethroughStyle: NSUnderlineStyle.single.rawValue], range: range)
+        }
+        storage.endEditing()
     }
 
     // MARK: - Layout
@@ -344,14 +396,14 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         summary.textColor = .secondaryLabelColor
         summary.alignment = .left
 
-        configureScroll(compressedScroll, textView: compressedView, fontSize: 16, height: 220,
+        configureScroll(compressedScroll, textView: compressedView, fontSize: 14, height: 260,
                         label: "Compressed text")
-        configureScroll(originalScroll, textView: originalView, fontSize: 13, height: 120,
+        configureScroll(originalScroll, textView: originalView, fontSize: 14, height: 260,
                         label: "Original text")
-        originalScroll.isHidden = true
-
-        toggle.target = self
-        toggle.action = #selector(toggleOriginal)
+        for title in [originalTitle, compressedTitle] {
+            title.font = .systemFont(ofSize: 13, weight: .medium)
+            title.textColor = .secondaryLabelColor
+        }
 
         hint.font = .systemFont(ofSize: 12)
         hint.textColor = .secondaryLabelColor
@@ -364,8 +416,6 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         replaceButton.target = self
         replaceButton.action = #selector(replaceTapped)
         replaceButton.identifier = NSUserInterfaceItemIdentifier("replace")
-        replaceButton.toolTip = "Replaces the text you selected in the app you were using."
-        replaceButton.setAccessibilityLabel("Replace, Return key")
 
         copyButton.bezelStyle = .rounded
         copyButton.keyEquivalent = "c"
@@ -381,11 +431,18 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         cancelButton.target = self
         cancelButton.action = #selector(cancelTapped)
         cancelButton.identifier = NSUserInterfaceItemIdentifier("cancel")
-        cancelButton.setAccessibilityLabel("Cancel, Escape key")
+        cancelButton.setAccessibilityLabel("Keep Long, K key")
 
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let buttonRow = NSStackView(views: [spacer, cancelButton, copyButton, replaceButton])
+        clipboardButton.bezelStyle = .rounded
+        clipboardButton.target = self
+        clipboardButton.action = #selector(clipboardTapped)
+        clipboardButton.identifier = NSUserInterfaceItemIdentifier("clipboard")
+        clipboardButton.toolTip = "Shortens the text you copied, ready to paste where you are typing."
+        clipboardButton.setAccessibilityLabel("Use the clipboard instead, Tab key")
+
+        let buttonRow = NSStackView(views: [clipboardButton, spacer, cancelButton, copyButton, replaceButton])
         buttonRow.orientation = .horizontal
         buttonRow.spacing = 10
 
@@ -393,14 +450,13 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         resultStack.alignment = .leading
         resultStack.spacing = 10
         resultStack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 18, right: 20)
-        // The checkbox sits on the left: a spacer keeps it from stretching across the row.
-        let toggleSpacer = NSView()
-        toggleSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let toggleRow = NSStackView(views: [toggle, toggleSpacer])
-        toggleRow.orientation = .horizontal
+        let columns = NSStackView(views: [column(originalTitle, originalScroll), column(compressedTitle, compressedScroll)])
+        columns.orientation = .horizontal
+        columns.alignment = .top
+        columns.spacing = Self.columnGap
 
         // The panel width is fixed, so each row gets the content width directly.
-        for view in [headline, summary, compressedScroll, toggleRow, originalScroll, hint, buttonRow] {
+        for view in [headline, summary, columns, hint, buttonRow] {
             resultStack.addArrangedSubview(view)
             if view !== headline && view !== summary {
                 view.widthAnchor.constraint(equalToConstant: Self.width - 40).isActive = true
@@ -428,6 +484,16 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         root.addSubview(loadingStack)
     }
 
+    /// A title above a text, half the panel wide.
+    private func column(_ title: NSTextField, _ scroll: NSScrollView) -> NSStackView {
+        let stack = NSStackView(views: [title, scroll])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        scroll.widthAnchor.constraint(equalToConstant: Self.columnWidth).isActive = true
+        return stack
+    }
+
     private func configureScroll(_ scroll: NSScrollView, textView: NSTextView, fontSize: CGFloat,
                                  height: CGFloat, label: String) {
         scroll.translatesAutoresizingMaskIntoConstraints = false
@@ -450,7 +516,7 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
-        textView.textContainer?.containerSize = NSSize(width: Self.width - 40, height: CGFloat.greatestFiniteMagnitude)
+        textView.textContainer?.containerSize = NSSize(width: Self.columnWidth, height: CGFloat.greatestFiniteMagnitude)
         // Long texts (200,000 characters) lay out only the visible part.
         textView.layoutManager?.allowsNonContiguousLayout = true
         textView.setAccessibilityLabel(label)

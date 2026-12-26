@@ -7,7 +7,7 @@ build_dir="$desktop_dir/.build"
 dist_dir="$desktop_dir/dist"
 final_app="$dist_dir/Toksnip.app"
 python_version="${TOKSNIP_PYTHON_VERSION:-3.13.5}"
-swift_sources=(Toksnip Account Shortcut HotKey ShortcutSettings PreviewPanel)
+swift_sources=(Toksnip Account Shortcut TextBox HotKey ShortcutSettings PreviewPanel)
 
 fail() {
     printf '%s\n' "$*" >&2

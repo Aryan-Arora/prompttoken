@@ -95,9 +95,9 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate,
         let alert = NSAlert()
         alert.messageText = "Shorten text anywhere with \(key)"
         let access = CompressShortcut.hasAccessibility
-            ? "Select text in any app and press \(key). Toksnip shows the shorter version with the token count before and after. Return replaces the selection, ⌘C copies the shorter text, Esc cancels. ⌘Z undoes a replace in most apps."
+            ? "Type in any app and press \(key). Toksnip takes the text box you are typing in and shows the long and the short version side by side. Return uses the short one, K keeps the long one, ⌘C copies the short one.\n\nFor a long document, copy it, click in the chat box and press \(key) instead of ⌘V. In a document you are editing, select the part you want first. ⌘Z undoes a replace in most apps."
             : "Toksnip does not have the Accessibility permission, so it cannot read or replace selected text. Copy text, press \(key), then choose Copy in the preview and paste. To replace selected text directly, allow Toksnip in System Settings → Privacy & Security → Accessibility."
-        alert.informativeText = access + "\n\nTerminals, including Claude Code, cannot have selected text replaced. Use Copy there, then paste.\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere."
+        alert.informativeText = access + "\n\nTerminals, including Claude Code, cannot have text replaced. Select it, use Copy there, then paste.\n\nThe text is shortened by Toksnip on this Mac; it is not sent anywhere."
         alert.runModal()
     }
 
