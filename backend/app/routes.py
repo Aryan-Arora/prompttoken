@@ -4,11 +4,12 @@ import asyncio
 import os
 import uuid
 
+import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, owner, pricing, result_store, saved_runs,
+from . import (account_settings, api_keys, benchmark_jobs, billing, events, feedback, identity, owner, pricing, result_store, saved_runs,
                services, shared_savings, teams, usage, weekly_email)
 from .api_models import (AccountSettingsRequest, ApiKeyRequest, CheckoutRequest, CompressRequest, EventRequest, FeedbackRequest, LintRequest, RunRequest,
                          SavedRunRequest, SharedComputerRequest, SharedConnectRequest, SharedSavingsRequest, TeamJoinRequest,
@@ -242,7 +243,10 @@ def account(user: dict = Depends(get_current_user)):
     dependencies=[Depends(require_trusted_browser_origin)],
 )
 def delete_account_data(user: dict = Depends(get_current_user)):
-    """Delete saved prompts, usage counts and API keys before the client removes the auth identity."""
+    """Delete everything stored for the account, then the sign-in itself.
+
+    The sign-in goes last and only when the rest succeeded: without it nobody could retry.
+    """
     if billing.has_paid_plan(user["sub"]):
         # Deleting the account would leave a subscription charging a card nobody can manage.
         raise HTTPException(status_code=409, detail="Cancel your paid plan under Manage billing first, "
@@ -253,8 +257,10 @@ def delete_account_data(user: dict = Depends(get_current_user)):
     for remove in (billing.delete, account_settings.delete, teams.delete_all, shared_savings.delete_all):
         try:
             remove(user["sub"])
-        except HTTPException:
-            pass  # table not set up yet
+        except HTTPException as exc:
+            if not isinstance(exc.__cause__, psycopg.errors.UndefinedTable):  # table not set up yet
+                raise
+    identity.delete(user["sub"])
 
 
 @router.get("/billing/plans")

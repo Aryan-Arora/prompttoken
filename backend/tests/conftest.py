@@ -1,5 +1,6 @@
 import os
 
+import psycopg
 import pytest
 
 # Importing app.auth normally loads the developer's local service settings.
@@ -22,3 +23,20 @@ def private_stats(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("TOKSNIP_SHARE_URL", "http://127.0.0.1:9")
     for name in ("TOKSNIP_STATS", "TOKSNIP_SHARE", "DO_NOT_TRACK"):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def neon_auth_tables():
+    """The part of Neon's own sign-in schema that account deletion touches, copied from production."""
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        return
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("""
+            CREATE SCHEMA IF NOT EXISTS neon_auth;
+            CREATE TABLE IF NOT EXISTS neon_auth."user" (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text);
+            CREATE TABLE IF NOT EXISTS neon_auth.session (
+                token text, "userId" uuid REFERENCES neon_auth."user"(id) ON DELETE CASCADE);
+            CREATE TABLE IF NOT EXISTS neon_auth.account (
+                password text, "userId" uuid REFERENCES neon_auth."user"(id) ON DELETE CASCADE);
+        """, prepare=False)

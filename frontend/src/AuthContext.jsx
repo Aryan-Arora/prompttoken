@@ -108,18 +108,14 @@ export function AuthProvider({ children }) {
       throw new Error(authMessage(verification, "Current password is incorrect."));
     }
 
-    const promptResponse = await apiFetch("/account", { method: "DELETE" });
-    if (!promptResponse.ok) {
-      const body = await promptResponse.json().catch(() => ({}));
-      throw new Error(body.detail || "Could not delete your saved prompt data.");
+    const response = await apiFetch("/account", { method: "DELETE" });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.detail || "Could not delete your account.");
     }
 
-    try {
-      const response = await auth.adapter.deleteUser({ password });
-      if (response?.error) throw new Error(authMessage(response, "Identity deletion failed."));
-    } catch (issue) {
-      throw new Error(`Your saved prompt data was deleted, but the sign-in identity remains. Retry account deletion or contact support. ${issue.message || ""}`.trim());
-    }
+    // The sign-in is gone on the server; this only clears the browser's cookie.
+    try { await auth.adapter.signOut(); } catch { /* there is no session left to end */ }
     setSession(null);
   }, [apiFetch, session]);
 
