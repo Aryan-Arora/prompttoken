@@ -68,8 +68,10 @@ def test_account_mutations_allow_trusted_and_non_browser_clients(monkeypatch):
         "delete_all_runs",
         lambda user_id: called.append(user_id),
     )
-    monkeypatch.setattr("app.usage.delete_all", lambda user_id: None)
-    monkeypatch.setattr("app.api_keys.delete_all", lambda user_id: None)
+    for name in ("usage.delete_all", "api_keys.delete_all", "billing.delete", "account_settings.delete",
+                 "teams.delete_all", "shared_savings.delete_all"):
+        monkeypatch.setattr(f"app.{name}", lambda user_id: None)
+    monkeypatch.setattr("app.identity.delete", lambda user_id: None)
     try:
         trusted = [
             client.delete("/account", headers={"Origin": origin})

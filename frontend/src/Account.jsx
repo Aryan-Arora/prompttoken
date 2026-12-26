@@ -264,7 +264,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div>
           <span>Account controls</span>
           <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then removes your Neon sign-in identity. This cannot be undone.</p>
+          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then your sign-in. This cannot be undone.</p>
         </div>
         {!showAccountDelete ? (
           <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
