@@ -12,6 +12,8 @@ function authMessage(result, fallback) {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(authConfigured);
+  // The server turned this session's token down. One message then replaces the same error in every panel.
+  const [refused, setRefused] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!auth) {
@@ -23,6 +25,7 @@ export function AuthProvider({ children }) {
       const response = await auth.adapter.getSession();
       const next = response?.data || null;
       setSession(next);
+      setRefused(false);
       return next;
     } catch {
       setSession(null);
@@ -65,16 +68,24 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     if (auth) await auth.adapter.signOut();
     setSession(null);
+    setRefused(false);
   }, []);
+
+  const retrySession = useCallback(() => { setLoading(true); return refresh(); }, [refresh]);
 
   const apiFetch = useCallback(async (path, options = {}) => {
     if (!auth) throw new Error("Accounts are not configured for this installation.");
     const token = await auth.getJWTToken();
-    if (!token) throw new Error("Your session expired. Sign in again.");
-    return fetch(`${API_URL}${path}`, {
+    if (!token) {
+      setRefused(true);
+      throw new Error("Your session expired. Sign in again.");
+    }
+    const response = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: { ...options.headers, Authorization: `Bearer ${token}` },
     });
+    if (response.status === 401) setRefused(true);
+    return response;
   }, []);
 
   // The session token if signed in, else null; never throws. Lets anonymous features attach it.
@@ -97,24 +108,22 @@ export function AuthProvider({ children }) {
       throw new Error(authMessage(verification, "Current password is incorrect."));
     }
 
-    const promptResponse = await apiFetch("/account", { method: "DELETE" });
-    if (!promptResponse.ok) {
-      const body = await promptResponse.json().catch(() => ({}));
-      throw new Error(body.detail || "Could not delete your saved prompt data.");
+    const response = await apiFetch("/account", { method: "DELETE" });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.detail || "Could not delete your account.");
     }
 
-    try {
-      const response = await auth.adapter.deleteUser({ password });
-      if (response?.error) throw new Error(authMessage(response, "Identity deletion failed."));
-    } catch (issue) {
-      throw new Error(`Your saved prompt data was deleted, but the sign-in identity remains. Retry account deletion or contact support. ${issue.message || ""}`.trim());
-    }
+    // The sign-in is gone on the server; this only clears the browser's cookie.
+    try { await auth.adapter.signOut(); } catch { /* there is no session left to end */ }
     setSession(null);
   }, [apiFetch, session]);
 
   const value = useMemo(() => ({
     configured: authConfigured,
     loading,
+    refused,
+    retrySession,
     session,
     user: session?.user || null,
     refresh,
@@ -126,7 +135,7 @@ export function AuthProvider({ children }) {
     deleteAccount,
     apiFetch,
     optionalToken,
-  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, requestReset, resetPassword, session, signIn, signOut, signUp]);
+  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

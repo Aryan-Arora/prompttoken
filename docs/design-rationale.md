@@ -19,6 +19,7 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 
 - Schibsted Grotesk Variable is bundled through `@fontsource-variable/schibsted-grotesk` under the SIL Open Font License. Preload Latin and let the browser request Latin Extended for ₹. The fallback is system UI. The serifs on the capital I distinguish it in AI.
 - `HomeHero.css` holds the homepage scale. The two-line headline is about 72 px at 1440 and 39 px at 390. Section headings are 44 and 30 px respectively. Subheadings stay at 20 px. Lead text ranges from 16 to 19 px. Body text is 16 px and small text is 14 px.
+- On `/account`, the title leads at 44 px on desktop and 32 px on phones. The two sign-in panel headings share a smaller scale of 30 to 24 px. The title uses weight 700 and section headings use 650. Saved runs and account controls use sentence case. Weekly totals keep their larger scale.
 - Prices and the monthly count use proportional figures up to 40 px. The count also scales with the available paper width and number of characters. Keep monospace for logs, commands and line items on the receipt.
 - Near-black and white frame the Foldcut sculpture. The receipt is the only light surface. Flat sections separate evidence and plans with rules. Actions use pill shapes. Controls have 8 to 10 px corners and panels have 14 px corners.
 - The evidence rows stack on phones. Each method, result and limitation stays together. The three plans share a baseline and the same space on desktop. Prices precede allowances. The free plan is available now.
@@ -27,9 +28,9 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 
 The sculpture folds toward the playground as the visitor scrolls. The playground can replay removals in place. The receipt is the only new entrance animation. Sections stay in normal flow.
 
-The paper feeds for 700 ms and pauses for 150 ms. A thin line crosses the five-pixel slope for 250 ms. The lower offcut drops and fades over 450 ms. As it falls, the top tears from left to right over 360 ms. Matching 4 px teeth on the paper and the stub show where they separated. Only the blank margin flexes. The receipt settles 16 px below the stub with the figures still level. The slot clips the moving paper. A wrapper casts the shadow. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
+Once about half the paper is visible, it feeds for 700 ms. The straight top stays in the soft shadow inside the slot. The lower strip stays attached while the visitor reads. Only when the feed has ended and the whole strip has 3rem of falling room does the 150 ms pause begin. A thin line crosses the five-pixel slope for 250 ms. The strip drops and fades over 450 ms. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
 
-The observer watches the paper so the stacked heading cannot start the cut early on phones. Focus anywhere in the section, reduced motion and disabled scripting show the finished state. The hidden strip stays hidden for unchanged or longer inputs. Changing the volume just updates the figures.
+On very short screens the cut starts while the blade still clears the sticky header. A jump past the paper leaves it finished on return. Focus anywhere in the section, reduced motion and disabled scripting show the finished state. The strip stays hidden for unchanged or longer inputs. Changing the volume just updates the figures.
 
 ## Evidence and trust
 

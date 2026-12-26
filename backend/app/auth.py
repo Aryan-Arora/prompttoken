@@ -39,7 +39,8 @@ def verify_access_token(token: str) -> dict:
             signing_key.key,
             algorithms=["EdDSA"],
             issuer=issuer,
-            options={"require": ["sub", "exp", "iat"]},
+            audience=issuer,  # Neon sets both to the auth URL's origin; PyJWT refuses an `aud` nobody asked for
+            options={"require": ["sub", "exp", "iat", "aud"]},
         )
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail="Invalid or expired account session.") from exc

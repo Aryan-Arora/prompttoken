@@ -2,6 +2,7 @@
 .week-total { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
 .week-total > strong { font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .week-total p { margin: 0; color: var(--muted); }
+.week-start { display: grid; justify-items: start; gap: .9rem; }
 .week-total dl { display: grid; margin: 0; }
 .week-total dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .week-total dt { color: var(--muted); }
