@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
@@ -75,8 +75,10 @@ function GetStarted({ navigate }) {
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
-          <li>Add Toksnip to your tool.</li>
+          <li>Run this. It connects Claude Code, Codex and Cursor, then shows the saving on a sample log.</li>
         </ol>
+        <ExampleCode>{SETUP_COMMAND}</ExampleCode>
+        <p>To add it by hand instead:</p>
         <h3>Claude Code</h3>
         <ExampleCode>{CLAUDE_MCP_COMMAND}</ExampleCode>
         <h3>Cursor</h3>
@@ -172,7 +174,7 @@ npm run dev`}</ExampleCode>
         <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text. Your text is never sent to Toksnip’s servers. If you switch on <PageLink href="/privacy#shared-savings" navigate={navigate}>sharing</PageLink>, daily totals of tokens saved are; it is off unless you say yes. The server only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
-          <li>Add it to your tool with one of the snippets below.</li>
+          <li>Run <code>{SETUP_COMMAND}</code> to connect Claude Code, Codex and Cursor in one go, or add it to your tool with one of the snippets below.</li>
           <li>Ask your assistant, for example: “Compress this with Toksnip before we use it.”</li>
         </ol>
         <h3>Claude Code</h3>

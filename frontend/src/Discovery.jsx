@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CLAUDE_MCP_COMMAND, REPOSITORY_URL } from "./brand.js";
+import { CLAUDE_MCP_COMMAND, REPOSITORY_URL, SETUP_COMMAND } from "./brand.js";
 import { EXAMPLES } from "./examples.js";
 import examples from "./sampleOutputs.json";
 import study from "./measurements.json";
@@ -139,8 +139,8 @@ function LimitGuide({ navigate }) {
       <section id="shorter-files">
         <h2>Read long files through Toksnip</h2>
         <p>Toksnip’s local MCP server reads a file on your computer and gives Claude Code a shorter version. Repeated log lines are grouped, and every distinct warning and error stays.</p>
-        <Snippet text={CLAUDE_MCP_COMMAND} />
-        <p>Then ask, for example, “Read logs/app.log with Toksnip and tell me why the payments failed.” For Cursor and other tools, see <a href="/mcp" onClick={navigate}>MCP setup</a>.</p>
+        <Snippet text={SETUP_COMMAND} />
+        <p>It connects Claude Code, Codex and Cursor. Then ask, for example, “Read logs/app.log with Toksnip and tell me why the payments failed.” For Cursor and other tools, see <a href="/mcp" onClick={navigate}>MCP setup</a>.</p>
       </section>
       <section id="measured-room">
         <h2>How much more room did it make?</h2>
