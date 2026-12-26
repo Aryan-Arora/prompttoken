@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { API_URL } from "./api.js";
-import { CLAUDE_MCP_COMMAND } from "./brand.js";
+import { SETUP_COMMAND } from "./brand.js";
 import SavingsPreview from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
 import { priceLabel, showsRupees } from "./prices.js";
+import { AGENT_PROMPT } from "./brand.js";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -27,6 +28,13 @@ function Hero({ navigate, showLog }) {
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
             <a className="button button-secondary" href="/mcp" onClick={navigate}>Add to Claude / Cursor</a>
+          </div>
+          <div className="agent-prompt">
+            <p id="agent-prompt-label">Or let your AI agent set it up. Paste this into Claude Code, Codex or Cursor:</p>
+            <div role="group" aria-labelledby="agent-prompt-label">
+              <code>{AGENT_PROMPT}</code>
+              <CopyButton text={AGENT_PROMPT} />
+            </div>
           </div>
         </div>
         <Fold />
@@ -68,8 +76,8 @@ function Evidence({ navigate }) {
 
 const modes = {
   mcp: {
-    name: "MCP", label: "Claude Code requires uv for this command.",
-    snippet: CLAUDE_MCP_COMMAND,
+    name: "MCP", label: "Needs uv. Connects Claude Code, Codex and Cursor.",
+    snippet: SETUP_COMMAND,
     action: "Set up Claude or Cursor", href: "/mcp",
   },
   api: {
