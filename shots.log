@@ -1,0 +1,362 @@
+
+found 0 vulnerabilities
+Downloading Electron binary...
+v45.8.2
+node_modules/electron:
+abi_version
+checksums.json
+cli.js
+dist
+electron.d.ts
+index.js
+install.js
+LICENSE
+package.json
+path.txt
+README.md
+
+node_modules/electron/dist:
+Electron.app
+LICENSE
+LICENSES.chromium.html
+version
+app /Users/runner/work/prompttoken/prompttoken/el/node_modules/electron/dist/Electron.app
+
+=== electron ta diag 
+trusted true
+front com.github.Electron
+target com.github.Electron
+  7 ms plain: err -25212 / system err -25212
+  set AXManualAccessibility: 0
+  1071 ms AXManualAccessibility: err -25212 / system err -25212
+  3178 ms AXManualAccessibility: AXTextArea / system AXTextArea
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== electron ta esc 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2037 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x600003400120> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 53 flags would be 536870912
+   key 53 flags would be 536870912
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== electron ta return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2069 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x6000020bc960> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 81% shorter · 37 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta", "text": "SHORT: summarise the report.\n\nSecond paragraph.", "html": "", "sel": [47, 47], "active": true}
+
+=== electron tasel return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ unknown
+   took 2021 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x600000935a10> {value = location:0 length:48 type = kAXValueCFRangeType}
+   AXSelectedText: Hello there, could you please help me with this?
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 42% shorter · 12 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "tasel", "text": "SHORT: summarise the report.\n\nSecond paragraph.\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [47, 47], "active": true}
+
+=== electron ta3 keep 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2038 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x600000c50150> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 40 flags would be 537919488
+   key 40 flags would be 537919488
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ta3", "text": "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [5, 5], "active": true}
+
+=== electron ce keep 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2052 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 149
+   AXSelectedTextRange: <AXValue 0x600001678f90> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 40 flags would be 536870912
+   key 40 flags would be 536870912
+notice: 
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "Hello there, could you please help me with this?\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>Hello there, could you please help me with this?</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [5, 5, 0], "active": true}
+
+=== electron ce return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2038 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 149
+   AXSelectedTextRange: <AXValue 0x6000007fa850> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 81% shorter · 37 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ce", "text": "SHORT: summarise the report.\n\n\n\n\nSecond paragraph.", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== electron cerole return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2049 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 149
+   AXSelectedTextRange: <AXValue 0x60000200cc90> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 81% shorter · 37 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cerole", "text": "SHORT: summarise the report.\n\n\n\n\nSecond paragraph.", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== electron cesel return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ unknown
+   took 2053 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 149
+   AXSelectedTextRange: <AXValue 0x6000026a2b50> {value = location:0 length:48 type = kAXValueCFRangeType}
+   AXSelectedText: Hello there, could you please help me with this?
+   AXPlaceholderValue: error -25212
+   AXValue "Hello there, could you please help me with this?\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 42% shorter · 12 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "cesel", "text": "SHORT: summarise the report.\n\n\n\n\nSecond paragraph.\n\n\n\n\nI would really like you to write a short summary of the report please.\n\nThank you so much in advance!", "html": "<p>SHORT: summarise the report.</p><p><br></p><p>Second paragraph.</p><p><br></p><p>I would really like you to write a short summary of the report please.</p><p>Thank you so much in advance!</p>", "sel": [17, 17, 0], "active": true}
+
+=== electron long return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary o"
+   took 2089 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 10000
+   AXSelectedTextRange: <AXValue 0x600001cb94d0> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 100% shorter · 2500 → 7 tokens. ⌘Z undoes it.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "long", "text": "SHORT: summarise the report.\n\nSecond paragraph.", "html": "", "sel": [47, 47], "active": true}
+
+=== electron empty return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ empty
+   took 2050 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x600000611980> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue ""
+   settable true
+preview shown false
+notice: Type a prompt or copy a long text first, then press the shortcut.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "empty", "text": "", "html": "", "sel": [0, 0], "active": true}
+
+=== electron ph return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "How can I help you today?\n"
+   took 2024 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 26
+   AXSelectedTextRange: <AXValue 0x600001bf14a0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "How can I help you today?\n"
+   settable true
+preview shown false
+notice: Nothing to shorten here.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "ph", "text": "\n", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p>", "sel": [0, 0, 0], "active": true}
+
+=== electron ph2 return long
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "How can I help you today?\n"
+   took 2027 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 26
+   AXSelectedTextRange: <AXValue 0x600000636880> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "How can I help you today?\n"
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 537919488
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ph2", "text": "SHORT: summarise the report.\n\n\n\n\nSecond paragraph.", "html": "<p data-placeholder=\"How can I help you today?\" class=\"ph\">SHORT: summarise the report.</p><p data-placeholder=\"How can I help you today?\" class=\"ph\"><br></p><p data-placeholder=\"How can I help you today?\" class=\"ph\">Second paragraph.</p>", "sel": [17, 17, 0], "active": true}
+
+=== electron empty2 return long
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ empty
+   took 2060 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 0
+   AXSelectedTextRange: <AXValue 0x6000025870f0> {value = location:0 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue ""
+   settable true
+preview shown true
+   key 36 flags would be 537919488
+   key 36 flags would be 536870912
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "empty2", "text": "SHORT: summarise the report.\n\nSecond paragraph.", "html": "", "sel": [47, 47], "active": true}
+
+=== electron ta2 tab long
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ box "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   took 2053 ms, clipboard touched false
+   AXRole: AXTextArea
+   AXSubrole: error -25212
+   AXNumberOfCharacters: 150
+   AXSelectedTextRange: <AXValue 0x600000aab570> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: Message AI
+   AXValue "Hello there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!"
+   settable true
+preview shown true
+   key 48 flags would be 537919488
+   key 48 flags would be 537919488
+after tab visible true
+   key 36 flags would be 536870912
+   key 36 flags would be 536870912
+notice: 99% shorter · 730 → 7 tokens. ⌘Z undoes it.
+clipboard after: The quarterly report covers sales in India and what changed 
+exit 0
+page: {"c": "ta2", "text": "HelloSHORT: summarise the report.\n\nSecond paragraph. there, could you please help me with this?\n\nI would really like you to write a short summary of the report please.\nThank you so much in advance!", "html": "", "sel": [52, 52], "active": true}
+
+=== electron pw return 
+trusted true
+front com.github.Electron
+target com.github.Electron
+READ refused Toksnip does not read password boxes.
+   took 2069 ms, clipboard touched false
+   AXRole: AXTextField
+   AXSubrole: AXSecureTextField
+   AXNumberOfCharacters: 17
+   AXSelectedTextRange: <AXValue 0x600001fe45d0> {value = location:5 length:0 type = kAXValueCFRangeType}
+   AXSelectedText: 
+   AXPlaceholderValue: error -25212
+   AXValue "•••••••••••••••••"
+   settable true
+preview shown false
+notice: Toksnip does not read password boxes.
+clipboard after: CLIPBOARD-BEFORE
+exit 0
+page: {"c": "pw", "text": "secret words here", "html": "", "sel": [5, 5], "active": true}
+probe/run.sh: line 25:  1191 Terminated: 15          python3 probe/server.py
