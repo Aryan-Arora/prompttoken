@@ -170,6 +170,8 @@ final class PreviewPanel: NSObject, NSWindowDelegate {
         finish(.cancel)
         rememberFrontmostApp()
         mode = .loading
+        noticeTask?.cancel()
+        notice.orderOut(nil)
         // Detached while loading: a hidden stack still sizes the window through its constraints.
         resultStack.removeFromSuperview()
         loadingStack.isHidden = false

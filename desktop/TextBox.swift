@@ -62,7 +62,7 @@ struct TextBox {
             return .refused("Toksnip does not read password boxes.")
         }
         // Both must agree that nothing is selected. Otherwise a normal copy decides.
-        guard let selected = selectedLength(focused), selected == 0,
+        guard let selected = selection(focused)?.length, selected == 0,
               (string(focused, kAXSelectedTextAttribute) ?? "").isEmpty else { return .unknown }
         guard isEditable(focused) else { return .unknown }
         if isDocument(focused, bundleID: target.bundleIdentifier) {
@@ -74,7 +74,7 @@ struct TextBox {
         guard let text = string(focused, kAXValueAttribute) else { return .unknown }
         if text.utf16.count > limit { return tooLong }
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || text == string(focused, kAXPlaceholderValueAttribute) {
+            || text == string(focused, kAXPlaceholderValueAttribute) || isHint(text, focused) {
             return .empty
         }
         return .box(TextBox(text: text, element: focused, app: app))
@@ -87,7 +87,7 @@ struct TextBox {
     }
 
     /// True once Select All has reached this box.
-    var hasSelection: Bool { (Self.selectedLength(element) ?? 0) > 0 }
+    var hasSelection: Bool { (Self.selection(element)?.length ?? 0) > 0 }
 
     // MARK: - Apps built on Chromium
 
@@ -97,6 +97,14 @@ struct TextBox {
         "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "ai.perplexity.comet", "com.openai.atlas",
     ]
     private static var wokenBrowser: AXUIElement?
+
+    /// Asks an AI chat app to describe its contents as soon as the user switches to it. It needs about two seconds
+    /// the first time, which would otherwise pass after the first press of the shortcut.
+    static func prepare(_ app: NSRunningApplication) {
+        guard AXIsProcessTrusted(), let id = app.bundleIdentifier, chatApps.contains(id) else { return }
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(app.processIdentifier),
+                                     "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    }
 
     /// The element with the cursor. Apps built on Chromium describe their contents only after being asked:
     /// Electron apps such as Claude through Electron's documented switch, browsers through the one VoiceOver uses.
@@ -108,7 +116,7 @@ struct TextBox {
         } else {
             AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         }
-        for _ in 0..<40 {
+        for _ in 0..<80 {
             try? await Task.sleep(nanoseconds: 50_000_000)
             if let found = element(app, kAXFocusedUIElementAttribute) { return found }
         }
@@ -126,6 +134,12 @@ struct TextBox {
 
     private static var tooLong: Reading {
         .refused("This text box holds a long text. Select the part you want")
+    }
+
+    /// The grey hint in an empty chat box, such as "How can I help you today?". Chromium reports it as if it had
+    /// been typed. The cursor is then in front of it, while after typing it is behind the text.
+    private static func isHint(_ text: String, _ element: AXUIElement) -> Bool {
+        text.utf16.count < 120 && !text.trimmingCharacters(in: .newlines).contains("\n") && selection(element)?.location == 0
     }
 
     private static func isEditable(_ element: AXUIElement) -> Bool {
@@ -183,9 +197,9 @@ struct TextBox {
         return (found as! AXUIElement)
     }
 
-    private static func selectedLength(_ element: AXUIElement) -> Int? {
+    private static func selection(_ element: AXUIElement) -> CFRange? {
         guard let found = value(element, kAXSelectedTextRangeAttribute), CFGetTypeID(found) == AXValueGetTypeID() else { return nil }
         var range = CFRange()
-        return AXValueGetValue(found as! AXValue, .cfRange, &range) ? range.length : nil
+        return AXValueGetValue(found as! AXValue, .cfRange, &range) ? range : nil
     }
 }
