@@ -15,7 +15,7 @@ export default function Activity({ data, navigate }) {
           <h3>No runs in this period</h3>
           <p>Compress a prompt while signed in to see the original and final token counts here.</p>
         </div>
-        <a className="button button-primary" href="/compress?example=prompt" onClick={navigate}>Try a prompt</a>
+        <a className="button button-secondary" href="/compress?example=prompt" onClick={navigate}>Try a prompt</a>
       </div>
     );
   }
