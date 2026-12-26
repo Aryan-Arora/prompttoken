@@ -3,31 +3,21 @@
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .receipt-printer[data-motion="waiting"] .receipt-roll { opacity: 0; }
   .receipt-printer[data-motion="entered"] .receipt-roll {
-    --attached: translateY(calc(-1 * var(--release) - 1px));
-    animation: feed-paper 700ms var(--ease-out) both,
-               release-paper 220ms 1290ms ease-out forwards;
+    animation: feed-paper 700ms var(--ease-out) both;
   }
-  .receipt-printer[data-motion="entered"] .token-receipt::before {
-    animation: tear-edge 360ms 1150ms ease-out;
+  .receipt-printer:is([data-motion="entered"], [data-motion="printed"]) .receipt-offcut {
+    opacity: 1;
   }
-  .receipt-printer[data-motion="entered"] .receipt-blade {
-    animation: cut-paper 250ms 850ms linear;
+  .receipt-printer[data-motion="cutting"] .receipt-blade {
+    animation: cut-paper 250ms 150ms linear;
   }
-  .receipt-printer[data-motion="entered"] .receipt-offcut {
-    animation: drop-strip 450ms 1100ms ease-in both;
+  .receipt-printer[data-motion="cutting"] .receipt-offcut {
+    animation: drop-strip 450ms 400ms ease-in both;
   }
 }
 .receipt-printer[data-cut="false"] :is(.receipt-offcut, .receipt-blade) { visibility: hidden; }
 @keyframes feed-paper {
   from { transform: translateY(calc(-100% - var(--strip))); }
-  /* One pixel of overlap keeps the two edges sealed until the tear. */
-  to { transform: var(--attached); }
-}
-@keyframes tear-edge {
-  40% { transform: skewY(-1.25deg); }
-}
-@keyframes release-paper {
-  from { transform: var(--attached); }
   to { transform: none; }
 }
 @keyframes cut-paper {
