@@ -142,10 +142,24 @@ def _claude_settings() -> dict:
 
 
 def _own_command(action: str) -> list[str]:
-    """This program under its other name: `toksnip-mcp` or `uvx --from toksnip toksnip-mcp`."""
+    """This program under its other name: `toksnip-mcp` or `uvx --from toksnip toksnip-mcp`.
+
+    uvx prefers a copy installed with `uv tool install`, and one from before 0.4 lacks these commands,
+    so the version is part of the request."""
     server = server_command()
     last = Path(server[-1])
-    return [*server[:-1], str(last.with_name(last.name.replace("toksnip-mcp", "toksnip"))), action]
+    return [*("toksnip~=0.4" if part == "toksnip" else part for part in server[:-1]), str(last.with_name(last.name.replace("toksnip-mcp", "toksnip"))), action]
+
+
+def check_own_command(command: list[str]) -> None:
+    """Run it once before Claude Code is told to use it. This also lets uvx download what it needs now,
+    not while someone waits for Ctrl+G."""
+    try:
+        done = subprocess.run([*command[:-1], "--help"], capture_output=True, text=True, timeout=START_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SetupProblem(f"Toksnip could not be started, so nothing was changed: {exc}") from exc
+    if done.returncode:
+        raise SetupProblem(f"Toksnip could not be started, so nothing was changed: {done.stderr.strip()[-500:]}")
 
 
 SHORTCUT = "Ctrl+G shows the prompt you typed, with anything you pasted, next to a shorter version, and you choose"
@@ -160,7 +174,12 @@ def shortcut_action(action: str | None) -> int:
         print(f"When it is on, {SHORTCUT}.\nChange it: toksnip shortcut on, or toksnip shortcut off")
         return 0
     try:
-        changed = prompt_review.added(config, _own_command("edit")) if action == "on" else prompt_review.without(config)
+        if action == "on":
+            command = _own_command("edit")
+            check_own_command(command)
+            changed = prompt_review.added(config, command)
+        else:
+            changed = prompt_review.without(config)
     except ValueError as exc:
         raise SetupProblem(f"{path} has an unexpected layout, so it was not changed") from exc
     if changed != config:
@@ -178,8 +197,10 @@ def auto_on() -> str:
     from . import claude_hook
 
     config, path = _claude_settings(), claude_hook.settings_path()
+    command = _own_command("hook")
+    check_own_command(command)
     try:
-        changed = claude_hook.added(config, _own_command("hook"))
+        changed = claude_hook.added(config, command)
     except ValueError as exc:
         raise SetupProblem(f"{path} has an unexpected layout, so it was not changed") from exc
     if changed != config:

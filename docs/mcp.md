@@ -30,7 +30,7 @@ shows the saving on a built-in sample log and a sentence to paste into your assi
 Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
 Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
 
-### Choose before you send: Ctrl+G (after 0.3.0)
+### Choose before you send: Ctrl+G (from 0.4.0)
 
 The model has already been sent whatever you paste, so an MCP tool is too late to save it. `toksnip shortcut on` (setup
 asks, and the default is no) makes **Ctrl+G** in Claude Code show the prompt you typed, with collapsed pastes written
@@ -41,10 +41,10 @@ is sent until you press Enter in Claude Code. Shortening runs on your computer.
   had is remembered in `TOKSNIP_EDITOR`; Git and other programs that start an editor from Claude Code still get it.
   `toksnip shortcut off` puts everything back. Another key: bind `chat:externalEditor` in Claude Code's `/keybindings`.
 - Codex: Ctrl+G works the same way, but Codex reads `VISUAL` from your shell only. Start it with
-  `VISUAL="uvx --from toksnip toksnip edit" codex`. Setup does not change your shell.
+  `VISUAL="uvx --from toksnip~=0.4 toksnip edit" codex`. Setup does not change your shell.
 - Cursor: no such shortcut in its chat box, and its hooks can stop a prompt but not change it.
 
-### Files Claude Code opens by itself (after 0.3.0)
+### Files Claude Code opens by itself (from 0.4.0)
 
 Off unless you run `toksnip auto on`. That adds a hook (`app/claude_hook.py`) that runs after Claude Code's Read tool opens a `.log`, `.out`, `.err`,
 `.trace`, `.txt`, `.md`, `.markdown`, `.rst` or `.pdf` file, and gives the model the shortened text instead.

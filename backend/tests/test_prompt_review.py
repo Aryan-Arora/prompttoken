@@ -85,6 +85,7 @@ def test_what_is_left_out_is_red_in_the_long_text():
 def test_on_and_off_put_the_settings_back(tmp_path, monkeypatch, env):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "with space"))
     monkeypatch.setattr(cli, "server_command", lambda: ["/a b/uvx", "--from", "toksnip", "toksnip-mcp"])
+    monkeypatch.setattr(cli, "check_own_command", lambda command: None)
     monkeypatch.delenv("VISUAL", raising=False)
     monkeypatch.setenv("EDITOR", "emacs")
     mine = {"model": "opus", **({"env": env} if env else {})}
@@ -96,6 +97,13 @@ def test_on_and_off_put_the_settings_back(tmp_path, monkeypatch, env):
     new = json.loads(path.read_text())["env"]
     assert new["TOKSNIP_EDITOR"] == {"VISUAL": "vim", "EDITOR": "nano"}.get(next(iter(env or {}), ""), "emacs")
     if os.name == "posix":
-        assert shlex.split(new["VISUAL"]) == ["/a b/uvx", "--from", "toksnip", "toksnip", "edit"]
+        assert shlex.split(new["VISUAL"]) == ["/a b/uvx", "--from", "toksnip~=0.4", "toksnip", "edit"]
     assert cli.main(["shortcut", "off"]) == 0
     assert json.loads(path.read_text()) == mine
+
+
+def test_a_command_that_does_not_start_is_never_put_in_the_settings(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(cli, "server_command", lambda: [str(tmp_path / "gone"), "toksnip-mcp"])
+    assert cli.main(["shortcut", "on"]) == 1 and cli.main(["auto", "on"]) == 1
+    assert "nothing was changed" in capsys.readouterr().err and not (tmp_path / "settings.json").exists()

@@ -19,6 +19,7 @@ DOCUMENT = " ".join(f"Section {i} describes the policy of department {i} in plai
 def settings(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setattr(cli, "server_command", lambda: COMMAND)
+    monkeypatch.setattr(cli, "check_own_command", lambda command: None)
     return tmp_path / "claude" / "settings.json"
 
 
@@ -112,7 +113,7 @@ def test_on_and_off_leave_the_rest_of_the_settings_alone(settings, capsys):
     assert config["model"] == "opus" and config["hooks"]["PostToolUse"][0] == mine["hooks"]["PostToolUse"][0]
     handlers = config["hooks"]["PostToolUse"][1]["hooks"]
     assert len(config["hooks"]["PostToolUse"]) == 2 and len(handlers) == len(claude_hook.FILES)
-    assert [handlers[0]["command"], *handlers[0]["args"]] == ["/opt/uv/uvx", "--from", "toksnip", "toksnip", "hook"]
+    assert [handlers[0]["command"], *handlers[0]["args"]] == ["/opt/uv/uvx", "--from", "toksnip~=0.4", "toksnip", "hook"]
     capsys.readouterr()
     assert cli.main(["auto"]) == 0 and "is on" in capsys.readouterr().out
     assert cli.main(["auto", "off"]) == 0
