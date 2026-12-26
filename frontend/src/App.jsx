@@ -41,11 +41,11 @@ const notFound = { path: "/404", label: "Page not found" };
 const sample = "Please, kindly summarize the report in order to save time.";
 const fallbackLabels = {
   "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
-  "gpt-oss": "OpenAI gpt-oss (o200k_harmony)",
+  "openai-harmony": "OpenAI gpt-oss (o200k_harmony)",
   "gpt-3.5-4": "OpenAI GPT-3.5 / GPT-4 (cl100k_base)",
   llama: "Llama-style comparison (TinyLlama 1.1B)",
   qwen3: "Qwen 3 (Qwen3-0.6B tokenizer)",
-  mistral: "Mistral v3 (Mistral-7B-Instruct-v0.3)",
+  "mistral-v3": "Mistral v3 (Mistral-7B-Instruct-v0.3)",
   bert: "BERT base uncased (WordPiece)",
   gpt2: "GPT-2 legacy tokenizer",
 };
@@ -68,7 +68,8 @@ export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
   const [path, setPath] = useState(() => initialPath ?? currentPath());
   const [visited, setVisited] = useState(() => [path]);
-  const [text, setText] = useState(sample);
+  const [text, setDraftText] = useState(sample);
+  const [spans, setSpans] = useState([]);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -128,6 +129,13 @@ export default function App({ initialPath }) {
       });
     return () => controller.abort();
   }, [catalogAttempt, needsCatalog]);
+
+  // Protection belongs to the shared draft, even while Compress is unmounted.
+  // Offsets stop being valid as soon as either editor replaces the text.
+  function setText(value) {
+    if (value !== text) setSpans([]);
+    setDraftText(value);
+  }
 
   function retryCatalog() {
     setCatalogError(false);
@@ -209,7 +217,7 @@ export default function App({ initialPath }) {
       <main id="main-content" className={isHome ? (DESKTOP_BUILD ? "desktop-home" : "home") : "workspace"} tabIndex={-1}>
         {isWorkspace && catalogError && (
           <div className="workspace-notice">
-            <p role="status">The tokenizer list couldn’t load. Check the local API connection.</p>
+            <p role="status">The tokenizer list couldn’t load. You can still try the built-in list.</p>
             <button className="button button-secondary" type="button" onClick={retryCatalog}>Retry</button>
           </div>
         )}
@@ -219,7 +227,10 @@ export default function App({ initialPath }) {
             <Analyze text={text} setText={setText} tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {page.path === "/compress" && <Compress text={text} setText={setText} tokenizerLabels={tokenizerLabels} navigate={navigate} />}
+        {page.path === "/compress" && (
+          <Compress text={text} setText={setText} spans={spans} setSpans={setSpans}
+            tokenizerLabels={tokenizerLabels} navigate={navigate} />
+        )}
         {(page.path === "/benchmarks" || visited.includes("/benchmarks")) && (
           <div hidden={page.path !== "/benchmarks"}>
             <Benchmark tokenizerLabels={tokenizerLabels} />

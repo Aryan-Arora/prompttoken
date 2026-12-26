@@ -14,6 +14,10 @@ Transcripts may contain literal chat markers. Analysis, lint and compression cou
 
 The duplicate check in compression and lint compares ordered positions of capitalized words, numbers and negations, including the first word. This is a conservative heuristic. It can retain more text. It does not identify every name or infer meaning. The test suite ignores local dotenv files, isolates request budgets per test and uses `TEST_DATABASE_URL` for disposable Postgres integration tests.
 
+The web editor keeps protected ranges with the shared draft while switching between Analyze and Compress. Changing the text clears the ranges. Clear discards the analysis too. The token map groups empty byte pieces with their character and lists the associated IDs. The fallback tokenizer list uses the server IDs. Compression waits for a file read to finish. Selecting an example updates the example link, and editing or uploading removes the example parameter. Only the sample ID goes in the URL.
+
+Run `python3 frontend/scripts/check-workspaces.py` with Chrome, Python Playwright and a local frontend on port 5173. The checks exercise a transcript, Unicode, switching tools with a lock and a slow upload. They use synthetic text and block nonlocal API requests.
+
 ## Status
 
 | Week | Scope | State |
