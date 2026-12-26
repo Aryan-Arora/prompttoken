@@ -3,16 +3,18 @@ import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { clearResetLink, resetLink } from "./resetLink.js";
+import SignInRefused from "./SignInRefused.jsx";
+import SharedComputers from "./SharedComputers.jsx";
 import WeekSavings from "./WeekSavings.jsx";
 import ToolIntro from "./ToolIntro.jsx";
 import "./Account.css";
 
 const EXPIRED = "That reset link has expired or was already used. Enter your email to get a new one.";
 const HEADINGS = {
-  signin: ["Your saved workspace", "Welcome back"],
-  signup: ["Private by default", "Create your workspace"],
-  forgot: ["Password reset", "Get a reset link"],
-  reset: ["Password reset", "Choose a new password"],
+  signin: "Welcome back",
+  signup: "Create your workspace",
+  forgot: "Get a reset link",
+  reset: "Choose a new password",
 };
 const ACTIONS = { signin: "Sign in", signup: "Create account", forgot: "Email me a link", reset: "Change password" };
 
@@ -81,7 +83,6 @@ function AuthForm({ navigate, link, onLinkUsed }) {
   return (
     <div className="account-auth-layout">
       <aside className="account-value" aria-label="Why create an account">
-        <span className="account-kicker">Optional workspace</span>
         <h2>See what you save.</h2>
         <p>Start with 2 million API input tokens every month for free.</p>
         <ul>
@@ -102,8 +103,7 @@ function AuthForm({ navigate, link, onLinkUsed }) {
         </div>
         <form id="account-auth-panel" aria-labelledby="account-auth-title" onSubmit={submit}>
           <div className="account-form-heading">
-            <span>{HEADINGS[mode][0]}</span>
-            <h2 id="account-auth-title">{HEADINGS[mode][1]}</h2>
+            <h2 id="account-auth-title">{HEADINGS[mode]}</h2>
             {mode === "forgot" ? <p>Enter the email you signed up with.</p>
               : tab === mode && <p>Your prompts remain unsaved until you choose <strong>Save to account</strong>.</p>}
           </div>
@@ -125,6 +125,7 @@ function AuthForm({ navigate, link, onLinkUsed }) {
 function SavedWorkspace({ navigate, restoreText }) {
   const { user, signOut, deleteAccount, apiFetch } = useAuth();
   const [runs, setRuns] = useState([]);
+  const [owner, setOwner] = useState(false);
   const [nextCursor, setNextCursor] = useState(null);
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
@@ -134,6 +135,14 @@ function SavedWorkspace({ navigate, restoreText }) {
   const [deletePassword, setDeletePassword] = useState("");
   const [accountDeleteError, setAccountDeleteError] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    // Only decides whether to show the link: the server checks again before it sends any numbers.
+    apiFetch("/account").then((response) => response.ok ? response.json() : null)
+      .then((body) => { if (active) setOwner(body?.owner === true); }).catch(() => {});
+    return () => { active = false; };
+  }, [apiFetch]);
 
   useEffect(() => {
     let active = true;
@@ -213,25 +222,28 @@ function SavedWorkspace({ navigate, restoreText }) {
       <nav className="account-shortcuts" aria-label="Dashboard sections">
         <a href="#week-title">This week</a>
         <a href="#savings-title">Savings</a>
+        <a href="#computers-title">Your computers</a>
         <a href="#keys-title">API keys</a>
         <a href="#plan-title">Plan</a>
         <a href="#audit-title">Audit log</a>
         <a href="#saved-work-title">Saved work</a>
+        {owner && <a href="/owner" onClick={navigate}>Everyone's savings</a>}
       </nav>
       <WeekSavings navigate={navigate} />
       <SavingsPanel navigate={navigate} />
+      <SharedComputers />
       <ApiKeysPanel />
       <PlanPanel />
       <TeamPanel />
       <AuditPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">
-        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
+        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div>{runs.length > 0 && <span>{runs.length}{nextCursor ? "+" : ""} loaded</span>}</div>
         {status && <p className="account-status" role="status">{status}</p>}
         {!status && runs.length === 0 && <div className="panel account-empty"><span className="account-empty-mark" aria-hidden="true">+</span><h3>No saved results yet</h3><p>Run Analyze or Compress, then choose Save to account.</p><div><a className="button button-secondary" href="/analyze" onClick={navigate}>Open Analyze</a><a className="button button-secondary" href="/compress" onClick={navigate}>Open Compress</a></div></div>}
         <div className="account-run-grid">
           {runs.map((run) => (
             <article className="panel account-run" key={run.id}>
-              <div><span className="account-kind">{run.kind}</span><time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time></div>
+              <div><span className="account-kind">{run.kind === "analysis" ? "Analysis" : "Compression"}</span><time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time></div>
               <h3>{run.title}</h3>
               <p>Prompt content stays unloaded until you choose to open this saved item.</p>
               <div className="account-run-actions">
@@ -252,7 +264,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div>
           <span>Account controls</span>
           <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, your usage counts and API keys, then removes your Neon sign-in identity. This cannot be undone.</p>
+          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then your sign-in. This cannot be undone.</p>
         </div>
         {!showAccountDelete ? (
           <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
@@ -273,13 +285,13 @@ function SavedWorkspace({ navigate, restoreText }) {
 }
 
 export default function Account({ navigate, restoreText }) {
-  const { user, loading } = useAuth();
+  const { user, loading, refused } = useAuth();
   const [link, setLink] = useState(resetLink);
   const onLinkUsed = () => { clearResetLink(); setLink(null); };
   return (
     <div className="account-page">
       <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />
-      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
+      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? refused ? <SignInRefused /> : <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
     </div>
   );
 }

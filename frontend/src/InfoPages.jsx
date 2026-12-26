@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
+import { AGENT_PROMPT, CLAUDE_MCP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
@@ -73,8 +73,9 @@ function GetStarted({ navigate }) {
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
-        <p>Or paste this into your coding agent. It says what it will change first, keeps running commands switched off, and leaves accounts and keys to you.</p>
-        <ExampleCode>Set me up with Toksnip: https://toksnip.com/agent-ready.md</ExampleCode>
+        <p>The quickest way is to paste this into Claude Code, Codex or Cursor. The page asks your agent to tell you what will change, and wait for your yes, before it sets anything up.</p>
+        <ExampleCode>{AGENT_PROMPT}</ExampleCode>
+        <p>To do it yourself instead:</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
           <li>Add Toksnip to your tool.</li>
@@ -171,7 +172,7 @@ npm run dev`}</ExampleCode>
       <section id="mcp-direction">
         <h2>Use Toksnip in Claude, Cursor or VS Code (MCP)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Generate your setup commands and verify the connection</PageLink>.</p>
-        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text; nothing is sent to Toksnip’s servers. It only returns previews: it cannot paste, send, or replace anything.</p>
+        <p>Toksnip runs as a small local MCP server. Your AI tool starts it on your computer and asks it to count or compress text. Your text is never sent to Toksnip’s servers. If you switch on <PageLink href="/privacy#shared-savings" navigate={navigate}>sharing</PageLink>, daily totals of tokens saved are; it is off unless you say yes. The server only returns previews: it cannot paste, send, or replace anything.</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. The commands below use <code>uvx</code> to get Toksnip from PyPI. If you prefer pip, run <code>pip install toksnip</code> with Python 3.11 or later and use <code>toksnip-mcp</code> as the command without arguments.</li>
           <li>Add it to your tool with one of the snippets below.</li>
@@ -256,7 +257,7 @@ function Security({ navigate }) {
         <ul>
           <li><strong>Not stored by default.</strong> The hosted service processes a prompt to answer the request and keeps it only if you press Save to account.</li>
           <li><strong>Counts and fingerprints, not text.</strong> For compressions counted to your account, Toksnip keeps token counts and a receipt: the method used, the warnings shown, and SHA-256 fingerprints of the text before and after. You can check any text against your receipts under Account → Audit log; the check runs in your browser.</li>
-          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app (build it from source for now) compress on your own machine with no Toksnip account and no network access to Toksnip. The vocabularies ship inside the package, so it works offline.</li>
+          <li><strong>Run it where your data already is.</strong> The MCP server, the <code>toksnip-proxy</code> drop-in proxy, the log tools and the Mac app (build it from source for now) compress on your own machine and need no Toksnip account. They never send your text to Toksnip. The MCP server contacts Toksnip only if you switch on sharing, and then sends daily totals of runs, tokens saved and which app. The vocabularies ship inside the package, so it works offline.</li>
           <li><strong>Your model keys stay yours.</strong> The proxy forwards your OpenAI or Anthropic key to that provider only, and never stores or logs it. The hosted website never asks for a model key.</li>
         </ul>
       </section>
@@ -267,7 +268,7 @@ function Security({ navigate }) {
           <li>Toksnip API keys are shown once. Only their SHA-256 hash is stored, and you can revoke a key at any time.</li>
           <li>Requests that change account data from a browser must come from Toksnip's own site (origin check), on top of the session token.</li>
           <li>Account requests are rate-limited and request bodies are size-limited.</li>
-          <li>Deleting your account removes saved prompts, usage counts, receipts, API keys, settings and team membership.</li>
+          <li>Deleting your account removes saved prompts, usage counts, receipts, API keys, settings, team membership and savings shared from connected computers.</li>
         </ul>
       </section>
       <section id="security-payments">
@@ -280,7 +281,7 @@ function Security({ navigate }) {
           <li>Every change runs the backend and SDK tests, a dependency audit for Python and JavaScript, a secret scan, a Docker build, and an install test of the MCP server on Linux, macOS and Windows.</li>
           <li>Compression never edits text you mark as protected. Risky removals (numbers, names, negations) and possible changes of meaning are flagged on every result.</li>
           <li>Quality claims come with their evidence: datasets, sample sizes, confidence intervals and failed experiments are <a href={REPOSITORY_URL + "/blob/main/docs/evidence.md"}>published in the repository</a>.</li>
-          <li>The hosted service runs on Vercel, with Postgres on Neon.</li>
+          <li>The hosted service runs on Vercel, with Postgres on Neon. The model that shortens ordinary typed prompts runs on a Toksnip server at Fly.io in the United States. That server accepts requests only from Toksnip, and does not store or log prompt text.</li>
         </ul>
       </section>
       <section id="security-report">
@@ -298,6 +299,7 @@ function Privacy() {
         <h2>What happens to your prompt</h2>
         <p>When you submit a prompt for analysis or compression, the interface sends the text and relevant settings to the configured Toksnip backend. The backend processes them to return token counts, lint findings, or a shorter prompt. Toksnip does not add the prompt to your account automatically. Prompt text and results are stored only when you explicitly choose <strong>Save to account</strong>.</p>
         <dl className="info-details">
+          <div><dt>Hosted website and API</dt><dd>Requests are processed on Vercel. When Auto shortens an ordinary typed prompt, its text is also sent over an encrypted connection to a Toksnip server at Fly.io in the United States, where a model scores which words matter. That server keeps the text in memory only while it scores it, and does not store or log it.</dd></div>
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
@@ -306,8 +308,9 @@ function Privacy() {
         <h2>What stays on your device or backend</h2>
         <dl className="info-details">
           <div><dt>Prompt editor</dt><dd>The current prompt is held in the running interface and shared between Analyze and Compress during that session. Clearing the editor removes the input from view. Reloading starts a fresh interface state.</dd></div>
-          <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes saved prompt rows from the active database, then requests deletion of the Neon sign-in identity.</dd></div>
+          <div><dt>Account and saved work</dt><dd>Neon provides account authentication and stores account records and sessions. Toksnip stores only results you explicitly save: the title, original prompt text, analysis or compression result, timestamps, and your account identifier. Saved work remains until you delete the item or your account. Account deletion immediately removes your saved work and then your sign-in (name, email, password hash and sessions) from the active database.</dd></div>
           <div><dt>Usage counts</dt><dd>When you compress while signed in, or call the API with a key, Toksnip records the number of tokens before and after, the method, and the time, to show your savings and apply the free monthly API allowance. It also keeps a receipt for the audit log: the warnings shown, how many pieces were removed, and SHA-256 fingerprints of the text before and after. The text itself is not recorded; a fingerprint can only confirm a text someone already has. Counts and receipts remain until you delete your account.</dd></div>
+          <div id="shared-savings"><dt>Savings shared from your computer</dt><dd>When Claude Code, Codex or Cursor uses Toksnip on your computer, the token counts stay in a file there. From version 0.3.0, <code>toksnip setup</code> asks whether to share your savings with Toksnip. Sharing is off unless you say yes. If you do, your computer sends daily totals at most once an hour: the day, which app (Claude Code, Codex, Cursor, the Mac app or “other”), how many runs and how many tokens were saved, starting from the moment you agreed. A random id for that computer goes with them, so a day is not counted twice; Toksnip stores only a one-way hash of it. Prompts, code, file names and commands are never sent, and Toksnip does not store the IP address. We use the totals to see how much Toksnip saves people. If you connect the computer to your account, they also appear on your account page and are linked to your account. Run <code>toksnip share</code> to see the exact message, <code>toksnip share off</code> to stop, and <code>toksnip share delete</code> to stop and delete what that computer sent. Deleting your account deletes the totals from computers connected to it; a computer that still has sharing on keeps sending, without a link to you, until you switch it off there.</dd></div>
           <div><dt>Savings settings and weekly email</dt><dd>The model or price you pick to show savings in dollars is stored with your account. If you switch on the weekly savings email, Toksnip stores your email address and sends a weekly summary of token counts and estimated savings through its email provider (Resend), never prompt text. Switching it off, or the unsubscribe link in any email, removes the address.</dd></div>
           <div><dt>Early access list</dt><dd>If you ask to hear when Pro or Team opens, Toksnip stores the email you typed and the plan you picked, and uses them only to tell you. Ask through the contact below to be removed.</dd></div>
           <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
@@ -328,7 +331,7 @@ function Privacy() {
       </section>
       <section id="preview-scope">
         <h2>Preview scope</h2>
-        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Dodo Payments, in US dollars or Indian rupees, including UPI): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card, bank or UPI details. On a Team plan, the owner sees the email address of each member, which is removed when the member leaves or is removed. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
+        <p>Account signup is optional. Paid plans, when offered, are paid on the payment provider's own page (Dodo Payments, in US dollars or Indian rupees, including UPI): Toksnip stores your plan, its status and renewal date and the provider's customer and subscription ids, never card, bank or UPI details. On a Team plan, the owner sees the email address of each member, which is removed when the member leaves or is removed. To show prices in your currency, the site uses the country Vercel works out from your connection, or your device’s time zone; Toksnip does not store it. Toksnip includes no advertising trackers. The hosted website counts page views with Vercel Web Analytics, which uses no cookies and receives the page address, referrer, browser type, and country, never prompt text (prompts are never part of a page address). It also counts which features are used, such as a compression with Auto at Medium that saved 25–49%, a copied result, or an uploaded PDF: only the feature name and a few coarse values are sent, and only daily totals are stored, with no account, IP address, cookie or device identifier, so a count cannot be traced to you. One of the values says whether you were signed in, not who you are. Nothing is sent when your browser has Do Not Track or Global Privacy Control on. The Mac app and local installations send no analytics, apart from the savings totals described above if you switch on sharing. Local and standalone installations can continue without an account. A separately hosted service can have different practices for infrastructure logs, providers, retention, and data requests.</p>
       </section>
       <section id="privacy-requests">
         <h2>Contact and privacy requests</h2>
@@ -374,7 +377,7 @@ function Terms({ navigate }) {
       <section id="terms-plans">
         <h2>Paid plans, prices and renewal</h2>
         <ul>
-          <li>Paid plans (such as Pro and Team) are monthly subscriptions. Our prices are listed in US dollars, and the Account page shows each plan’s allowance. The checkout page shows the exact amount, currency and any taxes before you pay; in India the price is set and charged in Indian rupees.</li>
+          <li>Paid plans (such as Pro and Team) are monthly subscriptions. Prices are in Indian rupees for customers billed in India and in US dollars for everyone else. The site shows the price for the country you appear to be in; your billing country decides which one applies. The checkout page shows the exact amount, currency and any taxes before you pay.</li>
           <li>Payments are processed by Dodo Payments, which sells the plan to you as merchant of record, adds any taxes due and issues the receipt. Its own terms apply to the payment. Toksnip never receives or stores your card, bank or UPI details.</li>
           <li>A subscription renews automatically each month and is charged to the payment method you authorised, until you cancel. You can cancel at any time; see the <PageLink href="/refunds" navigate={navigate}>cancellation and refund policy</PageLink>.</li>
           <li>If a renewal payment fails, the provider retries it for a short period. If it still fails, the account returns to the Free plan.</li>

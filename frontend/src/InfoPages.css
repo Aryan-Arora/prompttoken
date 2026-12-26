@@ -193,3 +193,4 @@
   color: var(--muted);
   font-size: .875rem;
 }
+#shared-savings { scroll-margin-top: calc(var(--site-header-height, 0rem) + 1.5rem); }

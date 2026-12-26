@@ -41,7 +41,7 @@ def test_listing_feedback_needs_the_admin_token(monkeypatch):
 
 def test_migrations_are_rerunnable_and_ordered():
     names = [p.name for p in sorted(migrate.MIGRATIONS.glob("*.sql"))]
-    assert names == sorted(names) and names[-1] == "008_feedback.sql"
+    assert names == sorted(names) and names[-1] == "009_shared_savings.sql"
     for path in migrate.MIGRATIONS.glob("*.sql"):
         for line in path.read_text().splitlines():
             stmt = line.strip().upper()

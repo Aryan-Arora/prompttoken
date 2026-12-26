@@ -57,13 +57,16 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         "delete_all_runs",
         lambda user_id: seen.append(("delete_all", user_id)) or 2,
     )
-    monkeypatch.setattr("app.usage.delete_all", lambda user_id: None)
-    monkeypatch.setattr("app.api_keys.delete_all", lambda user_id: None)
+    for name in ("usage.delete_all", "api_keys.delete_all", "billing.delete", "account_settings.delete",
+                 "teams.delete_all", "shared_savings.delete_all"):
+        monkeypatch.setattr(f"app.{name}", lambda user_id: None)
+    monkeypatch.setattr("app.identity.delete", lambda user_id: seen.append(("sign_in", user_id)))
 
     try:
         assert client.get("/account").json() == {
             "id": "user-123",
             "email": "developer@example.com",
+            "owner": False,
         }
         assert client.get("/account/runs?limit=10").json() == {
             "runs": [],
@@ -94,7 +97,7 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
     assert seen[1][0:2] == ("get", "user-123")
     assert seen[2][0:4] == ("create", "user-123", "analysis", "Token review")
     assert seen[3][0:2] == ("delete", "user-123")
-    assert seen[4] == ("delete_all", "user-123")
+    assert seen[4:] == [("delete_all", "user-123"), ("sign_in", "user-123")]
 
 
 def test_saved_run_rejects_blank_title():

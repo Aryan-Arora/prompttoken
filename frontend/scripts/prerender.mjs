@@ -16,7 +16,7 @@ export async function prerenderSite(config) {
     const template = await readFile(join(out, "index.html"), "utf8");
     const manifest = JSON.parse(await readFile(join(out, ".vite/manifest.json"), "utf8"));
     const paths = Object.keys(pages);
-    for (const path of [...paths, "/account", "/404"]) {
+    for (const path of [...paths, "/account", "/owner", "/404"]) {
       const { head, body } = await render(path);
       const css = routeStyles(manifest, path);
       const page = template.replace("<!-- route-head -->", () => head)
@@ -39,7 +39,7 @@ export async function prerenderSite(config) {
 // Style the initial route before lazy JS arrives. Follow shared Vite chunks too.
 function routeStyles(manifest, path) {
   const routes = {
-    "/": [], "/account": ["Account"], "/404": [],
+    "/": [], "/account": ["Account"], "/owner": ["Owner"], "/404": [],
     "/analyze": ["Analyze", "WorkspaceGuide"], "/compress": ["Compress", "WorkspaceGuide"],
     "/benchmarks": ["Benchmark"],
   };

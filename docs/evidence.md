@@ -394,6 +394,138 @@ shows the edit is well-formed. It does **not** show that a model still finds the
 (30 "fix this bug" prompts, with and without) has not been run, so function shortening stays at
 Aggressive and always warns with the names of the functions it cut.
 
+## 6l. Does the model still fix the bug? (checklist C2)
+
+**Written before any model run (2026-12-25).** `python backend/scripts/bugfix_check.py build`, then `run`.
+
+- **Cases:** 30, seed 0. Each puts one small random bug (flipped comparison, and/or, plus/minus, off by
+  one, missing `not`, min/max and similar) into one function of one Toksnip module. The bug counts only if
+  Toksnip's own tests then fail. At most one bug per function and five per module.
+- **Prompt:** the failing test's output and the whole file, with "find the bug and fix it". Sent once as
+  written and once as Auto returns it at Aggressive. Cases where Auto shortens nothing are left out,
+  before any model sees them, because both prompts would be the same.
+- **Score:** the function in the reply replaces the one in the buggy file, and the module's tests run
+  again. Fixed means they all pass. A reply with no usable function counts as not fixed.
+- **Model:** gpt-oss-20b (Q4_K_M, from Docker Hub's `ai/gpt-oss`), run locally with llama.cpp,
+  temperature 0, default reasoning effort, 6,000 tokens at most.
+- **Pass mark:** the shortened prompts must fix at least 90% as many bugs as the full ones. Also reported
+  whatever the outcome: the cases where the buggy function itself was cut.
+- **If it fails:** function shortening does not move to Medium, and its rule for what to keep is changed or
+  the feature is withdrawn.
+
+Known limits before starting: the bugs are injected, not taken from history; one model; 30 cases give wide
+intervals; all files are from one Python codebase.
+
+**Result (2026-12-25): the pass mark is met.** The model fixed 16 of 30 bugs from the full file and 17 of 30
+from the shortened one (106%; the mark was 90%). `python backend/scripts/bugfix_check.py report --model
+gpt-oss-20b-q4_K_M`; rows in `backend/results/bugfix_gpt-oss-20b-q4-K-M_n30_seed0.json`.
+
+| | Full file | Shortened |
+|---|---|---|
+| Bugs fixed | 16 of 30 (95% interval 36 to 70%) | 17 of 30 (39 to 73%) |
+| Wrong or unusable fix | 3 | 5 |
+| Ran out of its 6,000 tokens | 11 | 8 |
+| Prompt tokens, all 30 (o200k) | 125,801 | 91,896 (27.0% fewer) |
+
+- 10 bugs were fixed both ways, 6 only from the full file, 7 only from the shortened one, 7 neither way.
+- **What it does not show:** the difference is +3 points with an interval of about -20 to +27, so a real drop
+  of up to about 20 points is not ruled out. It only shows no sign of harm.
+- Where the model finished both answers (15 bugs), it fixed 12 from the full file and 11 from the shortened one.
+- Where shortening saved 15% or more of the tokens (16 bugs), 10 and 11. This split and the one above were
+  chosen after seeing the results.
+- The buggy function itself was cut in only 1 case, and that bug was fixed neither way. Whether the model
+  copes when Toksnip hides the wrong function is still unknown.
+- Python files only. JavaScript and TypeScript follow the same rules but were not put to a model.
+
+How it ran: one machine without a graphics card was too slow, so before any answer was scored the 30 cases
+were split over ten GitHub-hosted machines ([run](https://github.com/Aryan-Arora/prompttoken/actions/runs/51785597561)),
+each of which first confirmed that every bug still fails its test there. The cases, prompts and settings did
+not change. The step that saves the replies had a wrong file name, so the verdicts were read from the run
+logs and the reply texts are lost. The cases were built from commit `da44ce9`.
+
+**Decision:** function shortening stays at Aggressive only, with its warning. The mark is met, but 30 cases
+are too few to move an edit that drops code to Medium.
+
+## 6m. JavaScript and TypeScript functions on real files (2026-12-25)
+
+`npm ci` in `frontend/`, then `python backend/scripts/realdata/shrink_check.py` (seed 0, o200k tokens, Auto at
+Aggressive). Files come from the website's npm packages, at most 5 per package, under the script's size
+limit, with at least 5 named functions and no line over 400 characters. Each prompt is "Why does X fail?"
+plus the file, where X is a random function in it. Correct means the TypeScript compiler finds no new syntax
+error and X is byte for byte the same.
+
+| Files | Packages | Correct | Tokens saved, median | Range | All together |
+|---|---|---|---|---|---|
+| JavaScript, in a code block | 49 | 80 of 80 | 33.7% | 0 to 89.3% | 41.2% |
+| TypeScript, in a code block | 33 | 78 of 78 | 25.3% | 0 to 78.9% | 30.0% |
+| JavaScript, pasted plain | 49 | 80 of 80 | 33.8% | 0 to 89.6% | 41.3% |
+| TypeScript, pasted plain | 33 | 78 of 78 | 25.4% | 0 to 79.0% | 30.0% |
+
+The first run of the plain pastes had 3 failures: two compiled files were read as an article and one
+TypeScript file lost repeated lines. Both causes were fixed and the same files run again, so the last two
+rows are not an untouched test. The sample is library code; many files are compiled output, not
+hand-written. This measures size and correctness of the edit, not whether a model answers as well (6l).
+
+## 6n. Hindi, Chinese and other scripts (2026-12-25)
+
+Before: with a question about a Hindi or Chinese document, Toksnip saved nothing. Sentences were only split at
+"." "!" "?", and only a-z and 0-9 counted as words, so nothing could match except numbers and Latin names. Now
+`compressor.sentence_units` knows the full stops of these scripts and `app/writing.py` finds their words
+(Chinese and Japanese: pairs of characters). Everything else is the careful selection of 6i, unchanged.
+
+Command: `python backend/scripts/languages_eval.py --data DIR --half dev|test LANGUAGES`. Data: XQuAD (Hindi,
+Chinese, Arabic, Russian, Greek, and the same questions in English), XQuAD-IN (other Indian languages and Urdu),
+JSQuAD (Japanese). The rules were chosen on the first half of the articles.
+
+**Pass mark, written before the second half was run:** at Medium, on the second half, for single paragraphs and
+for whole articles, the answer is kept at least 95% of the time and no more than 2 points less often than in
+English, with at least 10% of tokens saved. A script that fails is taken out of `writing.MATCHED`, and its text
+is then left as it is.
+
+Result (Medium, second half, run once, o200k tokens):
+
+| Language | Questions | Paragraph: answer kept | Saved | Article: answer kept | Saved | Verdict |
+|---|---|---|---|---|---|---|
+| English | 558 | 98.7% | 23.1% | 99.5% | 35.4% | reference |
+| Hindi | 558 | 97.1% | 22.4% | 99.3% | 35.7% | passed |
+| Chinese | 558 | 97.7% | 19.9% | 98.7% | 32.3% | passed |
+| Arabic | 558 | 97.0% | 17.1% | 98.2% | 29.9% | passed |
+| Russian | 558 | 98.0% | 21.4% | 99.5% | 34.3% | passed |
+| Greek | 558 | 98.2% | 21.5% | 98.9% | 34.8% | passed |
+| Marathi | 425 | 97.2% | 17.6% | 98.4% | 30.0% | passed |
+| Bengali | 426 | 97.4% | 24.0% | 98.6% | 35.6% | passed |
+| Assamese | 396 | 98.0% | 20.5% | 99.5% | 33.9% | passed |
+| Gujarati | 459 | 98.5% | 18.9% | 99.3% | 32.9% | passed |
+| Punjabi | 445 | 96.9% | 22.4% | 98.7% | 35.3% | passed |
+| Odia | 463 | 98.5% | 19.5% | 99.8% | 33.1% | passed |
+| Telugu | 360 | 98.1% | 19.8% | 98.6% | 32.5% | passed |
+| Kannada | 448 | 98.0% | 20.3% | 99.1% | 33.7% | passed |
+| Malayalam | 370 | 97.3% | 19.6% | 97.9% | 32.9% | passed |
+| Japanese | 243 | 95.1% | 17.7% | 99.2% | 37.3% | failed, left alone |
+| Tamil | 367 | 95.9% | 24.0% | 98.4% | 34.8% | failed, left alone |
+| Urdu | 369 | 96.2% | 21.6% | 98.7% | 33.8% | failed, left alone |
+
+Main, same questions, before this change: Hindi 0.1% saved on paragraphs and 4.2% on articles, Chinese 0.0%
+and 5.2%. The few points on articles came from questions with a number or a Latin name in them.
+
+Other levels, second half, answer kept / saved:
+
+| Level | English paragraph, article | Hindi paragraph, article | Chinese paragraph, article |
+|---|---|---|---|
+| Light | 99.6 / 7.6, 99.8 / 16.9 | 99.5 / 7.9, 99.6 / 17.5 | 99.3 / 7.0, 99.5 / 15.7 |
+| Aggressive (word matching) | 97.5 / 38.0, 99.1 / 53.4 | 95.0 / 37.4, 98.0 / 53.5 | 96.6 / 34.6, 98.4 / 49.9 |
+
+- Japanese, Tamil and Urdu kept the answer over 95% of the time but missed the 2-point mark on single
+  paragraphs, so they are left alone. Korean, Hebrew and Thai were not measured and are left alone too.
+- "Answer kept" means the answer's words are still in the text. No model answered these questions. For the
+  Indian languages other than Hindi, and Urdu, questions whose answer is not in the text word for word were
+  left out (17% to 36% of them).
+- The text is encyclopedia articles translated by people, and the questions reuse many of its words. Reworded
+  questions, legal or chat text, and mixed Hindi and English were not measured.
+- A question in another script than the text ("How many days...?" about a Hindi document) cuts nothing.
+- English did not change: 1,192 runs on English, Spanish, German, Romanian, Turkish and Vietnamese paragraphs
+  and this repository's own documents gave byte-identical replies on main and on this branch.
+
 ## 7. Human-rating check (E8)
 
 `python -m app.quality_judge --n 100 --seed 0` (`helpsteer_judge_n100_seed0.json`). Answerer and judge are both Qwen2.5-1.5B-Instruct; 100 HelpSteer prompts (no separate question); the judge scores each answer against the original request.

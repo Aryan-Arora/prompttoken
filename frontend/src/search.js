@@ -82,7 +82,7 @@ export function metadata(path) {
   const page = Object.hasOwn(pages, path) && pages[path];
   if (!page) {
     return {
-      title: path === "/account" ? "Account | Toksnip" : "Page not found | Toksnip",
+      title: { "/account": "Account | Toksnip", "/owner": "Owner | Toksnip" }[path] || "Page not found | Toksnip",
       meta: { robots: "noindex" },
     };
   }

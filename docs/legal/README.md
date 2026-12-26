@@ -30,10 +30,10 @@ While the operator name or support email is missing, the legal pages show "Draft
 
 ## Payment-provider review
 
-Dodo Payments checks the website before activating live payments. It looks for: terms and conditions, a privacy policy, a cancellation and refund policy, a shipping or delivery policy, a contact page with a real name, email and address, and visible prices that match the products (dollar prices only is our choice; tell the reviewer about the India price). The pages above cover the policies. Before submitting:
+Dodo Payments checks the website before activating live payments. It looks for: terms and conditions, a privacy policy, a cancellation and refund policy, a shipping or delivery policy, a contact page with a real name, email and address, and visible prices that match the products (the reviewer sees the price for their own country; tell them about the other). The pages above cover the policies. Before submitting:
 
 1. Set the contact variables above and redeploy; open each page on the live site and check no "pending" text remains.
-2. Set the price labels (`TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL`, see `../billing.md`) if they differ from the defaults, so the home page and Account page show the right prices.
+2. Set the price labels (`TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` and their `_INR` versions, see `../billing.md`) if they differ from the defaults, so the home page and Account page show the right prices.
 3. Confirm the defaults that are business decisions: the 7-day first-payment refund, the 5–7 business day refund time, 2-business-day replies, the 3-month liability cap and the jurisdiction city. Change the text in `InfoPages.jsx` if you choose differently, and update the "Last updated" date (`LEGAL_UPDATED` in `frontend/src/brand.js`).
 
 These pages are a practical draft for a small software business, not legal advice.
