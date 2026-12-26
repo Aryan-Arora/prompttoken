@@ -16,7 +16,7 @@ license = { text = "Apache-2.0" }
 # Vercel installs the backend from this file when it exists (not from requirements.txt), so the
 # web API's packages must be here too; tests/test_packaging.py keeps the two lists in step.
 dependencies = [
-    "mcp>=2.3.0,<3.0.0",
+    "mcp>=2.4.1,<3.0.0",
     "tiktoken>=0.14.0",
     "transformers>=5.27.1",
     "pydantic>=2.9.2",
