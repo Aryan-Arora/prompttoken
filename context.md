@@ -8,6 +8,16 @@ A prompt-compression developer tool: paste a prompt, see how it tokenizes across
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
+## Website input checks (2026-12-26)
+
+Transcripts may contain literal chat markers. Analysis, lint and compression count them as ordinary text. GPT counters and fast byte tokenizers now display text from character offsets. When several tokens share a character, earlier pieces can have empty text. Preserve their IDs and the full token count. BERT retains its WordPiece labels.
+
+The duplicate check in compression and lint compares ordered positions of capitalized words, numbers and negations, including the first word. This is a conservative heuristic. It can retain more text. It does not identify every name or infer meaning. The test suite ignores local dotenv files, isolates request budgets per test and uses `TEST_DATABASE_URL` for disposable Postgres integration tests.
+
+The web editor keeps protected ranges with the shared draft while switching between Analyze and Compress. Changing the text clears the ranges. Clear discards the analysis too. The token map groups empty byte pieces with their character and lists the associated IDs. The fallback tokenizer list uses the server IDs. Compression waits for a file read to finish. Selecting an example updates the example link, and editing or uploading removes the example parameter. Only the sample ID goes in the URL.
+
+Run `python3 frontend/scripts/check-workspaces.py` with Chrome, Python Playwright and a local frontend on port 5173. The checks exercise a transcript, Unicode, switching tools with a lock and a slow upload. They use synthetic text and block nonlocal API requests.
+
 ## Status
 
 | Week | Scope | State |
@@ -100,6 +110,8 @@ The comparison board in `design/brand/` records the logo and naming exploration 
 > Use case: stylized-concept. Create a premium monochrome 3D brand sculpture for a developer prompt-compression product. One unmistakable symbol only: two heavy, offset angular slabs together form an oblique diamond silhouette, divided by a broad clean diagonal slit of negative space. The upper-left silhouette has a single bold stair-step cut, the lower-right slab ends as a clean compact face. Keep the gap open and obvious. The planes have eased bevels, smoked black glass bodies, frosted silver highlights and controlled reflections. Straight-on three-quarter studio product shot, centered with plenty of breathing room against seamless charcoal-black, bright rim lighting, matte shadows, refined restrained industrial design. White, gray and black only. No text, no letters, no additional objects, no colored light, no watermark, no UI, no existing brand marks, no knotted or rounded ribbons. Square format.
 
 ## API contract (do not break without updating both sides)
+
+Replies on the logs route or method also carry `error_check: {found, kept}` (2026-12-25): different warning and error messages in the original, and how many are in the output, counted by comparing the two texts. `auto.question` can now appear on the logs route: the question is kept, but does not steer what is kept.
 
 `POST /lint` body `{text}` -> `{flags: [{kind, start, end, text, message, tokens, wasted}], flag_count, truncated, tokens_wasted_estimate, tokenizer}`. `wasted` is measured in context (null when not applicable).
 
@@ -482,6 +494,7 @@ Auto now locks instruction sentences wherever the directive word sits and the wh
 - LongBench is not wired up. The question-conditioned scorer is Qwen2.5-0.5B and still small. Benchmarks use word-level pruning, which hurts readability at aggressive levels.
 - Dedupe threshold (0.8 word-overlap containment, min 4 words) is a guess, not tuned on data.
 - Model-based methods need `pip install -r requirements-ml.txt` (torch, datasets); the API returns 503 for them otherwise.
+- Hosted typed prompts: the LLMLingua-2 scorer runs on Fly.io as `toksnip-ml` (`fly.ml.toml`, `docs/hosted-ml.md`, 2026-12-25). The website uses it only while `TOKSNIP_ML_URL` and `TOKSNIP_ML_TOKEN` are set in Vercel Production, and falls back to rules when it is slow or down.
 - Python 3.13 needs recent package versions (`requirements.txt` uses `>=`).
 - HF downloads are unauthenticated (rate-limited); the first Llama-style tokenize call downloads files.
 
@@ -523,15 +536,19 @@ Owner review later on 2026-12-06 asked for a deeper black/bright-white presentat
 The follow-up product-led pass replaces the generic Analyze, Compress, and Benchmark card row with one interactive product theater. Visitors can switch between a tokenizer comparison, a protected compression diff, and recorded SQuAD evidence without leaving the landing page. The tokenizer counts are API-verified examples; the benchmark preview identifies its baseline, answer model, sample size, seed, and confidence-interval availability. Mode changes use short transform-and-opacity transitions, while reduced-motion users see the same complete information without animation. The theater remains a preview and never presents single-prompt quality as measured evidence.
 7. Write-up, UI redesign, CI, deploy.
 
-## Premium customer experience (2026-12-17, updated 2026-12-19)
+## Premium customer experience (2026-12-17, updated 2026-12-26)
 
-The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. Only the artwork moves. Direct links to `/#playground`, `/#savings` and `/#pricing` scroll into position on mount.
+On `feature/frontend-homepage-cut`, the website keeps the home route behind the logo. Pricing goes to `/#pricing`. The Mac app still shows Start. Schibsted Grotesk is self-hosted. The homepage now goes from the hero and playground to the receipt, a three-row evidence table, MCP and REST API setup, flat pricing and early access. This supersedes the product theater and second sticky bar. The Claude Code limit guide is linked from setup. The SQuAD reference-answer check and file are in `/benchmarks#retrieved-passages`. It measures presence only. Prices still use the country or time zone and the live plan labels. Incomplete plan responses keep the printed defaults.
+
+The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. Only the artwork moves. Direct links to `/#playground`, `/#savings`, `/#pricing` and `/#early-access` scroll into position on mount.
 
 The playground displays precomputed outputs for the three synthetic editor examples. With the GPT-4o tokenizer, rule cleanup saved 14 tokens on the code review prompt (34 → 20), and Auto at Medium saved 1,061 tokens on the log (1,812 → 751) and 131 on the policy (333 → 202). See `frontend/src/promptExample.js` and `frontend/src/sampleOutputs.json`. Run `cd frontend && node scripts/check-home-samples.mjs http://127.0.0.1:8011` with a running API on that port to check exact output, counts and the removal ranges used for log and document playback. Token savings do not measure answer quality. The IFEval benchmark uses a separate method. The support-bot example still triggers the Auto math skip (284 → 284) and remains in the full editor only.
 
-Try it free focuses the homepage draft. Pressing Compress posts it to the existing `/compress` API using Auto, Medium, GPT-4o and the optional account token. No submission on paste, tab change or sample selection. Opening the full editor transfers the original via React state. No prompt text in query parameters or browser storage. The receipt projects the selected result over repeated identical calls and clears custom estimates when the draft changes. The playground and full editor show edits, warnings and token deltas.
+Try a sample log selects the server log. Your text opens the draft. Pressing Compress posts it to the existing `/compress` API using Auto, Medium, GPT-4o and the optional account token. No submission on paste, tab change or sample selection. Opening the full editor transfers the original via React state. No prompt text in query parameters or browser storage. The receipt projects the selected result over repeated identical calls and clears custom estimates when the draft changes. The playground and full editor show edits, warnings and token deltas.
 
-The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt prints once and each benchmark draws on entry. Focus reveals the content immediately. Reduced motion shows the final state throughout.
+The playground replays removals in place as the token count drops. Replay uses the example data or the existing response segments and makes no API request. To limit rendering work on long inputs, only the first 1,600 characters participate in playback. The final output, diff and copy action still use the full result. The receipt follows the playground and falls back to orders.log for an unfinished draft. It prints once as it enters view. The paper tears from the slot along a fine zigzag and settles below the matching stub. Only a positive difference produces the falling strip. Changing calls per month updates the count without replay. Focus in the section, reduced motion and disabled scripting show the finished receipt immediately. The evidence rows stay still.
+
+The account page opens with "Tokens saved this week" (2026-12-25, `WeekSavings.jsx`, `GET /account/usage/week?tz=`). The week starts on Monday in the browser's time zone and falls back to UTC for an unknown zone; day boundaries are worked out in Python (`tzdata`), because some Postgres builds lack names such as Asia/Calcutta. It counts signed-in website runs and API key calls only. Claude Code, Cursor and the Mac app run locally and never report usage, and the panel says so. It states tokens, not money.
 
 The Savings panel uses the existing account usage data. It shows active dates only, with an accessible day selector, totals and a monthly allowance bar. Increases are labeled separately. Dollar estimates use a sample or user-selected rate. Keyboard and narrow-screen dashboard checks use synthetic usage fixtures.
 
@@ -629,17 +646,24 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 - **Diffs (medium, aggressive):** context is cut to one line around each change, like `git diff -U1`. Hunks are split when that is shorter, and headers are recomputed so the patch still applies. A hunk whose counts do not add up, or that touches a protected span, is left alone. Stack traces inside a diff are no longer folded (it broke the line counts).
 - **Python functions (aggressive only):** when the question, traceback or question box names a function in a pasted file that parses, that function, everything it uses (repeatedly) and class set-up methods are kept exactly; other bodies of 3 or more lines become `...  # body omitted`. The result must parse or nothing is cut. It always adds the `functions_shortened` warning with the names.
 
-`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. No answer-quality check has been run for function shortening.
+`auto.code_shrunk` now also has `diff_lines_omitted`, `functions_shortened` and `functions` (names). Code test set: diff 0.4% → 9.6% at medium; traceback plus module 0% → 25.8% at aggressive. Real-code check in `docs/evidence.md` 6k. The answer-quality check came later: `docs/evidence.md` 6l.
+
+## JavaScript and TypeScript functions (2026-12-25, checklist C2)
+
+- `app/code_js.py` finds the functions with tree-sitter (two wheels, no model or network): declarations, methods, class fields, object members, `const x = () => {}`, wrapped ones such as `memo(fn)` and assignments. Unnamed callbacks are never cut. A file with any syntax error is left whole, and so is every JS/TS file if the parser is not installed. `code_shrink` applies the same rules as for Python: aggressive only, a function must be named, everything it uses stays, `functions_shortened` lists the rest. A cut body reads `{ /* body omitted */ }`.
+- **Files pasted without a code block:** if the text from the first code line to the end, or to the last code line, parses as one Python, JS or TS file, all of it now counts as code. Before, compiled files with long `exports.a = exports.b = ...` lines were read as an article and lost statements, and repeated TypeScript lines such as `Links extends LinksDef<Entities>,` were removed as duplicates, at Medium too.
+- **pytest's short tracebacks** (`app/x.py:47: in f`, `E   Error`) now count as code; prose cleanup used to drop lines of them.
+- Real-file numbers: `docs/evidence.md` 6m. The bug-fix check (6l) met its pass mark: 16 of 30 bugs fixed from full Python files, 17 of 30 from shortened ones, 27% fewer tokens. The interval is wide, so shortening stays Aggressive only. To run part of it on another machine: `bugfix_check.py verify` and `run` with `--shard 0/10`.
 
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 
-- **G1:** the homepage keeps "Compress prompts. Cut token costs." and its original search metadata. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
+- **G1:** the homepage, its search metadata and the share image lead with "Make your AI limits last longer." (owner decision 2026-12-23, replacing "Compress prompts. Cut token costs."). Keep it neutral across AI models. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
 - **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
 - **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
 
 ## Launch website fixes (2026-12-22)
 
-- The homepage keeps “Compress prompts. Cut token costs.” and opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
+- The homepage opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
 - Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
 - Password reset: "Forgot your password?" calls Neon's `requestPasswordReset`; the email returns to `/account?reset=1&token=…`. `resetLink.js` takes the token out of the address bar before page analytics starts. Neon's client reports a used or expired token as `bad_jwt`. The site's address must be in Neon Auth's trusted origins, so add `https://toksnip.com` there when the domain moves.
 - Removed the "Team activity log" plan claim (the audit log is per person). The docs say the Mac app has no download yet.
@@ -699,3 +723,29 @@ A clean environment used the listing's PyPI identifier and version to run `uvx t
 ## Legal and policy pages (2026-12-22)
 
 Razorpay and Stripe review the website before live payments, so the site now has Terms and conditions, Cancellation and refunds, Shipping and delivery, and Contact, all in `frontend/src/InfoPages.jsx` and linked from the footer. Contact details come only from build variables (no personal data in the repo); until the operator name and support email are set, the legal pages show the existing draft note. The refund window (7 days on a first payment), refund time (5–7 business days), reply time (2 business days), liability cap (3 months of fees) and jurisdiction are defaults for the owner to confirm. See `docs/legal/README.md`.
+
+## One-command setup and first run (2026-12-24)
+
+`toksnip setup` (`app/cli.py`) connects the MCP server to Claude Code (user scope) and Cursor (`~/.cursor/mcp.json`), after checking that the server starts. It then shows the saving on a built-in, generated sample log (`app/sample_log.py`) and a sentence to paste into the assistant. `toksnip try [FILE|-]` shows the saving on any log without connecting anything. With no arguments and piped input, `toksnip` and `toksnip-mcp` are still the stdio server, so existing configurations keep working.
+
+The first run starts on logs and command output because source code is kept exactly and saves nothing. The server instructions now say so, and ask the assistant to report the before and after token counts. Not yet tried inside the Cursor app or with a live model, and available to users only after the next PyPI release.
+
+## Payments with Dodo (2026-12-25)
+
+The owner chose Dodo Payments for dollars and rupees: Lemon Squeezy closed to new stores and Stripe's merchant-of-record product does not support India. `billing.py` has a `dodo` provider with one product per plan, signed webhooks and the customer portal; a plan Dodo puts on hold loses paid access and blocks a second checkout. Pro's default label is now $12. Visitors in India see ₹499 and ₹3,000, everyone else dollars (owner's decision); the products' localized India prices make Dodo charge the same. Prices show on the home page, and its plan buttons open checkout once billing is configured; until then the early access form stays. Not switched on: it needs the owner's verified Dodo account, keys in Vercel and a test-mode purchase (`docs/billing.md`). If the account id is missing from a subscription webhook, the first `payment.succeeded` links it. Checked against Dodo's own agent plugin (0.8.0) on 2026-12-25; only simulated webhooks have been tested.
+
+## Tokens saved this week on the person's own computer (2026-12-25)
+
+`toksnip week` prints this calendar week in local time from `app/local_stats.py`, per day and per tool. The MCP file, command, Loki and Datadog tools record a run each; `compress_prompt` does not, because its text is already in the conversation. Nothing is sent to the server unless the person switches on sharing (next section), and the hosted website does not use the module. On by default; `toksnip week --off` or `TOKSNIP_STATS=off` stops it. Tests get a throwaway file from `tests/conftest.py`.
+
+## Shared savings and the owner page (2026-12-25)
+
+Owner's request: see how many people saved how many tokens, including in Claude Code and Codex. `toksnip setup` now also connects Codex (`codex mcp add`; an existing entry is looked up first, because that command overwrites it) and asks once whether to share savings. Sharing is off unless the person says yes; no terminal means no question. `app/share.py` sends UTC-daily totals per app (runs, tokens saved) with a random id, in the background, at most once an hour, and ignores every failure. `toksnip share [on|off|connect CODE|delete]` shows the exact message and changes it. Do not add a field to that message without asking people again: setup, `toksnip share`, the privacy page and docs/mcp.md all list what is sent.
+
+Server: `POST /shared-savings`, `/shared-savings/connect` and `/shared-savings/delete` (open, capped, own rate limit), `GET`/`DELETE /account/shared-savings` and `POST /account/shared-savings/code`, tables in migration 009 (additive). Self-reported totals stay out of `usage_events`. `GET /owner/savings` and the unlisted, noindex `/owner` page are limited on the server to account ids in `TOKSNIP_OWNER_USER_IDS`. The `compress` event gained `signed_in`, and the home playground now sends that event, so signed-out runs can be counted. Setup and SQL for removing fake data: `docs/analytics.md`.
+
+## Documents in Hindi, Chinese and other scripts (2026-12-25)
+
+A question about a document now works in Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Telugu, Kannada, Malayalam, Chinese, Arabic, Russian and Greek, as it did in English. `compressor.sentence_units` knows their full stops, `app/writing.py` finds their words, and `lm_pruner.comparable` stops any cut when the question is in another script than the text or the language did not pass its test (Japanese, Tamil and Urdu failed; Korean, Hebrew and Thai were not measured). On held-out questions at Medium: Hindi 97.1% of answers kept and 22.4% saved on single paragraphs, 99.3% and 35.7% on whole articles; Chinese 97.7% and 19.9%, 98.7% and 32.3%; English 98.7% and 23.1%, 99.5% and 35.4% (`docs/evidence.md`, 6n). No model answered these questions.
+
+`question_detect` also finds a question typed around such a document (and no longer takes minutes on a long text without "." "!" or "?", which plain Chinese text often is), and `improved.other_script_spans` keeps instructions in Hindi and Chinese, plus a short first or last paragraph in any of these scripts. The Aggressive ranking model reads English only, so these texts always use word matching. The website now offers the question box for these languages (`nextStep.js`). Word pruning of typed prompts is still English only.

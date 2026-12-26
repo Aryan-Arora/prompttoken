@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
     "@neondatabase/auth": "^0.7.0-beta",
     "@vercel/analytics": "^2.0.1",
     "mammoth": "^1.13.1",

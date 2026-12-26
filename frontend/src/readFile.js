@@ -46,6 +46,16 @@ export function reflow(items) {
   return out;
 }
 
+// Count code points like the editor and API, without allocating a second
+// copy of a multi-megabyte file. Stop once the limit has been exceeded.
+function textLength(text) {
+  let length = 0;
+  for (const character of text) {
+    if (++length > MAX_TEXT_CHARACTERS) break;
+  }
+  return length;
+}
+
 async function readPdf(file) {
   const [pdfjs, worker] = await Promise.all([
     import("pdfjs-dist/legacy/build/pdf.mjs"),
@@ -60,7 +70,7 @@ async function readPdf(file) {
     for (let number = 1; number <= document.numPages && length <= MAX_TEXT_CHARACTERS; number += 1) {
       const page = await document.getPage(number);
       const text = reflow((await page.getTextContent()).items);
-      length += text.length;
+      length += textLength(text);
       if (text) pages.push(text);
     }
     return pages.join("\n\n");
@@ -104,7 +114,7 @@ export async function readDocument(file) {
       ? "No text found. This PDF is probably a scan or images, which cannot be read."
       : "This file has no text.");
   }
-  if (text.length > MAX_TEXT_CHARACTERS) {
+  if (text.length > MAX_TEXT_CHARACTERS && textLength(text) > MAX_TEXT_CHARACTERS) {
     throw new Error(`This file has more than ${MAX_TEXT_CHARACTERS.toLocaleString()} characters of text. Upload a shorter part of it.`);
   }
   return { text, kind: extension };

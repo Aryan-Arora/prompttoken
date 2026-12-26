@@ -22,7 +22,7 @@ SESSION_COOKIE = "toksnip_session"
 PAGES = (
     "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account",
     "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
-    "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/research",
+    "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
     "/claude-code-limit",
 )
 BUNDLED_DATA = Path(__file__).resolve().parent

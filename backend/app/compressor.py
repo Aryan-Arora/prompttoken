@@ -7,6 +7,8 @@ normalize whitespace. Protected text is copied through byte-for-byte.
 import re
 from difflib import SequenceMatcher
 
+from . import writing
+
 # (pattern, replacement). Order matters: longer phrases first.
 FILLER_RULES = [
     # "I was wondering if you could (please) help" -> "Help": dropping only "if you could please" left
@@ -85,7 +87,12 @@ NEGATIONS = {"not", "no", "never", "cannot", "without", "none", "nor"}
 DUP_CONTAINMENT = 0.8
 DUP_MIN_WORDS = 4
 
-_SENTENCE = re.compile(r".*?(?:[.!?]+(?:\s+|$)|\n+|$)", re.S)
+# Full stops of other scripts end a sentence without a space after them: Hindi and other Indian
+# languages (danda), Chinese and Japanese, Urdu and Arabic. A stop inside closing quotes does not,
+# because the sentence often goes on ("..." he said).
+_STOPS = "\u0964\u0965\u3002\uff61\uff01\uff1f\u06d4\u061f"
+_CLOSERS = "\u300d\u300f\u201d\u2019\uff09)\u3011\u300b\"'"
+_SENTENCE = re.compile(rf".*?(?:[.!?]+(?:\s+|$)|[{_STOPS}]+(?![{_CLOSERS}{_STOPS}.!?])\s*|\n+|$)", re.S)
 # A full stop after one of these is not the end of a sentence ("Dr. Smith", "e.g. logs", "J. Doe").
 _ABBREVIATIONS = {
     "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "eg", "ie", "no",
@@ -163,22 +170,31 @@ def _merge_spans(spans, n):
     return merged
 
 
-def _words(sentence):
-    return re.findall(r"[a-z0-9']+", sentence.lower())
-
-
 def _is_negation(word):
     return word in NEGATIONS or word.endswith("n't")
 
 
+# Include the first name, initials, non-ASCII words, signs and decimal parts.
+# A reminder prefix is optional in otherwise identical instructions.
+_REMINDER = re.compile(r"^\s*remember:\s*", re.I)
+_FACT_WORD = re.compile(r"[+−-]?\d+(?:[.,]\d+)*%?|[\w'’]+")
+
+
 def _signature(sentence):
-    words = _words(sentence)
+    words = _FACT_WORD.findall(_REMINDER.sub("", sentence))
+    facts = []
+    for index, word in enumerate(words):
+        normalized = word.lower().replace("’", "'")
+        if _is_negation(normalized):
+            facts.append((index, normalized))
+        elif not word.isascii() or any(c.isdigit() or c.isupper() for c in word):
+            facts.append((index, word))
     return {
-        "set": set(words),
-        "neg": {w for w in words if _is_negation(w)},
-        "nums": {w for w in words if any(c.isdigit() for c in w)},
-        "names": set(re.findall(r"\b[A-Z][A-Za-z]+\b", sentence)[1:]),
+        "set": {word.lower() for word in words},
+        "facts": facts,
         "n": len(words),
+        # Keep the script-aware comparison too. It includes combining marks missed by the word regex.
+        "other": writing.other_words(sentence),
         "error": bool(_ERROR_MARK.search(_ANSI_CODE.sub(" ", sentence))),
     }
 
@@ -195,7 +211,7 @@ def _near_duplicate(a, b):
         return False
     # Never merge sentences that differ in negation, numbers, or names: that is
     # how compression silently flips or loses meaning.
-    if a["neg"] != b["neg"] or a["nums"] != b["nums"] or a["names"] != b["names"]:
+    if a["facts"] != b["facts"] or a["other"] != b["other"]:
         return False
     overlap = len(a["set"] & b["set"]) / min(len(a["set"]), len(b["set"]))
     return overlap >= DUP_CONTAINMENT
@@ -245,7 +261,8 @@ def _opcodes(a, b):
 def _windowed(a, b, emit):
     """Word diff of two long token lists, a window at a time."""
     i = j = 0
-    while len(a) - i > _WINDOW or len(b) - j > _WINDOW:
+    # stop once either side is used up: what is left is then only removed or only added
+    while i < len(a) and j < len(b) and (len(a) - i > _WINDOW or len(b) - j > _WINDOW):
         x, y = a[i:i + _WINDOW], b[j:j + _WINDOW]
         ops = _opcodes(x, y)
         # commit up to the last real match in the first three quarters; the rest is re-diffed

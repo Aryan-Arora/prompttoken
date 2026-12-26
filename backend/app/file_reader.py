@@ -48,7 +48,7 @@ def resolve(path: str) -> Path:
     if _SECRET_NAME.match(target.name) or parts & _SECRET_DIRS:
         raise FileRefused(f"{target.name} looks like a secret or credentials file, so Toksnip will not read it.")
     if not target.is_file():
-        raise FileRefused(f"{path} is not a file.")
+        raise FileRefused(f"{path} is not a file (looked for {target}). Give the full path.")
     if target.stat().st_size > MAX_FILE_BYTES:
         raise FileRefused(f"{path} is over 50 MB. Use tail_lines to read the end of it.")
     return target

@@ -4,7 +4,64 @@ Toksnip exposes local prompt analysis and compression previews over MCP. The ser
 
 Some tokenizer or model choices download vocabulary or model files from their provider on first use. Those downloads do not include the prompt text. The MCP tools declare this possible external access so clients do not confuse local prompt processing with guaranteed offline operation.
 
-## Install and connect (copy and paste)
+## Install and connect
+
+### One command for Claude Code, Codex and Cursor (from 0.3.0)
+
+```bash
+uvx toksnip@latest setup
+```
+
+It checks that the server starts, connects every one of the three it finds for all your projects, then
+shows the saving on a built-in sample log and a sentence to paste into your assistant. Details:
+
+- Claude Code: runs `claude mcp add --scope user`. Undo with `claude mcp remove toksnip -s user`.
+- Codex: runs `codex mcp add`, which covers its terminal, editor and desktop versions. An entry you already have is
+  kept. Undo with `codex mcp remove toksnip`.
+- Cursor: adds one entry to `~/.cursor/mcp.json` and keeps the rest of the file. An entry you already
+  have is never changed, and a file that is not plain JSON is left alone with the entry printed instead.
+  Cursor does not document which folder it starts a server in, so the entry lets Toksnip read your home
+  folder (never secret-looking files). Narrow it with `TOKSNIP_ALLOWED_DIRS` in that entry.
+- `--commands` (or answering yes when asked) also switches on `run_command_compressed`, described below.
+- `uvx toksnip try FILE` shows the saving on your own log; `npm test 2>&1 | uvx toksnip try -` does the
+  same for a command. Neither sends anything.
+- Setup asks whether to share your token savings (see below). Without an answer, for example in a script, it stays off.
+
+Start with a long log, a test run or build output. Source code is kept as it is, so it saves nothing.
+Asking for `toksnip-sample.log` through `read_file_compressed` reads the built-in sample in any project.
+
+### Tokens saved this week (from 0.3.0)
+
+`uvx toksnip@latest week` prints the tokens saved since Monday, per day and per tool (Claude Code, Codex, Cursor,
+the Mac app), and last week's total. `--off` stops counting, `--on` starts it again and `--clear` deletes the counts.
+
+- Counted: `read_file_compressed`, `read_files_compressed`, `run_command_compressed` and the Loki and Datadog tools.
+  Saved means the full text minus the shortened text, in GPT-4o tokens. It is not a bill, and it does not
+  subtract the tool descriptions each conversation carries.
+- Not counted: `compress_prompt` (the conversation already paid for that text), the built-in sample log and
+  `toksnip try`.
+- Kept in one SQLite file on the computer (`app/local_stats.py`): `~/Library/Application Support/Toksnip/stats.db`
+  on macOS, `%LOCALAPPDATA%\Toksnip` on Windows, `~/.local/share/toksnip` elsewhere. Each run stores a time,
+  the tool's name, the kind of text, token counts and warning codes, for a year. Never text, file names or
+  commands. Nothing leaves the computer unless you switch on sharing.
+- `TOKSNIP_STATS=off` turns counting off, and `TOKSNIP_STATS_DB` moves the file.
+
+### Share your savings (from 0.3.0, off unless you say yes)
+
+`toksnip setup` asks once whether to share your token savings. `toksnip share` shows whether it is on and prints the
+exact next message. `toksnip share on`, `off` and `delete` change it; `delete` also removes what this computer sent.
+
+- Sent: totals per UTC day and app, from the moment you agreed: runs and tokens saved. The app is one of
+  `claude-code`, `codex`, `cursor`, `mac-app` or `other`; an unknown tool's own name is never sent. A random id for
+  the computer keeps a day from being counted twice, and the server stores only its hash.
+- Never sent: prompts, code, file names, commands, warning codes or the Toksnip version.
+- When: in the background after a run or when the server starts, at most once an hour. If it fails or is slow, the tool
+  carries on and the totals go with a later try. After 31 days unsent totals are dropped.
+- `toksnip share connect CODE`, with a code from your account page, also shows the totals there.
+- `DO_NOT_TRACK=1` or `TOKSNIP_SHARE=off` keeps sharing off. Claude Code, Codex and Cursor may not pass your shell's
+  variables to the server, so to stop sharing that is already on, use `toksnip share off`.
+
+### By hand (copy and paste)
 
 Install from PyPI, any platform. With [uv](https://docs.astral.sh/uv/) there is nothing to install
 first; `uvx` fetches and runs it:
@@ -29,6 +86,7 @@ Then add it to your tool (uvx form; after `pip install toksnip` use just `toksni
 | Tool | Where | Snippet |
 |---|---|---|
 | Claude Code | terminal | `claude mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
+| Codex | terminal | `codex mcp add toksnip -- uvx --from toksnip toksnip-mcp` |
 | Claude Desktop | Settings → Developer → Edit config | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | Cursor | `~/.cursor/mcp.json` | `{"mcpServers": {"toksnip": {"command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
 | VS Code | `.vscode/mcp.json` | `{"servers": {"toksnip": {"type": "stdio", "command": "uvx", "args": ["--from", "toksnip", "toksnip-mcp"]}}}` |
@@ -97,7 +155,7 @@ MCP does not provide a server with every keystroke typed into a chatbot. A host 
 - the server provides no paste, replace, forward, or submit tool;
 - clients are instructed to show the preview and ask before using it.
 
-Tool annotations are hints, not a security boundary. The server enforces the boundary by exposing no transmission action at all.
+Tool annotations are hints, not a security boundary. The server enforces the boundary by exposing no transmission action at all. The only thing the server itself sends to Toksnip is the daily totals above, and only after you agree.
 
 ## Install for development
 
@@ -165,4 +223,4 @@ The repository-backed local plugin is suitable for development installs. A publi
 
 ## The `auto` method
 
-`compress_prompt` (and `POST /compress`) accept `method: "auto"`. It picks the method the benchmarks support for the prompt: repeated-line collapsing when the text looks like a log (also available as `method: "logs"`; no model; every distinct warning and error message is kept); sentence selection when a `query` is given; rule cleanup only for math-looking text; otherwise light word pruning with LLMLingua-2, whatever level was requested (downloaded on first use, about 700 MB; rule cleanup if the ML packages or model are missing). Sentences phrased as directives ("Never...", "Do not...", "Always...", "You must...") are locked automatically. At `level: "aggressive"` with a query, sentences are ranked by a small local reranking model (downloaded on first use, about 130 MB, English); other levels, and installs without it, match words. The reply carries `auto.route`, `auto.reason`, `auto.rules_locked` and, for question prompts, `auto.ranker` (`meaning` or `words`). The detection is a heuristic, so protect anything that matters with `protected_spans` and show the preview before using it.
+`compress_prompt` (and `POST /compress`) accept `method: "auto"`. It picks the method the benchmarks support for the prompt: repeated-line collapsing when the text looks like a log (also available as `method: "logs"`; no model; every distinct warning and error message is kept); sentence selection when a `query` is given; rule cleanup only for math-looking text; otherwise light word pruning with LLMLingua-2, whatever level was requested (downloaded on first use, about 700 MB; rule cleanup if the ML packages or model are missing). Sentences phrased as directives ("Never...", "Do not...", "Always...", "You must...") are locked automatically. At `level: "aggressive"` with a query, sentences are ranked by a small local reranking model (downloaded on first use, about 130 MB, English); other levels, and installs without it, match words. Matching works in English and other Latin-letter languages, Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Telugu, Kannada, Malayalam, Chinese, Arabic, Russian and Greek, when the question is in the language of the text; otherwise nothing is cut (`docs/evidence.md`, 6n). The reply carries `auto.route`, `auto.reason`, `auto.rules_locked` and, for question prompts, `auto.ranker` (`meaning` or `words`). The detection is a heuristic, so protect anything that matters with `protected_spans` and show the preview before using it.

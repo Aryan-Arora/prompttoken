@@ -3,6 +3,7 @@ import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL } from "./api.js";
+import { priceLabel, showsRupees } from "./prices.js";
 
 function number(value) {
   return Number(value || 0).toLocaleString();
@@ -266,25 +267,20 @@ export function ApiKeysPanel() {
   );
 }
 
-function prefersRupees() {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    return zone === "Asia/Kolkata" || zone === "Asia/Calcutta" || (navigator.language || "").endsWith("-IN");
-  } catch {
-    return false;
-  }
-}
-
 const PLAN_NAMES = { free: "Free", pro: "Pro", team: "Team" };
 
 export function PlanPanel() {
   const { apiFetch } = useAuth();
   const [state, setState] = useState(null);
   const [catalog, setCatalog] = useState({ plans: [], currencies: { usd: [], inr: [] } });
-  const [currency, setCurrency] = useState(() => (prefersRupees() ? "inr" : "usd"));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const returned = new URLSearchParams(window.location.search).get("billing");
+  const query = new URLSearchParams(window.location.search);
+  // Dodo sends people back to one address and adds the outcome as `status`.
+  const outcome = query.get("status");
+  const returned = query.get("billing") !== "returned" ? query.get("billing")
+    : ["active", "succeeded"].includes(outcome) ? "success"
+    : ["failed", "cancelled", "expired"].includes(outcome) ? "failed" : "waiting";
 
   useEffect(() => {
     let live = true;
@@ -298,10 +294,7 @@ export function PlanPanel() {
       .then(([billing, plans]) => {
         if (!live) return;
         setState(billing);
-        const currencies = plans.currencies || { usd: [], inr: [] };
-        setCatalog({ plans: plans.plans || [], currencies });
-        // Fall back to whichever currency is actually open.
-        setCurrency((wanted) => (currencies[wanted]?.length ? wanted : currencies.usd?.length ? "usd" : currencies.inr?.length ? "inr" : wanted));
+        setCatalog({ plans: plans.plans || [], currencies: plans.currencies || { usd: [], inr: [] }, country: plans.country });
       })
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
@@ -339,10 +332,9 @@ export function PlanPanel() {
     }
   }
 
+  const currency = catalog.currencies.usd?.length || !catalog.currencies.inr?.length ? "usd" : "inr";
   const open = catalog.currencies[currency] || [];
-  const both = (catalog.currencies.usd?.length || 0) > 0 && (catalog.currencies.inr?.length || 0) > 0;
   const paid = catalog.plans.filter((p) => p.id !== "free");
-  const label = (plan) => (currency === "inr" ? plan.price_label_inr : plan.price_label);
   const ends = state?.current_period_end ? new Date(state.current_period_end).toLocaleDateString() : null;
 
   return (
@@ -352,14 +344,10 @@ export function PlanPanel() {
           <h2 id="plan-title">Plan</h2>
           <p>Your plan sets how many input tokens a month your API keys can compress. The website stays free.</p>
         </div>
-        {both && state?.own_plan === "free" && (
-          <div className="account-currency" role="group" aria-label="Currency">
-            <button type="button" aria-pressed={currency === "inr"} onClick={() => setCurrency("inr")}>₹ INR · UPI</button>
-            <button type="button" aria-pressed={currency === "usd"} onClick={() => setCurrency("usd")}>$ USD</button>
-          </div>
-        )}
       </div>
-      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates here within a minute.</p>}
+      {returned === "success" && <p className="account-notice" role="status">Thanks! Your payment went through. Your plan updates within a minute. Refresh this page if it still shows the old one.</p>}
+      {returned === "failed" && <p className="account-error" role="alert">The payment did not go through, so your plan has not changed. You can try again below.</p>}
+      {returned === "waiting" && <p className="account-muted" role="status">Your payment is still being confirmed. Refresh this page in a minute to see your plan.</p>}
       {returned === "cancelled" && <p className="account-muted" role="status">Checkout was cancelled. Nothing was charged.</p>}
       {error && <p className="account-error" role="alert">{error}</p>}
       {state && (
@@ -370,12 +358,13 @@ export function PlanPanel() {
             {ends && state.own_plan !== "free" && <div><dt>{state.status === "canceling" ? "Ends on" : "Renews on"}</dt><dd>{ends}</dd></div>}
           </dl>
           {state.status === "past_due" && <p className="account-error">The last payment failed. Update your payment method under Manage billing to keep your plan.</p>}
+          {state.status === "on_hold" && <p className="account-error">Your paid plan is on hold, usually because a payment failed. Open Manage billing to restart it.</p>}
           <div className="account-plan-actions">
-            {state.own_plan === "free" && !state.team_owner && paid.map((plan) => (
+            {state.own_plan === "free" && state.status !== "on_hold" && !state.team_owner && paid.map((plan) => (
               open.includes(plan.id) ? (
                 <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
-                  {plan.name} · {label(plan)} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
+                  {plan.name} · {priceLabel(plan, showsRupees(catalog.country))} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
                 </button>
               ) : null
             ))}
@@ -392,9 +381,9 @@ export function PlanPanel() {
             )}
           </div>
           {state.own_plan === "free" && !state.team_owner && open.length > 0 && (
-            <p className="account-muted">Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
+            <p className="account-muted">Your billing country sets the price at checkout: rupees in India, US dollars elsewhere. Plans renew monthly until you cancel. By upgrading you agree to the <a href="/terms">terms</a> and the <a href="/refunds">cancellation and refund policy</a>.</p>
           )}
-          <p className="account-muted">Payments are handled by the payment provider{currency === "inr" ? " (Razorpay: UPI Autopay, cards, netbanking)" : ""}; Toksnip never sees your card or UPI details.</p>
+          <p className="account-muted">Payments are handled by the payment provider; Toksnip never sees your card or UPI details.</p>
         </>
       )}
     </section>

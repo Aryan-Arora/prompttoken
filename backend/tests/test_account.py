@@ -64,6 +64,7 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         assert client.get("/account").json() == {
             "id": "user-123",
             "email": "developer@example.com",
+            "owner": False,
         }
         assert client.get("/account/runs?limit=10").json() == {
             "runs": [],

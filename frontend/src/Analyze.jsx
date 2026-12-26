@@ -42,21 +42,27 @@ function visible(text) {
 function TokenMap({ tokens }) {
   if (tokens.length === 0) return <p className="an-token-empty">This tokenizer returned zero tokens.</p>;
 
-  return (
-    <div className="an-token-map" aria-label="Tokenized prompt">
-      {tokens.map(({ id, text }, index) => (
-        <span key={index}>
-          <span
-            className={`an-token an-token--${TOKEN_SHADES[index % TOKEN_SHADES.length]}`}
-            title={`Token ${index + 1} · ID ${id}`}
-          >
-            {text.trim() ? text : visible(text) || "·"}
-          </span>
-          {!text.trim() && "\n".repeat(text.split("\n").length - 1)}
+  // Several byte tokens can form one character. Show it once, with all
+  // contributing IDs, instead of inventing a whitespace dot for each byte.
+  const pieces = [];
+  let first = 0;
+  for (let index = 0; index < tokens.length; index++) {
+    const { id, text } = tokens[index];
+    if (!text && index + 1 < tokens.length) continue;
+    const title = first === index
+      ? `Token ${index + 1} · ID ${id}`
+      : `Tokens ${first + 1}–${index + 1} · IDs ${tokens.slice(first, index + 1).map(t => t.id).join(", ")}`;
+    pieces.push(
+      <span key={index}>
+        <span className={`an-token an-token--${TOKEN_SHADES[pieces.length % TOKEN_SHADES.length]}`} title={title}>
+          {text.trim() ? text : visible(text) || "·"}
         </span>
-      ))}
-    </div>
-  );
+        {!text.trim() && "\n".repeat(text.split("\n").length - 1)}
+      </span>
+    );
+    first = index + 1;
+  }
+  return <div className="an-token-map" aria-label="Tokenized prompt">{pieces}</div>;
 }
 
 function LintPanel({ lint, error }) {
@@ -130,6 +136,16 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   useEffect(() => () => request.current?.abort(), []);
 
+  // The prompt is shared with Compress and can be cleared there too.
+  useEffect(() => {
+    if (!text.trim()) {
+      request.current?.abort();
+      setLoading(false);
+      setAnalysis(null);
+      setError("");
+    }
+  }, [text]);
+
   const options = Object.entries(tokenizerLabels);
   const selectedOptions = options.filter(([id]) => selected.includes(id)).map(([id]) => id);
   const canAnalyze = Boolean(text.trim() && selectedOptions.length && !loading);
@@ -164,6 +180,12 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
     const controller = new AbortController();
     request.current = controller;
+    const timeout = setTimeout(() => {
+      if (controller.signal.aborted) return;
+      controller.abort();
+      setError("Analysis took longer than a minute. Try fewer tokenizers or a shorter prompt.");
+      setLoading(false);
+    }, 60_000);
     setError("");
     setLoading(true);
     try {
@@ -195,6 +217,8 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
         setError(friendlyError(issue, issue?.status));
       }
     } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) request.current = null;
       if (!controller.signal.aborted) setLoading(false);
     }
   }
@@ -349,7 +373,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
                 </div>
                 <TokenMap tokens={activeResult.tokens} />
                 {activeResult.count > 0 && (
-                  <p className="an-lint-note">Each shaded piece is a token. Hover to see its ID.</p>
+                  <p className="an-lint-note">Hover over a piece to see its token ID. One character can span several tokens.</p>
                 )}
               </div>
             </div>

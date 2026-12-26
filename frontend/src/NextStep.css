@@ -1,0 +1,7 @@
+.next-step { padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-inset); color: var(--ink); }
+.next-step strong,.next-step label { display: block; font-size: .95rem; font-weight: 650; }
+.next-step p { max-width: 70ch; margin: .25rem 0 .8rem; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.next-step > div { display: flex; flex-wrap: wrap; gap: .6rem; }
+.next-step input { flex: 1 1 16rem; min-width: 0; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--ink); font: inherit; }
+.play .next-step { border-width: 1px 0 0; border-radius: 0; padding: 1rem 1.5rem; }
+@media (max-width: 760px) { .play .next-step { padding: 1rem; } }
