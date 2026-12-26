@@ -1,0 +1,21 @@
+name: Shortcut e2e
+on: {push: {branches: [claude/mac-shortcut-e2e]}}
+permissions: {contents: write}
+jobs:
+  e2e:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v7
+        with: {node-version: "22"}
+      - run: npm ci --prefix frontend
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - run: bash desktop/build-macos.sh && bash desktop/make-dmg.sh
+      - run: bash probe/e2e.sh > e2e.log 2>&1
+        timeout-minutes: 8
+      - if: always()
+        run: |
+          mkdir -p shots; cp e2e.log shots/shots.log; cd shots; git init -q -b out; git add -A
+          git -c user.name=probe -c user.email=probe@localhost commit -qm "e2e"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/mac-shortcut-probe-out-e2e
