@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { API_URL } from "./api.js";
-import { AGENT_PROMPT, CLAUDE_MCP_COMMAND } from "./brand.js";
+import { CLAUDE_MCP_COMMAND } from "./brand.js";
 import SavingsPreview from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
 import { priceLabel, showsRupees } from "./prices.js";
+import { AGENT_PROMPT } from "./brand.js";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
