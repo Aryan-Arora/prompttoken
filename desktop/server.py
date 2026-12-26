@@ -20,7 +20,7 @@ HOST = "127.0.0.1"
 SESSION_COOKIE = "toksnip_session"
 # Every path the desktop frontend opens (see frontend/src/App.jsx), so a reload on any of them works.
 PAGES = (
-    "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account",
+    "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account", "/activity", "/settings",
     "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
     "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
     "/claude-code-limit",
@@ -50,9 +50,12 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
     seed_files(BUNDLED_DATA / "app" / "vocab" / "tiktoken", token_cache, "*")
     os.environ["TIKTOKEN_CACHE_DIR"] = str(token_cache)
     os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+    # On a Mac this is where the MCP server writes too (see app/local_stats.py).
+    os.environ.setdefault("TOKSNIP_STATS_DB", str(data_dir / "stats.db"))
 
     from app import benchmark
     from app.main import app
+    from stats_api import build_router
 
     benchmark.RESULTS_DIR = results
     page_paths = set(PAGES)
@@ -105,6 +108,10 @@ def create_app(web_dir: Path, data_dir: Path, port: int, key: str):
         route for route in app.router.routes
         if not (getattr(route, "path", None) in page_paths and "GET" in (getattr(route, "methods", None) or ()))
     ]
+    # First in the list, so this POST /compress (the shared one plus a count) answers before the shared one.
+    shared = len(app.router.routes)
+    app.include_router(build_router())
+    app.router.routes[:] = app.router.routes[shared:] + app.router.routes[:shared]
     for page in PAGES:
         app.add_api_route(page, index, methods=["GET", "HEAD"], include_in_schema=False)
     app.mount("/", StaticFiles(directory=web_dir), name="desktop-assets")

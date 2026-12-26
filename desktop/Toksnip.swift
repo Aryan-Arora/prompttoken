@@ -15,7 +15,7 @@ enum Toksnip {
 }
 
 @MainActor
-private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+private final class ToksnipApp: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private let canvas = NSColor(srgbRed: 17 / 255, green: 17 / 255, blue: 18 / 255, alpha: 1)
     private let launchKey = UUID().uuidString + UUID().uuidString
     private let configuration = WKWebViewConfiguration()
@@ -37,6 +37,8 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
     private let settings = ShortcutSettingsWindow()
     private var shortcutItems: [NSMenuItem] = []
     private var statusItem: NSStatusItem?
+    private let todayItem = NSMenuItem(title: "Nothing saved yet today", action: nil, keyEquivalent: "")
+    private var todayTimer: Timer?
     private var stopping = false
     private var quitting = false
 
@@ -48,7 +50,12 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
             guard let self, let url = self.localURL else { return nil }
             return (url, self.launchKey)
         }
+        shortcut.onUsed = { [weak self] in self?.refreshToday() }
         buildStatusItem()
+        // Claude Code and Cursor add to the same counts, so read them again now and then.
+        todayTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshToday() }
+        }
         HotKeyCenter.shared.action = { [weak self] in self?.shortcut.run() }
         settings.onChange = { [weak self] key in self?.adoptShortcut(key) }
         NSApp.activate()
@@ -113,7 +120,15 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
     private func buildStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Toksnip")
+        item.button?.imagePosition = .imageLeading
         let menu = NSMenu()
+        menu.delegate = self
+        todayItem.isEnabled = false
+        menu.addItem(todayItem)
+        let stats = NSMenuItem(title: "Open Stats", action: #selector(openStats), keyEquivalent: "")
+        stats.target = self
+        menu.addItem(stats)
+        menu.addItem(.separator())
         let compress = NSMenuItem(title: "Shorten Selection", action: #selector(compressSelection), keyEquivalent: "")
         compress.target = self
         menu.addItem(compress)
@@ -132,6 +147,56 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         menu.addItem(NSMenuItem(title: "Quit Toksnip", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
+    }
+
+    // MARK: - Today's total
+
+    private struct Today: Decodable {
+        let runs: Int
+        let saved: Int
+        let menu_bar: Bool
+    }
+
+    func menuWillOpen(_ menu: NSMenu) { refreshToday() }
+
+    /// The Settings page says that a switch changed or the counts were cleared.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url, isLocal(url) else { return }
+        refreshToday()
+    }
+
+    @objc private func openStats() {
+        showWindow()
+        goHome()
+    }
+
+    private func refreshToday() {
+        guard let localURL else {
+            showToday(nil)
+            return
+        }
+        var request = URLRequest(url: localURL.appendingPathComponent("local/today"), timeoutInterval: 5)
+        request.httpShouldHandleCookies = false
+        request.setValue("toksnip_session=\(launchKey)", forHTTPHeaderField: "Cookie")
+        Task { @MainActor [weak self] in
+            var today: Today?
+            if let (data, response) = try? await URLSession.shared.data(for: request),
+               (response as? HTTPURLResponse)?.statusCode == 200 {
+                today = try? JSONDecoder().decode(Today.self, from: data)
+            }
+            self?.showToday(today)
+        }
+    }
+
+    private func showToday(_ today: Today?) {
+        guard let today else {
+            statusItem?.button?.title = ""
+            todayItem.title = "Today’s total is not available"
+            return
+        }
+        statusItem?.button?.title = today.menu_bar && today.saved > 0
+            ? " " + today.saved.formatted(.number.notation(.compactName)) : ""
+        todayItem.title = today.saved > 0 ? "\(today.saved.formatted()) tokens saved today" : "Nothing saved yet today"
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -161,6 +226,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         window.contentView = container
 
         configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.add(self, name: "toksnip")
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.underPageBackgroundColor = canvas
@@ -301,6 +367,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
             localURL = url
             showStatus("Starting Toksnip", "Loading the workspace…", busy: true)
             loadAuthenticatedHome()
+            refreshToday()
             return
         }
         if outputBuffer.count > 65_536 { outputBuffer.removeAll() }
@@ -512,7 +579,7 @@ private final class ToksnipApp: NSObject, NSApplicationDelegate, WKNavigationDel
         shortcutItems.append(add(edit, "Shorten Selection", #selector(compressSelection), target: self))
 
         let view = submenu("View")
-        add(view, "Home", #selector(goHome), "h", target: self, modifiers: [.command, .shift])
+        add(view, "Stats", #selector(goHome), "h", target: self, modifiers: [.command, .shift])
         add(view, "Back", #selector(goBack), "[", target: self)
         add(view, "Forward", #selector(goForward), "]", target: self)
         add(view, "Reload Workspace", #selector(reloadWorkspace), "r", target: self)

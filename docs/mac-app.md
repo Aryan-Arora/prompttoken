@@ -18,6 +18,23 @@ and how to check a download. The manual test list at the end is for every change
   must match.
 - Keeps its data in `~/Library/Application Support/Toksnip`.
 
+## Stats
+
+The app opens on Stats: tokens saved over 7, 30 or 90 days, per day, per kind of text and per place.
+Activity lists single runs, and Settings has the switches and "Clear stats". The menu bar shows
+today's total beside the scissors.
+
+- `backend/app/local_stats.py` keeps the counts in `stats.db` in the folder above: time, source, client,
+  kind of text, token counts and warning codes. Never the text, a file name or a path. Rows older than
+  a year are removed. The app sends none of it.
+- The choice made with `toksnip share` (off by default) is kept in the same file. When it is on, the MCP
+  server and the `toksnip` command send daily totals, and the app's runs are part of them. Settings then
+  says so. "Clear stats" keeps that choice.
+- `desktop/stats_api.py` adds the routes under `/local/` and counts the app's own runs. A shortcut run
+  counts only when the user chooses Replace or Copy. A run in the app window always counts.
+- The MCP server can write to the same file, so Claude Code and Cursor runs show up next to the app's.
+- `TOKSNIP_STATS=off` stops counting, and `TOKSNIP_STATS_DB` moves the file.
+
 ## Building the app locally
 
 You need a Mac with Apple Silicon, Xcode Command Line Tools (for `swift`, `xcrun` and `codesign`),
@@ -168,6 +185,12 @@ Clipboard
       before.
 - [ ] The same check after Replace and after Copy from the preview.
 
+Stats
+- [ ] Copy or Replace from the preview adds to the number beside the scissors. Cancel does not.
+- [ ] The number and the first menu line match "today" on the Stats page.
+- [ ] Settings: the menu bar switch hides and shows the number at once. "Clear stats" removes it.
+- [ ] Menu bar icon → "Open Stats" opens the window on Stats, also when the window was closed.
+
 Window closed and quit
 - [ ] Close the app window. The shortcut still works, and the menu bar icon is still there.
 - [ ] Quit from the menu bar icon. The shortcut stops working, and no `toksnip-api` process is left
@@ -180,5 +203,7 @@ Window closed and quit
 - `desktop/build-macos.sh`: builds `desktop/dist/Toksnip.app`.
 - `desktop/make-dmg.sh`: makes the disk image and its checksum.
 - `desktop/server.py`: the local server the app starts.
+- `desktop/stats_api.py`: its Stats, Activity and Settings routes.
 - `.github/workflows/mac-app.yml`: builds on pull requests, manual runs and releases.
 - `backend/tests/test_desktop_server.py`: tests the session check of `desktop/server.py`.
+- `backend/tests/test_desktop_stats.py`: tests the counts and the `/local/` routes.

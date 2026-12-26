@@ -298,6 +298,7 @@ function Privacy() {
         <dl className="info-details">
           <div><dt>Hosted website and API</dt><dd>Requests are processed on Vercel. When Auto shortens an ordinary typed prompt, its text is also sent over an encrypted connection to a Toksnip server at Fly.io in the United States, where a model scores which words matter. That server keeps the text in memory only while it scores it, and does not store or log it.</dd></div>
           <div><dt>Mac app</dt><dd>The bundled backend processes requests on your Mac over a private loopback connection. Its HTTP access log is disabled.</dd></div>
+          <div><dt>Mac app stats</dt><dd>The app keeps a count of each compression in a file on your Mac: the time, where it ran, the kind of text, token counts and warning types. It never holds your text or file names, and the app does not send it. Daily totals reach Toksnip only if you switch on sharing with the <code>toksnip share</code> command. You can turn the count off or clear it in the app’s Settings.</dd></div>
           <div><dt>Browser or self-hosted app</dt><dd>The backend can run on your machine or on another server, depending on the installation. For a server you don’t control, check its operator’s notice for access, logging, and retention practices.</dd></div>
         </dl>
       </section>
