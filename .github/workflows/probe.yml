@@ -1,0 +1,18 @@
+name: Shortcut probe
+on: {push: {branches: [claude/mac-shortcut-probe]}}
+permissions: {contents: write}
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    strategy: {fail-fast: false, matrix: {app: [chrome, electron], os: [macos-26, macos-15]}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bash probe/run.sh ${{ matrix.app }} 2>&1 | tee shots.log
+      - if: always()
+        run: |
+          mkdir -p shots; cp shots.log shots/
+          cd shots; for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
+          git init -q -b out; git add -A
+          git -c user.name=probe -c user.email=probe@localhost commit -qm "probe ${{ matrix.app }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/mac-shortcut-probe-out-${{ matrix.app }}
