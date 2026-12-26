@@ -20,6 +20,8 @@ struct TextBox {
 
     /// About 2,500 tokens. A typed prompt fits; a long document does not.
     private static let limit = 10_000
+    /// Chromium reports at most this many characters of a text box and does not say that it left some out.
+    private static let reportedAtMost = 10_000
     /// In a chat with an AI the box is always the prompt, also with a document pasted into it.
     private static let chatLimit = 200_000
     private static let chatApps: Set<String> = [
@@ -30,7 +32,10 @@ struct TextBox {
         "chat.deepseek.com", "chat.mistral.ai", "grok.com",
     ]
 
-    let text: String
+    /// What the box holds. The caller replaces it with the full text when `mayBeCut` is true.
+    var text: String
+    /// What the box reported when it was read, to notice a change later.
+    private let reported: String
     private let element: AXUIElement
     private let app: AXUIElement
 
@@ -70,20 +75,31 @@ struct TextBox {
         }
         let limit = isChat(focused, bundleID: target.bundleIdentifier) ? chatLimit : limit
         // Ask for the length first, so a huge text is not copied over just to be refused.
-        if let length = number(focused, kAXNumberOfCharactersAttribute), length > limit { return tooLong }
+        if let length = number(focused, kAXNumberOfCharactersAttribute), length >= limit { return tooLong }
         guard let text = string(focused, kAXValueAttribute) else { return .unknown }
-        if text.utf16.count > limit { return tooLong }
+        if text.utf16.count >= limit { return tooLong }
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || text == string(focused, kAXPlaceholderValueAttribute) || isHint(text, focused) {
             return .empty
         }
-        return .box(TextBox(text: text, element: focused, app: app))
+        return .box(TextBox(text: text, reported: text, element: focused, app: app))
     }
 
     /// True while the user is still in the same box and it holds the text that was shortened.
     var isUnchanged: Bool {
         guard let focused = Self.element(app, kAXFocusedUIElementAttribute), CFEqual(focused, element) else { return false }
-        return Self.string(element, kAXValueAttribute) == text
+        return Self.string(element, kAXValueAttribute) == reported
+    }
+
+    /// True when the box can hold more than it reported. Using that text would lose the rest.
+    var mayBeCut: Bool { reported.utf16.count >= Self.reportedAtMost }
+
+    /// True if `copied` is the whole box: it starts with what the box reported and is at least as long.
+    /// Line breaks are ignored, because apps copy them in different ways.
+    func isWhole(_ copied: String) -> Bool {
+        func letters(_ text: String) -> String { String(text.filter { !$0.isWhitespace }) }
+        let all = letters(copied), known = letters(reported)
+        return all.count >= known.count && all.hasPrefix(known.prefix(1_000))
     }
 
     /// True once Select All has reached this box.
@@ -97,6 +113,7 @@ struct TextBox {
         "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "ai.perplexity.comet", "com.openai.atlas",
     ]
     private static var wokenBrowser: AXUIElement?
+    private static var switchOff: Task<Void, Never>?
 
     /// Asks an AI chat app to describe its contents as soon as the user switches to it. It needs about two seconds
     /// the first time, which would otherwise pass after the first press of the shortcut.
@@ -116,25 +133,30 @@ struct TextBox {
         } else {
             AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         }
-        for _ in 0..<80 {
+        for _ in 0..<100 {
             try? await Task.sleep(nanoseconds: 50_000_000)
             if let found = element(app, kAXFocusedUIElementAttribute) { return found }
         }
         return nil
     }
 
-    /// Turns the browser's switch off again, because window managers misbehave while it is on.
+    /// Turns the browser's switch off after five minutes without the shortcut, because window managers misbehave
+    /// while it is on. Not at once: the browser needs seconds to switch on again.
     static func finish() {
         guard let app = wokenBrowser else { return }
-        AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
-        wokenBrowser = nil
+        switchOff?.cancel()
+        switchOff = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000_000)
+            guard !Task.isCancelled else { return }
+            AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
+            wokenBrowser = nil
+        }
     }
 
     // MARK: - Checks
 
-    private static var tooLong: Reading {
-        .refused("This text box holds a long text. Select the part you want")
-    }
+    private static let tooLong = Reading.refused(longText)
+    static let longText = "This text box holds a long text. Select the part you want"
 
     /// The grey hint in an empty chat box, such as "How can I help you today?". Chromium reports it as if it had
     /// been typed. The cursor is then in front of it, while after typing it is behind the text.
