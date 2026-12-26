@@ -3,6 +3,7 @@ import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { clearResetLink, resetLink } from "./resetLink.js";
+import SignInRefused from "./SignInRefused.jsx";
 import SharedComputers from "./SharedComputers.jsx";
 import WeekSavings from "./WeekSavings.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -236,7 +237,7 @@ function SavedWorkspace({ navigate, restoreText }) {
       <TeamPanel />
       <AuditPanel />
       <section className="account-saved" aria-labelledby="saved-work-title">
-        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div><span>{runs.length}{nextCursor ? "+" : ""} loaded</span></div>
+        <div className="account-saved-heading"><div><h2 id="saved-work-title">Saved work</h2><p>Only results you explicitly save appear here.</p></div>{runs.length > 0 && <span>{runs.length}{nextCursor ? "+" : ""} loaded</span>}</div>
         {status && <p className="account-status" role="status">{status}</p>}
         {!status && runs.length === 0 && <div className="panel account-empty"><span className="account-empty-mark" aria-hidden="true">+</span><h3>No saved results yet</h3><p>Run Analyze or Compress, then choose Save to account.</p><div><a className="button button-secondary" href="/analyze" onClick={navigate}>Open Analyze</a><a className="button button-secondary" href="/compress" onClick={navigate}>Open Compress</a></div></div>}
         <div className="account-run-grid">
@@ -263,7 +264,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div>
           <span>Account controls</span>
           <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then removes your Neon sign-in identity. This cannot be undone.</p>
+          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then your sign-in. This cannot be undone.</p>
         </div>
         {!showAccountDelete ? (
           <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
@@ -284,13 +285,13 @@ function SavedWorkspace({ navigate, restoreText }) {
 }
 
 export default function Account({ navigate, restoreText }) {
-  const { user, loading } = useAuth();
+  const { user, loading, refused } = useAuth();
   const [link, setLink] = useState(resetLink);
   const onLinkUsed = () => { clearResetLink(); setLink(null); };
   return (
     <div className="account-page">
       <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />
-      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
+      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? refused ? <SignInRefused /> : <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
     </div>
   );
 }

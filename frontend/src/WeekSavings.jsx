@@ -15,7 +15,7 @@ function weekDays(start) {
 }
 
 function lastWeekLine({ requests, tokens_saved }) {
-  if (!requests) return "Nothing was counted last week.";
+  if (!requests) return "";
   return `All of last week: ${number(tokens_saved)} ${unit(tokens_saved)}.`;
 }
 
@@ -77,31 +77,28 @@ export default function WeekSavings({ navigate }) {
       {error && <p className="account-error" role="alert">{error}</p>}
       {!data && !error && <div className="account-usage-load" role="status">Loading this week…</div>}
       {data && (
-        week.requests === 0 ? (
-          <div className="activity-empty">
-            <div>
-              <h3>Nothing counted yet this week</h3>
-              <p>{lastWeekLine(data.last_week)} Compress something while signed in to start this week's count.</p>
-            </div>
-            <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a log</a>
-          </div>
-        ) : (
-          <div className="week-body">
-            <div className="week-total">
-              <strong>{number(week.tokens_saved)}</strong>
+        <div className="week-body">
+          <div className="week-total">
+            <strong>{number(week.tokens_saved)}</strong>
+            {week.requests === 0 ? (
+              <div className="week-start">
+                <p>No runs yet this week. {lastWeekLine(data.last_week)} Your count starts with your first one.</p>
+                <a className="button button-primary" href="/compress?example=logs" onClick={navigate}>Try a sample log</a>
+              </div>
+            ) : (
               <p>{share}% {week.tokens_saved < 0 ? "longer" : "shorter"} across {runs(week.requests)}. {lastWeekLine(data.last_week)}</p>
-              <dl>
-                {data.by_source.map(row => (
-                  <div key={row.source}>
-                    <dt>{SOURCES[row.source]}</dt>
-                    <dd>{row.requests ? `${number(row.tokens_saved)}${row.tokens_saved < 0 ? " added" : ""}` : "No runs"}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <Bars data={data} />
+            )}
+            <dl>
+              {data.by_source.map(row => (
+                <div key={row.source}>
+                  <dt>{SOURCES[row.source]}</dt>
+                  <dd>{row.requests ? `${number(row.tokens_saved)}${row.tokens_saved < 0 ? " added" : ""}` : "No runs"}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        )
+          <Bars data={data} />
+        </div>
       )}
       <div className="week-notes">
         <p><strong>Not counted here:</strong> Claude Code, Codex, Cursor and anything else that runs Toksnip on your own computer. That use reaches us only if you share it, and then it has <a href="#computers-title">its own section</a>.</p>
