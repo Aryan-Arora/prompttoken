@@ -31,6 +31,13 @@ final class CompressShortcut {
 
     init() {
         preview.onLoadingCancelled = { [weak self] in self?.cancel() }
+        if let front = NSWorkspace.shared.frontmostApplication { TextBox.prepare(front) }
+        _ = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            MainActor.assumeIsolated { TextBox.prepare(app) }
+        }
     }
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
@@ -78,7 +85,7 @@ final class CompressShortcut {
                           !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                         // A short question with a document waiting on the clipboard: go on to the document.
                         if let next = clipboard {
-                            source = Source(text: next, kind: .clipboard, question: Self.question(in: source.text))
+                            source = Source(text: next, kind: .clipboard, question: Self.question(in: source.text), separator: "\n\n")
                             clipboard = nil
                             continue
                         }
@@ -97,7 +104,7 @@ final class CompressShortcut {
                         return
                     case .clipboard:
                         guard let next = clipboard else { return }
-                        source = Source(text: next, kind: .clipboard, question: Self.question(in: source.text))
+                        source = Source(text: next, kind: .clipboard, question: Self.question(in: source.text), separator: "\n\n")
                         clipboard = nil
                     case .copy:
                         count(result.runID, base: base, key: key)
@@ -106,7 +113,7 @@ final class CompressShortcut {
                         return
                     case .replace:
                         count(result.runID, base: base, key: key)
-                        await replace(result.text, saving: saving, target: target, box: source.box, canReplace: canReplace)
+                        await replace(source.separator + result.text, saving: saving, target: target, box: source.box, canReplace: canReplace)
                         return
                     }
                 }
@@ -122,6 +129,8 @@ final class CompressShortcut {
         let kind: PreviewContent.Source
         /// What the user asks about the text, if they typed that in the box next to it.
         var question = ""
+        /// Goes in front of the short text, to keep it apart from what is typed in the box.
+        var separator = ""
         var box: TextBox?
     }
 
@@ -139,7 +148,13 @@ final class CompressShortcut {
             return Source(text: text, kind: .clipboard)
         }
         if canReplace, let target {
+            // The first time in an app can take a moment.
+            let wait = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if !Task.isCancelled { preview.showMessage("Reading your text…", seconds: 4) }
+            }
             let reading = await TextBox.read(target)
+            wait.cancel()
             guard run == generation else { return nil }
             switch reading {
             case .box(let box):
