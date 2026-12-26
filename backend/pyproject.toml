@@ -3,7 +3,7 @@
 # The Python package is still called `app` (the repository layout); it lives in its own environment
 # when installed with uvx or pipx.
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
