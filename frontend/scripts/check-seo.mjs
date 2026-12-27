@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { origin, pages } from "../src/search.js";
+import { GUIDE_DATES, origin, pages } from "../src/search.js";
 
 export async function checkSearchFiles(read, localBuild = false) {
   const paths = Object.keys(pages);
@@ -44,6 +44,12 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.doesNotMatch(head, /noindex/, path);
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
     assert.ok(schema["@graph"].some(node => node.url === origin + path && node.description), path);
+    if (GUIDE_DATES[path]) {
+      assert.ok(sitemap.includes("<loc>" + origin + path + "</loc><lastmod>" + GUIDE_DATES[path] + "</lastmod>"), path);
+      assert.ok(schema["@graph"].some(node => node.dateModified === GUIDE_DATES[path]), path);
+      assert.match(html, /Last checked \d/, path);
+      assert.ok(directory.includes(origin + path), "llms.txt does not list " + path);
+    }
     if (path === "/benchmarks") assert.match(html, /logs_loghub_2k\.json/);
     if (path === "/mcp") assert.ok(html.includes("claude mcp add toksnip -- uvx --from toksnip toksnip-mcp"));
     if (path === "/research") {

@@ -57,7 +57,7 @@ function LogGuide({ navigate }) {
           <li>Look at the lines around each marker. A change in a routine request can matter even when its log level is INFO.</li>
           <li>Protect any line that must stay exact in the <a href="/compress" onClick={navigate}>compressor</a>. Keep the raw log for investigation.</li>
         </ol>
-        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>.</p>
+        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>, or see <a href="/rtk-vs-headroom#same-logs" onClick={navigate}>Toksnip and Headroom on the same logs</a>.</p>
       </section>
       <section id="private-logs">
         <h2>Can I process a log locally?</h2>
@@ -134,7 +134,7 @@ function LimitGuide({ navigate }) {
       <section id="what-counts">
         <h2>What uses up a Claude Code limit?</h2>
         <p>Mostly context. Claude Code sends the full conversation with every request, including the files and logs it has read. Earlier text is re-read from a cache at a lower rate, but <a href="https://code.claude.com/docs/en/costs">it still counts</a>. A long log read early in a session is paid for again on each later turn.</p>
-        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it.</p>
+        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it. In a long session, <a href="/claude-code-compact" onClick={navigate}><code>/compact</code></a> replaces the history with a summary.</p>
       </section>
       <section id="shorter-files">
         <h2>Read long files through Toksnip</h2>
