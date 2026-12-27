@@ -10,6 +10,22 @@ export const pages = {
     "Claude Code Usage Limit: How to Make It Last | Toksnip",
     "See what fills a Claude Code usage limit, shorten long logs and files before Claude reads them, and compare measured token counts for ten files.",
   ],
+  "/prompt-is-too-long": [
+    "“Prompt Is Too Long” in Claude: What It Means and How to Fix It",
+    "Fix “Prompt is too long” in Claude Code with /compact, /clear or /rewind, and shorten a log or document that does not fit in Claude or ChatGPT.",
+  ],
+  "/claude-code-compact": [
+    "Claude Code /compact: What It Keeps and When to Use It | Toksnip",
+    "What /compact keeps and forgets in Claude Code, when auto-compact runs, how to change it with /autocompact, and when /clear or /rewind is better.",
+  ],
+  "/prompt-compression": [
+    "What Is Prompt Compression? Methods, Results and Risks | Toksnip",
+    "How prompt compression works, how it affected answers in a test of 271 prompts, and which text is worth shortening: logs, documents or instructions.",
+  ],
+  "/rtk-vs-headroom": [
+    "RTK vs Headroom vs Toksnip: Tested on the Same Logs",
+    "Compare RTK, Headroom and Toksnip: what each one shortens, Headroom and Toksnip results on eight public logs, and outside tests of the effect on cost.",
+  ],
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
     "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
@@ -31,8 +47,8 @@ export const pages = {
     "Shorten prompts, collapse repetitive server logs and trim documents around a question. Protect exact text and review the before-and-after diff.",
   ],
   "/analyze": [
-    "LLM Token Counter & Prompt Analyzer | Toksnip",
-    "Compare token counts across tokenizers, inspect how your prompt splits into tokens and find redundant wording before calling a language model.",
+    "Free Token Counter for GPT, Llama, Qwen and Mistral | Toksnip",
+    "Count the tokens in a prompt, log or document with several tokenizers at once. See where the text splits and which wording you could cut.",
   ],
   "/benchmarks": [
     "Prompt Compression Benchmarks | Toksnip",
@@ -76,6 +92,15 @@ export const pages = {
   ],
 };
 
+// Guides quote facts that change. Update the date when the page has been checked again.
+// It is shown on the page, in the article data and in the sitemap.
+export const GUIDE_DATES = {
+  "/claude-code-compact": "2026-12-27",
+  "/prompt-is-too-long": "2026-12-27",
+  "/prompt-compression": "2026-12-27",
+  "/rtk-vs-headroom": "2026-12-27",
+};
+
 const shareImage = origin + "/toksnip-share.png";
 
 export function metadata(path) {
@@ -89,12 +114,18 @@ export function metadata(path) {
   const [title, description] = page;
   const canonical = origin + path;
   const imageAlt = "Toksnip. Make your AI limits last longer.";
-  const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/" };
+  const publisher = {
+    "@type": "Organization", "@id": origin + "/#organization", name: "Toksnip", url: origin + "/", logo: origin + "/mark.svg",
+    sameAs: ["https://github.com/Aryan-Arora/prompttoken", "https://pypi.org/project/toksnip/"],
+  };
+  const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/", publisher: { "@id": publisher["@id"] } };
+  const checked = GUIDE_DATES[path];
   const graph = [website, {
-    "@type": path === "/docs" ? "TechArticle" : "WebPage",
+    "@type": checked || path === "/docs" ? "TechArticle" : "WebPage",
     "@id": canonical + "#page", url: canonical, name: title, description,
     inLanguage: "en", isPartOf: { "@id": website["@id"] },
-  }];
+    ...(checked && { headline: title.split(" | ")[0], dateModified: checked, author: { "@id": publisher["@id"] }, publisher: { "@id": publisher["@id"] } }),
+  }, publisher];
   if (path === "/research") {
     const id = canonical + "#measurements";
     graph[1].mainEntity = { "@id": id };

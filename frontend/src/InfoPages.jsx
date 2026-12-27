@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
+import { guides } from "./Guides.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
 import { AGENT_PROMPT } from "./brand.js";
@@ -513,6 +514,7 @@ function Contact({ navigate }) {
 
 const pageContent = {
   ...discovery,
+  ...guides,
   "/start": {
     title: "Get started",
     description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",
