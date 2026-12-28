@@ -26,16 +26,19 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, path);
     assert.doesNotMatch(html, /Loading workspace|<div hidden id="S:|<template id="B:|<!--\$[?!]-->/, path);
     assert.match(html, /<main [^>]*>[\s\S]+<h1[ >]/, path);
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
+    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), path);
+    const length = text => text.replace(/&(#x?\w+|\w+);/g, "x").length;
+    assert.ok(length(title) <= 60, path + " title is over 60 characters");
+    assert.ok(length(description) >= 70 && length(description) <= 160, path + " description is not 70 to 160 characters");
+    titles.add(title);
+    descriptions.add(description);
     if (["/account", "/owner", "/404"].includes(path)) {
       assert.match(head, /name="robots" content="noindex"/, path);
       assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json|property="og:url"/, path);
       continue;
     }
-    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
-    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
-    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), path);
-    titles.add(title);
-    descriptions.add(description);
     assert.equal(head.match(/rel="canonical"/g)?.length, 1, path);
     assert.ok(head.includes('rel="canonical" href="' + origin + path + '"'), path);
     assert.ok(head.includes('property="og:url" content="' + origin + path + '"'), path);
