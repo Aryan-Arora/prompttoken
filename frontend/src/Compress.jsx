@@ -589,6 +589,27 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               </button>
             </div>
           </div>
+          <div className="cp-actions">
+            <div className="cp-submit-status" id="compress-status" role="status">
+              {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
+              {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
+              {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
+            </div>
+            <div className="cp-editor-actions">
+              <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+              <button
+                type="submit"
+                className="button button-primary"
+                disabled={!canSubmit}
+                aria-describedby="compress-status"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+              >
+                {loading ? "Compressing…" : "Compress prompt"}
+                {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
+              </button>
+            </div>
+          </div>
+          {error && <p className="cp-error" role="alert">{error}</p>}
           <p className="cp-upload-status" role="status">
             {upload.error ? <span className="cp-upload-error">{upload.error}</span>
               : upload.note || "TXT, LOG, PDF or DOCX. Only the text is sent when you compress."}
@@ -714,27 +735,6 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
             )}
           </div>
         </fieldset>
-        <div className="cp-actions">
-          <div className="cp-submit-status" id="compress-status" role="status">
-            {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
-            {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
-            {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
-          </div>
-          <div className="cp-editor-actions">
-            <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
-            <button
-              type="submit"
-              className="button button-primary"
-              disabled={!canSubmit}
-              aria-describedby="compress-status"
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-            >
-              {loading ? "Compressing…" : "Compress prompt"}
-              {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
-            </button>
-          </div>
-        </div>
-        {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
       {result && <Results result={result} labels={labels} originalText={text} method={method} ask={askAbout} navigate={navigate} />}
     </div>

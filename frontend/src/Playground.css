@@ -136,12 +136,44 @@
   color: var(--muted);
   font-size: var(--home-small);
 }
-.play-findings strong { color: var(--accent-secondary); font-weight: 550; }
+.play-findings button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-secondary);
+  font-size: inherit;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: .23em;
+}
 .play-findings a { margin-left: auto; color: var(--ink); font-weight: 620; }
 .play-findings a:hover { text-decoration: underline; }
 @media (max-width: 760px) {
   .play-findings { display: grid; gap: .35rem; padding: 1rem; }
   .play-findings a { margin: .4rem 0 0; }
+  .play-findings :is(a, button) { min-height: 2.75rem; display: flex; align-items: center; }
   .play-tabs button { min-height: 2.75rem; }
   .play-open { min-height: 2.75rem; }
+}
+
+/* The sample log opens on its warning. Twelve rows reach the error in the
+   compressed text, with one row per line where the boxes are wide enough. */
+.play[data-sample="logs"] .play-text { color: var(--muted); }
+.play-key { color: var(--ink); font-weight: 600; }
+@media (min-width: 761px) {
+  .play[data-sample="logs"] .play-columns .play-text { height: 16.5rem; }
+}
+@media (min-width: 1100px) {
+  .play[data-sample="logs"] .play-text { white-space: pre; }
+}
+/* One column: the result comes first. A visitor's own text keeps its place
+   above the result, because they have to write it before there is one. */
+@media (max-width: 760px) {
+  .play:not([data-sample="draft"]) .play-columns > div:last-child {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
 }

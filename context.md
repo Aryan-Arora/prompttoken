@@ -660,7 +660,7 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 ## Usage-limit wording and first-run tips (2026-12-22, checklist G1, F1 to F4)
 
 - **G1:** the homepage, its search metadata and the share image lead with "Make your AI limits last longer." (owner decision 2026-12-23, replacing "Compress prompts. Cut token costs."). Keep it neutral across AI models. Get started and the dedicated guide explain Claude Code limits. The playground keeps the warning to remove secrets before submitting a draft. `frontend/src/room.js` turns before/after tokens into "about N% more room" (before / after - 1), always for this text and never as a number of messages. `/claude-code-limit` shows the ten recorded file reads (960,013 to 637,923 tokens) and says what does not help.
-- **F1:** `FirstRunTip.jsx` shows once per page per browser (`localStorage` keys `toksnip.tip.compress` and `toksnip.tip.analyze`); the privacy page says so.
+- **F1:** `FirstRunTip.jsx` is a closed "Tips" row above the tool on Analyze and Compress (since 2026-12-28). It keeps nothing in `localStorage`.
 - **F4:** hosted builds group methods into "Runs on this site" and "Local only" (disabled), say what Auto does without the model, and disable the benchmark run form, which the hosted API refuses.
 
 ## Launch website fixes (2026-12-22)
@@ -762,3 +762,7 @@ A question about a document now works in Hindi, Marathi, Bengali, Assamese, Guja
 ## Search guides (2026-12-27)
 
 Four public guides live in `frontend/src/Guides.jsx`: `/prompt-is-too-long`, `/claude-code-compact`, `/prompt-compression` and `/rtk-vs-headroom`. The last one compares Toksnip 0.3.0 with Headroom 0.46.0 on eight LogHub samples (`backend/scripts/compare_headroom.py`, results in `frontend/src/headroomComparison.json`): 34.3% and 35.2% of tokens saved, with 0 and 262 of 373 different problem lines missing from the first reply. Headroom lets the model fetch omitted lines. No model answered questions, and Toksnip was developed on the same logs.
+
+## Design audit changes (2026-12-28)
+
+Owner approved the ranked list from a simulated design panel. The home demo no longer counts by itself while someone scrolls: the count plays after they pick a text, compress their own or press replay. The sample log opens on its WARN line in both boxes, and the two findings under it jump to their lines. On phones the compressed text comes before the original for the samples. The receipt starts printing as its slot appears. Pro and Team show "Coming soon" until `/billing/plans` puts them on sale. On Compress, the button and any error sit right under the text box. `/pricing` redirects to `/#pricing` (307, not in the sitemap). Unknown addresses get the prerendered `404.html` with a real 404 status, which needs `routes` instead of `rewrites` in the frontend service of `vercel.json`: with rewrites, Vercel showed its own page.

@@ -216,6 +216,10 @@ button:disabled, select:disabled { cursor: not-allowed; }
   overflow-wrap: anywhere;
   line-height: 1.1;
 }
+.missing-page { padding-block: clamp(2rem, 8vw, 6rem); }
+.missing-page .button { margin-top: 1.5rem; }
+.missing-page ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.missing-page li a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .23em; }
 .workspace-intro p { margin: 0; max-width: 43rem; font-size: 1.07rem; line-height: 1.55; color: var(--muted); }
 .workspace h2[tabindex="-1"], .workspace-guide, #benchmark-results, #security-results {
   scroll-margin-top: calc(var(--site-header-height) + 1.25rem);
