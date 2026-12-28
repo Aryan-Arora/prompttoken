@@ -158,15 +158,13 @@
   .play-open { min-height: 2.75rem; }
 }
 
-/* The sample log opens on its warning. Twelve rows reach the error in the
-   compressed text, with one row per line where the boxes are wide enough. */
-.play[data-sample="logs"] .play-text { color: var(--muted); }
+/* The sample log opens on its warning. One row per line and twelve rows reach
+   the error in the compressed text, and show what went from between them. */
+.play[data-sample="logs"] .play-text { white-space: pre; color: var(--muted); }
 .play-key { color: var(--ink); font-weight: 600; }
-@media (min-width: 761px) {
-  .play[data-sample="logs"] .play-columns .play-text { height: 16.5rem; }
-}
-@media (min-width: 1100px) {
-  .play[data-sample="logs"] .play-text { white-space: pre; }
+.play[data-sample="logs"] .play-columns .play-text { height: 16.275rem; max-height: none; }
+@media (max-width: 760px) {
+  .play[data-sample="logs"] .play-columns > div:first-child .play-text { height: 10.85rem; }
 }
 /* One column: the result comes first. A visitor's own text keeps its place
    above the result, because they have to write it before there is one. */
