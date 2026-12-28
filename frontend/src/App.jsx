@@ -253,9 +253,16 @@ export default function App({ initialPath }) {
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}
         {page === notFound && (
-          <section className="workspace-intro">
+          <section className="workspace-intro missing-page">
             <h1>Page not found</h1>
-            <p>Check the address or <a className="workspace-guide-link" href="/" onClick={navigate}>return to Toksnip</a>.</p>
+            <p>Nothing lives at this address. It may have moved, or the link has a typo.</p>
+            <a className="button button-primary" href="/" onClick={navigate}>Go to the home page</a>
+            <ul>
+              <li><a href="/compress" onClick={navigate}>Compress a prompt or log</a></li>
+              <li><a href="/analyze" onClick={navigate}>Count tokens</a></li>
+              {!DESKTOP_BUILD && <li><a href="/#pricing" onClick={navigate}>See pricing</a></li>}
+              {!DESKTOP_BUILD && <li><a href="/start" onClick={navigate}>Get started</a></li>}
+            </ul>
           </section>
         )}
         </Suspense>
