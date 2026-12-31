@@ -65,6 +65,25 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const changeName = useCallback(async (name) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    const response = await auth.adapter.updateUser({ name });
+    if (response?.error) throw new Error(authMessage(response, "Could not save your name."));
+    setSession((current) => current && { ...current, user: { ...current.user, name } });
+  }, []);
+
+  // Also ends every other session, so a stolen password stops working everywhere.
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    if (!auth) throw new Error("Accounts are not configured for this installation.");
+    // Neon's client throws a failed request instead of returning it, so take the error from either place.
+    const { error } = await auth.adapter.changePassword({ currentPassword, newPassword, revokeOtherSessions: true })
+      .catch((issue) => ({ error: issue }));
+    if (!error) return;
+    // It reports a wrong password as "Invalid email or password", and a lost session as "Unauthorized".
+    const wrong = error.code === "invalid_credentials" && !/unauthorized/i.test(error.message);
+    throw new Error(wrong ? "Current password is incorrect." : authMessage({ error }, "Could not change the password."));
+  }, []);
+
   const signOut = useCallback(async () => {
     if (auth) await auth.adapter.signOut();
     setSession(null);
@@ -131,11 +150,13 @@ export function AuthProvider({ children }) {
     signUp,
     requestReset,
     resetPassword,
+    changeName,
+    changePassword,
     signOut,
     deleteAccount,
     apiFetch,
     optionalToken,
-  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
+  }), [apiFetch, changeName, changePassword, deleteAccount, loading, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

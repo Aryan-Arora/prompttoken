@@ -411,7 +411,7 @@ function Terms({ navigate }) {
       </section>
       <section id="terms-ending">
         <h2>Ending your use</h2>
-        <p>You can stop using Toksnip and delete your account at any time on the Account page. Cancel any paid plan first. We may end or suspend access for a serious or repeated breach of these terms.</p>
+        <p>You can stop using Toksnip and delete your account at any time on your Profile page. Cancel any paid plan first. We may end or suspend access for a serious or repeated breach of these terms.</p>
       </section>
       <section id="terms-law">
         <h2>Governing law and disputes</h2>

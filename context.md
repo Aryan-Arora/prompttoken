@@ -766,3 +766,7 @@ Four public guides live in `frontend/src/Guides.jsx`: `/prompt-is-too-long`, `/c
 ## Design audit changes (2026-12-28)
 
 Owner approved the ranked list from a simulated design panel. The home demo no longer counts by itself while someone scrolls: the count plays after they pick a text, compress their own or press replay. The sample log opens on its WARN line in both boxes, and the two findings under it jump to their lines. On phones the compressed text comes before the original for the samples. The receipt starts printing as its slot appears. Pro and Team show "Coming soon" until `/billing/plans` puts them on sale. On Compress, the button and any error sit right under the text box. `/pricing` redirects to `/#pricing` (307, not in the sitemap). Unknown addresses get the prerendered `404.html` with a real 404 status, which needs `routes` instead of `rewrites` in the frontend service of `vercel.json`: with rewrites, Vercel showed its own page.
+
+## Profile page (2026-12-31)
+
+`/profile` (`frontend/src/Profile.jsx`) holds who the person is: name, email, member since, password, plan name, sign out and account deletion. `/account` is the dashboard: usage, API keys, plan, team, audit log and saved work. Signed out, `/profile` shows the same sign-in form. Name and password changes go straight to Neon Auth (`update-user`, `change-password`), so there is no backend route or table for them. A password change ends the person's other sessions. The page is noindex and out of the sitemap, like `/account`.

@@ -5,6 +5,7 @@ import SiteFooter from "./SiteFooter.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import { useAuth } from "./AuthContext.jsx";
+import { initials } from "./initials.js";
 
 const Account = lazy(() => import("./Account.jsx"));
 const Analyze = lazy(() => import("./Analyze.jsx"));
@@ -14,6 +15,7 @@ const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
 const Feedback = lazy(() => import("./Feedback.jsx"));
 const InfoPages = lazy(() => import("./InfoPages.jsx"));
 const Owner = lazy(() => import("./Owner.jsx"));
+const Profile = lazy(() => import("./Profile.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
 
 const infoPages = [
@@ -78,8 +80,9 @@ export default function App({ initialPath }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const infoPage = infoPages.find((entry) => entry.path === path);
   const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
+  const profilePage = path === "/profile" ? { path: "/profile", label: "Profile" } : null;
   const ownerPage = path === "/owner" && !DESKTOP_BUILD ? { path: "/owner", label: "Owner" } : null;
-  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || ownerPage || notFound;
+  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || profilePage || ownerPage || notFound;
   const isHome = page.path === "/";
   const isWorkspace = workspacePaths.includes(page.path);
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
@@ -204,10 +207,18 @@ export default function App({ initialPath }) {
             {!DESKTOP_BUILD && <a href="/#pricing" onClick={navigate}>Pricing</a>}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
-              {user && <span className="header-account-dot" aria-hidden="true" />}
-              {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
-            </a>
+            <div className="header-user">
+              <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+                {user && <span className="header-account-dot" aria-hidden="true" />}
+                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
+              </a>
+              {user && (
+                <a className="header-profile" href="/profile" onClick={navigate} aria-label="Your profile" title="Your profile"
+                  aria-current={page.path === "/profile" ? "page" : undefined}>
+                  <span aria-hidden="true">{initials(user)}</span>
+                </a>
+              )}
+            </div>
           )}
           {!DESKTOP_BUILD && !authConfigured && (
             <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
@@ -248,6 +259,7 @@ export default function App({ initialPath }) {
         ))}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
+        {profilePage && <Profile navigate={navigate} restoreText={setText} />}
         {ownerPage && <Owner navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
