@@ -109,6 +109,10 @@ const unlisted = {
     "Account | Toksnip",
     "Sign in to Toksnip to create and manage API keys, see how many tokens you have saved, and reopen your saved results.",
   ],
+  "/profile": [
+    "Profile | Toksnip",
+    "Sign in to Toksnip to see your profile, change your name or password, check your plan, or delete your account.",
+  ],
   "/owner": [
     "Owner | Toksnip",
     "Private page for the owner of Toksnip. The numbers here load only for the owner's signed-in account.",

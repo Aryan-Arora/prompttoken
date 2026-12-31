@@ -18,7 +18,7 @@ const HEADINGS = {
 };
 const ACTIONS = { signin: "Sign in", signup: "Create account", forgot: "Email me a link", reset: "Change password" };
 
-function AuthForm({ navigate, link, onLinkUsed }) {
+export function AuthForm({ navigate, link, onLinkUsed }) {
   const { configured, signIn, signUp, requestReset, resetPassword } = useAuth();
   const [mode, setMode] = useState(!link ? "signin" : link.token ? "reset" : "forgot");
   const [notice, setNotice] = useState("");
@@ -123,7 +123,7 @@ function AuthForm({ navigate, link, onLinkUsed }) {
 }
 
 function SavedWorkspace({ navigate, restoreText }) {
-  const { user, signOut, deleteAccount, apiFetch, openDashboard } = useAuth();
+  const { user, signOut, apiFetch, openDashboard } = useAuth();
   useState(openDashboard); // before the panels below ask for their parts, and only once
   const [runs, setRuns] = useState([]);
   const [owner, setOwner] = useState(false);
@@ -131,11 +131,6 @@ function SavedWorkspace({ navigate, restoreText }) {
   const [status, setStatus] = useState("Loading saved work…");
   const [confirmDelete, setConfirmDelete] = useState("");
   const [opening, setOpening] = useState("");
-  const [showAccountDelete, setShowAccountDelete] = useState(false);
-  const [deletePhrase, setDeletePhrase] = useState("");
-  const [deletePassword, setDeletePassword] = useState("");
-  const [accountDeleteError, setAccountDeleteError] = useState("");
-  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -197,28 +192,14 @@ function SavedWorkspace({ navigate, restoreText }) {
     window.scrollTo(0, 0);
   }
 
-  async function removeAccount(event) {
-    event.preventDefault();
-    setDeletingAccount(true);
-    setAccountDeleteError("");
-    try {
-      await deleteAccount(deletePassword);
-      restoreText("");
-      window.history.pushState(null, "", "/");
-      window.dispatchEvent(new PopStateEvent("popstate"));
-      window.scrollTo(0, 0);
-    } catch (issue) {
-      setAccountDeleteError(issue.message);
-    } finally {
-      setDeletingAccount(false);
-    }
-  }
-
   return (
     <div className="account-workspace">
       <section className="panel account-profile">
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
-        <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
+        <div className="account-profile-actions">
+          <a className="button button-secondary" href="/profile" onClick={navigate}>View profile</a>
+          <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
+        </div>
       </section>
       <nav className="account-shortcuts" aria-label="Dashboard sections">
         <a href="#week-title">This week</a>
@@ -260,26 +241,6 @@ function SavedWorkspace({ navigate, restoreText }) {
           ))}
         </div>
         {nextCursor && !status && <button className="button button-secondary" type="button" onClick={loadMore}>Load more</button>}
-      </section>
-      <section className="panel account-danger" aria-labelledby="delete-account-title">
-        <div>
-          <span>Account controls</span>
-          <h2 id="delete-account-title">Delete account</h2>
-          <p>This permanently deletes every saved prompt and result, your usage counts, API keys and any savings shared from connected computers, then your sign-in. This cannot be undone.</p>
-        </div>
-        {!showAccountDelete ? (
-          <button className="button account-danger-button" type="button" onClick={() => setShowAccountDelete(true)}>Delete account…</button>
-        ) : (
-          <form className="account-danger-form" onSubmit={removeAccount}>
-            <label>Type <strong>DELETE</strong> to confirm<input value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} autoComplete="off" required /></label>
-            <label>Current password<input type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} autoComplete="current-password" required /></label>
-            {accountDeleteError && <p className="account-error" role="alert">{accountDeleteError}</p>}
-            <div>
-              <button className="button account-danger-button" type="submit" disabled={deletePhrase !== "DELETE" || !deletePassword || deletingAccount}>{deletingAccount ? "Deleting…" : "Permanently delete account"}</button>
-              <button className="button button-secondary" type="button" disabled={deletingAccount} onClick={() => { setShowAccountDelete(false); setDeletePhrase(""); setDeletePassword(""); setAccountDeleteError(""); }}>Cancel</button>
-            </div>
-          </form>
-        )}
       </section>
     </div>
   );

@@ -770,3 +770,7 @@ Owner approved the ranked list from a simulated design panel. The home demo no l
 ## Dashboard loading time (2026-12-31)
 
 Opening `/account` after a quiet spell sent 11 requests at once and Vercel started a server for each. The backend bundle was 240.82 MB, over Vercel's standard size, so every one of them installed 66 packages (2 to 2.5 s) and then imported `transformers` before answering. In a real load at 14:42 UTC the requests reached the sign-in check 5.5 to 6.6 s after they arrived. The hosted API now leaves out `transformers` and `numpy` (they are in `requirements-ml.txt`; the PyPI package still lists `transformers`), and `GET /account/dashboard?tz=` returns every panel's first answer, keyed by its own address, on one database connection. The separate addresses are unchanged and the page falls back to them.
+
+## Profile page (2026-12-31)
+
+`/profile` (`frontend/src/Profile.jsx`) holds who the person is: name, email, member since, password, plan name, sign out and account deletion. `/account` is the dashboard: usage, API keys, plan, team, audit log and saved work. Signed out, `/profile` shows the same sign-in form. Name and password changes go straight to Neon Auth (`update-user`, `change-password`), so there is no backend route or table for them. A password change ends the person's other sessions. The page is noindex and out of the sitemap, like `/account`.
