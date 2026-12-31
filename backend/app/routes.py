@@ -237,6 +237,42 @@ def account(user: dict = Depends(get_current_user)):
     return {"id": user["sub"], "email": user.get("email"), "owner": owner.is_owner(user["sub"])}
 
 
+@router.get("/account/dashboard")
+def account_dashboard(
+    response: Response,
+    tz: str = Query("UTC", max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$"),
+    user: dict = Depends(get_current_user),
+    x_vercel_ip_country: str | None = Header(None),
+):
+    """Everything the account page shows when it opens, in one answer on one database connection.
+
+    Asking for each part separately woke a server per part. `parts` maps the address of each part to what
+    that address would have answered, so one part that fails leaves the others alone.
+    """
+    response.headers["Cache-Control"] = "private, no-store"
+    parts = {
+        "/account": lambda: account(user),
+        "/account/usage/week": lambda: account_usage_week(tz, user),
+        "/account/usage": lambda: account_usage(30, user),
+        "/account/settings": lambda: get_account_settings(user),
+        "/account/shared-savings": lambda: account_shared_savings(30, user),
+        "/account/api-keys": lambda: list_api_keys(user),
+        "/account/billing": lambda: account_billing(user),
+        "/billing/plans": lambda: billing_plans(response, x_vercel_ip_country),
+        "/account/team": lambda: team_overview(user),
+        "/account/audit": lambda: account_audit(100, None, user),
+        "/account/runs": lambda: account_runs(20, None, user),
+    }
+    answers = {}
+    with saved_runs.one_connection():
+        for path, read in parts.items():
+            try:
+                answers[path] = {"status": 200, "body": read()}
+            except HTTPException as exc:
+                answers[path] = {"status": exc.status_code, "body": {"detail": exc.detail}}
+    return {"parts": answers}
+
+
 @router.delete(
     "/account",
     status_code=204,

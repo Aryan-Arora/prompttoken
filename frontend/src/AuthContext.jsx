@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { auth, authConfigured } from "./auth.js";
 import { API_URL } from "./api.js";
+import { loadDashboard } from "./dashboard.js";
 import { resetPage } from "./resetLink.js";
 
 const AuthContext = createContext(null);
@@ -73,7 +74,7 @@ export function AuthProvider({ children }) {
 
   const retrySession = useCallback(() => { setLoading(true); return refresh(); }, [refresh]);
 
-  const apiFetch = useCallback(async (path, options = {}) => {
+  const request = useCallback(async (path, options = {}) => {
     if (!auth) throw new Error("Accounts are not configured for this installation.");
     const token = await auth.getJWTToken();
     if (!token) {
@@ -87,6 +88,15 @@ export function AuthProvider({ children }) {
     if (response.status === 401) setRefused(true);
     return response;
   }, []);
+
+  // The account page's first load: one request answers every panel, each part handed out once.
+  const opening = useRef(null);
+  const openDashboard = useCallback(() => { opening.current = loadDashboard(request); }, [request]);
+
+  const apiFetch = useCallback(async (path, options = {}) => {
+    const ready = options.method ? null : await opening.current?.take(path);
+    return ready || request(path, options);
+  }, [request]);
 
   // The session token if signed in, else null; never throws. Lets anonymous features attach it.
   const optionalToken = useCallback(async () => {
@@ -134,8 +144,9 @@ export function AuthProvider({ children }) {
     signOut,
     deleteAccount,
     apiFetch,
+    openDashboard,
     optionalToken,
-  }), [apiFetch, deleteAccount, loading, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
+  }), [apiFetch, deleteAccount, loading, openDashboard, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
