@@ -312,8 +312,9 @@ def account_billing(user: dict = Depends(get_current_user)):
 
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
-def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
-    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency)}
+def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user),
+                   x_vercel_ip_country: str | None = Header(None, include_in_schema=False)):
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency, x_vercel_ip_country)}
 
 
 @router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])
