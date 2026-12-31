@@ -9,7 +9,10 @@ export function loadDashboard(request) {
   const answer = request(`/account/dashboard?tz=${encodeURIComponent(zone)}`)
     .then((response) => (response.ok ? response.json() : response.status === 401 ? { refused: true } : null))
     .catch(() => null); // the panels then ask for themselves
+  const started = Date.now();
   return {
+    // Nobody has used this load yet: React can throw a render away and start it again.
+    unused: () => waiting.size === PARTS.length && Date.now() - started < 10_000,
     // The part as a Response, or null if it was already handed out or did not arrive.
     async take(path) {
       const name = path.split("?")[0];

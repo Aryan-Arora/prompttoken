@@ -91,7 +91,9 @@ export function AuthProvider({ children }) {
 
   // The account page's first load: one request answers every panel, each part handed out once.
   const opening = useRef(null);
-  const openDashboard = useCallback(() => { opening.current = loadDashboard(request); }, [request]);
+  const openDashboard = useCallback(() => {
+    if (!opening.current?.unused()) opening.current = loadDashboard(request);
+  }, [request]);
 
   const apiFetch = useCallback(async (path, options = {}) => {
     const ready = options.method ? null : await opening.current?.take(path);
