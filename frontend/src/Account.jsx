@@ -123,7 +123,8 @@ export function AuthForm({ navigate, link, onLinkUsed }) {
 }
 
 function SavedWorkspace({ navigate, restoreText }) {
-  const { user, signOut, apiFetch } = useAuth();
+  const { user, signOut, apiFetch, openDashboard } = useAuth();
+  useState(openDashboard); // before the panels below ask for their parts, and only once
   const [runs, setRuns] = useState([]);
   const [owner, setOwner] = useState(false);
   const [nextCursor, setNextCursor] = useState(null);
