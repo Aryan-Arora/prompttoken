@@ -5,7 +5,7 @@ import { API_URL, friendlyError } from "./api.js";
 import { EXAMPLES } from "./examples.js";
 import { samples } from "./HomeSavings.jsx";
 import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
-import LogSummary from "./LogSummary.jsx";
+import LogCut from "./LogCut.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
 import NextStep from "./NextStep.jsx";
@@ -117,7 +117,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           </a>
         )}
       </div>
-      {log ? <LogSummary text={input.text} sample={sample} /> : (
+      {log ? <LogCut text={input.text} sample={sample} /> : (
         <div className="play-columns">
           <div>
             <div className="play-label">

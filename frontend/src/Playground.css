@@ -129,22 +129,6 @@
   .play-open { min-height: 2.75rem; display: flex; align-items: center; }
 }
 
-/* The sample log as five rows: what was routine, and the two lines that matter. */
-.log-summary { padding: clamp(1.2rem, 2.5vw, 2rem) 1.5rem; }
-.log-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .9rem; margin: 0 0 1.5rem; color: var(--muted); font-size: var(--home-body); }
-.log-total strong { color: var(--ink); font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 640; line-height: 1.1; letter-spacing: -.02em; }
-.log-total b { margin-left: auto; color: var(--ink); font-size: 1.15rem; font-weight: 640; }
-.log-summary ul { list-style: none; margin: 0; padding: 0; }
-.log-summary li { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; padding: .8rem 0; color: var(--muted); font-size: var(--home-small); line-height: 1.5; }
-.log-summary li > span { flex: none; }
-.log-summary .log-alert { color: var(--ink); border-block: 1px solid var(--line); }
-.log-alert code { min-width: 0; font: 500 .9375rem/1.6 var(--mono); overflow-wrap: anywhere; }
-.log-alert span { font-weight: 640; }
-@media (max-width: 760px) {
-  .log-summary { padding-inline: 1rem; }
-  .log-total strong { flex-basis: 100%; }
-}
-
 /* One column: the result comes first. A visitor's own text keeps its place
    above the result, because they have to write it before there is one. */
 @media (max-width: 760px) {
