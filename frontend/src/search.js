@@ -1,25 +1,43 @@
+// Each entry is [title, description]. The build fails if a title is over 60
+// characters or a description is not 70 to 160, which search results cut off.
 // Only stable public paths belong here. Never derive search data from the
 // current URL, prompt, auth state, saved runs or query string.
 export const origin = "https://toksnip.com";
 export const pages = {
   "/": [
-    "Make Your AI Limits Last Longer: Prompt Compression | Toksnip",
+    "Make AI Limits Last Longer: Prompt Compression | Toksnip",
     "Shorten prompts, logs and documents before you send them to ChatGPT, Claude, Gemini or any AI model. See every edit and compare token counts.",
   ],
   "/claude-code-limit": [
     "Claude Code Usage Limit: How to Make It Last | Toksnip",
     "See what fills a Claude Code usage limit, shorten long logs and files before Claude reads them, and compare measured token counts for ten files.",
   ],
+  "/prompt-is-too-long": [
+    "“Prompt Is Too Long” in Claude: How to Fix It | Toksnip",
+    "Fix “Prompt is too long” in Claude Code with /compact, /clear or /rewind, and shorten a log or document that does not fit in Claude or ChatGPT.",
+  ],
+  "/claude-code-compact": [
+    "Claude Code /compact: What It Keeps and Forgets | Toksnip",
+    "What /compact keeps and forgets in Claude Code, when auto-compact runs, how to change it with /autocompact, and when /clear or /rewind is better.",
+  ],
+  "/prompt-compression": [
+    "Prompt Compression: Methods, Results and Risks | Toksnip",
+    "How prompt compression works, how it affected answers in a test of 271 prompts, and which text is worth shortening: logs, documents or instructions.",
+  ],
+  "/rtk-vs-headroom": [
+    "RTK vs Headroom vs Toksnip: Tested on the Same Logs",
+    "Compare RTK, Headroom and Toksnip: what each one shortens, Headroom and Toksnip results on eight public logs, and outside tests of the effect on cost.",
+  ],
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
     "Inspect a 56-line server log before and after compression. Find a slow query and payment error, check the token savings and try the example in the editor.",
   ],
   "/connect-logs": [
-    "Send Loki and Datadog Logs to Claude With Fewer Tokens | Toksnip",
+    "Loki and Datadog Logs in Claude With Fewer Tokens | Toksnip",
     "Fetch Grafana Loki or Datadog logs from your terminal or Claude Code, group the repeated lines and check that every distinct warning and error is still there.",
   ],
   "/mcp": [
-    "Local MCP Server for Claude Code, Cursor and VS Code | Toksnip",
+    "Local MCP Server for Claude Code, Cursor, VS Code | Toksnip",
     "Configure local file and prompt compression with uvx or pip. Copy the setup for your MCP host, verify the connection and review what leaves your computer.",
   ],
   "/research": [
@@ -31,8 +49,8 @@ export const pages = {
     "Shorten prompts, collapse repetitive server logs and trim documents around a question. Protect exact text and review the before-and-after diff.",
   ],
   "/analyze": [
-    "LLM Token Counter & Prompt Analyzer | Toksnip",
-    "Compare token counts across tokenizers, inspect how your prompt splits into tokens and find redundant wording before calling a language model.",
+    "Free Token Counter: GPT, Llama, Qwen, Mistral | Toksnip",
+    "Count the tokens in a prompt, log or document with several tokenizers at once. See where the text splits and which wording you could cut.",
   ],
   "/benchmarks": [
     "Prompt Compression Benchmarks | Toksnip",
@@ -40,7 +58,7 @@ export const pages = {
   ],
   "/start": [
     "Get Started: Stretch Your Claude Code Limit | Toksnip",
-    "Make your Claude Code limit last longer. Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor to preview edits before using them.",
+    "Make your Claude Code limit last longer. Try a prompt or server log in the browser, then install the Toksnip MCP server in Claude Code or Cursor.",
   ],
   "/docs": [
     "Prompt Compression API & MCP Documentation | Toksnip",
@@ -76,25 +94,58 @@ export const pages = {
   ],
 };
 
+// Guides quote facts that change. Update the date when the page has been checked again.
+// It is shown on the page, in the article data and in the sitemap.
+export const GUIDE_DATES = {
+  "/claude-code-compact": "2026-12-27",
+  "/prompt-is-too-long": "2026-12-27",
+  "/prompt-compression": "2026-12-27",
+  "/rtk-vs-headroom": "2026-12-27",
+};
+
+// Kept out of search results and the sitemap. The descriptions are for link previews and site audits.
+const unlisted = {
+  "/account": [
+    "Account | Toksnip",
+    "Sign in to Toksnip to create and manage API keys, see how many tokens you have saved, and reopen your saved results.",
+  ],
+  "/profile": [
+    "Profile | Toksnip",
+    "Sign in to Toksnip to see your profile, change your name or password, check your plan, or delete your account.",
+  ],
+  "/owner": [
+    "Owner | Toksnip",
+    "Private page for the owner of Toksnip. The numbers here load only for the owner's signed-in account.",
+  ],
+};
+const notFound = [
+  "Page not found | Toksnip",
+  "This Toksnip page does not exist or has moved. Go to the home page to shorten prompts, logs and documents.",
+];
+
 const shareImage = origin + "/toksnip-share.png";
 
 export function metadata(path) {
   const page = Object.hasOwn(pages, path) && pages[path];
   if (!page) {
-    return {
-      title: { "/account": "Account | Toksnip", "/owner": "Owner | Toksnip" }[path] || "Page not found | Toksnip",
-      meta: { robots: "noindex" },
-    };
+    const [title, description] = Object.hasOwn(unlisted, path) ? unlisted[path] : notFound;
+    return { title, meta: { description, robots: "noindex" } };
   }
   const [title, description] = page;
   const canonical = origin + path;
   const imageAlt = "Toksnip. Make your AI limits last longer.";
-  const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/" };
+  const publisher = {
+    "@type": "Organization", "@id": origin + "/#organization", name: "Toksnip", url: origin + "/", logo: origin + "/mark.svg",
+    sameAs: ["https://github.com/Aryan-Arora/prompttoken", "https://pypi.org/project/toksnip/"],
+  };
+  const website = { "@type": "WebSite", "@id": origin + "/#website", name: "Toksnip", url: origin + "/", publisher: { "@id": publisher["@id"] } };
+  const checked = GUIDE_DATES[path];
   const graph = [website, {
-    "@type": path === "/docs" ? "TechArticle" : "WebPage",
+    "@type": checked || path === "/docs" ? "TechArticle" : "WebPage",
     "@id": canonical + "#page", url: canonical, name: title, description,
     inLanguage: "en", isPartOf: { "@id": website["@id"] },
-  }];
+    ...(checked && { headline: title.split(" | ")[0], dateModified: checked, author: { "@id": publisher["@id"] }, publisher: { "@id": publisher["@id"] } }),
+  }, publisher];
   if (path === "/research") {
     const id = canonical + "#measurements";
     graph[1].mainEntity = { "@id": id };

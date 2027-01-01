@@ -376,15 +376,11 @@
 }
 
 .cp-actions {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .6rem 1.25rem;
-  padding: .85rem var(--cp-panel-padding);
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
-  background: var(--surface-raised);
+  margin-block: .85rem;
 }
 
 .cp-submit-status {
@@ -417,8 +413,7 @@
 }
 
 .cp-error {
-  grid-column: 1 / -1;
-  margin: 0 var(--cp-panel-padding) var(--cp-panel-padding);
+  margin: 0 0 .85rem;
   padding: .65rem .8rem;
   border: 1px solid var(--line);
   border-inline-start: 3px solid var(--danger);
@@ -720,7 +715,7 @@
   .cp-field .cp-field-help { font-size: .8rem; }
   .cp-locks-header { padding-block: .4rem; }
   .cp-editor-field textarea { height: 11.25rem; }
-  .cp-actions { padding-block: .55rem; }
+  .cp-actions { margin-block: .65rem; }
 }
 
 .cp-form .cp-settings { background: #0a0a0c; }

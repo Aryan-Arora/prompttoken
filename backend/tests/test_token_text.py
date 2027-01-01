@@ -35,7 +35,7 @@ def test_split_characters_display_once_without_losing_token_ids(counter):
     text = "Explain 🌍 and 👩🏽‍💻.\t你好 नमस्ते\n\nCafé"
     result = tokenizers.tokenize(text, counter)
     tokenizer = tokenizers.load(counter)
-    expected = tokenizer.encode(text, add_special_tokens=False) if counter == "llama" else tokenizer.encode(text)
+    expected = tokenizer.encode(text, add_special_tokens=False).ids if counter == "llama" else tokenizer.encode(text)
     assert result["count"] == len(expected)
     assert [token["id"] for token in result["tokens"]] == expected
     assert "".join(token["text"] for token in result["tokens"]) == text

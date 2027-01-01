@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { origin, pages } from "../src/search.js";
+import { GUIDE_DATES, origin, pages } from "../src/search.js";
 
 export async function checkSearchFiles(read, localBuild = false) {
   const paths = Object.keys(pages);
@@ -18,7 +18,7 @@ export async function checkSearchFiles(read, localBuild = false) {
   const titles = new Set();
   const descriptions = new Set();
   const links = new Set();
-  for (const path of [...paths, "/account", "/owner", ...(localBuild ? ["/404"] : [])]) {
+  for (const path of [...paths, "/account", "/profile", "/owner", ...(localBuild ? ["/404"] : [])]) {
     const html = await read(path);
     documents.set(path, html);
     const head = html.split("</head>")[0];
@@ -26,16 +26,19 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, path);
     assert.doesNotMatch(html, /Loading workspace|<div hidden id="S:|<template id="B:|<!--\$[?!]-->/, path);
     assert.match(html, /<main [^>]*>[\s\S]+<h1[ >]/, path);
-    if (["/account", "/owner", "/404"].includes(path)) {
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
+    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), path);
+    const length = text => text.replace(/&(#x?\w+|\w+);/g, "x").length;
+    assert.ok(length(title) <= 60, path + " title is over 60 characters");
+    assert.ok(length(description) >= 70 && length(description) <= 160, path + " description is not 70 to 160 characters");
+    titles.add(title);
+    descriptions.add(description);
+    if (["/account", "/profile", "/owner", "/404"].includes(path)) {
       assert.match(head, /name="robots" content="noindex"/, path);
       assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json|property="og:url"/, path);
       continue;
     }
-    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
-    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
-    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), path);
-    titles.add(title);
-    descriptions.add(description);
     assert.equal(head.match(/rel="canonical"/g)?.length, 1, path);
     assert.ok(head.includes('rel="canonical" href="' + origin + path + '"'), path);
     assert.ok(head.includes('property="og:url" content="' + origin + path + '"'), path);
@@ -44,6 +47,12 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.doesNotMatch(head, /noindex/, path);
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
     assert.ok(schema["@graph"].some(node => node.url === origin + path && node.description), path);
+    if (GUIDE_DATES[path]) {
+      assert.ok(sitemap.includes("<loc>" + origin + path + "</loc><lastmod>" + GUIDE_DATES[path] + "</lastmod>"), path);
+      assert.ok(schema["@graph"].some(node => node.dateModified === GUIDE_DATES[path]), path);
+      assert.match(html, /Last checked \d/, path);
+      assert.ok(directory.includes(origin + path), "llms.txt does not list " + path);
+    }
     if (path === "/benchmarks") assert.match(html, /logs_loghub_2k\.json/);
     if (path === "/mcp") assert.ok(html.includes("claude mcp add toksnip -- uvx --from toksnip toksnip-mcp"));
     if (path === "/research") {
@@ -111,7 +120,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const res = await get(path);
       if (new URL(base).origin === origin) {
         const directive = res.headers.get("x-robots-tag") || "";
-        if (path === "/account" || path === "/owner") assert.match(directive, /noindex/);
+        if (["/account", "/profile", "/owner"].includes(path)) assert.match(directive, /noindex/);
         else assert.doesNotMatch(directive, /noindex/, path);
       }
       const type = res.headers.get("content-type");

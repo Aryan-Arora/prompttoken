@@ -53,6 +53,17 @@
 }
 .pricing-plans article { display: flex; flex-direction: column; padding: 2rem clamp(1.25rem, 3vw, 3rem); }
 .pricing-plans article + article { border-left: 1px solid var(--line); }
+.pricing-plans h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.pricing-soon {
+  padding: .2rem .5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .4rem;
+  color: var(--accent-tertiary);
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
 .pricing-plans p { margin: 0; color: var(--accent-tertiary); }
 .pricing-plans .pricing-price { margin: .85rem 0 .6rem; color: var(--muted); }
 .pricing-price strong { color: var(--ink); font-size: var(--home-number); overflow-wrap: anywhere; }

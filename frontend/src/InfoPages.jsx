@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
+import { guides } from "./Guides.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
 import { AGENT_PROMPT } from "./brand.js";
@@ -319,7 +320,6 @@ function Privacy() {
           <div><dt>Feedback</dt><dd>When you use the Feedback button, Toksnip stores what you typed, the kind of feedback, the page you sent it from, the contact you chose to leave (if any), and your account identifier if you were signed in. No IP address, cookie or prompt from the page is attached. Ask through the contact below to have a message deleted.</dd></div>
           <div><dt>API keys</dt><dd>Toksnip stores a one-way hash of each key, its name, its first characters, and when it was created, last used, or revoked. The full key is shown once and cannot be recovered. Revoked keys stop working immediately; account deletion removes them.</dd></div>
           <div><dt>Backups</dt><dd>Deleting an item or account removes it from the active database. Copies in infrastructure backups, if any, can remain until the operator or provider’s backup-retention period expires and may not disappear immediately.</dd></div>
-          <div><dt>First-visit tips</dt><dd>Your browser’s local storage remembers that you have seen the short tips in Analyze and Compress, so they appear once. This is never sent to Toksnip, and clearing site data removes it.</dd></div>
           <div><dt>Benchmark progress</dt><dd>The interface stores the active run identifier in session storage so it can reconnect to that run after a page reload. The identifier is cleared after the run finishes or becomes unavailable, and session storage can also be cleared through the browser.</dd></div>
           <div><dt>Saved benchmark reports</dt><dd>The backend saves JSON files with settings, scores, and, for some runs, benchmark dataset excerpts and model outputs. The benchmark runner uses selected datasets and its own test inputs. Mac results are stored in <code>~/Library/Application Support/Toksnip/results</code>. A self-hosted operator controls its backend result files. Stored files remain until removed by whoever manages that installation.</dd></div>
           <div><dt>Desktop session cookie</dt><dd>The Mac app uses a session cookie in its embedded browser to authenticate requests to its local backend for that launch.</dd></div>
@@ -411,7 +411,7 @@ function Terms({ navigate }) {
       </section>
       <section id="terms-ending">
         <h2>Ending your use</h2>
-        <p>You can stop using Toksnip and delete your account at any time on the Account page. Cancel any paid plan first. We may end or suspend access for a serious or repeated breach of these terms.</p>
+        <p>You can stop using Toksnip and delete your account at any time on your Profile page. Cancel any paid plan first. We may end or suspend access for a serious or repeated breach of these terms.</p>
       </section>
       <section id="terms-law">
         <h2>Governing law and disputes</h2>
@@ -513,6 +513,7 @@ function Contact({ navigate }) {
 
 const pageContent = {
   ...discovery,
+  ...guides,
   "/start": {
     title: "Get started",
     description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",
