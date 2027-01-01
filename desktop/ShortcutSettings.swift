@@ -61,9 +61,9 @@ final class ShortcutSettingsWindow: NSObject, NSWindowDelegate {
         titleLabel.font = .systemFont(ofSize: 20, weight: .semibold)
 
         let intro = NSTextField(wrappingLabelWithString:
-            "Toksnip shortens text in any app. Select some text, press your shortcut, and look at the shorter version. Nothing changes until you choose Replace or Copy.")
+            "Toksnip shortens text in any app. Type a prompt, press your shortcut, and see the long and the short version side by side. For a long document, copy it and press your shortcut in the chat box instead of ⌘V. Nothing changes until you choose Replace or Copy.")
         let access = NSTextField(wrappingLabelWithString:
-            "To replace selected text directly, allow Toksnip under Privacy & Security → Accessibility. Without it, copy the text first, then press the shortcut.")
+            "To let Toksnip read and replace what you typed, allow Toksnip under Privacy & Security → Accessibility. Without it, copy the text first, then press the shortcut.")
         access.textColor = .secondaryLabelColor
         fitWidth(intro)
         fitWidth(access)

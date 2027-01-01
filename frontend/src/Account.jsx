@@ -246,14 +246,98 @@ function SavedWorkspace({ navigate, restoreText }) {
   );
 }
 
+// The Mac app opens /account?connect=mac&state=…&name=… in the browser. Connect makes an ordinary API key
+// for that Mac and hands it to the app at toksnip://, an address macOS gives only to the app that asked.
+function connectRequest() {
+  const query = new URLSearchParams(window.location.search);
+  const state = query.get("state") || "";
+  if (query.get("connect") !== "mac" || !/^[0-9a-f]{64}$/.test(state)) return null;
+  return { state, name: (query.get("name") || "").replace(/[^\p{L}\p{N} ’'._-]/gu, "").trim().slice(0, 40) || "Mac" };
+}
+
+function ConnectMac({ request }) {
+  const { user, apiFetch, signOut } = useAuth();
+  const [status, setStatus] = useState("ask");
+  const [error, setError] = useState("");
+
+  async function connect() {
+    setStatus("busy");
+    setError("");
+    try {
+      const response = await apiFetch("/account/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: `Mac app: ${request.name}` }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Could not connect this Mac. Try again.");
+      setStatus("done");
+      window.location.assign(`toksnip://connected?${new URLSearchParams({ state: request.state, key: body.key, email: user.email || "" })}`);
+    } catch (issue) {
+      setStatus("ask");
+      setError(issue.message);
+    }
+  }
+
+  if (status === "done") {
+    return (
+      <section className="panel account-connect" role="status">
+        <h2>Your Mac is connected</h2>
+        <p>Go back to the Toksnip app. If it does not show your account, press Sign in there again.</p>
+        <a className="button button-secondary" href="/account">Open your account</a>
+      </section>
+    );
+  }
+  return (
+    <section className="panel account-connect">
+      <h2>Connect “{request.name}” to your account?</h2>
+      <p>Signed in as <strong>{user.email}</strong>. Continue only if you just pressed Sign in inside the Toksnip app on this Mac.</p>
+      <p>The app gets its own API key and uses it to read your website and API token totals and your plan. It does not send this Mac’s
+        counts. You can end the key at any time by signing out in the app, or under API keys here.</p>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      <div>
+        <button className="button button-primary" type="button" disabled={status === "busy"} onClick={connect}>{status === "busy" ? "Connecting…" : "Connect this Mac"}</button>
+        <button className="button button-secondary" type="button" disabled={status === "busy"} onClick={signOut}>Use another account</button>
+      </div>
+    </section>
+  );
+}
+
+// "Choose Pro", "Choose Team" and "Manage billing" in the Mac app open /account?plan=pro, team or manage.
+function planRequest() {
+  const plan = new URLSearchParams(window.location.search).get("plan");
+  return ["pro", "team", "manage"].includes(plan) ? plan : null;
+}
+
+function PlanOnly({ plan }) {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="account-workspace">
+      <section className="panel account-profile">
+        <div><span>Signed in as</span><strong>{user.email}</strong><small>Use the same account as in the Toksnip app.</small></div>
+        <div className="account-profile-actions">
+          <a className="button button-secondary" href="/account">Open dashboard</a>
+          <button className="button button-secondary" type="button" onClick={signOut}>Use another account</button>
+        </div>
+      </section>
+      <PlanPanel chosen={plan === "team" ? "team" : "pro"} />
+    </div>
+  );
+}
+
 export default function Account({ navigate, restoreText }) {
   const { user, loading, refused } = useAuth();
   const [link, setLink] = useState(resetLink);
+  const [request, setRequest] = useState(null);
+  const [plan, setPlan] = useState(null);
+  useEffect(() => { setRequest(connectRequest()); setPlan(planRequest()); }, []); // after hydration: the prerendered page has no address query
   const onLinkUsed = () => { clearResetLink(); setLink(null); };
   return (
     <div className="account-page">
-      <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />
-      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link ? refused ? <SignInRefused /> : <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
+      {request ? <ToolIntro title="Connect your Mac" description="Sign in to see your website and API totals in the Toksnip app." />
+        : plan ? <ToolIntro title="Your Toksnip plan" description="Choose or manage the plan for your account." />
+        : <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />}
+      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link && refused ? <SignInRefused /> : user && !link && request ? <ConnectMac request={request} /> : user && !link && plan ? <PlanOnly plan={plan} /> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
     </div>
   );
 }
