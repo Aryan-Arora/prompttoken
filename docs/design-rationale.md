@@ -13,7 +13,7 @@
 
 The first action opens a real server log example. A visitor can switch to a prompt, a document or their own draft. That choice carries into one receipt. The same four choices used to appear twice. A single control beside the receipt now sets the number of calls per month.
 
-The header keeps the logo as the way home. Pricing links to the plans from any website route. The account action fits beside the phone menu. A second sticky bar, product preview and closing pitch all repeated actions that were already available. Removing them leaves space to read the playground, the receipt, one evidence table, install commands and prices.
+The header keeps the logo as the way home. Pricing links to the plans from any website route. The account action fits beside the phone menu. A second sticky bar, product preview and closing pitch all repeated actions that were already available. Removing them leaves space to read the playground, the receipt, one evidence section, install commands and prices.
 
 ## Type and surfaces
 
@@ -21,8 +21,8 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 - `HomeHero.css` holds the homepage scale. The two-line headline is about 72 px at 1440 and 39 px at 390. Section headings are 44 and 30 px respectively. Subheadings stay at 20 px. Lead text ranges from 16 to 19 px. Body text is 16 px and small text is 14 px.
 - On `/account`, the title leads at 44 px on desktop and 32 px on phones. The two sign-in panel headings share a smaller scale of 30 to 24 px. The title uses weight 700 and section headings use 650. Saved runs and account controls use sentence case. Weekly totals keep their larger scale.
 - Prices and the monthly count use proportional figures up to 40 px. The count also scales with the available paper width and number of characters. Keep monospace for logs, commands and line items on the receipt.
-- Near-black and white frame the Foldcut sculpture. The receipt is the only light surface. Flat sections separate evidence and plans with rules. Actions use pill shapes. Controls have 8 to 10 px corners and panels have 14 px corners.
-- The evidence rows stack on phones. Each method, result and limitation stays together. The three plans share a baseline and the same space on desktop. Prices precede allowances. The free plan is available now.
+- Near-black and white frame the Foldcut sculpture. Light paper appears in two places, the receipt and the evidence strips below it. Both end in the same slanted cut. Flat sections separate evidence and plans with rules. Actions use pill shapes. Controls have 8 to 10 px corners and panels have 14 px corners.
+- The evidence section hangs one paper strip per test. All strips start at the same length and the paper that remains is drawn to scale, so the difference between texts is visible before any figure is read. The eight log strips use the LogHub rows in `measurements.json`. The printed lines are drawn shapes, never text from a dataset. Nothing moves. On phones the logs form two rows of four. Each method, result and limitation stays together. The three plans share a baseline and the same space on desktop. Prices precede allowances. The free plan is available now.
 
 ## Motion
 
@@ -34,7 +34,7 @@ On very short screens the cut starts while the blade still clears the sticky hea
 
 ## Evidence and trust
 
-The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 202. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The table reports the LogHub range, the IFEval interval and the share of SQuAD passages that still contain the answer. Benchmarks gives the IFEval baseline, experiment settings and results files.
+The playground and calculator share examples. Rule-based cleanup shortens a code review prompt from 34 to 20 GPT-4o tokens. Auto at Medium trims the 56-line log from 1,812 to 751 and a policy document from 333 to 202. These are recorded examples. The calculator multiplies a single token difference by the selected call count. Only an explicit compression submits custom text. A measured saving on one input says nothing about its answer quality. The evidence strips report each LogHub sample, the IFEval interval and the share of SQuAD passages that still contain the answer. Benchmarks gives the IFEval baseline, experiment settings and results files.
 
 ## Review captures
 

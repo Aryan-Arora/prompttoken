@@ -8,6 +8,7 @@ import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
 import { priceLabel, showsRupees } from "./prices.js";
 import { AGENT_PROMPT } from "./brand.js";
+import measurements from "./measurements.json";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
@@ -43,29 +44,55 @@ function Hero({ navigate, showLog }) {
   );
 }
 
+// Same results as /benchmarks. The logs run from the longest strip to the shortest.
+const evidence = [
+  {
+    name: "Logs", method: "Medium", figure: "1.2–94.2% fewer tokens",
+    note: "Repeated lines shrink the most. Every distinct warning and error survived in eight samples.",
+    strips: measurements.logs.rows
+      .map(({ name, mediumSavedPct }) => ({ name, cut: mediumSavedPct }))
+      .sort((a, b) => a.cut - b.cut),
+  },
+  {
+    name: "Written instructions", method: "Light LLMLingua-2", figure: "16.4% fewer tokens",
+    note: "The model kept 101% of its original score (95% interval 93–112%), so the test couldn't rule out a loss.",
+    cut: 16.4,
+  },
+  {
+    name: "Retrieved passages", method: "Aggressive", figure: "46.2% fewer words",
+    note: "The reference answer was still in the text for 92.8% of 2,000 questions. This doesn't measure answer quality.",
+    cut: 46.2,
+  },
+];
+
+function Strip({ cut }) {
+  return <div className="evidence-strip" style={{ "--left": `${100 - cut}%` }} aria-hidden="true"><i /></div>;
+}
+
 function Evidence({ navigate }) {
   return (
     <section className="home-evidence site-width" aria-labelledby="proof-title">
       <h2 id="proof-title">How much you can cut depends on the text.</h2>
-      <table aria-labelledby="proof-title">
-        <tbody>
-          <tr>
-            <th scope="row">Logs <span>Medium</span></th>
-            <td>1.2–94.2% fewer tokens</td>
-            <td>Repeated lines shrink the most. Every distinct warning and error survived in eight samples.</td>
-          </tr>
-          <tr>
-            <th scope="row">Written instructions <span>Light LLMLingua-2</span></th>
-            <td>16.4% fewer tokens</td>
-            <td>The model kept 101% of its original score (95% interval 93–112%), so the test couldn't rule out a loss.</td>
-          </tr>
-          <tr>
-            <th scope="row">Retrieved passages <span>Aggressive</span></th>
-            <td>46.2% fewer words</td>
-            <td>The reference answer was still in the text for 92.8% of 2,000 questions. This doesn't measure answer quality.</td>
-          </tr>
-        </tbody>
-      </table>
+      <p>Every strip started at the same length. The paper is what was left to send.</p>
+      <div className="evidence-groups">
+        {evidence.map(({ name, method, figure, note, strips, cut }) => (
+          <article key={name}>
+            <h3>{name} <span>{method}</span></h3>
+            {strips ? (
+              <ul className="evidence-strips">
+                {strips.map((strip) => (
+                  <li key={strip.name}>
+                    <Strip cut={strip.cut} />
+                    {strip.name} <strong>−{strip.cut.toFixed(1)}%</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : <Strip cut={cut} />}
+            <p className="evidence-figure">{figure}</p>
+            <p>{note}</p>
+          </article>
+        ))}
+      </div>
       <div className="home-links">
         <a href="/benchmarks" onClick={navigate}>Compare methods</a>
         <a href="/research" onClick={navigate}>Read the study</a>
