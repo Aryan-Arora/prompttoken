@@ -62,13 +62,13 @@
   border-radius: 1rem;
 }
 .home-links { display: flex; flex-wrap: wrap; gap: .7rem 2rem; }
-.home-links a, .savings-pitch > a, .pricing-note button, .play-findings a {
+.home-links a, .savings-pitch > a, .pricing-note button {
   font-weight: 550;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: .27em;
 }
-.home-links a:hover, .savings-pitch > a:hover, .pricing-note button:hover, .play-findings a:hover {
+.home-links a:hover, .savings-pitch > a:hover, .pricing-note button:hover {
   text-decoration-color: currentColor;
 }
 .integration-tabs { margin: 2rem 0 1rem; }

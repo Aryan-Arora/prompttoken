@@ -17,30 +17,14 @@ function cutsFor(sample, input, result) {
   return parts;
 }
 
-// The warning and error in the sample log are why the rest can go, so both
-// boxes open on the first of them.
-const keyLine = /^.* (?:WARN|ERROR) .*$/m;
-
-export function LogLines({ text }) {
-  return text.split(/^(.* (?:WARN|ERROR) .*)$/m).map((part, i) =>
-    i % 2 ? <span key={i} className="play-key">{part}</span> : part);
-}
-
-export function showKeyLine(region, index = 0) {
-  const line = region.querySelectorAll(".play-key")[index];
-  if (line) region.scrollTop += line.getBoundingClientRect().top - region.getBoundingClientRect().top;
-}
-
 // Only animate a bounded excerpt of long inputs. Reserve each word's original
 // space until switching directly to the complete, server-produced output.
-function sequence(parts, skip) {
+function sequence(parts) {
   const pieces = [];
   let length = 0;
   let removed = 0;
   for (const part of parts) {
-    const from = Math.min(skip, part.text.length);
-    skip -= from;
-    const text = part.text.slice(from, from + 1600 - length);
+    const text = part.text.slice(0, 1600 - length);
     if (part.removed || part.kind === "removed") {
       for (const word of text.match(/\S+\s*|\s+/gu) || []) {
         pieces.push({ text: word, index: removed++ });
@@ -71,7 +55,6 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
   const counter = useRef(null);
   const meter = useRef(null);
   const own = sample.id === "draft";
-  const log = sample.id === "logs";
   const output = own ? result?.compressed : sample.compressed;
   const count = own ? result?.count : sample;
   const before = count?.before;
@@ -81,8 +64,8 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
   const diff = Boolean(result && showEdits);
   const canPlay = saved > 0 && !diff;
   const animation = useMemo(
-    () => (canPlay ? sequence(cutsFor(sample, input, result), log ? input.search(keyLine) : 0) : null),
-    [canPlay, sample, input, result, log],
+    () => (canPlay ? sequence(cutsFor(sample, input, result)) : null),
+    [canPlay, sample, input, result],
   );
 
   useLayoutEffect(() => {
@@ -128,9 +111,6 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
   }, [play, canPlay, replay, before, after, ratio, saved]);
 
   const playing = running && canPlay;
-  useLayoutEffect(() => {
-    if (log && !playing) showKeyLine(panel.current.querySelector(".play-text"));
-  }, [log, playing]);
 
   return (
     <div ref={panel} className={playing ? "is-trimming" : ""}>
@@ -195,7 +175,7 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
           <span key={replay} className="cut-sequence" aria-hidden="true">
             {animation.pieces.map(({ text, index }, i) =>
               index === undefined ? (
-                log ? <LogLines key={i} text={text} /> : text
+                text
               ) : (
                 <del key={i} style={{ animationDelay: `${(index / animation.removed) * (duration - 250)}ms` }}>
                   {text}
@@ -204,7 +184,7 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
             )}
           </span>
         ) : (
-          log ? <LogLines text={output} /> : output || "All text removed."
+          output || "All text removed."
         )}
       </div>
       {count && (

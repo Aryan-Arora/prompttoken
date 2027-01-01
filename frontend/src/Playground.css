@@ -44,7 +44,6 @@
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
-.play[data-sample="logs"] .play-text { font: 400 .875rem/1.55 var(--mono); }
 .play textarea { padding: .5rem .75rem; border: 1px solid var(--line-strong); border-radius: .5rem; resize: vertical; }
 .play-text del,.play-empty,.play textarea::placeholder { color: var(--subtle); }
 .play-text ins { background: #ffffff18; }
@@ -125,47 +124,27 @@
   .play-label b { padding: .3rem .4rem; }
 }
 
-.play-findings {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .65rem 1.4rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--line);
-  background: #ffffff04;
-  color: var(--muted);
-  font-size: var(--home-small);
-}
-.play-findings button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-secondary);
-  font-size: inherit;
-  font-weight: 550;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: .23em;
-}
-.play-findings a { margin-left: auto; color: var(--ink); font-weight: 620; }
-.play-findings a:hover { text-decoration: underline; }
 @media (max-width: 760px) {
-  .play-findings { display: grid; gap: .35rem; padding: 1rem; }
-  .play-findings a { margin: .4rem 0 0; }
-  .play-findings :is(a, button) { min-height: 2.75rem; display: flex; align-items: center; }
   .play-tabs button { min-height: 2.75rem; }
-  .play-open { min-height: 2.75rem; }
+  .play-open { min-height: 2.75rem; display: flex; align-items: center; }
 }
 
-/* The sample log opens on its warning. One row per line and twelve rows reach
-   the error in the compressed text, and show what went from between them. */
-.play[data-sample="logs"] .play-text { white-space: pre; color: var(--muted); }
-.play-key { color: var(--ink); font-weight: 600; }
-.play[data-sample="logs"] .play-columns .play-text { height: 16.275rem; max-height: none; }
+/* The sample log as five rows: what was routine, and the two lines that matter. */
+.log-summary { padding: clamp(1.2rem, 2.5vw, 2rem) 1.5rem; }
+.log-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .9rem; margin: 0 0 1.5rem; color: var(--muted); font-size: var(--home-body); }
+.log-total strong { color: var(--ink); font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 640; line-height: 1.1; letter-spacing: -.02em; }
+.log-total b { margin-left: auto; color: var(--ink); font-size: 1.15rem; font-weight: 640; }
+.log-summary ul { list-style: none; margin: 0; padding: 0; }
+.log-summary li { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; padding: .8rem 0; color: var(--muted); font-size: var(--home-small); line-height: 1.5; }
+.log-summary li > span { flex: none; }
+.log-summary .log-alert { color: var(--ink); border-block: 1px solid var(--line); }
+.log-alert code { min-width: 0; font: 500 .9375rem/1.6 var(--mono); overflow-wrap: anywhere; }
+.log-alert span { font-weight: 640; }
 @media (max-width: 760px) {
-  .play[data-sample="logs"] .play-columns > div:first-child .play-text { height: 10.85rem; }
+  .log-summary { padding-inline: 1rem; }
+  .log-total strong { flex-basis: 100%; }
 }
+
 /* One column: the result comes first. A visitor's own text keeps its place
    above the result, because they have to write it before there is one. */
 @media (max-width: 760px) {
