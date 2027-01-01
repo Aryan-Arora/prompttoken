@@ -763,6 +763,10 @@ A question about a document now works in Hindi, Marathi, Bengali, Assamese, Guja
 
 Four public guides live in `frontend/src/Guides.jsx`: `/prompt-is-too-long`, `/claude-code-compact`, `/prompt-compression` and `/rtk-vs-headroom`. The last one compares Toksnip 0.3.0 with Headroom 0.46.0 on eight LogHub samples (`backend/scripts/compare_headroom.py`, results in `frontend/src/headroomComparison.json`): 34.3% and 35.2% of tokens saved, with 0 and 262 of 373 different problem lines missing from the first reply. Headroom lets the model fetch omitted lines. No model answered questions, and Toksnip was developed on the same logs.
 
+## Sign-up and plan links (2027-01-01)
+
+`/account?mode=signup` opens the Create account form. `/account?plan=pro` and `?plan=team`, first made for the Mac app, are also where the home page's Choose Pro and Choose Team go. The plan stays in the address through sign-in, the form names it, and the plan page puts that plan first. Checkout starts only when its button is pressed.
+
 ## Design audit changes (2026-12-28)
 
 Owner approved the ranked list from a simulated design panel. The home demo no longer counts by itself while someone scrolls: the count plays after they pick a text, compress their own or press replay. The sample log opens on its WARN line in both boxes, and the two findings under it jump to their lines. On phones the compressed text comes before the original for the samples. The receipt starts printing as its slot appears. Pro and Team show "Coming soon" until `/billing/plans` puts them on sale. On Compress, the button and any error sit right under the text box. `/pricing` redirects to `/#pricing` (307, not in the sitemap). Unknown addresses get the prerendered `404.html` with a real 404 status, which needs `routes` instead of `rewrites` in the frontend service of `vercel.json`: with rewrites, Vercel showed its own page.

@@ -640,7 +640,6 @@
   }
 }
 .cp-result-actions { display: flex; align-items: center; gap: .8rem; }
-@media (max-width: 620px) { .cp-result-actions { align-items: flex-end; flex-direction: column; } }
 .cp-room-note { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
 .cp-risk a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 
@@ -755,4 +754,19 @@
 @media (max-width: 420px) {
   .cp-examples { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .cp-examples .button { min-height: 2.75rem; }
+}
+
+/* The shorter text comes first. Counts, method and checks wait in the details below it. */
+.cp-summary { display: flex; flex-wrap: wrap; gap: .2rem .7rem; margin: -.4rem 0 0; color: var(--muted); line-height: 1.5; }
+.cp-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.cp-details { border: 1px solid var(--line); border-radius: .65rem; }
+.cp-details summary { padding: .85rem 1rem; color: var(--muted); font-size: .9rem; font-weight: 650; cursor: pointer; }
+.cp-details summary:hover { color: var(--ink); }
+.cp-details > div { display: grid; gap: 1rem; padding: 0 1rem 1rem; }
+.cp-view { display: none; }
+@media (max-width: 840px) {
+  .cp-view { display: grid; grid-template-columns: 1fr 1fr; padding: .25rem; border: 1px solid var(--line); border-radius: .65rem; }
+  .cp-view button { min-height: 44px; border: 0; border-radius: .45rem; background: none; color: var(--muted); font-weight: 650; }
+  .cp-view button[aria-pressed="true"] { background: var(--surface-raised); color: var(--ink); }
+  .cp-output-grid[data-view="text"] > :last-child, .cp-output-grid[data-view="changes"] > :first-child { display: none; }
 }

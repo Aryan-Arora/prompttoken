@@ -25,6 +25,7 @@ function Hero({ navigate }) {
         <div className="premium-hero-copy">
           <h1 id="home-heading">Make your AI limits <span>last longer.</span></h1>
           <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
+          <a className="button button-primary hero-try" href="/compress" onClick={navigate}>Try it on your text</a>
           <AgentSetup><a href="/compress" onClick={navigate}>Or paste text in the editor</a></AgentSetup>
         </div>
         <Fold />
@@ -203,9 +204,9 @@ function Pricing({ navigate, accounts, signedIn }) {
               <p>{amount} API input tokens per month</p>
               <ul>{features.map(feature => <li key={feature}><Icon name="check" size={15}/>{feature}</li>)}</ul>
               {name === "Free"
-                ? <a className="button button-primary" href={accounts ? "/account" : "/compress?example=logs"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
+                ? <a className="button button-primary" href={!accounts ? "/compress?example=logs" : signedIn ? "/account" : "/account?mode=signup"} onClick={navigate}>{signedIn ? "Dashboard" : "Start free"}</a>
                 : open.includes(name)
-                ? <a className="button button-secondary" href="/account" onClick={navigate}>Choose {name}</a>
+                ? <a className="button button-secondary" href={`/account?plan=${name.toLowerCase()}${signedIn ? "" : "&mode=signup"}`} onClick={navigate}>Choose {name}</a>
                 : <a className="button button-secondary" href="#early-access" onClick={(event) => askFor(event, name)}>Get early access</a>}
             </article>
           );

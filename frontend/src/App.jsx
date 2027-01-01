@@ -4,6 +4,7 @@ import Home from "./Home.jsx";
 import SiteFooter from "./SiteFooter.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
+import { LOG_EXAMPLE, STARTER_TEXT } from "./examples.js";
 import { useAuth } from "./AuthContext.jsx";
 import { initials } from "./initials.js";
 
@@ -52,7 +53,6 @@ const navigation = DESKTOP_BUILD ? pages : pages.filter(({ path }) => path !== "
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
 
-const sample = "Please, kindly summarize the report in order to save time.";
 const fallbackLabels = {
   "gpt-4o": "OpenAI GPT-5.x / GPT-4o (o200k_base)",
   "openai-harmony": "OpenAI gpt-oss (o200k_harmony)",
@@ -69,6 +69,12 @@ function currentPath() {
   return path === "/benchmark" ? "/benchmarks" : path;
 }
 
+// The sign-in form opens differently for "Start free", "Choose Pro" and "Sign in", which share one page.
+function accountRequest() {
+  const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  return `${query.get("mode") || ""}|${query.get("plan") || ""}`;
+}
+
 function Brand() {
   return (
     <>
@@ -82,7 +88,8 @@ export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
   const [path, setPath] = useState(() => initialPath ?? currentPath());
   const [visited, setVisited] = useState(() => [path]);
-  const [text, setDraftText] = useState(sample);
+  const [text, setDraftText] = useState(() => path === "/compress" ? LOG_EXAMPLE : STARTER_TEXT);
+  const [accountKey, setAccountKey] = useState(accountRequest);
   const [spans, setSpans] = useState([]);
   const [tokenizerLabels, setTokenizerLabels] = useState(fallbackLabels);
   const [catalogError, setCatalogError] = useState(false);
@@ -98,7 +105,7 @@ export default function App({ initialPath }) {
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
 
   useEffect(() => {
-    const onPopState = () => setPath(currentPath());
+    const onPopState = () => { setPath(currentPath()); setAccountKey(accountRequest()); };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -165,7 +172,7 @@ export default function App({ initialPath }) {
 
   function openPage({ pathname: next, search = "", hash = "" }) {
     const destination = `${next}${search}${hash}`;
-    if (next === path && !hash && !window.location.hash) {
+    if (next === path && !hash && !window.location.hash && (next !== "/account" || search === window.location.search)) {
       setMenuOpen(false);
       window.scrollTo(0, 0);
       return;
@@ -173,6 +180,7 @@ export default function App({ initialPath }) {
     const anchor = hash.slice(1);
     window.history.pushState(null, "", destination);
     setPath(next);
+    setAccountKey(accountRequest());
     setMenuOpen(false);
     if (anchor) {
       requestAnimationFrame(() => {
@@ -215,10 +223,12 @@ export default function App({ initialPath }) {
               </a>
             ))}
             {!DESKTOP_BUILD && <a href="/#pricing" onClick={navigate}>Pricing</a>}
+            {!DESKTOP_BUILD && authConfigured && !authLoading && !user && <a className="nav-signin" href="/account" onClick={navigate}>Sign in</a>}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
             <div className="header-user">
-              <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+              {!authLoading && !user && <a className="header-signin" href="/account" onClick={navigate}>Sign in</a>}
+              <a className={user ? "header-account" : "button button-primary header-cta"} href={user || authLoading ? "/account" : "/account?mode=signup"} onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
                 {user && <span className="header-account-dot" aria-hidden="true" />}
                 {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
               </a>
@@ -269,7 +279,7 @@ export default function App({ initialPath }) {
           />
         )}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
-        {accountPage && <Account navigate={navigate} restoreText={setText} />}
+        {accountPage && <Account key={accountKey} navigate={navigate} restoreText={setText} />}
         {profilePage && <Profile navigate={navigate} restoreText={setText} />}
         {ownerPage && <Owner navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (

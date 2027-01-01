@@ -37,9 +37,13 @@ Brightline offers three home plans: Basic (100 Mbps, 25 euros a month), Plus (50
 
 Customer question: The outage in my area has lasted since Monday and it is now Thursday. Do I get any credit on my bill?`;
 
+// What the two tools hold before anyone types. Compress opens with the log, because a short sentence has little to cut.
+export const STARTER_TEXT = "Please, kindly summarize the report in order to save time.";
+export const LOG_EXAMPLE = logExample();
+
 export const EXAMPLES = [
   promptExample,
-  { id: "logs", label: "Server log", hint: "Repeated lines collapse; every warning and error stays.", text: logExample() },
+  { id: "logs", label: "Server log", hint: "Repeated lines collapse; every warning and error stays.", text: LOG_EXAMPLE },
   { id: "document", label: "Document + question", hint: "Keeps the sentences that answer the question.", text: DOCUMENT },
   { id: "support", label: "Support-bot prompt", hint: "Check how Auto handles a prompt with multiple constraints.", text: SUPPORT_BOT },
 ];
