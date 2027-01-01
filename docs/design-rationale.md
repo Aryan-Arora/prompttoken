@@ -44,6 +44,6 @@ Chrome measured 7,705 to 4,472 px at 1440 px wide and 9,772 to 6,658 px at 390 p
 - Phone [before](images/homepage-cut/before390.webp) and [after](images/homepage-cut/after390.webp)
 - [Receipt during the cut](images/homepage-cut/offcut.png)
 
-## Agent setup on the home page (2027-01-01)
+## One action at the top of the home page (2027-01-01)
 
-The hero has two actions. "Set up with your agent" copies one line and prints it from a slot, in the same paper as the receipt, so people see what they are about to paste. The slip lies over the page, so nothing moves. The line, its explanation and a second Copy button used to sit there all the time, next to another setup button.
+The main action is a paper ticket, in the same paper as the receipt and the evidence strips. Its perforated stub says Copy. It lifts when pointed at and tears off when pressed, because cutting a piece off is what Toksnip does. The stub comes back after six seconds. People who do not use a coding agent get a quiet link to the editor. The sample log needs no button, because the demo starts right below.

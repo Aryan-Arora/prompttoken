@@ -14,22 +14,18 @@ import "./HomeSections.css";
 import "./HomeMotion.css";
 
 const ICONS = {
-  arrow: <><path d="M5 12h14M14 7l5 5-5 5" /></>,
   check: <path d="m5 12 4 4L19 6" />,
 };
 export function Icon({ name, size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>; }
 
-function Hero({ navigate, showLog }) {
+function Hero({ navigate }) {
   return (
     <section className="premium-hero" aria-labelledby="home-heading">
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
           <h1 id="home-heading">Make your AI limits <span>last longer.</span></h1>
           <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
-          <div className="premium-actions">
-            <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
-            <AgentSetup navigate={navigate} />
-          </div>
+          <AgentSetup><a href="/compress" onClick={navigate}>Or paste text in the editor</a></AgentSetup>
         </div>
         <Fold />
       </div>
@@ -228,11 +224,6 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
   const [draft, setDraft] = useState({ text: "", result: null });
   const [sampleId, setSampleId] = useState("logs");
 
-  function showLog(event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    setSampleId("logs");
-  }
-
   useLayoutEffect(() => {
     // The browser may resolve the fragment before React mounts these sections.
     const section = window.location.hash.slice(1);
@@ -243,7 +234,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
 
   return (
     <div className="premium-home">
-      <Hero navigate={navigate} showLog={showLog} />
+      <Hero navigate={navigate} />
       <Playground sampleId={sampleId} select={setSampleId} draft={draft} setDraft={setDraft}
         navigate={navigate} openDraft={openDraft} />
       <SavingsPreview navigate={navigate} result={draft.result} sampleId={sampleId} />
