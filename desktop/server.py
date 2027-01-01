@@ -20,10 +20,10 @@ HOST = "127.0.0.1"
 SESSION_COOKIE = "toksnip_session"
 # Every path the desktop frontend opens (see frontend/src/App.jsx), so a reload on any of them works.
 PAGES = (
-    "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account", "/activity", "/settings",
+    "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account", "/profile", "/activity", "/plan", "/settings",
     "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
     "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
-    "/claude-code-limit",
+    "/claude-code-limit", "/claude-code-compact", "/prompt-is-too-long", "/prompt-compression", "/rtk-vs-headroom",
 )
 BUNDLED_DATA = Path(__file__).resolve().parent
 

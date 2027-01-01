@@ -189,3 +189,33 @@ def test_a_connected_mac_reads_its_account_and_ends_its_own_key(db):
     assert client.get("/v1/usage", headers=mac).status_code == 401
     still = {"Authorization": f"Bearer {keys['bot']['key']}"}
     assert client.get("/v1/usage", headers=still).status_code == 200  # only the key that was sent ends
+
+
+def test_a_connected_mac_reads_its_plan_but_cannot_buy_one(db, monkeypatch):
+    for name in ("DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "DODO_PRODUCT_PRO"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("TOKSNIP_BILLING_PROVIDER", "dodo")
+    client = TestClient(app)
+    owner = f"owner-{uuid.uuid4()}"
+    as_user(owner)
+    mac = {"Authorization": f"Bearer {client.post('/account/api-keys', json={'name': 'Mac app: Desk'}).json()['key']}"}
+    app.dependency_overrides.clear()
+
+    free = client.get("/v1/plan", headers={**mac, "x-vercel-ip-country": "IN"})
+    assert free.headers["cache-control"] == "private, no-store"
+    body = free.json()
+    assert body["country"] == "IN" and body["currencies"]["usd"] == ["pro"]
+    assert body["mine"] == {"plan": "free", "own_plan": "free", "status": "none", "current_period_end": None,
+                            "can_manage": False, "team_member": False, "monthly_tokens": 2_000_000,
+                            "used_this_month": 0, "shared": False}
+    with psycopg.connect(db) as conn:
+        conn.execute("""INSERT INTO subscriptions (user_id, provider, customer_id, subscription_id, plan, status, current_period_end)
+                        VALUES (%s, 'dodo', 'cus_1', %s, 'pro', 'active', now() + interval '20 days')""", (owner, owner))
+    paid = client.get("/v1/plan", headers=mac).json()["mine"]
+    assert paid["own_plan"] == "pro" and paid["monthly_tokens"] == 50_000_000 and paid["can_manage"] is True
+    assert not any(word in str(paid) for word in ("cus_1", owner))
+
+    assert client.get("/v1/plan").status_code == 401
+    for action in ("checkout", "portal", "cancel"):
+        reply = client.post(f"/account/billing/{action}", json={"plan": "pro"}, headers={**mac, "origin": "https://toksnip.com"})
+        assert reply.status_code in (401, 403, 503)

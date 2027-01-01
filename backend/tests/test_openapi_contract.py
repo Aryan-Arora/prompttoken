@@ -43,6 +43,7 @@ def test_public_http_routes_are_frozen():
         "/tokenizers": ["get"],
         "/v1/compress": ["post"],
         "/v1/key": ["delete"],
+        "/v1/plan": ["get"],
         "/v1/usage": ["get"],
     }
 

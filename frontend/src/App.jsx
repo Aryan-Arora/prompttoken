@@ -38,6 +38,7 @@ const pages = DESKTOP_BUILD ? [
   { path: "/analyze", label: "Analyze" },
   { path: "/activity", label: "Activity" },
   { path: "/benchmarks", label: "Benchmarks" },
+  { path: "/plan", label: "Plan" },
   { path: "/settings", label: "Settings" },
 ] : [
   { path: "/", label: "Overview" },
@@ -46,7 +47,7 @@ const pages = DESKTOP_BUILD ? [
   { path: "/benchmarks", label: "Benchmarks" },
   { path: "/mcp", label: "MCP" },
 ];
-const desktopPaths = DESKTOP_BUILD ? ["/", "/activity", "/settings"] : [];
+const desktopPaths = DESKTOP_BUILD ? ["/", "/activity", "/plan", "/settings"] : [];
 const navigation = DESKTOP_BUILD ? pages : pages.filter(({ path }) => path !== "/");
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };

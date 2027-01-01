@@ -116,6 +116,18 @@ def usage_with_key(days: int = Query(30, ge=1, le=90),
     return {"days": days, "timezone": timezone, "rows": usage.breakdown(key["user_id"], days, timezone)}
 
 
+@router.get("/v1/plan")
+def plan_with_key(response: Response, key: dict = Depends(api_keys.require_api_key),
+                  x_vercel_ip_country: str | None = Header(None, include_in_schema=False)):
+    """This account's plan, its use this month and the plans on sale. Used by the Mac app. Read only:
+    buying and managing a plan need a sign-in on the website."""
+    mine = billing.current(key["user_id"])
+    shown = ("plan", "own_plan", "status", "current_period_end", "can_manage")
+    return {**billing_plans(response, x_vercel_ip_country),
+            "mine": {**{name: mine[name] for name in shown}, "team_member": bool(mine["team_owner"]),
+                     **usage.allowance(key["user_id"])}}
+
+
 @router.delete("/v1/key", status_code=204)
 def revoke_own_key(key: dict = Depends(api_keys.require_api_key)):
     """End the key that was sent. Used when a Mac signs out."""

@@ -138,6 +138,14 @@ def build_router() -> APIRouter:
     def account_state():
         return account.state()
 
+    @router.get("/local/plan")
+    def plan():
+        try:
+            found = account.plan()
+        except account.AccountError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return {**found, "account": account.state()}
+
     @router.put("/local/account")
     def sign_in(body: SignIn):
         """The Mac app hands over the key it keeps in the Keychain. It stays in memory here."""
