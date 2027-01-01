@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import useEntrance from "./useEntrance.js";
 
 const duration = 1150;
 
@@ -18,14 +17,30 @@ function cutsFor(sample, input, result) {
   return parts;
 }
 
+// The warning and error in the sample log are why the rest can go, so both
+// boxes open on the first of them.
+const keyLine = /^.* (?:WARN|ERROR) .*$/m;
+
+export function LogLines({ text }) {
+  return text.split(/^(.* (?:WARN|ERROR) .*)$/m).map((part, i) =>
+    i % 2 ? <span key={i} className="play-key">{part}</span> : part);
+}
+
+export function showKeyLine(region, index = 0) {
+  const line = region.querySelectorAll(".play-key")[index];
+  if (line) region.scrollTop += line.getBoundingClientRect().top - region.getBoundingClientRect().top;
+}
+
 // Only animate a bounded excerpt of long inputs. Reserve each word's original
 // space until switching directly to the complete, server-produced output.
-function sequence(parts) {
+function sequence(parts, skip) {
   const pieces = [];
   let length = 0;
   let removed = 0;
   for (const part of parts) {
-    const text = part.text.slice(0, 1600 - length);
+    const from = Math.min(skip, part.text.length);
+    skip -= from;
+    const text = part.text.slice(from, from + 1600 - length);
     if (part.removed || part.kind === "removed") {
       for (const word of text.match(/\S+\s*|\s+/gu) || []) {
         pieces.push({ text: word, index: removed++ });
@@ -46,14 +61,17 @@ export function Edits({ parts }) {
   });
 }
 
-export default function CompressionOutput({ sample, input, result, showEdits, pending }) {
-  const [panel, phase] = useEntrance(0.7);
+// `play` is set once the visitor picks a text or compresses their own. Scrolling
+// never starts the count: the result is already on screen by then.
+export default function CompressionOutput({ sample, input, result, showEdits, pending, play }) {
+  const panel = useRef(null);
   const [replay, setReplay] = useState(0);
   const played = useRef(-1);
   const [running, setRunning] = useState(false);
   const counter = useRef(null);
   const meter = useRef(null);
   const own = sample.id === "draft";
+  const log = sample.id === "logs";
   const output = own ? result?.compressed : sample.compressed;
   const count = own ? result?.count : sample;
   const before = count?.before;
@@ -63,12 +81,12 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
   const diff = Boolean(result && showEdits);
   const canPlay = saved > 0 && !diff;
   const animation = useMemo(
-    () => (canPlay ? sequence(cutsFor(sample, input, result)) : null),
-    [canPlay, sample, input, result],
+    () => (canPlay ? sequence(cutsFor(sample, input, result), log ? input.search(keyLine) : 0) : null),
+    [canPlay, sample, input, result, log],
   );
 
   useLayoutEffect(() => {
-    if (!canPlay || phase === "waiting" || (phase === "instant" && replay === 0)) return;
+    if (!canPlay || (!play && replay === 0)) return;
     if (played.current === replay) return;
     played.current = replay;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -107,9 +125,13 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
       bar.style.transform = `scaleX(${ratio})`;
       setRunning(false);
     };
-  }, [phase, canPlay, replay, before, after, ratio, saved]);
+  }, [play, canPlay, replay, before, after, ratio, saved]);
 
   const playing = running && canPlay;
+  useLayoutEffect(() => {
+    if (log && !playing) showKeyLine(panel.current.querySelector(".play-text"));
+  }, [log, playing]);
+
   return (
     <div ref={panel} className={playing ? "is-trimming" : ""}>
       <div className="play-label">
@@ -173,7 +195,7 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
           <span key={replay} className="cut-sequence" aria-hidden="true">
             {animation.pieces.map(({ text, index }, i) =>
               index === undefined ? (
-                text
+                log ? <LogLines key={i} text={text} /> : text
               ) : (
                 <del key={i} style={{ animationDelay: `${(index / animation.removed) * (duration - 250)}ms` }}>
                   {text}
@@ -182,7 +204,7 @@ export default function CompressionOutput({ sample, input, result, showEdits, pe
             )}
           </span>
         ) : (
-          output || "All text removed."
+          log ? <LogLines text={output} /> : output || "All text removed."
         )}
       </div>
       {count && (

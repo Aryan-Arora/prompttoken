@@ -327,7 +327,7 @@ def _dodo(path, payload=None, method="POST"):
                              "Content-Type": "application/json", "User-Agent": "toksnip"})
 
 
-def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
+def checkout_url(user_id, email, plan="pro", currency="usd", country=None) -> str:
     if plan not in PAID_PLANS or currency not in CURRENCIES:
         raise HTTPException(status_code=400, detail="Unknown plan.")
     name = provider_for(currency)
@@ -345,8 +345,9 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
         _save(user_id, provider="razorpay", subscription_id=reply["id"], status="incomplete")
         return reply["short_url"]
     if name == "dodo":
-        # No currency or country is sent: Dodo takes the country from the customer and applies the
-        # product's localized price for it (rupees in India).
+        # In India no currency is sent, so Dodo applies the product's India price in rupees. Elsewhere it
+        # would convert dollars to the local currency, so ask for dollars. An unknown country is left to
+        # Dodo: asking for dollars with an Indian address turns the ₹499 price into $5.33.
         payload = {
             "product_cart": [{"product_id": price_id("dodo", plan), "quantity": 1}],
             "metadata": {"user_id": user_id, "plan": plan},
@@ -354,6 +355,8 @@ def checkout_url(user_id, email, plan="pro", currency="usd") -> str:
             "return_url": f"{site_url()}/account?billing=returned",
             "cancel_url": f"{site_url()}/account?billing=cancelled",
         }
+        if country and country.upper() != "IN":
+            payload["billing_currency"] = "USD"
         row = _row(user_id)
         if row and row.get("provider") == "dodo" and row.get("customer_id"):
             payload["customer"] = {"customer_id": row["customer_id"]}
