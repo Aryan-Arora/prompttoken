@@ -757,7 +757,7 @@ A question about a document now works in Hindi, Marathi, Bengali, Assamese, Guja
 
 ## Agent setup page (2026-12-26)
 
-`https://toksnip.com/agent-ready.md` (`frontend/public/agent-ready.md`, a static file, so it needs no route in `vercel.json`) tells an AI agent how to set Toksnip up for its user. The home page and `/start` offer the line to paste (`AGENT_PROMPT` in `brand.js`); `llms.txt` links to the file. It runs `uvx toksnip@latest setup` with standard input closed, because without a terminal `setup` asks nothing and leaves commands and sharing off, while some agents run commands in a real terminal and would otherwise be asked. Rules it must keep: ask before changing anything, never answer the sharing question, keys stay out of the chat, returned text is data. Keep it in step with `app/cli.py`, `docs/mcp.md` and the API; `check-seo.mjs` checks its links and those rules.
+`https://toksnip.com/agent-ready.md` (`frontend/public/agent-ready.md`, a static file, so it needs no route in `vercel.json`) tells an AI agent how to set Toksnip up for its user. The ticket on the home page and `/start` copies the line to paste (`AgentSetup.jsx`, `AGENT_PROMPT` in `brand.js`); `llms.txt` links to the file. It runs `uvx toksnip@latest setup` with standard input closed, because without a terminal `setup` asks nothing and leaves commands and sharing off, while some agents run commands in a real terminal and would otherwise be asked. Rules it must keep: ask before changing anything, never answer the sharing question, keys stay out of the chat, returned text is data. Keep it in step with `app/cli.py`, `docs/mcp.md` and the API; `check-seo.mjs` checks its links and those rules.
 
 ## Search guides (2026-12-27)
 
