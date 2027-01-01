@@ -65,7 +65,8 @@ today's total beside the scissors.
    "Mac app: <Mac name>" and opens `toksnip://connected?state=…&key=…&email=…`. macOS gives that address
    only to the session that asked. The app ignores an answer with another `state`.
 3. The key is kept in the Keychain and handed to the local server, which holds it in memory
-   (`desktop/account.py`). It is used for `GET /v1/usage` and `DELETE /v1/key` on toksnip.com only.
+   (`desktop/account.py`). It is used for `GET /v1/usage`, `GET /v1/plan` and
+   `DELETE /v1/key` on toksnip.com only.
 4. "Sign out" ends the key on the server and removes it from the Keychain. Offline, it is only removed
    from the Mac, and the app says to revoke it on the account page.
 
@@ -74,6 +75,20 @@ new database column. The website and API changes must be live before an app with
 
 Because each build has a new ad-hoc signature, macOS can ask for the Keychain password after an update.
 A Developer ID signature removes that.
+
+## Plans and payment
+
+The Plan page shows the account's plan, this month's API use and the paid plans with their prices. Shortening
+text in the app is free without a limit: a plan only raises the monthly API allowance.
+
+- The app never takes a payment. "Choose Pro", "Choose Team" and "Manage billing" open
+  `toksnip.com/account?plan=pro`, `team` or `manage` in the browser. The person signs in there and pays on the
+  provider's own page. The Mac's key cannot start a checkout or cancel a plan.
+- After "Choose", the app asks for the plan every 10 seconds for up to 20 minutes, and whenever its window
+  comes to the front, so the new plan appears without a restart.
+- Which plans can be bought comes from toksnip.com each time (`GET /billing/plans`, or `GET /v1/plan` when
+  signed in). While checkout is closed the app says "Coming soon" and has no buy button. Opening checkout on
+  the website opens it in every installed app, without an update.
 
 ## Building the app locally
 

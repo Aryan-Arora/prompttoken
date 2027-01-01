@@ -179,7 +179,7 @@ function Pricing({ navigate, accounts, signedIn }) {
           const amountLabel = label.replace(/ a month$/, "");
           return (
             <article key={name}>
-              <h3>{name}</h3>
+              <h3>{name}{name !== "Free" && !open.includes(name) && <span className="pricing-soon">Coming soon</span>}</h3>
               <p className="pricing-price">
                 <strong>{amountLabel}</strong>
                 {label.slice(amountLabel.length)}

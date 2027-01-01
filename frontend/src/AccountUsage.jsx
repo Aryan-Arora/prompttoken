@@ -48,6 +48,7 @@ export function SavingsPanel({ navigate }) {
   const [customPrice, setCustomPrice] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [priceChanges, setPriceChanges] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -61,7 +62,7 @@ export function SavingsPanel({ navigate }) {
       .then((body) => live && setData(body))
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
-  }, [apiFetch, days, settings?.price_per_million]);
+  }, [apiFetch, days, priceChanges]);
 
   useEffect(() => {
     apiFetch("/account/settings")
@@ -85,6 +86,7 @@ export function SavingsPanel({ navigate }) {
       const body = await response.json();
       setSettings((current) => ({ ...current, ...body }));
       setCustomPrice(String(body.price_per_million));
+      if (body.price_per_million !== settings?.price_per_million) setPriceChanges((count) => count + 1);
       if ("weekly_email" in change) track("weekly_email_toggled", { on: change.weekly_email ? "yes" : "no" });
     } catch (issue) {
       setError(issue.message);
@@ -270,7 +272,8 @@ export function ApiKeysPanel() {
 
 const PLAN_NAMES = { free: "Free", pro: "Pro", team: "Team" };
 
-export function PlanPanel() {
+/** `chosen` is the plan picked in the Mac app, if any. Its button comes first. */
+export function PlanPanel({ chosen = "pro" }) {
   const { apiFetch } = useAuth();
   const [state, setState] = useState(null);
   const [catalog, setCatalog] = useState({ plans: [], currencies: { usd: [], inr: [] } });
@@ -290,7 +293,7 @@ export function PlanPanel() {
         if (!r.ok) throw new Error(await readError(r, "Could not load your plan."));
         return r.json();
       }),
-      fetch(`${API_URL}/billing/plans`).then((r) => (r.ok ? r.json() : { plans: [] })),
+      apiFetch("/billing/plans").then((r) => (r.ok ? r.json() : { plans: [] })),
     ])
       .then(([billing, plans]) => {
         if (!live) return;
@@ -335,7 +338,7 @@ export function PlanPanel() {
 
   const currency = catalog.currencies.usd?.length || !catalog.currencies.inr?.length ? "usd" : "inr";
   const open = catalog.currencies[currency] || [];
-  const paid = catalog.plans.filter((p) => p.id !== "free");
+  const paid = catalog.plans.filter((p) => p.id !== "free").sort((a, b) => (b.id === chosen) - (a.id === chosen));
   const ends = state?.current_period_end ? new Date(state.current_period_end).toLocaleDateString() : null;
 
   return (
@@ -363,7 +366,7 @@ export function PlanPanel() {
           <div className="account-plan-actions">
             {state.own_plan === "free" && state.status !== "on_hold" && !state.team_owner && paid.map((plan) => (
               open.includes(plan.id) ? (
-                <button key={plan.id} className={plan.id === "pro" ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
+                <button key={plan.id} className={plan.id === chosen ? "button button-primary" : "button button-secondary"} type="button" disabled={busy}
                   onClick={() => go("/account/billing/checkout", { plan: plan.id, currency })}>
                   {plan.name} · {priceLabel(plan, showsRupees(catalog.country))} · {number(plan.monthly_tokens)} tokens a month{plan.seats > 1 ? ` for up to ${plan.seats} people` : ""}
                 </button>

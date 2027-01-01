@@ -527,3 +527,12 @@ button.an-comparison {
 @media (max-width: 380px) {
   .an-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+.an-notes { max-width: 46rem; margin: clamp(2rem, 5vw, 3.25rem) 0 0; color: var(--muted); line-height: 1.6; }
+.an-notes h2 { color: var(--ink); font-size: 1.3rem; margin: 0 0 1rem; }
+.an-notes dl { margin: 0; }
+.an-notes dl div { padding-block: .8rem; border-top: 1px solid var(--line); }
+.an-notes dt { color: var(--ink); font-weight: 620; }
+.an-notes dd { margin: .2rem 0 0; }
+.an-notes p { margin: 0; padding-top: .9rem; border-top: 1px solid var(--line); }
+.an-notes a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }

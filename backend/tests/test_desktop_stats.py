@@ -58,7 +58,7 @@ class Reply:
     def __init__(self, status, body=None): self.status_code, self.body = status, body
     def json(self): return self.body
 def fake(method, url, **options):
-    sent.append([method, url, options["headers"]["Authorization"] == f"Bearer {KEY}", options["allow_redirects"]])
+    sent.append([method, url, options["headers"].get("Authorization") == f"Bearer {KEY}", options["allow_redirects"]])
     if isinstance(reply["now"], Exception): raise reply["now"]
     return Reply(204) if method == "DELETE" else reply["now"]
 requests.request = fake
@@ -81,6 +81,21 @@ out["revoked"] = c.get("/local/stats?days=7").json()["account"]
 c.put("/local/account", json={"key": KEY, "email": "a@example.com"})
 reply["now"] = requests.ConnectionError()
 out["offline_sign_out"] = [c.delete("/local/account").json(), c.get("/local/account").json()["state"]]
+plans = {"plans": [{"id": "free"}, {"id": "pro"}, {"id": "team"}], "currencies": {"usd": ["pro"], "inr": []}, "country": "IN"}
+sent.clear()
+reply["now"] = Reply(200, plans)
+out["plan_signed_out"] = c.get("/local/plan").json()
+c.put("/local/account", json={"key": KEY, "email": "a@example.com"})
+reply["now"] = Reply(200, {**plans, "mine": {"plan": "pro"}})
+out["plan_signed_in"] = c.get("/local/plan").json()
+out["plan_sent"] = list(sent)
+reply["now"] = Reply(404)
+out["plan_old_server"] = c.get("/local/plan").status_code
+reply["now"] = Reply(200, {"unexpected": True})
+out["plan_odd_answer"] = c.get("/local/plan").status_code
+requests.request = lambda *a, **o: Reply(401) if o["headers"] else Reply(200, plans)
+out["plan_revoked"] = c.get("/local/plan").json()
+requests.request = fake
 (root / "data" / "stats.db").write_bytes(b"damaged" * 200)
 out["damaged"] = c.get("/local/stats").status_code
 out["compress_when_damaged"] = c.post("/compress", json=body).status_code
@@ -174,6 +189,21 @@ def test_account_totals_join_the_macs(out):
 def test_offline_keeps_the_macs_own_counts(out):
     assert out["offline"]["total"]["runs"] == 1
     assert out["offline"]["account"]["state"] == "connected" and out["offline"]["account"]["problem"]
+
+
+def test_plan_shows_what_is_on_sale_and_the_accounts_own(out):
+    signed_out, signed_in, revoked = out["plan_signed_out"], out["plan_signed_in"], out["plan_revoked"]
+    assert {p["id"]: p["on_sale"] for p in signed_out["plans"]} == {"free": False, "pro": True, "team": False}
+    assert signed_out["mine"] is None and signed_out["country"] == "IN"
+    assert signed_in["mine"] == {"plan": "pro"} and signed_in["account"]["state"] == "connected"
+    # Only reads; the key goes nowhere else, and no request is made without need.
+    assert out["plan_sent"] == [["GET", "https://toksnip.com/api/billing/plans", False, False],
+                                ["GET", "https://toksnip.com/api/v1/plan", True, False]]
+    assert revoked["account"]["state"] == "expired" and revoked["mine"] is None and len(revoked["plans"]) == 3
+
+
+def test_a_plan_that_cannot_be_read_is_an_error(out):
+    assert out["plan_old_server"] == out["plan_odd_answer"] == 502
 
 
 def test_sign_out_ends_the_key(out):

@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-27",
+  "tokenizer": "o200k_base",
+  "versions": {
+    "toksnip": "0.3.0",
+    "headroom-ai": "0.46.0"
+  },
+  "settings": "Toksnip log compaction at Medium. Headroom compress() defaults, base install, log as a tool result.",
+  "rows": [
+    {
+      "log": "Apache",
+      "tokens": 64500,
+      "problem_messages": 5,
+      "toksnip": {
+        "tokens": 51621,
+        "saved_pct": 20.0,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 64500,
+        "saved_pct": 0.0,
+        "problem_messages_missing": 0
+      }
+    },
+    {
+      "log": "BGL",
+      "tokens": 141636,
+      "problem_messages": 138,
+      "toksnip": {
+        "tokens": 116298,
+        "saved_pct": 17.9,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 5227,
+        "saved_pct": 96.3,
+        "problem_messages_missing": 123
+      }
+    },
+    {
+      "log": "HDFS",
+      "tokens": 96898,
+      "problem_messages": 2,
+      "toksnip": {
+        "tokens": 40808,
+        "saved_pct": 57.9,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 703,
+        "saved_pct": 99.3,
+        "problem_messages_missing": 0
+      }
+    },
+    {
+      "log": "Linux",
+      "tokens": 86361,
+      "problem_messages": 32,
+      "toksnip": {
+        "tokens": 49033,
+        "saved_pct": 43.2,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 86361,
+        "saved_pct": 0.0,
+        "problem_messages_missing": 0
+      }
+    },
+    {
+      "log": "OpenSSH",
+      "tokens": 84716,
+      "problem_messages": 178,
+      "toksnip": {
+        "tokens": 83726,
+        "saved_pct": 1.2,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 4067,
+        "saved_pct": 95.2,
+        "problem_messages_missing": 139
+      }
+    },
+    {
+      "log": "OpenStack",
+      "tokens": 298335,
+      "problem_messages": 3,
+      "toksnip": {
+        "tokens": 177890,
+        "saved_pct": 40.4,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 277101,
+        "saved_pct": 7.1,
+        "problem_messages_missing": 0
+      }
+    },
+    {
+      "log": "Spark",
+      "tokens": 70536,
+      "problem_messages": 0,
+      "toksnip": {
+        "tokens": 4072,
+        "saved_pct": 94.2,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 69823,
+        "saved_pct": 1.0,
+        "problem_messages_missing": 0
+      }
+    },
+    {
+      "log": "Zookeeper",
+      "tokens": 108318,
+      "problem_messages": 15,
+      "toksnip": {
+        "tokens": 101459,
+        "saved_pct": 6.3,
+        "problem_messages_missing": 0
+      },
+      "headroom": {
+        "tokens": 108283,
+        "saved_pct": 0.0,
+        "problem_messages_missing": 0
+      }
+    }
+  ],
+  "total": {
+    "tokens": 951300,
+    "problem_messages": 373,
+    "toksnip": {
+      "tokens": 624907,
+      "saved_pct": 34.3,
+      "problem_messages_missing": 0
+    },
+    "headroom": {
+      "tokens": 616065,
+      "saved_pct": 35.2,
+      "problem_messages_missing": 262
+    }
+  }
+}

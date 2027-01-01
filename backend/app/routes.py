@@ -116,6 +116,18 @@ def usage_with_key(days: int = Query(30, ge=1, le=90),
     return {"days": days, "timezone": timezone, "rows": usage.breakdown(key["user_id"], days, timezone)}
 
 
+@router.get("/v1/plan")
+def plan_with_key(response: Response, key: dict = Depends(api_keys.require_api_key),
+                  x_vercel_ip_country: str | None = Header(None, include_in_schema=False)):
+    """This account's plan, its use this month and the plans on sale. Used by the Mac app. Read only:
+    buying and managing a plan need a sign-in on the website."""
+    mine = billing.current(key["user_id"])
+    shown = ("plan", "own_plan", "status", "current_period_end", "can_manage")
+    return {**billing_plans(response, x_vercel_ip_country),
+            "mine": {**{name: mine[name] for name in shown}, "team_member": bool(mine["team_owner"]),
+                     **usage.allowance(key["user_id"])}}
+
+
 @router.delete("/v1/key", status_code=204)
 def revoke_own_key(key: dict = Depends(api_keys.require_api_key)):
     """End the key that was sent. Used when a Mac signs out."""
@@ -251,6 +263,42 @@ def account(user: dict = Depends(get_current_user)):
     return {"id": user["sub"], "email": user.get("email"), "owner": owner.is_owner(user["sub"])}
 
 
+@router.get("/account/dashboard")
+def account_dashboard(
+    response: Response,
+    tz: str = Query("UTC", max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$"),
+    user: dict = Depends(get_current_user),
+    x_vercel_ip_country: str | None = Header(None),
+):
+    """Everything the account page shows when it opens, in one answer on one database connection.
+
+    Asking for each part separately woke a server per part. `parts` maps the address of each part to what
+    that address would have answered, so one part that fails leaves the others alone.
+    """
+    response.headers["Cache-Control"] = "private, no-store"
+    parts = {
+        "/account": lambda: account(user),
+        "/account/usage/week": lambda: account_usage_week(tz, user),
+        "/account/usage": lambda: account_usage(30, user),
+        "/account/settings": lambda: get_account_settings(user),
+        "/account/shared-savings": lambda: account_shared_savings(30, user),
+        "/account/api-keys": lambda: list_api_keys(user),
+        "/account/billing": lambda: account_billing(user),
+        "/billing/plans": lambda: billing_plans(response, x_vercel_ip_country),
+        "/account/team": lambda: team_overview(user),
+        "/account/audit": lambda: account_audit(100, None, user),
+        "/account/runs": lambda: account_runs(20, None, user),
+    }
+    answers = {}
+    with saved_runs.one_connection():
+        for path, read in parts.items():
+            try:
+                answers[path] = {"status": 200, "body": read()}
+            except HTTPException as exc:
+                answers[path] = {"status": exc.status_code, "body": {"detail": exc.detail}}
+    return {"parts": answers}
+
+
 @router.delete(
     "/account",
     status_code=204,
@@ -290,8 +338,9 @@ def account_billing(user: dict = Depends(get_current_user)):
 
 
 @router.post("/account/billing/checkout", dependencies=[Depends(require_trusted_browser_origin)])
-def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user)):
-    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency)}
+def start_checkout(req: CheckoutRequest, user: dict = Depends(get_current_user),
+                   x_vercel_ip_country: str | None = Header(None, include_in_schema=False)):
+    return {"url": billing.checkout_url(user["sub"], user.get("email"), req.plan, req.currency, x_vercel_ip_country)}
 
 
 @router.post("/account/billing/portal", dependencies=[Depends(require_trusted_browser_origin)])

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL, friendlyError } from "./api.js";
+import { priceLabel, showsRupees } from "./prices.js";
 import { origin } from "./search.js";
 
 // The Mac app's own screens. They read the counts desktop/stats_api.py keeps on this Mac and, once the
-// person signs in, their account's website and API totals.
+// person signs in, their account's website and API totals and its plan.
 
 const PERIODS = [7, 30, 90];
 const KINDS = {
@@ -387,6 +388,95 @@ function AccountRow() {
   );
 }
 
+const STATUS = {
+  past_due: "The last payment failed. Update your payment method to keep your plan.",
+  on_hold: "Your paid plan is on hold, usually because a payment failed. Open Manage billing to restart it.",
+};
+const planPage = (choice) => `${origin}/account?plan=${choice}`;
+
+function CurrentPlan({ mine, name }) {
+  const limit = mine.monthly_tokens;
+  const used = mine.used_this_month;
+  const ends = mine.own_plan !== "free" && mine.current_period_end && new Date(mine.current_period_end).toLocaleDateString();
+  return (
+    <section className="panel desk-main" aria-labelledby="desk-plan-name">
+      <div className="desk-row">
+        <div>
+          <h2 id="desk-plan-name">{name}{mine.team_member ? " (team member)" : ""}</h2>
+          <p>{STATUS[mine.status] || (ends ? `${mine.status === "canceling" ? "Ends" : "Renews"} on ${ends}.` : "Your current plan.")}</p>
+        </div>
+        {mine.can_manage && <a className="button button-secondary" href={planPage("manage")} target="_blank" rel="noreferrer">Manage billing</a>}
+      </div>
+      <div className="desk-use">
+        <p>{limit ? `${count(used)} of ${count(limit)}` : count(used)} API tokens used this month{mine.shared ? " by your team" : ""}</p>
+        {limit > 0 && <progress value={Math.min(used, limit)} max={limit} aria-label="API tokens used this month" />}
+      </div>
+    </section>
+  );
+}
+
+export function Plan() {
+  const { data, error, reload } = useLocal("/plan");
+  const [before, setBefore] = useState(null); // the plan at the moment the payment page was opened
+  const mine = data?.mine;
+  const changed = before && mine && mine.own_plan !== before;
+  const waiting = Boolean(before) && !changed;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(reload, 10_000);
+    const stop = setTimeout(() => setBefore(null), 20 * 60_000);
+    return () => { clearInterval(timer); clearTimeout(stop); };
+  }, [waiting, reload]);
+
+  const heading = <Heading title="Plan">Shortening text in this app is free and has no limit. A plan sets how many tokens a month your API keys can shorten.</Heading>;
+  if (error) return <>{heading}<Problem message={error} reload={reload} /></>;
+  if (!data) return heading;
+  const nameOf = (id) => data.plans.find((plan) => plan.id === id)?.name || id;
+  const rupees = showsRupees(data.country);
+  const paid = data.plans.filter((plan) => plan.id !== "free");
+  const canChoose = !mine || (mine.own_plan === "free" && !mine.team_member && mine.status !== "on_hold");
+  const anyOnSale = paid.some((plan) => plan.on_sale);
+
+  return (
+    <>
+      {heading}
+      <div role="status" className={waiting || changed ? "workspace-notice" : undefined}>
+        {changed && <p>{mine.own_plan === "free" ? "Your plan is now Free." : `Thank you! You are now on ${nameOf(mine.own_plan)}.`}</p>}
+        {waiting && <p>Finish the payment in your browser. Your new plan shows here within a minute or so.</p>}
+      </div>
+      {mine ? <CurrentPlan mine={mine} name={nameOf(mine.plan)} /> : (
+        <section className="panel desk-row">
+          <div>
+            <h2>{data.account.state === "expired" ? "This Mac was disconnected from your account" : "Not signed in"}</h2>
+            <p>Sign in to see your plan{anyOnSale ? " or choose a new one" : ""}.</p>
+          </div>
+          <button className="button button-primary" type="button" onClick={() => tellApp("sign-in")}>Sign in with your browser</button>
+        </section>
+      )}
+      {canChoose && (
+        <>
+          <div className="desk-cards">
+            {paid.map((plan) => (
+              <section className="panel" key={plan.id} aria-labelledby={`desk-${plan.id}`}>
+                <h2 id={`desk-${plan.id}`}>{plan.name}</h2>
+                <strong className="desk-price">{priceLabel(plan, rupees)}</strong>
+                <p>{count(plan.monthly_tokens)} API tokens a month{plan.seats > 1 ? `, shared by up to ${plan.seats} people` : ""}.</p>
+                {!plan.on_sale ? <span className="hint">Coming soon</span> : mine && (
+                  <a className={`button ${plan.id === "pro" ? "button-primary" : "button-secondary"}`} href={planPage(plan.id)}
+                    target="_blank" rel="noreferrer" onClick={() => setBefore(mine.own_plan)}>Choose {plan.name}</a>
+                )}
+              </section>
+            ))}
+          </div>
+          <p className="hint">{anyOnSale
+            ? "You pay on toksnip.com in your browser, signed in with the same account as here. Your billing country sets the price: rupees in India, US dollars elsewhere. Plans renew monthly until you cancel."
+            : "Paid plans are not on sale yet. Your billing country will set the price: rupees in India, US dollars elsewhere."}</p>
+        </>
+      )}
+    </>
+  );
+}
+
 export function Settings() {
   const { data: stored, error, reload } = useLocal("/settings");
   // A switch moves at once; the next read from the Mac confirms it or puts it back.
@@ -458,7 +548,7 @@ export function Settings() {
 export default function DesktopStats({ path, navigate }) {
   return (
     <div className="desk">
-      {path === "/activity" ? <Runs /> : path === "/settings" ? <Settings /> : <Stats navigate={navigate} />}
+      {path === "/activity" ? <Runs /> : path === "/plan" ? <Plan /> : path === "/settings" ? <Settings /> : <Stats navigate={navigate} />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ says, so keep it equal to the labels here.
 |---|---|
 | Plans and allowances | `backend/app/billing.py` `plans()`: Free (2M API input tokens a month), Pro (50M) and Team (250M shared by up to 5 people); change with `TOKSNIP_FREE_MONTHLY_TOKENS`, `TOKSNIP_PRO_MONTHLY_TOKENS`, `TOKSNIP_TEAM_MONTHLY_TOKENS`, `TOKSNIP_TEAM_SEATS`, and the labels `TOKSNIP_PRO_PRICE_LABEL`, `TOKSNIP_TEAM_PRICE_LABEL` (and `_INR` versions) |
 | Team seats | `backend/app/teams.py`: the owner creates single-use invite links (7 days); members join with their own accounts and share the owner's allowance (`/v1` checks the pooled use). Removing or leaving takes effect at once. Tables in `backend/migrations/006_teams.sql` |
-| Rupees | Each visitor sees one price: rupees in India, dollars elsewhere. `/billing/plans` returns the country Vercel adds to the request (`x-vercel-ip-country`) and is never cached; without it the page uses the device time zone (`frontend/src/prices.js`). A link shows the other price. This is display only: Dodo reads the customer's billing country and charges the product's India price in rupees, with UPI. We send no country or currency. (Razorpay still works for rupees, but the site uses it only when no dollar provider is configured.) Only plans whose price id is set are offered |
+| Rupees | Each visitor sees one price: rupees in India, dollars elsewhere. `/billing/plans` returns the country Vercel adds to the request (`x-vercel-ip-country`) and is never cached; without it the page uses the device time zone (`frontend/src/prices.js`). A link shows the other price. This is display only: Dodo reads the customer's billing country and charges the product's India price in rupees, with UPI. Dodo would convert the dollar price for other countries (£9.45 in the UK), so checkout asks for US dollars when the visitor's country is known and is not India. This needs Adaptive Currency switched on in Dodo; otherwise Dodo ignores it. The customer may still pick another currency on Dodo's page. (Razorpay still works for rupees, but the site uses it only when no dollar provider is configured.) Only plans whose price id is set are offered |
 | Usage limit | `/v1/compress` checks the account's plan allowance (`usage.check_allowance`); 429 with a clear message when used up |
 | Checkout | Account → Plan → Upgrade: `POST /account/billing/checkout` returns the provider's hosted checkout page |
 | Manage billing | `POST /account/billing/portal`: the provider's own page for card changes, invoices and cancelling. Razorpay has no portal, so its subscribers get a Cancel plan button (`POST /account/billing/cancel`, cancels at the end of the paid period) |
@@ -63,7 +63,7 @@ live have separate products, keys and webhooks.
    Then buy and cancel a plan. **Check first that the plan appears on the Account page.** We attach the
    account id to the checkout. If Dodo does not copy it to the subscription (its docs do not say), the
    first `payment.succeeded` webhook links the two. Neither path has run against Dodo itself yet.
-   Test card `4242 4242 4242 4242`, expiry 06/32, CVC 123; test UPI id `success@upi`.
+   Test card `4242 4242 4242 4242`, expiry 06/32, CVC 123 (with an Indian address use `4576 2389 1277 1450`); test UPI id `success@upi`.
 6. The database is shared by Preview and Production, so a test purchase gives that account a real plan.
    Vercel previews ask for a login, which blocks webhooks: add Vercel's
    `x-vercel-protection-bypass` secret to the test webhook address. Use your own account and cancel

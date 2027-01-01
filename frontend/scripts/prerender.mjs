@@ -12,11 +12,11 @@ export async function prerenderSite(config) {
       mode: config.mode, logLevel: "error",
       build: { ssr: "scripts/render.jsx", outDir: temp, copyPublicDir: false, manifest: false },
     });
-    const { pages, origin, render } = await import(pathToFileURL(join(temp, "render.js")));
+    const { GUIDE_DATES, pages, origin, render } = await import(pathToFileURL(join(temp, "render.js")));
     const template = await readFile(join(out, "index.html"), "utf8");
     const manifest = JSON.parse(await readFile(join(out, ".vite/manifest.json"), "utf8"));
     const paths = Object.keys(pages);
-    for (const path of [...paths, "/account", "/owner", "/404"]) {
+    for (const path of [...paths, "/account", "/profile", "/owner", "/404"]) {
       const { head, body } = await render(path);
       const css = routeStyles(manifest, path);
       const page = template.replace("<!-- route-head -->", () => head)
@@ -25,7 +25,7 @@ export async function prerenderSite(config) {
       const filename = path === "/" ? "index.html" : path.slice(1) + ".html";
       await writeFile(join(out, filename), page);
     }
-    const urls = paths.map(path => "  <url><loc>" + origin + path + "</loc></url>").join("\n");
+    const urls = paths.map(path => "  <url><loc>" + origin + path + "</loc>" + (GUIDE_DATES[path] ? "<lastmod>" + GUIDE_DATES[path] + "</lastmod>" : "") + "</url>").join("\n");
     await writeFile(join(out, "sitemap.xml"),
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "\n</urlset>\n");
     await copyFile(join(config.root, "src/measurements.json"), join(out, "measurements.json"));
@@ -39,7 +39,7 @@ export async function prerenderSite(config) {
 // Style the initial route before lazy JS arrives. Follow shared Vite chunks too.
 function routeStyles(manifest, path) {
   const routes = {
-    "/": [], "/account": ["Account"], "/owner": ["Owner"], "/404": [],
+    "/": [], "/account": ["Account"], "/profile": ["Profile"], "/owner": ["Owner"], "/404": [],
     "/analyze": ["Analyze", "WorkspaceGuide"], "/compress": ["Compress", "WorkspaceGuide"],
     "/benchmarks": ["Benchmark"],
   };
