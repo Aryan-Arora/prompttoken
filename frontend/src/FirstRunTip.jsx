@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import "./FirstRunTip.css";
 
 const TIPS = {
@@ -12,28 +11,14 @@ const TIPS = {
   ],
 };
 
-// Shown on the first visit to each page in this browser, then never again.
+// Closed until someone asks, so the tool itself is the first thing on the page.
 export default function FirstRunTip({ page }) {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const key = `toksnip.tip.${page}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, "seen");
-    } catch {
-      return; // Without storage the tip would come back on every visit.
-    }
-    setOpen(true);
-  }, [page]);
-
-  if (!open) return null;
   return (
-    <aside className="first-tip" aria-label="First time here">
+    <details className="first-tip">
+      <summary>{page === "compress" ? "Tips: protect text and check the result" : "Tips: what counting does"}</summary>
       <dl>
         {TIPS[page].map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
       </dl>
-      <button type="button" className="button button-secondary" onClick={() => setOpen(false)}>Got it</button>
-    </aside>
+    </details>
   );
 }

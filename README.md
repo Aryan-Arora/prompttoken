@@ -13,6 +13,8 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 | Document and question | The aggressive setting removed 46.2% of words across 2,000 SQuAD examples and kept the answer text in 92.8%. | Answer presence alone does not measure answer quality. |
 | Maths | Word pruning hurt performance in GSM8K tests. | Auto can leave quantitative prompts unchanged. |
 
+Guides: [fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) · [Claude Code /compact](https://toksnip.com/claude-code-compact) · [what prompt compression is](https://toksnip.com/prompt-compression) · [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom)
+
 [Methods, baselines and negative results](docs/evidence.md) · [Downloadable aggregate measurements](frontend/src/measurements.json)
 
 ## Use Toksnip with Claude Code

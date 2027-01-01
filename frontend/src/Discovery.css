@@ -39,3 +39,5 @@
   .study-grid table, .study-grid td span { font-size: .78rem; }
   .study-options button { padding-inline: .6rem; font-size: .82rem; }
 }
+.study-grid--wrap td { white-space: normal; }
+.info-content .guide-checked { margin-top: 1.75rem; }

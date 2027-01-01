@@ -48,6 +48,7 @@ export function SavingsPanel({ navigate }) {
   const [customPrice, setCustomPrice] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [priceChanges, setPriceChanges] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -61,7 +62,7 @@ export function SavingsPanel({ navigate }) {
       .then((body) => live && setData(body))
       .catch((issue) => live && setError(issue.message));
     return () => { live = false; };
-  }, [apiFetch, days, settings?.price_per_million]);
+  }, [apiFetch, days, priceChanges]);
 
   useEffect(() => {
     apiFetch("/account/settings")
@@ -85,6 +86,7 @@ export function SavingsPanel({ navigate }) {
       const body = await response.json();
       setSettings((current) => ({ ...current, ...body }));
       setCustomPrice(String(body.price_per_million));
+      if (body.price_per_million !== settings?.price_per_million) setPriceChanges((count) => count + 1);
       if ("weekly_email" in change) track("weekly_email_toggled", { on: change.weekly_email ? "yes" : "no" });
     } catch (issue) {
       setError(issue.message);
@@ -290,7 +292,7 @@ export function PlanPanel() {
         if (!r.ok) throw new Error(await readError(r, "Could not load your plan."));
         return r.json();
       }),
-      fetch(`${API_URL}/billing/plans`).then((r) => (r.ok ? r.json() : { plans: [] })),
+      apiFetch("/billing/plans").then((r) => (r.ok ? r.json() : { plans: [] })),
     ])
       .then(([billing, plans]) => {
         if (!live) return;

@@ -26,9 +26,9 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 
 ## Motion
 
-The sculpture folds toward the playground as the visitor scrolls. The playground can replay removals in place. The receipt is the only new entrance animation. Sections stay in normal flow.
+The sculpture folds toward the playground as the visitor scrolls. The playground shows its finished result and plays the removals only after someone picks a text, compresses their own or presses replay. The receipt is the only entrance animation. Sections stay in normal flow.
 
-Once about half the paper is visible, it feeds for 700 ms. The straight top stays in the soft shadow inside the slot. The lower strip stays attached while the visitor reads. Only when the feed has ended and the whole strip has 3rem of falling room does the 150 ms pause begin. A thin line crosses the five-pixel slope for 250 ms. The strip drops and fades over 450 ms. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
+As soon as the slot is on screen, the paper feeds for 700 ms, so nobody scrolls past an empty slot. The straight top stays in the soft shadow inside the slot. The lower strip stays attached while the visitor reads. Only when the feed has ended and the whole strip has 3rem of falling room does the 150 ms pause begin. A thin line crosses the five-pixel slope for 250 ms. The strip drops and fades over 450 ms. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
 
 On very short screens the cut starts while the blade still clears the sticky header. A jump past the paper leaves it finished on return. Focus anywhere in the section, reduced motion and disabled scripting show the finished state. The strip stays hidden for unchanged or longer inputs. Changing the volume just updates the figures.
 

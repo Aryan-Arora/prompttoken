@@ -149,7 +149,7 @@ def test_subscription_lifecycle(account, calls, monkeypatch):
     assert url == "https://test.dodopayments.com/checkouts"
     assert sent["product_cart"] == [{"product_id": "pdt_pro", "quantity": 1}]
     assert sent["metadata"] == {"user_id": account, "plan": "pro"} and sent["customer"] == {"email": "a@example.com"}
-    assert "billing_address" not in sent and "billing_currency" not in sent  # Dodo decides by country
+    assert "billing_address" not in sent and "billing_currency" not in sent  # country unknown: Dodo decides
 
     client.post("/account/billing/checkout", json={"plan": "team"})
     assert calls[1][1]["product_cart"][0]["product_id"] == "pdt_team"
@@ -190,6 +190,15 @@ def test_subscription_lifecycle(account, calls, monkeypatch):
     assert client.get("/account/billing").json()["plan"] == "free"
     client.post("/account/billing/checkout", json={"plan": "pro"})  # buying again reuses the customer
     assert calls[-1][1]["customer"] == {"customer_id": "cus_1"}
+
+
+@needs_db
+@pytest.mark.parametrize("country, currency", [("IN", None), ("GB", "USD"), ("US", "USD")])
+def test_checkout_is_in_dollars_outside_india(account, calls, country, currency):
+    reply = TestClient(app).post("/account/billing/checkout", json={"plan": "pro"},
+                                 headers={"x-vercel-ip-country": country})
+    assert reply.status_code == 200
+    assert calls[0][1].get("billing_currency") == currency
 
 
 @needs_db

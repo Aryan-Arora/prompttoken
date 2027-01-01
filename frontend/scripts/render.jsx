@@ -1,8 +1,8 @@
 import { prerender } from "react-dom/static";
 import Root from "../src/Root.jsx";
-import { pages, origin } from "../src/search.js";
+import { GUIDE_DATES, pages, origin } from "../src/search.js";
 
-export { pages, origin };
+export { GUIDE_DATES, pages, origin };
 
 export async function render(path) {
   // A static HTML file must contain the full route in place, even for larger
