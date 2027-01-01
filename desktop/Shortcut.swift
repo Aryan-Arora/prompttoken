@@ -1,88 +1,164 @@
 import AppKit
 import ApplicationServices
-import Carbon.HIToolbox
+import Carbon.HIToolbox  // kVK_ANSI_C / kVK_ANSI_V key codes
 
-/// ⌘⇧K anywhere: shorten the selected text with the local Toksnip service and put it back.
+/// Runs the Toksnip shortcut: shortens the selected text (or the clipboard) and shows a preview.
 ///
-/// With the Accessibility permission, the shortcut copies the selection, compresses it, pastes the
-/// result over it (⌘Z undoes it in most apps) and then restores the clipboard. Without it, macOS does
-/// not let an app read another app's selection, so the shortcut compresses whatever is on the
-/// clipboard and leaves the result there to paste. Nothing leaves the Mac: the text goes only to the
-/// app's own local service.
+/// With the Accessibility permission, the selection is copied, read, and the clipboard is put back
+/// at once. "Replace" pastes the shorter text over the selection (⌘Z undoes it in most apps).
+/// Without it, macOS does not let Toksnip read another app's selection, so the shortcut reads the
+/// clipboard and only offers "Copy". Nothing leaves the Mac: the text goes only to the app's own local service.
 @MainActor
 final class CompressShortcut {
     /// The local service address and session key, or nil while it is starting.
     var endpoint: () -> (URL, String)? = { nil }
-    private(set) var registered = false
+    let preview = PreviewPanel()
     private var busy = false
-    private let hud = ShortcutHUD()
+    /// Bumped on every run and on cancel, so a stale run does nothing once it is superseded.
+    private var generation = 0
+    private var request: Task<Void, Never>?
     private static let askedForAccessKey = "ToksnipAskedForAccessibility"
+    /// Terminals cannot have a selection replaced by a paste, so only Copy is offered there.
+    private static let terminals: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "dev.warp.Warp",
+        "net.kovidgoyal.kitty", "com.mitchellh.ghostty", "org.alacritty", "com.github.wez.wezterm",
+    ]
 
-    func register() {
-        registered = installHotKey { [weak self] in self?.run() }
+    init() {
+        preview.onLoadingCancelled = { [weak self] in self?.cancel() }
     }
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
 
+    private var keyName: String { HotKeyCenter.shared.current?.display ?? "the shortcut" }
+
     func run() {
         guard !busy else { return }
         guard let (base, key) = endpoint() else {
-            hud.show("Toksnip is still starting. Try again in a moment.")
+            preview.showMessage("Toksnip is still starting. Try again in a moment.", seconds: 3)
             return
         }
         busy = true
+        generation += 1
+        let run = generation
         let trusted = Self.hasAccessibility
         if !trusted { askForAccessibilityOnce() }
-        Task { @MainActor in
-            defer { busy = false }
+        let target = NSWorkspace.shared.frontmostApplication
+        let canReplace = trusted && isReplaceable(target)
+        request = Task { @MainActor in
+            defer {
+                if run == generation {
+                    busy = false
+                    request = nil
+                }
+            }
             let pasteboard = NSPasteboard.general
-            let saved = snapshot(pasteboard)
-            var text: String?
+            var selected: String?
             if trusted {
                 await waitForModifierRelease()
+                let saved = snapshot(pasteboard)
                 let before = pasteboard.changeCount
                 press(CGKeyCode(kVK_ANSI_C))
                 for _ in 0..<25 where pasteboard.changeCount == before {
                     try? await Task.sleep(nanoseconds: 20_000_000)
                 }
-                if pasteboard.changeCount == before {
-                    hud.show("Select some text first, then press ⌘⇧K.")
+                guard run == generation else { return }
+                guard pasteboard.changeCount != before else {
+                    preview.showMessage("Select some text first, then press \(keyName).", seconds: 3)
                     return
                 }
-                text = pasteboard.string(forType: .string)
+                let copied = pasteboard.changeCount
+                selected = pasteboard.string(forType: .string)
+                // Give the user's clipboard back at once, unless they copied something else meanwhile.
+                if pasteboard.changeCount == copied { restore(pasteboard, saved) }
             } else {
-                text = pasteboard.string(forType: .string)
+                selected = pasteboard.string(forType: .string)
             }
-            guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                if trusted { restore(pasteboard, saved) }
-                hud.show(trusted ? "The selection has no text." : "Copy some text first, then press ⌘⇧K.")
+            guard let text = selected, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                preview.showMessage(trusted ? "The selection has no text." : "Copy some text first, then press \(keyName).", seconds: 3)
                 return
             }
-            hud.show("Shortening…", sticky: true)
+
+            preview.showLoading()
             let outcome = await compress(text, base: base, key: key)
+            guard run == generation else { return }
+            // close() hides the "Shortening…" window; showMessage() alone does not.
             switch outcome {
             case .failure(let message):
-                if trusted { restore(pasteboard, saved) }
-                hud.show(message)
+                preview.close()
+                preview.showMessage(message, seconds: 4)
             case .success(let short, let before, let after):
-                guard after < before, short != text else {
-                    if trusted { restore(pasteboard, saved) }
-                    hud.show("Nothing to shorten here.")
+                // An empty result would delete the selection.
+                guard after < before, short != text, !short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    preview.close()
+                    preview.showMessage("Nothing to shorten here.", seconds: 3)
                     return
                 }
                 let saving = "\(Int((100 * Double(before - after) / Double(before)).rounded()))% shorter · \(before) → \(after) tokens"
-                pasteboard.clearContents()
-                pasteboard.setString(short, forType: .string)
-                if trusted {
-                    press(CGKeyCode(kVK_ANSI_V))
-                    try? await Task.sleep(nanoseconds: 600_000_000)
-                    restore(pasteboard, saved)
-                    hud.show("\(saving). ⌘Z undoes it.")
-                } else {
-                    hud.show("\(saving). Copied: paste it with ⌘V.\nAllow Toksnip in Privacy & Security → Accessibility to replace selected text directly.", seconds: 6)
+                let content = PreviewContent(original: text, compressed: short, before: before, after: after)
+                let choice = await preview.show(content, canReplace: canReplace)
+                guard run == generation else { return }
+                switch choice {
+                case .cancel:
+                    break
+                case .copy:
+                    copy(short)
+                    preview.showMessage("\(saving). Copied: paste it with ⌘V.", seconds: 4)
+                case .replace:
+                    await replace(short, saving: saving, target: target, canReplace: canReplace)
                 }
             }
         }
+    }
+
+    /// Esc while the text is being shortened: drop the request. Nothing changes.
+    private func cancel() {
+        guard busy else { return }
+        generation += 1
+        busy = false
+        request?.cancel()
+        request = nil
+        preview.close()
+    }
+
+    // MARK: - Replace and copy
+
+    /// Pastes over the selection if the app the user started from is still in front; otherwise copies.
+    private func replace(_ short: String, saving: String, target: NSRunningApplication?, canReplace: Bool) async {
+        let pasteboard = NSPasteboard.general
+        // The panel has just closed; give the target app time to become key again before we paste.
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        await waitForModifierRelease()
+        guard canReplace, let target, NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
+            copy(short)
+            if let target, canReplace {
+                preview.showMessage("\(saving). \(target.localizedName ?? "The app") is no longer in front. Copied: paste it with ⌘V.", seconds: 5)
+            } else {
+                preview.showMessage("\(saving). Copied: paste it with ⌘V.", seconds: 4)
+            }
+            return
+        }
+        let saved = snapshot(pasteboard)
+        pasteboard.clearContents()
+        pasteboard.setString(short, forType: .string)
+        let ours = pasteboard.changeCount
+        press(CGKeyCode(kVK_ANSI_V))
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        if pasteboard.changeCount == ours { restore(pasteboard, saved) }
+        preview.showMessage("\(saving). ⌘Z undoes it.", seconds: 4)
+    }
+
+    private func copy(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
+    private func isReplaceable(_ app: NSRunningApplication?) -> Bool {
+        guard let app else { return false }
+        if app.processIdentifier == ProcessInfo.processInfo.processIdentifier { return false }
+        guard let id = app.bundleIdentifier else { return true }
+        return !Self.terminals.contains(id)
     }
 
     // MARK: - Local service
@@ -134,7 +210,7 @@ final class CompressShortcut {
         if !items.isEmpty { pasteboard.writeObjects(items) }
     }
 
-    /// Wait until ⌘ and ⇧ from the shortcut are released, so the target app sees a plain ⌘C / ⌘V.
+    /// Wait until the shortcut's modifier keys are released, so the target app sees a plain ⌘C / ⌘V.
     private func waitForModifierRelease() async {
         for _ in 0..<50 {
             if NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty { return }
@@ -156,80 +232,5 @@ final class CompressShortcut {
         UserDefaults.standard.set(true, forKey: Self.askedForAccessKey)
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
-    }
-}
-
-// MARK: - Global hot key (Carbon: works without any permission)
-
-nonisolated(unsafe) private var hotKeyAction: (() -> Void)?
-nonisolated(unsafe) private var hotKeyRef: EventHotKeyRef?
-
-private func installHotKey(_ action: @escaping () -> Void) -> Bool {
-    hotKeyAction = action
-    var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-    let handler: EventHandlerUPP = { _, _, _ in
-        DispatchQueue.main.async { hotKeyAction?() }
-        return noErr
-    }
-    guard InstallEventHandler(GetApplicationEventTarget(), handler, 1, &spec, nil, nil) == noErr else { return false }
-    let id = EventHotKeyID(signature: OSType(0x544B_534E), id: 1)  // "TKSN"
-    return RegisterEventHotKey(UInt32(kVK_ANSI_K), UInt32(cmdKey | shiftKey), id,
-                               GetApplicationEventTarget(), 0, &hotKeyRef) == noErr
-}
-
-// MARK: - Small notice at the top of the screen
-
-@MainActor
-final class ShortcutHUD {
-    private var panel: NSPanel?
-    private let label = NSTextField(wrappingLabelWithString: "")
-    private var hideTimer: Timer?
-
-    func show(_ message: String, sticky: Bool = false, seconds: TimeInterval = 3) {
-        NSLog("Toksnip shortcut: %@", message)
-        let panel = self.panel ?? makePanel()
-        label.stringValue = message
-        let width: CGFloat = 420
-        let size = label.sizeThatFits(NSSize(width: width - 32, height: 400))
-        let height = size.height + 24
-        if let screen = NSScreen.main {
-            let frame = screen.visibleFrame
-            panel.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - height - 16, width: width, height: height), display: true)
-        }
-        panel.alphaValue = 1
-        panel.orderFrontRegardless()
-        hideTimer?.invalidate()
-        if !sticky {
-            hideTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
-                Task { @MainActor in self?.panel?.orderOut(nil) }
-            }
-        }
-    }
-
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.level = .statusBar
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.ignoresMouseEvents = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let box = NSVisualEffectView()
-        box.material = .hudWindow
-        box.state = .active
-        box.wantsLayer = true
-        box.layer?.cornerRadius = 12
-        label.font = .systemFont(ofSize: 13, weight: .medium)
-        label.textColor = .labelColor
-        label.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16),
-            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
-            label.centerYAnchor.constraint(equalTo: box.centerYAnchor),
-        ])
-        panel.contentView = box
-        self.panel = panel
-        return panel
     }
 }
