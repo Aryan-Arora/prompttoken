@@ -9,6 +9,7 @@ const footerGroups = [
       { href: "/compress", label: "Compress" },
       { href: "/log-compressor", label: "Log compressor" },
       { href: "/connect-logs", label: "Loki and Datadog" },
+      { href: "/download", label: "Mac app" },
       { href: "/benchmarks", label: "Benchmarks" },
       { href: "/research", label: "Research" },
     ],
@@ -63,7 +64,7 @@ export default function SiteFooter({ brand, desktop, navigate, path, feedback })
             <div className="site-footer-group" key={title}>
               {!desktop && <h2>{title}</h2>}
               <ul aria-label={desktop ? title : undefined}>
-                {links.filter(link => !desktop || link.href !== "/mcp").map(({ href, label }) => (
+                {links.filter(link => !desktop || !["/download", "/mcp"].includes(link.href)).map(({ href, label }) => (
                   <li key={href}>
                     <a
                       className="site-footer-link"

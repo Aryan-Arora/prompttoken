@@ -36,6 +36,10 @@ export const pages = {
     "Loki and Datadog Logs in Claude With Fewer Tokens | Toksnip",
     "Fetch Grafana Loki or Datadog logs from your terminal or Claude Code, group the repeated lines and check that every distinct warning and error is still there.",
   ],
+  "/download": [
+    "Toksnip for Mac: Shorten Prompts in Claude and ChatGPT",
+    "Press a shortcut in Claude, ChatGPT or any Mac app to see your prompt long and short side by side, then choose which one to use. Free for Apple Silicon.",
+  ],
   "/mcp": [
     "Local MCP Server for Claude Code, Cursor, VS Code | Toksnip",
     "Configure local file and prompt compression with uvx or pip. Copy the setup for your MCP host, verify the connection and review what leaves your computer.",

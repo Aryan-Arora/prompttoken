@@ -21,7 +21,7 @@ if (DESKTOP_BUILD) import("./Desktop.css");
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
-  { path: "/connect-logs", label: "Connect Loki or Datadog" },
+  { path: "/connect-logs", label: "Connect Loki or Datadog" }, { path: "/download", label: "Mac app" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
   { path: "/claude-code-compact", label: "Claude Code /compact" }, { path: "/prompt-is-too-long", label: "Prompt is too long" },
   { path: "/prompt-compression", label: "Prompt compression" }, { path: "/rtk-vs-headroom", label: "RTK vs Headroom" },

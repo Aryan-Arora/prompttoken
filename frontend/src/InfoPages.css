@@ -106,7 +106,7 @@
   font-weight: 650;
 }
 
-.info-content a {
+.info-content a:not(.button) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -194,3 +194,5 @@
   font-size: .875rem;
 }
 #shared-savings { scroll-margin-top: calc(var(--site-header-height, 0rem) + 1.5rem); }
+
+.info-download { margin: .75rem 0 1rem; }
