@@ -4,7 +4,7 @@ import { discovery } from "./Discovery.jsx";
 import { guides } from "./Guides.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
-import { AGENT_PROMPT } from "./brand.js";
+import { AgentSlip } from "./AgentSetup.jsx";
 import "./InfoPages.css";
 
 function ExampleCode({ children }) {
@@ -75,8 +75,8 @@ function GetStarted({ navigate }) {
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
-        <p>The quickest way is to paste this into Claude Code, Codex or Cursor. The page asks your agent to tell you what will change, and wait for your yes, before it sets anything up.</p>
-        <ExampleCode>{AGENT_PROMPT}</ExampleCode>
+        <AgentSlip />
+        <p>Your agent says what will change and waits for your yes before it sets anything up.</p>
         <p>To do it yourself instead:</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>

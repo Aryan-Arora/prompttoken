@@ -7,7 +7,7 @@ import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
 import { priceLabel, showsRupees } from "./prices.js";
-import { AGENT_PROMPT } from "./brand.js";
+import AgentSetup from "./AgentSetup.jsx";
 import measurements from "./measurements.json";
 import "./HomeHero.css";
 import "./HomeSections.css";
@@ -28,14 +28,7 @@ function Hero({ navigate, showLog }) {
           <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
           <div className="premium-actions">
             <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
-            <a className="button button-secondary" href="/mcp" onClick={navigate}>Add to Claude / Cursor</a>
-          </div>
-          <div className="agent-prompt">
-            <p id="agent-prompt-label">Or let your AI agent set it up. Paste this into Claude Code, Codex or Cursor:</p>
-            <div role="group" aria-labelledby="agent-prompt-label">
-              <code>{AGENT_PROMPT}</code>
-              <CopyButton text={AGENT_PROMPT} />
-            </div>
+            <AgentSetup navigate={navigate} />
           </div>
         </div>
         <Fold />
