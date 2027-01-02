@@ -20,6 +20,7 @@ import re
 from functools import lru_cache
 
 from . import compressor, lm_pruner
+from .lm_pruner import sentence_units
 
 CROSS_MODELS = {
     "ce6": "cross-encoder/ms-marco-MiniLM-L-6-v2",
@@ -92,13 +93,6 @@ def relevance(key, query, passages, device=None):
     return tuple(max(0.0, float((vecs[0] * v).sum())) for v in vecs[1:])
 
 
-def sentence_units(text, spans):
-    return [
-        u for u in compressor.sentence_units(text)
-        if u[2].strip() or lm_pruner._overlaps(u[0], u[1], spans)
-    ]
-
-
 def contextualise(units, mode):
     """The text each sentence is scored as. 'lead' adds the paragraph's first sentence (usually
     names the subject), 'prev' adds the previous sentence; both help with 'it' and 'he'."""
@@ -155,28 +149,7 @@ def scores_for(units, query, key, context="none", lex=0.0, neighbour=0.0, hop=0.
 def kept_text(spans, units, scores, ratio, keep_above=None):
     """Drop the lowest-scored sentences up to ratio of the words. With keep_above, a sentence scoring
     at least that is never dropped, so the cut shrinks when everything is relevant."""
-    counts = [len(u[2].split()) for u in units]
-    total, sentence_count = sum(counts), sum(c > 0 for c in counts)
-    locked = [lm_pruner._overlaps(u[0], u[1], spans) for u in units]
-    dropped, dropped_words, ceiling = set(), 0, None
-    for i in sorted(range(len(units)), key=lambda i: (scores[i], -i)):
-        if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
-            continue
-        if keep_above is not None and scores[i] >= keep_above:
-            continue
-        # never drop a sentence that outscored one kept only for lack of budget
-        if ceiling is not None and scores[i] > ceiling:
-            break
-        if dropped_words + counts[i] > ratio * total:
-            ceiling = scores[i]
-            continue
-        dropped.add(i)
-        dropped_words += counts[i]
-    retained = [u for i, u in enumerate(units) if i not in dropped]
-    kept = compressor.join_kept(units, [i not in dropped for i in range(len(units))])
-    if not lm_pruner._overlaps(retained[-1][0], retained[-1][1], spans):
-        kept = re.sub(r"[ \t]+$", "", kept)
-    return kept
+    return lm_pruner.drop_low_scored(units, spans, scores, [len(u[2].split()) for u in units], ratio, keep_above)
 
 
 def drop_lowest(text, spans, units, scores, ratio, keep_above=None):
@@ -185,7 +158,7 @@ def drop_lowest(text, spans, units, scores, ratio, keep_above=None):
 
 def select(text, query, level="medium", protected_spans=(), key="ce6", ratio=None, keep_above=None, **how):
     ratio = lm_pruner.LEVELS[level] if ratio is None else ratio
-    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
+    spans = compressor.merged(protected_spans, text)
     units = sentence_units(text, spans)
     if len(units) <= 1:
         return lm_pruner._protected_result(text, spans, text)

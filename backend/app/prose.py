@@ -58,13 +58,7 @@ _FILLER_RE = re.compile("|".join(_FILLER), re.I)
 
 def instruction_spans(text):
     """Directive sentences (improved.rule_spans) plus sentences that constrain the reply."""
-    spans = improved.rule_spans(text)
-    for m in re.finditer(r"[^.!?\n]+[.!?]*", text):
-        piece = m.group()
-        if piece.strip() and _FORMAT.search(piece):
-            lead = len(piece) - len(piece.lstrip())
-            spans.append({"start": m.start() + lead, "end": m.start() + len(piece.rstrip())})
-    return spans
+    return improved.rule_spans(text) + improved.matching_spans(text, _FORMAT)
 
 
 def _quoted_spans(text):

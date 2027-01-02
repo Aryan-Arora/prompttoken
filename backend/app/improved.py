@@ -34,13 +34,6 @@ _DIRECTIVE = re.compile(
 )
 
 
-def _sentences(text, spans):
-    return [
-        u for u in compressor.sentence_units(text)
-        if u[2].strip() or lm_pruner._overlaps(u[0], u[1], spans)
-    ]
-
-
 def bm25_scores(sentences, query):
     docs = [lm_pruner._terms(s) for s in sentences]
     n = len(docs)
@@ -71,8 +64,8 @@ def with_neighbours(scores, weight=NEIGHBOUR_WEIGHT):
 def select_bm25(text, query, level="medium", protected_spans=(), neighbours=False):
     """Same word budget and rules as lm_pruner.select_sentences, with BM25 ranking."""
     ratio = lm_pruner.LEVELS[level]
-    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
-    units = _sentences(text, spans)
+    spans = compressor.merged(protected_spans, text)
+    units = lm_pruner.sentence_units(text, spans)
     if len(units) <= 1:
         return lm_pruner._protected_result(text, spans, text)
     scores = bm25_scores([u[2] for u in units], query)
@@ -108,15 +101,20 @@ def prune_qlock(text, query, level="medium", protected_spans=(), scorer=lm_prune
     return lm_pruner.prune(text, level, spans, keep_risky=True, scorer=scorer)
 
 
-def rule_spans(text):
-    """Character spans of sentences or lines phrased as directives."""
+def matching_spans(text, pattern):
+    """Character spans of the sentences or lines that match `pattern`, without the space around them."""
     spans = []
     for m in re.finditer(r"[^.!?\n]+[.!?]*", text):
         piece = m.group()
-        if piece.strip() and _DIRECTIVE.search(piece):
+        if piece.strip() and pattern.search(piece):
             lead = len(piece) - len(piece.lstrip())
             spans.append({"start": m.start() + lead, "end": m.start() + len(piece.rstrip())})
     return spans
+
+
+def rule_spans(text):
+    """Character spans of sentences or lines phrased as directives."""
+    return matching_spans(text, _DIRECTIVE)
 
 
 # --- Instruction locking for the live Auto route -------------------------------------------------
