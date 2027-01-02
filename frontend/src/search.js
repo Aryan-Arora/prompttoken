@@ -20,6 +20,10 @@ export const pages = {
     "Claude Code /compact: What It Keeps and Forgets | Toksnip",
     "What /compact keeps and forgets in Claude Code, when auto-compact runs, how to change it with /autocompact, and when /clear or /rewind is better.",
   ],
+  "/claude-code-codex-tokens": [
+    "Claude Code vs Codex Token Usage: How Each Works | Toksnip",
+    "How Claude Code and Codex cache, summarise and cut text, why short questions use many tokens, and how much of a long log reaches the model.",
+  ],
   "/prompt-compression": [
     "Prompt Compression: Methods, Results and Risks | Toksnip",
     "How prompt compression works, how it affected answers in a test of 271 prompts, and which text is worth shortening: logs, documents or instructions.",
@@ -98,6 +102,7 @@ export const pages = {
 // It is shown on the page, in the article data and in the sitemap.
 export const GUIDE_DATES = {
   "/claude-code-compact": "2026-12-27",
+  "/claude-code-codex-tokens": "2027-01-02",
   "/prompt-is-too-long": "2026-12-27",
   "/prompt-compression": "2026-12-27",
   "/rtk-vs-headroom": "2026-12-27",

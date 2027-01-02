@@ -151,7 +151,7 @@ function LimitGuide({ navigate }) {
       <section id="what-counts">
         <h2>What uses up a Claude Code limit?</h2>
         <p>Mostly context. Claude Code sends the full conversation with every request, including the files and logs it has read. Earlier text is re-read from a cache at a lower rate, but <a href="https://code.claude.com/docs/en/costs">it still counts</a>. A long log read early in a session is paid for again on each later turn.</p>
-        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it. In a long session, <a href="/claude-code-compact" onClick={navigate}><code>/compact</code></a> replaces the history with a summary.</p>
+        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it. In a long session, <a href="/claude-code-compact" onClick={navigate}><code>/compact</code></a> replaces the history with a summary. <a href="/claude-code-codex-tokens" onClick={navigate}>How Claude Code and Codex compare</a>.</p>
       </section>
       <section id="shorter-files">
         <h2>Read long files through Toksnip</h2>

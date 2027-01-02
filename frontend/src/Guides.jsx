@@ -1,3 +1,4 @@
+import outputCut from "./agentOutputCut.json";
 import comparison from "./headroomComparison.json";
 import { REPOSITORY_URL, SETUP_COMMAND } from "./brand.js";
 import { GUIDE_DATES } from "./search.js";
@@ -123,6 +124,90 @@ function CompactGuide({ navigate }) {
   );
 }
 
+const CODEX_LOOP = "https://openai.com/index/unrolling-the-codex-agent-loop";
+const codexSource = path => `https://github.com/openai/codex/blob/${outputCut.codex}/codex-rs/${path}`;
+
+function AgentTokens({ navigate }) {
+  const { rows, total } = outputCut;
+  const { rows: logs } = study.logs;
+  const saved = logs.map(row => row.mediumSavedPct);
+  const withProblems = rows.filter(row => row.problems);
+  const cutCount = rows.filter(row => row.toksnip.cut).length;
+  return (
+    <>
+      <section id="short-answer">
+        <h2>How do Claude Code and Codex use tokens?</h2>
+        <p>In much the same way. The model remembers nothing between requests, so both tools send the whole conversation again each time. Three things keep that affordable: a cache for text already sent, a summary when the conversation gets long, and a limit on how much command output gets in.</p>
+        <p>We have not measured which one uses fewer tokens for the same task. It depends on the model, the task and your settings.</p>
+      </section>
+      <section id="short-question">
+        <h2>Why does a short question use so many tokens?</h2>
+        <p>Because the question is the smallest part of the request. Your earlier messages, the files the model read, command output and tool descriptions all go with it. Each time the model uses a tool, another request follows with all of that again.</p>
+        <p>Text that has not changed is read from a cache at a lower price. On many models a cached token costs a tenth of a new one, and on some newer ones less (<a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic</a>, <a href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI</a>). Cheap is not free: at a tenth, 10,000 tokens that stay for 20 more requests cost as much as sending them twice more at full price.</p>
+      </section>
+      <section id="cache-breaks">
+        <h2>What makes the cache stop working?</h2>
+        <p>The cache matches from the start of the request. A change near the beginning means everything after it is processed again at full price, once. Common causes:</p>
+        <ul>
+          <li><strong>Switching models:</strong> in both tools, each model has its own cache.</li>
+          <li><strong>A long break:</strong> Claude Code’s main conversation stays cached for an hour on a subscription, or five minutes with an API key. OpenAI’s API keeps text for at least 30 minutes on its recent models.</li>
+          <li><strong>Changing tools:</strong> OpenAI lists this for Codex. In Claude Code, adding an MCP server usually keeps the cache, because tool details load only when needed.</li>
+        </ul>
+        <p>Some changes are safe. Editing a file keeps the cache in Claude Code. When you change folder or approval mode, Codex tries to add a note at the end instead of rewriting the start. Sources: <a href={DOCS + "prompt-caching"}>Claude Code’s caching page</a> and <a href={CODEX_LOOP}>OpenAI’s description of Codex</a>, from January 2026.</p>
+      </section>
+      <section id="long-conversations">
+        <h2>What happens when the conversation gets long?</h2>
+        <p>Both replace the history with a shorter version, and details can be lost. You can also do it yourself at a good moment.</p>
+        <Table wrap label="Long conversations in Claude Code and Codex" caption="Default behaviour" head={["", "Claude Code", "Codex"]} rows={[
+          ["Shortens by itself", "At about 367,000 tokens on current models", "By 90% of the model’s window"],
+          ["Do it now", "/compact", "/compact"],
+          ["Change the point", "/autocompact 200k", "model_auto_compact_token_limit"],
+          ["Start fresh", "/clear", "/new"],
+          ["See token use", "/usage and /context", "/status"],
+        ]} />
+        <p>The Codex figure comes from <a href={codexSource("protocol/src/openai_models.rs")}>its source code</a>. For Claude Code, see <a href="/claude-code-compact" onClick={navigate}>what the summary keeps</a>.</p>
+      </section>
+      <section id="long-output">
+        <h2>Does the model see all of a long log?</h2>
+        <p>Usually not. Both tools limit what one command can add:</p>
+        <ul>
+          <li><strong>Claude Code:</strong> up to about 30,000 characters. If a successful command prints more, Claude gets <a href={DOCS + "tools-reference#output-limits"}>a preview of up to 2,000 characters</a> and a file it can search.</li>
+          <li><strong>Codex:</strong> about 10,000 tokens by default. It keeps the start and the end and <a href={codexSource("utils/string/src/truncate.rs")}>cuts the middle</a>. You can change this with <code>tool_output_token_limit</code>.</li>
+        </ul>
+        <p>This saves tokens, but the cut ignores what the lines say. We applied Codex’s rule to eight public logs of 2,000 lines and counted the different lines with words such as “error” or “failed”. Of {total.problems}, {total.printed.problems} were left.</p>
+        <Table label="Problem lines left after Codex’s cut" caption={`Different problem lines left · ${outputCut.date} · Spark has none`}
+          head={["Log", "In the log", "Printed in Codex", "Toksnip, then Codex"]}
+          rows={withProblems.map(row => [row.log, row.problems, row.printed.problems, row.toksnipInCodex.problems])} />
+        <p>The last column is a limit of our own tool. Toksnip kept all {total.toksnip.problems} lines, but {cutCount} of the {rows.length} shortened logs were still too long, so Codex’s cut would leave {total.toksnipInCodex.problems}. For a log this size, search for the error or time you need first.</p>
+        <p>We copied the rule from Codex’s source and did not run Codex itself. Agents often search a log instead of printing it, which avoids the cut. <a href={REPOSITORY_URL + "/blob/main/backend/scripts/agent_output_cut.py"}>Run the count yourself</a>.</p>
+      </section>
+      <section id="what-saves">
+        <h2>How much can shortening a log save?</h2>
+        <p>It depends on how much the log repeats. Toksnip took the same eight logs from {number(total.tokens)} to {number(total.toksnip.tokens)} tokens, {(100 * (1 - total.toksnip.tokens / total.tokens)).toFixed(1)}% fewer. Single logs ranged from {Math.min(...saved)}% to {Math.max(...saved)}%. Typed prompts saved about 16%.</p>
+        <p>Three limits apply:</p>
+        <ul>
+          <li>These logs were also used while building Toksnip. <a href="/research#check" onClick={navigate}>Measure your own file</a> with one command.</li>
+          <li>Fewer tokens is not an equal cut in your bill. Much of a session is cached text, and replies are charged separately.</li>
+          <li>We have not tested whether current Claude or GPT models answer as well from the shorter log.</li>
+        </ul>
+      </section>
+      <section id="use-fewer">
+        <h2>How do I use fewer tokens in both?</h2>
+        <ol>
+          <li>Start a new conversation for unrelated work.</li>
+          <li>Choose the model at the start and stay with it.</li>
+          <li>Ask for a search, not a whole file: “find the payment errors after 14:00 in app.log”.</li>
+          <li>Make test commands print failures only.</li>
+          <li>Shorten long text before it enters the conversation. Changing it later breaks the cache.</li>
+          <li>Keep <code>CLAUDE.md</code> or <code>AGENTS.md</code> short, because it goes with every request.</li>
+        </ol>
+        <p>You may not need a tool for this. Anthropic’s guide shows <a href={DOCS + "costs#offload-processing-to-hooks-and-skills"}>a small script</a> that trims test output before Claude reads it. Toksnip is for when you do not know which words to search for: it groups repeated lines and keeps each different error. Try it on <a href="/log-compressor" onClick={navigate}>a sample log</a>.</p>
+      </section>
+      <Checked path="/claude-code-codex-tokens">Limits change between versions. Toksnip is independent and not affiliated with Anthropic or OpenAI.</Checked>
+    </>
+  );
+}
+
 function CompressionGuide({ navigate }) {
   const { prompts } = study;
   const score = value => (100 * value).toFixed(1) + "%";
@@ -232,6 +317,10 @@ export const guides = {
   "/claude-code-compact": {
     title: "Claude Code /compact explained", description: "What the summary keeps, when compaction runs by itself, and when /clear is the better choice.",
     body: CompactGuide, sections: [["what-compact-does", "What it does"], ["what-survives", "What is forgotten"], ["compact-or-clear", "Compact, clear or rewind"], ["auto-compact", "Auto-compact"], ["compact-less", "Compact less often"]],
+  },
+  "/claude-code-codex-tokens": {
+    title: "How Claude Code and Codex use tokens", description: "What each one sends, caches and cuts, and how much of a long log reaches the model.",
+    body: AgentTokens, sections: [["short-answer", "The short answer"], ["short-question", "Short questions"], ["cache-breaks", "When the cache breaks"], ["long-conversations", "Long conversations"], ["long-output", "Long logs"], ["what-saves", "What shortening saves"], ["use-fewer", "Use fewer tokens"]],
   },
   "/prompt-compression": {
     title: "Prompt compression, and when it hurts", description: "How the main methods work, what we measured, and which kinds of text are worth shortening.",
