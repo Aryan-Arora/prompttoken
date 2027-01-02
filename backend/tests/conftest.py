@@ -30,6 +30,8 @@ def neon_auth_tables():
     """The part of Neon's own sign-in schema that account deletion touches, copied from production."""
     url = os.getenv("TEST_DATABASE_URL")
     if not url:
+        # The database tests skip themselves without it, which on CI would look like a pass.
+        assert not os.getenv("GITHUB_ACTIONS"), "TEST_DATABASE_URL is not set"
         return
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute("""

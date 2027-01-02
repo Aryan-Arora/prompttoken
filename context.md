@@ -141,7 +141,7 @@ The public prompt, account, and benchmark-result/run endpoints enforce a 256,000
 
 `GET /health` reports API liveness and `GET /ready` reports whether the API and tokenizer registry are ready. Every response has an `X-Request-ID`. Structured failure logs contain only the request ID, HTTP method, declared route template, status, duration, and exception type; prompt bodies, authorization values, saved-run content, query strings, response bodies, and exception messages are never logged.
 
-The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every push and pull request. A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04; see `docs/ci.md`.
+The repository quality gate runs backend tests and Python dependency audits, the frontend production build and npm audit, and a full-history secret scan on every pull request and on `main`. Since 2027-01-02 it also drives the built site in Chrome against the real API, a throwaway Postgres and a local copy of the sign-in service (`e2e/`). A clean branch run passed and a deliberately failing test turned the gate red on 2026-12-04; see `docs/ci.md`.
 
 GitHub now protects `main` and requires all three quality jobs through a pull request, including for administrators. The Vercel Production Deployment Check cannot be imported until the workflow is merged to the default branch; that final gate remains blocked on the owner's explicit merge approval.
 

@@ -1,8 +1,12 @@
 name: Quality gate
 
+# Pull requests are checked once, merged with main. Running on every push as well made a second copy of
+# each job, and GitHub, short of Mac machines, cancelled one and marked good work as failed.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -61,9 +65,25 @@ jobs:
           python -m pip_audit -r backend/requirements.txt
           python -m pip_audit -r backend/requirements-mcp.txt
 
+  # The browser tests are steps of this job, not a job of their own, because main already requires this one.
   frontend:
     name: Frontend build and dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: toksnip_e2e
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d toksnip_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +95,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -88,6 +110,31 @@ jobs:
       - name: Audit production dependencies
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install the API and the browser tests
+        run: |
+          python -m pip install -r backend/requirements.txt
+          npm ci --prefix e2e
+
+      - name: Use the site in a browser, from sign-up to payment and deletion
+        working-directory: e2e
+        run: npm test
+
+      - name: Keep pictures of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-failures
+          path: e2e/.work/results
+          include-hidden-files: true
+          if-no-files-found: ignore
 
   package:
     name: MCP install on ${{ matrix.os }}
