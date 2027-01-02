@@ -17,18 +17,6 @@ function ExampleCode({ children }) {
   );
 }
 
-export const infoPages = [
-  { path: "/start", label: "Get started" },
-  { path: "/docs", label: "Documentation" },
-  { path: "/support", label: "Support" },
-  { path: "/privacy", label: "Privacy" },
-  { path: "/terms", label: "Terms" },
-  { path: "/refunds", label: "Cancellation and refunds" },
-  { path: "/shipping", label: "Shipping and delivery" },
-  { path: "/contact", label: "Contact" },
-  { path: "/security", label: "Security" },
-];
-
 function PageLink({ href, navigate, children }) {
   return <a href={href} onClick={navigate}>{children}</a>;
 }

@@ -11,7 +11,6 @@ from fastapi import HTTPException
 
 from .saved_runs import connection
 
-APPS = ("claude-code", "codex", "cursor", "mac-app", "other")
 MAX_DAYS_BACK = 31
 MAX_RUNS = 5_000               # per computer, app and day
 MAX_SAVED_PER_RUN = 1_000_000  # the longest log the tools accept is 2 million characters

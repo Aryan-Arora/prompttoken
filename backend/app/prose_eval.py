@@ -9,7 +9,6 @@ Answers are cached in data/ifeval/answers.json, so an interrupted run resumes.
 """
 import argparse
 import json
-import os
 import random
 import sys
 import time
@@ -91,7 +90,6 @@ def build_variants(rows):
     v["whitespace_only"] = [methods_mod._whitespace_perturb(p, 0, i) for i, p in enumerate(prompts)]
     v["rules"] = [compressor.compress(p)["compressed"] for p in prompts]
     v["filler"] = [prose.strip_filler(p) for p in prompts]
-    scorers = {"lm": surprisal, "ll2": prose.ll2_scorer}
     def pruned(level, scorer):
         return [lm_pruner.prune(p, level, [], keep_risky=True, scorer=scorer)["compressed"] for p in prompts]
 

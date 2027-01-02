@@ -14,7 +14,7 @@ import shlex
 import subprocess
 import time
 
-from . import file_reader, local_stats, log_sources, logs, services, share, tokenizers
+from . import file_reader, local_stats, log_sources, logs, services, share
 from ._version import engine_version
 from .sample_log import SAMPLE_NAME, sample_log
 
