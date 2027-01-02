@@ -3,6 +3,7 @@ import { API_URL } from "./api.js";
 import { SETUP_COMMAND } from "./brand.js";
 import SavingsPreview from "./HomeSavings.jsx";
 import Playground from "./Playground.jsx";
+import useEntrance from "./useEntrance.js";
 import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
@@ -55,8 +56,14 @@ const evidence = [
   },
 ];
 
-function Strip({ cut }) {
-  return <div className="evidence-strip" style={{ "--left": `${100 - cut}%` }} aria-hidden="true"><i /></div>;
+function Strip({ cut, order = 0 }) {
+  const [strip, phase] = useEntrance();
+  return (
+    <div className="evidence-strip" ref={strip} data-motion={phase} aria-hidden="true"
+      style={{ "--left": `${100 - cut}%`, "--delay": `${order * 45}ms` }}>
+      <i />
+    </div>
+  );
 }
 
 function Evidence({ navigate }) {
@@ -70,9 +77,9 @@ function Evidence({ navigate }) {
             <h3>{name} <span>{method}</span></h3>
             {strips ? (
               <ul className="evidence-strips">
-                {strips.map((strip) => (
+                {strips.map((strip, index) => (
                   <li key={strip.name}>
-                    <Strip cut={strip.cut} />
+                    <Strip cut={strip.cut} order={index} />
                     {strip.name} <strong>−{strip.cut.toFixed(1)}%</strong>
                   </li>
                 ))}

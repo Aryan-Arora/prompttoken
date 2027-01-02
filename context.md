@@ -8,7 +8,15 @@ A prompt-compression developer tool: paste a prompt, see how it tokenizes across
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
-## Website input checks (2026-12-26)
+## Website opening animation (2027-01-02)
+
+The web build inlines `frontend/src/intro.html` outside the React root. Droplets form the outlined Toksnip name while the first route loads. The Foldcut mark wipes it away when React commits that route inside Suspense, including a lazy workspace. The word gets at least 420 ms from startup, followed by an 865 ms wipe and reveal. The homepage stack starts assembling as the curtain drains. The overlay does not wait for API calls, billing or analytics.
+
+A tap, key or wheel skips it. A six-second fallback releases the page if the bundle stalls. Hash links, reduced motion, disabled scripting, the Mac build and navigation within the SPA bypass the intro. Test with `python3 scripts/check-workspaces.py` from `frontend/` against the local production build on port 5173.
+
+## Website input checks (2026-12-26, updated 2027-01-02)
+
+The prerendered Analyze and Compress prompts are read-only and their submit buttons are disabled until React can preserve edits. Compress loads a linked example before unlocking. This prevents a paste during page startup from reverting to the default sample. The local Chrome check covers the static forms and then exercises both interactive editors.
 
 Transcripts may contain literal chat markers. Analysis, lint and compression count them as ordinary text. GPT counters and fast byte tokenizers now display text from character offsets. When several tokens share a character, earlier pieces can have empty text. Preserve their IDs and the full token count. BERT retains its WordPiece labels.
 
@@ -536,11 +544,13 @@ Owner review later on 2026-12-06 asked for a deeper black/bright-white presentat
 The follow-up product-led pass replaces the generic Analyze, Compress, and Benchmark card row with one interactive product theater. Visitors can switch between a tokenizer comparison, a protected compression diff, and recorded SQuAD evidence without leaving the landing page. The tokenizer counts are API-verified examples; the benchmark preview identifies its baseline, answer model, sample size, seed, and confidence-interval availability. Mode changes use short transform-and-opacity transitions, while reduced-motion users see the same complete information without animation. The theater remains a preview and never presents single-prompt quality as measured evidence.
 7. Write-up, UI redesign, CI, deploy.
 
-## Premium customer experience (2026-12-17, updated 2026-12-26)
+## Premium customer experience (2026-12-17, updated 2027-01-02)
 
 On `feature/frontend-homepage-cut`, the website keeps the home route behind the logo. Pricing goes to `/#pricing`. The Mac app still shows Start. Schibsted Grotesk is self-hosted. The homepage now goes from the hero and playground to the receipt, a three-row evidence table, MCP and REST API setup, flat pricing and early access. This supersedes the product theater and second sticky bar. The Claude Code limit guide is linked from setup. The SQuAD reference-answer check and file are in `/benchmarks#retrieved-passages`. It measures presence only. Prices still use the country or time zone and the live plan labels. Incomplete plan responses keep the printed defaults.
 
-The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. Only the artwork moves. Direct links to `/#playground`, `/#savings`, `/#pricing` and `/#early-access` scroll into position on mount.
+The homepage leads with prompt compression. Thirty SVG plates assemble into the Foldcut mark. A fine pointer controls tilt and reflections. Scrolling folds the stack toward the playground and lights its top edge. The page scrolls normally. The heading and controls stay in place. Direct links to `/#playground`, `/#savings`, `/#pricing` and `/#early-access` scroll into position on mount.
+
+On `feature/frontend-liquid-motion`, a white SVG stream wraps the mark. Tap or hover for a wave, press to compress the plates and scroll to gather them into the playground. This interaction is decorative and sends no data. The demo, volume and integration choices use a white fill. Each evidence strip feeds once to its existing measured length. Reduced motion shows the final state. The browser checks in `frontend/scripts/check-workspaces.py` exercise motion preferences and keyboard selection.
 
 The playground displays precomputed outputs for the three synthetic editor examples. With the GPT-4o tokenizer, rule cleanup saved 14 tokens on the code review prompt (34 → 20), and Auto at Medium saved 1,061 tokens on the log (1,812 → 751) and 131 on the policy (333 → 202). See `frontend/src/promptExample.js` and `frontend/src/sampleOutputs.json`. Run `cd frontend && node scripts/check-home-samples.mjs http://127.0.0.1:8011` with a running API on that port to check exact output, counts and the removal ranges used for log and document playback. Token savings do not measure answer quality. The IFEval benchmark uses a separate method. The support-bot example still triggers the Auto math skip (284 → 284) and remains in the full editor only.
 

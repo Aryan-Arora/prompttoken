@@ -14,6 +14,14 @@ export default defineConfig(({ mode, isSsrBuild, isPreview }) => {
     appType: isPreview && generate ? "mpa" : "spa",
     build: { manifest: generate },
     plugins: [react(), generate && {
+      // Keep the first paint independent of the React bundle and the web font.
+      name: "toksnip-intro",
+      async transformIndexHtml(html) {
+        const intro = await readFile(path.join(config.root, "src/intro.html"), "utf8");
+        return html.replace("<!-- initial-load -->", () => intro);
+      },
+      configResolved(resolved) { config = resolved; },
+    }, generate && {
       name: "toksnip-local-measurements",
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {

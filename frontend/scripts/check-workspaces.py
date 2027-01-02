@@ -21,6 +21,69 @@ def local_only(route):
         })
 
 
+def check_intro(browser):
+    # Hold back the initial route so the test is independent of network speed.
+    page = browser.new_page(reduced_motion="no-preference", viewport={"width": 390, "height": 844})
+    page.route("**/*", local_only)
+    page.add_init_script("""document.addEventListener("toksnip:ready", event => {
+        event.stopImmediatePropagation();
+        window.releaseIntro = () => document.dispatchEvent(new Event("toksnip:ready"));
+    }, { capture: true, once: true })""")
+    page.goto(BASE + "/")
+    page.wait_for_function("typeof window.releaseIntro === 'function'")
+    intro = page.locator("#ts-intro")
+    expect(intro).to_be_visible()
+    expect(intro.locator(".ts-mark")).to_have_css("opacity", "0")
+    page.evaluate("window.releaseIntro()")
+    expect(intro).to_have_count(0)
+    page.locator(".site-menu-toggle").click()
+    page.locator('.site-nav a[href="/analyze"]').click()
+    expect(page.locator("#an-prompt")).to_be_editable()
+    expect(intro).to_have_count(0)
+    page.reload()
+    page.keyboard.press("Escape")
+    expect(intro).to_have_count(0)
+    page.close()
+
+
+def check_home_motion(page):
+    page.goto(BASE + "/")
+    expect(page.locator("#ts-intro")).to_have_count(0)
+    art = page.locator(".fold-art")
+    expect(art).to_be_visible()
+    # The server-rendered page and the reduced-motion UI both show the
+    # finished chart. Wait for hydration before testing the pointer response.
+    expect(page.locator(".evidence-strip").first).to_have_attribute("data-motion", "instant")
+    running = "e => e.getAnimations({subtree: true}).some(a => a.playState === 'running')"
+    expect(art).to_have_css("pointer-events", "none")
+    assert not art.evaluate(running)
+    page.emulate_media(reduced_motion="no-preference")
+    art.click()
+    assert art.locator(".liquid-wave").evaluate(running)
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("""() => !document.querySelector('.fold-art')
+        .getAnimations({subtree:true}).some(a => a.playState === 'running')""")
+    prompt = page.locator(".play-tabs button").filter(has_text="Prompt")
+    prompt.focus()
+    page.keyboard.press("Enter")
+    expect(prompt).to_have_attribute("aria-pressed", "true")
+    assert not prompt.evaluate(running)
+
+
+def check_prerendered_editors(browser):
+    # Vite dev serves an empty shell. In a production build the fields are
+    # visible before scripts load but cannot yet preserve input or submit.
+    static = browser.new_page(java_script_enabled=False)
+    static.route("**/*", local_only)
+    for path, field, form in [("/analyze", "#an-prompt", ".an-workbench"),
+                              ("/compress", "#compress-prompt", ".cp-form")]:
+        static.goto(BASE + path)
+        if static.locator("#root > *").count():
+            expect(static.locator(field)).to_have_attribute("readonly", "")
+            expect(static.locator(form + " [type=submit]")).to_be_disabled()
+    static.close()
+
+
 def check_analyze(page):
     page.goto(BASE + "/analyze")
     page.locator("#an-prompt").fill("Please explain <|endoftext|> 👩🏽‍💻.")
@@ -89,6 +152,9 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(reduced_motion="reduce")
         page.route("**/*", local_only)
+        check_intro(browser)
+        check_home_motion(page)
+        check_prerendered_editors(browser)
         check_analyze(page)
         check_protection(page)
         check_file_switch(page)

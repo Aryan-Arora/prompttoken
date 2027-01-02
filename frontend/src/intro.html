@@ -1,0 +1,153 @@
+<!-- The page underneath is prerendered. This sibling never participates in hydration. -->
+<style>
+  #ts-intro {
+    position: fixed; inset: 0; z-index: 10000;
+    --fringe: clamp(100px, 19vw, 290px);
+    color: #fafaf8; overflow: hidden;
+  }
+  #ts-intro[hidden] { display: none; }
+  #ts-intro .ts-pool {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 48%, #19191c -35%, #060607 64%);
+  }
+  #ts-intro .ts-rim {
+    position: absolute; width: 100%; height: var(--fringe); left: 0; bottom: calc(100% - 1px);
+  }
+  #ts-intro .ts-art {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(72vw, 82vh, 480px); overflow: visible;
+  }
+  #ts-intro .ts-pour { animation: ts-pour 360ms cubic-bezier(.3,.15,.25,1) both; }
+  #ts-intro .ts-rain {
+    transform-box: fill-box; transform-origin: bottom;
+    animation: ts-rain 285ms var(--wait) cubic-bezier(.32,.04,.21,1) both;
+  }
+  #ts-intro .ts-tail {
+    transform-box: fill-box; transform-origin: top center;
+    animation: ts-neck 1280ms var(--wait) cubic-bezier(.4,0,.3,1) infinite both;
+  }
+  #ts-intro .ts-drop {
+    transform-box: fill-box; transform-origin: top center;
+    animation: ts-bead 1280ms var(--wait) cubic-bezier(.45,0,.58,1) infinite both;
+  }
+  #ts-intro .ts-mark { opacity: 0; transform-origin: 380px 160px; }
+  #ts-intro[data-ready] .ts-word { animation: ts-cut 340ms cubic-bezier(.58,0,.2,1) both; }
+  #ts-intro[data-ready] .ts-mark { animation: ts-snip 660ms cubic-bezier(.42,0,.2,1) both; }
+  #ts-intro[data-ready] .ts-pool { animation: ts-drain 510ms 355ms cubic-bezier(.6,0,.35,1) both; }
+  @keyframes ts-pour {
+    from { transform: translateY(-288px); }
+    to { transform: translateY(64px); }
+  }
+  @keyframes ts-rain {
+    from { opacity: 0; transform: translateY(-150px) scale(.55,.7); }
+    35% { opacity: 1; transform: translateY(-3px) scale(.95,1.3); }
+    60% { opacity: 1; transform: scale(.95,.55); }
+    to { opacity: 0; transform: scale(1.3,.03); }
+  }
+  @keyframes ts-neck {
+    0%, 42%, 100% { opacity: 0; transform: scale(1,.02); }
+    17% { opacity: 1; transform: scale(.96,.7); }
+    27% { transform: scale(.68,1.04); }
+  }
+  @keyframes ts-bead {
+    0% { opacity: 0; transform: translateY(-8px) scale(.35); }
+    18% { opacity: 1; transform: translateY(9px) scale(.84,1.3); }
+    38% { opacity: 1; transform: translateY(30px) scale(.9); }
+    61%, 100% { opacity: 0; transform: translateY(94px) scale(.45,.7); }
+  }
+  @keyframes ts-cut {
+    from { clip-path: inset(-100% -100% -100% 0); transform: translateX(0); }
+    to { clip-path: inset(-100% 0 -100% 100%); transform: translateX(-50%); }
+  }
+  @keyframes ts-snip {
+    0% { opacity: 0; transform: translateX(-380px) scale(.38,1.18); }
+    11% { opacity: 1; transform: translateX(-354px) scale(.87,1.05); }
+    51% { opacity: 1; transform: translateX(0) scale(1.11,.91); }
+    64% { opacity: 1; transform: scale(1); }
+    80% { opacity: 1; transform: translateY(20px) scale(.92,1.05); }
+    100% { opacity: 0; transform: translateY(260px) scale(.36,1.35); }
+  }
+  @keyframes ts-drain {
+    to { transform: translateY(calc(100% + var(--fringe))); }
+  }
+  @media (prefers-reduced-motion: reduce) { #ts-intro { display: none; } }
+</style>
+<div id="ts-intro" hidden aria-hidden="true">
+  <div class="ts-pool">
+    <svg class="ts-rim" viewBox="0 0 1200 240" preserveAspectRatio="none" fill="#060607">
+      <defs><path id="ts-edge" d="M0 54Q37 54 37 100V126a21 21 0 0 0 42 0V94c0-64 99-83 99 1v64a33 33 0 0 0 66 0v-29c0-51 63-61 63-11v7a17 17 0 0 0 34 0V84c0-85 125-79 125 10v45a29 29 0 0 0 58 0v-20c0-46 59-44 59 1v67a31 31 0 0 0 62 0V90c0-81 130-91 130 13v5a19 19 0 0 0 38 0V96c0-58 89-69 89 3v63a29 29 0 0 0 58 0V85c0-75 119-67 119 12v14a19 19 0 0 0 38 0v-2c0-60 83-55 83 5V242H0Z"/></defs>
+      <use href="#ts-edge" stroke="#060607" stroke-width="16"/>
+      <use href="#ts-edge" fill="#f8f8f6" stroke="#f8f8f6" stroke-width="10"/>
+      <use href="#ts-edge" transform="translate(0 38) scale(1 .85)"/>
+    </svg>
+  </div>
+  <svg class="ts-art" viewBox="0 0 760 320" fill="currentColor">
+    <defs>
+      <clipPath id="ts-fill">
+        <path class="ts-pour" d="M-10-380H780V280H717c-36 0-33-74-64-74s-18 80-71 80h-29c-65 0-30-61-81-61s-30 96-92 96h-39c-42 0-29-120-75-120s-22 82-67 82h-49c-66 0-21-56-75-56s-14 93-85 93Z"/>
+      </clipPath>
+    </defs>
+    <g class="ts-word">
+      <!-- Drops converge on the T, k, n and i before the ink settles. -->
+      <rect class="ts-rain" style="--wait:0ms" x="64" y="-38" width="24" height="131" rx="12"/>
+      <rect class="ts-rain" style="--wait:34ms" x="263" y="-88" width="20" height="165" rx="10"/>
+      <rect class="ts-rain" style="--wait:60ms" x="486" y="24" width="15" height="107" rx="7.5"/>
+      <rect class="ts-rain" style="--wait:12ms" x="592" y="17" width="19" height="64" rx="9.5"/>
+      <!-- Toksnip, outlined from the bundled Schibsted Grotesk at 760. -->
+      <path clip-path="url(#ts-fill)" d="M60 212V101H11V73H141V101H92V212ZM188 215Q172 215 160 208Q148 201 141 188Q134 176 134 160Q134 144 141 131Q148 119 160 112Q172 105 188 105Q204 105 216 112Q228 119 235 131Q242 144 242 160Q242 176 235 188Q228 201 216 208Q204 215 188 215ZM188 192Q198 192 203 183Q209 175 209 160Q209 145 203 137Q198 128 188 128Q178 128 173 137Q167 145 167 160Q167 175 173 183Q178 192 188 192ZM255 212V67H287V146L325 108H360L322 147L362 212H327L301 169L287 183V212ZM412 215Q400 215 390 211Q379 208 372 201Q364 194 362 182L391 176Q392 184 397 188Q401 192 411 192Q420 192 424 189Q429 186 429 181Q429 177 425 174Q422 171 413 170L404 168Q399 168 392 166Q386 165 380 162Q374 159 370 153Q367 148 367 139Q367 129 372 121Q378 114 388 109Q398 105 411 105Q423 105 433 109Q443 112 450 119Q456 125 458 135L430 141Q430 138 428 134Q426 131 422 129Q419 127 412 127Q405 127 401 130Q398 132 398 137Q398 140 400 142Q403 145 407 146Q411 147 416 148L427 150Q435 151 443 154Q450 157 455 164Q460 170 460 180Q460 191 454 199Q447 207 437 211Q426 215 412 215ZM472 212V108H503V132L502 128Q507 117 516 111Q525 105 537 105Q549 105 557 111Q565 117 568 127Q572 136 572 149V212H540V151Q540 140 537 135Q533 129 525 129Q515 129 510 138Q504 147 504 166V212ZM589 212V108H621V212ZM605 97Q596 97 590 91Q585 86 585 76Q585 67 590 62Q596 56 605 56Q614 56 620 62Q625 67 625 76Q625 86 620 91Q614 97 605 97ZM640 250V108H670V129L670 127Q676 116 684 110Q693 105 705 105Q718 105 727 112Q737 118 742 131Q747 143 747 160Q747 177 742 190Q737 202 727 208Q717 215 704 215Q692 215 683 209Q675 204 669 192L672 192V250ZM692 191Q702 191 708 182Q714 174 714 160Q714 145 708 137Q702 129 692 129Q686 129 681 132Q676 136 673 143Q670 150 670 160Q670 175 677 183Q683 191 692 191Z"/>
+      <g>
+        <path class="ts-tail" style="--wait:150ms" d="M59 210h33c-11 3-8 21-16 21s-6-18-17-21Z"/>
+        <circle class="ts-drop" style="--wait:150ms" cx="76" cy="212" r="9"/>
+        <path class="ts-tail" style="--wait:790ms" d="M398 212h25c-8 4-6 21-13 21s-5-18-12-21Z"/>
+        <circle class="ts-drop" style="--wait:790ms" cx="410" cy="214" r="6"/>
+        <path class="ts-tail" style="--wait:205ms" d="M642 248h31c-11 5-8 21-16 21s-6-17-15-21Z"/>
+        <circle class="ts-drop" style="--wait:205ms" cx="657" cy="249" r="9"/>
+      </g>
+    </g>
+    <g class="ts-mark">
+      <rect stroke="#0f0f10" stroke-width="10" x="304" y="84" width="152" height="152" rx="38"/>
+      <path transform="translate(304 84) scale(1.1875)" fill="#0c0c0e" d="M18 59 59 18h30L70 37h12L43 76H18z M46 89l45-45h19v23l-43 43H38l21-21z"/>
+    </g>
+  </svg>
+</div>
+<script>
+  (() => {
+    const intro = document.getElementById("ts-intro");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches || location.hash) return intro.remove();
+
+    const start = performance.now();
+    const events = new AbortController();
+    const options = { signal: events.signal, once: true };
+    // Never strand the prerendered page behind a failed or very slow bundle.
+    const failSafe = setTimeout(finish, 6000);
+    function reveal() {
+      if (intro.hasAttribute("data-reveal")) return;
+      intro.dataset.reveal = "";
+      document.dispatchEvent(new Event("toksnip:reveal"));
+    }
+    let release;
+    function finish() {
+      events.abort();
+      clearTimeout(release);
+      clearTimeout(failSafe);
+      reveal();
+      intro.remove();
+    }
+
+    intro.hidden = false;
+    for (const key of ["pointerdown", "wheel", "keydown", "pagehide"]) {
+      window.addEventListener(key, finish, { ...options, passive: true });
+    }
+    reduced.addEventListener("change", finish, options);
+    document.addEventListener("toksnip:ready", () => {
+      // Already on screen long enough to read? Start the wipe immediately.
+      release = setTimeout(() => {
+        intro.dataset.ready = "";
+        const pool = intro.querySelector(".ts-pool");
+        pool.addEventListener("animationstart", reveal, options);
+        pool.addEventListener("animationend", finish, options);
+      }, Math.max(0, 420 - (performance.now() - start)));
+    }, options);
+  })();
+</script>
