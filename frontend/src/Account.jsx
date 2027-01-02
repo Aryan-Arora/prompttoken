@@ -1,6 +1,7 @@
 import { track } from "./analytics.js";
 import { ApiKeysPanel, AuditPanel, PlanPanel, SavingsPanel, TeamPanel } from "./AccountUsage.jsx";
 import { useEffect, useState } from "react";
+import SignOutButton from "./SignOutButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { clearResetLink, resetLink } from "./resetLink.js";
 import SignInRefused from "./SignInRefused.jsx";
@@ -123,7 +124,7 @@ export function AuthForm({ navigate, link, onLinkUsed }) {
 }
 
 function SavedWorkspace({ navigate, restoreText }) {
-  const { user, signOut, apiFetch, openDashboard } = useAuth();
+  const { user, apiFetch, openDashboard } = useAuth();
   useState(openDashboard); // before the panels below ask for their parts, and only once
   const [runs, setRuns] = useState([]);
   const [owner, setOwner] = useState(false);
@@ -198,7 +199,7 @@ function SavedWorkspace({ navigate, restoreText }) {
         <div><span>Signed in as</span><strong>{user.name || user.email}</strong><small>{user.name && user.email}</small></div>
         <div className="account-profile-actions">
           <a className="button button-secondary" href="/profile" onClick={navigate}>View profile</a>
-          <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
+          <SignOutButton />
         </div>
       </section>
       <nav className="account-shortcuts" aria-label="Dashboard sections">
@@ -256,7 +257,7 @@ function connectRequest() {
 }
 
 function ConnectMac({ request }) {
-  const { user, apiFetch, signOut } = useAuth();
+  const { user, apiFetch } = useAuth();
   const [status, setStatus] = useState("ask");
   const [error, setError] = useState("");
 
@@ -297,7 +298,7 @@ function ConnectMac({ request }) {
       {error && <p className="account-error" role="alert">{error}</p>}
       <div>
         <button className="button button-primary" type="button" disabled={status === "busy"} onClick={connect}>{status === "busy" ? "Connecting…" : "Connect this Mac"}</button>
-        <button className="button button-secondary" type="button" disabled={status === "busy"} onClick={signOut}>Use another account</button>
+        <SignOutButton disabled={status === "busy"}>Use another account</SignOutButton>
       </div>
     </section>
   );
@@ -310,14 +311,14 @@ function planRequest() {
 }
 
 function PlanOnly({ plan }) {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   return (
     <div className="account-workspace">
       <section className="panel account-profile">
         <div><span>Signed in as</span><strong>{user.email}</strong><small>Use the same account as in the Toksnip app.</small></div>
         <div className="account-profile-actions">
           <a className="button button-secondary" href="/account">Open dashboard</a>
-          <button className="button button-secondary" type="button" onClick={signOut}>Use another account</button>
+          <SignOutButton>Use another account</SignOutButton>
         </div>
       </section>
       <PlanPanel chosen={plan === "team" ? "team" : "pro"} />

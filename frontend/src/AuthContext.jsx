@@ -16,6 +16,34 @@ export function AuthProvider({ children }) {
   // The server turned this session's token down. One message then replaces the same error in every panel.
   const [refused, setRefused] = useState(false);
 
+  const opening = useRef(null);
+  const channel = useRef(null);
+  const [workspace, setWorkspace] = useState(0);
+
+  // Remount the editors too. A hidden Analyze panel, protected spans and a
+  // pending file read must never carry the previous user's work across logout.
+  const clearWorkspace = useCallback(() => {
+    opening.current = null;
+    setSession(null);
+    setRefused(false);
+    setWorkspace(id => id + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user || typeof BroadcastChannel === "undefined") return;
+    const events = new BroadcastChannel("toksnip-session");
+    channel.current = events;
+    events.onmessage = event => {
+      if (event.data === "signed-out") clearWorkspace();
+    };
+    return () => { events.close(); channel.current = null; };
+  }, [session?.user, clearWorkspace]);
+
+  const finishSignOut = useCallback(() => {
+    channel.current?.postMessage("signed-out");
+    clearWorkspace();
+  }, [clearWorkspace]);
+
   const refresh = useCallback(async () => {
     if (!auth) {
       setSession(null);
@@ -86,10 +114,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (auth) await auth.adapter.signOut();
-    setSession(null);
-    setRefused(false);
-  }, []);
+    const result = await auth?.adapter.signOut();
+    if (result?.error) throw new Error("Sign out failed.");
+    finishSignOut();
+  }, [finishSignOut]);
 
   const retrySession = useCallback(() => { setLoading(true); return refresh(); }, [refresh]);
 
@@ -109,7 +137,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   // The account page's first load: one request answers every panel, each part handed out once.
-  const opening = useRef(null);
   const openDashboard = useCallback(() => {
     if (!opening.current?.unused()) opening.current = loadDashboard(request);
   }, [request]);
@@ -147,8 +174,8 @@ export function AuthProvider({ children }) {
 
     // The sign-in is gone on the server; this only clears the browser's cookie.
     try { await auth.adapter.signOut(); } catch { /* there is no session left to end */ }
-    setSession(null);
-  }, [apiFetch, session]);
+    finishSignOut();
+  }, [apiFetch, finishSignOut, session]);
 
   const value = useMemo(() => ({
     configured: authConfigured,
@@ -171,7 +198,7 @@ export function AuthProvider({ children }) {
     optionalToken,
   }), [apiFetch, changeName, changePassword, deleteAccount, loading, openDashboard, optionalToken, refresh, refused, requestReset, resetPassword, retrySession, session, signIn, signOut, signUp]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider key={workspace} value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

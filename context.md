@@ -782,3 +782,7 @@ Opening `/account` after a quiet spell sent 11 requests at once and Vercel start
 ## Checking the savings claim (2027-01-02)
 
 A user doubted a "35%" cut. Nothing on the site promises 35% for every text. The closest figures are 34.3% over eight LogHub logs together (the average of the eight percentages is 35.1%), 33.6% over ten files read through MCP, and 34.6% for medium word pruning, which hurt answers and must not be quoted as a benefit. `frontend/public/check-savings.py` lets anyone repeat the 34.3% with one command (`uv run https://toksnip.com/check-savings.py`) or measure a file of their own. It pins toksnip 0.3.0 and a LogHub commit, and counts with tiktoken directly. `/research#check` explains it. It measures tokens, not answers, and the logs informed development. When the pinned version changes, rerun it and update `headroomComparison.json`, which the page reads its totals from.
+
+## Workspace isolation on sign-out (2027-01-02)
+
+After confirmed sign-out or deletion the auth provider drops the dashboard cache and remounts the workspace. This clears the shared draft, protected spans and hidden analysis panel. Other signed-in tabs on the same origin receive a sign-out event through BroadcastChannel where available. No prompt, token or account identifier is broadcast. A failed sign-out keeps the session visible with an error and retry. Run `python3 frontend/scripts/check-session.py` against the account-enabled local build with synthetic sessions.
