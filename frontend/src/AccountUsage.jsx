@@ -2,16 +2,11 @@ import Activity from "./Activity.jsx";
 import { track } from "./analytics.js";
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
-import { API_URL } from "./api.js";
+import { API_URL, readError } from "./api.js";
 import { priceLabel, showsRupees } from "./prices.js";
 
 function number(value) {
   return Number(value || 0).toLocaleString();
-}
-
-async function readError(response, fallback) {
-  const body = await response.json().catch(() => ({}));
-  return typeof body.detail === "string" ? body.detail : fallback;
 }
 
 function dollars(value) {

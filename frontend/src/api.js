@@ -26,6 +26,22 @@ export function friendlyError(issue, status) {
   return issue?.message || "Something went wrong. Try again.";
 }
 
+// The server's own sentence for a failed request, or `fallback` if it did not send one.
+export async function readError(response, fallback) {
+  const body = await response.json().catch(() => ({}));
+  return typeof body?.detail === "string" ? body.detail : fallback;
+}
+
+// Both the feedback form and the early access form store their message here (backend/app/feedback.py).
+export async function sendFeedback(message, token) {
+  const response = await fetch(`${API_URL}/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(message),
+  });
+  if (!response.ok) throw Object.assign(new Error(await readError(response, "")), { status: response.status });
+}
+
 // Short name for a tokenizer label, e.g. "Llama-style comparison (TinyLlama 1.1B)" -> "Llama-style comparison".
 export function shortTokenizerName(label) {
   return (label || "").replace(/\s*\(.*\)\s*$/, "");
