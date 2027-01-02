@@ -2,18 +2,65 @@
   padding-block: clamp(4rem, 7vw, 6.75rem);
   border-top: 1px solid var(--line);
 }
-.home-evidence table {
-  width: 100%;
-  margin-block: 2.25rem 1.75rem;
-  border-collapse: collapse;
-  text-align: left;
+.home-evidence > p { max-width: 58ch; margin: 1rem 0 0; color: var(--muted); }
+/* Every strip starts at the same length. The cut leaves the measured share. */
+.evidence-groups {
+  --strip-length: 19rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13.5rem 13.5rem;
+  gap: 3rem clamp(2rem, 4vw, 3.5rem);
+  margin-block: 2.75rem 2.25rem;
 }
-.home-evidence tr { border-block: 1px solid var(--line); }
-.home-evidence :is(th, td) { vertical-align: top; padding: 1.5rem 2rem 1.5rem 0; }
-.home-evidence th { width: 25%; font-weight: 650; }
-.home-evidence th span { display: block; color: var(--muted); font-weight: 400; font-size: var(--home-small); }
-.home-evidence td:first-of-type { width: 26%; font-weight: 600; }
-.home-evidence td:last-child { padding-right: 0; color: var(--accent-tertiary); max-width: 54ch; }
+.evidence-groups h3 span { display: block; color: var(--muted); font-weight: 400; font-size: var(--home-small); letter-spacing: 0; }
+.evidence-groups p { margin: .5rem 0 0; max-width: 52ch; color: var(--accent-tertiary); }
+.evidence-groups .evidence-figure { margin-top: 1.5rem; color: var(--ink); font-size: 1.25rem; font-weight: 650; }
+.evidence-strips {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 1.5rem clamp(.5rem, 1.2vw, 1rem);
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.evidence-strips strong { display: block; color: var(--ink); font-size: 1rem; font-weight: 650; }
+.evidence-strip {
+  position: relative;
+  height: var(--strip-length);
+  margin: 1.5rem 0 .75rem;
+  border: 1px dashed #4a4a4e;
+  border-top: 0;
+}
+.evidence-strips .evidence-strip { margin-top: 0; }
+.evidence-strip i {
+  position: absolute;
+  inset: 0 -1px auto;
+  height: var(--left);
+  background: #f2f0e8;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), 0 100%);
+}
+/* Printed lines run past the cut, so the missing part still shows. */
+.evidence-strip::after {
+  content: "";
+  position: absolute;
+  inset: .3rem .65rem 0;
+  background: #77777a;
+  opacity: .45;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 180' preserveAspectRatio='none'%3E%3Crect y='5' width='92' height='2'/%3E%3Crect y='15' width='70' height='2'/%3E%3Crect y='25' width='84' height='2'/%3E%3Crect y='35' width='58' height='2'/%3E%3Crect y='45' width='96' height='2'/%3E%3Crect y='55' width='76' height='2'/%3E%3Crect y='65' width='88' height='2'/%3E%3Crect y='75' width='45' height='2'/%3E%3Crect y='85' width='80' height='2'/%3E%3Crect y='95' width='94' height='2'/%3E%3Crect y='105' width='66' height='2'/%3E%3Crect y='115' width='87' height='2'/%3E%3Crect y='125' width='52' height='2'/%3E%3Crect y='135' width='90' height='2'/%3E%3Crect y='145' width='73' height='2'/%3E%3Crect y='155' width='82' height='2'/%3E%3Crect y='165' width='60' height='2'/%3E%3Crect y='175' width='95' height='2'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.evidence-strip::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -.35rem -.3rem auto;
+  height: .6rem;
+  background: #010101;
+  border: 1px solid #404043;
+  border-radius: 1rem;
+}
 .home-links { display: flex; flex-wrap: wrap; gap: .7rem 2rem; }
 .home-links a, .savings-pitch > a, .pricing-note button, .play-findings a {
   font-weight: 550;
@@ -53,6 +100,17 @@
 }
 .pricing-plans article { display: flex; flex-direction: column; padding: 2rem clamp(1.25rem, 3vw, 3rem); }
 .pricing-plans article + article { border-left: 1px solid var(--line); }
+.pricing-plans h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.pricing-soon {
+  padding: .2rem .5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .4rem;
+  color: var(--accent-tertiary);
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
 .pricing-plans p { margin: 0; color: var(--accent-tertiary); }
 .pricing-plans .pricing-price { margin: .85rem 0 .6rem; color: var(--muted); }
 .pricing-price strong { color: var(--ink); font-size: var(--home-number); overflow-wrap: anywhere; }
@@ -70,18 +128,20 @@
 .pricing-plans .button { margin-top: auto; }
 .pricing-note { margin: 1rem 0 0; color: var(--muted); font-size: var(--home-small); }
 .pricing-note button { border: none; padding: 0; background: none; color: var(--ink); }
+@media (max-width: 1200px) {
+  .evidence-groups { --strip-length: 14rem; grid-template-columns: 1fr 1fr; }
+  .evidence-groups article:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 960px) {
   .pricing-plans article { padding-inline: 1rem; }
   .pricing-plans .button { padding-inline: .6rem; white-space: normal; text-align: center; }
-  .home-evidence :is(th, td) { padding-right: 1rem; }
 }
 @media (max-width: 760px) {
-  .home-evidence table, .home-evidence tbody, .home-evidence tr { display: block; }
-  .home-evidence tr { padding-block: 1.5rem; border-bottom: none; }
-  .home-evidence tr:last-child { border-bottom: 1px solid var(--line); }
-  .home-evidence :is(th, td), .home-evidence td:first-of-type { display: block; width: auto; padding: 0; }
-  .home-evidence th span { display: inline-block; margin-left: .3rem; }
-  .home-evidence td:first-of-type { margin-block: .4rem; color: var(--ink); }
+  .evidence-groups { --strip-length: 8.5rem; grid-template-columns: 100%; }
+  .evidence-groups article:not(:first-child) { display: grid; grid-template-columns: 6.5rem 1fr; grid-template-rows: auto auto 1fr; column-gap: 1.5rem; }
+  .evidence-groups article > .evidence-strip { --strip-length: 12rem; grid-area: 1 / 1 / 4; margin-block: .4rem 0; }
+  .evidence-groups article:not(:first-child) .evidence-figure { margin-top: .75rem; }
+  .evidence-strips { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem .9rem; }
   .home-links { gap: 1rem 1.5rem; }
   .integration-code { flex-direction: column; padding: 1rem; gap: .5rem; }
   .integration-code pre { width: 100%; }

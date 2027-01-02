@@ -11,10 +11,20 @@
 - [Token analyzer](https://toksnip.com/analyze) — Compare tokenizer counts.
 - [Local MCP setup](https://toksnip.com/mcp) — Claude Code, Claude Desktop, Cursor and VS Code. The server returns previews to the host.
 - [Make a Claude Code limit last longer](https://toksnip.com/claude-code-limit) — What uses the limit, measured file-reading savings and when compression does not help.
+- [Fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) — Steps for Claude Code and chat apps, and what to cut from a file that does not fit.
+- [Claude Code /compact](https://toksnip.com/claude-code-compact) — What the summary keeps, when auto-compact runs and when /clear is better.
+- [How Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) — Caching, summaries and output limits in each, and how much of eight long logs gets through.
+- [Prompt compression](https://toksnip.com/prompt-compression) — Methods, measured effect on answers and where it is worth using.
+- [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom) — What each tool shortens, one test on the same logs and outside tests of cost.
+- [LLMLingua vs Toksnip](https://toksnip.com/llmlingua-vs-toksnip) — Which text each one suits, a test on eight logs, and where Toksnip uses LLMLingua-2 itself.
+- [grep vs tail vs Toksnip](https://toksnip.com/grep-vs-log-compression) — Three ways to shorten a log for a model, with tokens left and causes kept.
+- [Prompt caching vs compression](https://toksnip.com/prompt-caching-vs-compression) — When each one saves, and how to use both without breaking the cache.
+- [What Toksnip helps with](https://toksnip.com/how-toksnip-helps) — Four situations, what to do in each, and when another tool is better.
 - [API reference](https://toksnip.com/docs#api) — REST requests, protected spans and response fields.
 
 ## Evidence
 
+- [Check the savings](https://toksnip.com/research#check) — One command repeats the log test or measures your own file on your computer.
 - [Prompt quality](https://toksnip.com/research#prompts) — IFEval baseline, paired intervals and negative results.
 - [Log measurements](https://toksnip.com/research#logs) — Fixed LogHub samples and limitations.
 - [MCP file-reading costs](https://toksnip.com/research#mcp) — Tool inputs and replies, excluding the tool description.

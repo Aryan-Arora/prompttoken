@@ -16,12 +16,31 @@ const footerGroups = [
   {
     title: "Resources",
     links: [
+      { href: "/how-toksnip-helps", label: "What it helps with" },
       { href: "/start", label: "Get started" },
       { href: "/docs", label: "Documentation" },
-      { href: "/claude-code-limit", label: "Claude Code limit" },
       { href: "/mcp", label: "MCP setup" },
       { href: "/support", label: "Support" },
       { href: REPOSITORY_URL, label: "GitHub" },
+    ],
+  },
+  {
+    title: "Guides",
+    links: [
+      { href: "/claude-code-limit", label: "Claude Code limit" },
+      { href: "/claude-code-compact", label: "Claude Code /compact" },
+      { href: "/claude-code-codex-tokens", label: "Claude Code vs Codex tokens" },
+      { href: "/prompt-is-too-long", label: "Prompt is too long" },
+      { href: "/prompt-compression", label: "Prompt compression" },
+    ],
+  },
+  {
+    title: "Compare",
+    links: [
+      { href: "/rtk-vs-headroom", label: "RTK vs Headroom" },
+      { href: "/llmlingua-vs-toksnip", label: "LLMLingua vs Toksnip" },
+      { href: "/grep-vs-log-compression", label: "grep vs Toksnip" },
+      { href: "/prompt-caching-vs-compression", label: "Caching vs compression" },
     ],
   },
   {
@@ -38,7 +57,7 @@ const footerGroups = [
 ];
 
 export default function SiteFooter({ brand, desktop, navigate, path, feedback }) {
-  const groups = desktop ? footerGroups.slice(1) : footerGroups;
+  const groups = desktop ? footerGroups.filter(({ title }) => !["Product", "Guides", "Compare"].includes(title)) : footerGroups;
 
   return (
     <footer className={desktop ? "site-footer site-footer--compact" : "site-footer"}>
@@ -54,7 +73,7 @@ export default function SiteFooter({ brand, desktop, navigate, path, feedback })
             <div className="site-footer-group" key={title}>
               {!desktop && <h2>{title}</h2>}
               <ul aria-label={desktop ? title : undefined}>
-                {links.filter(link => !desktop || !["/mcp", "/claude-code-limit"].includes(link.href)).map(({ href, label }) => (
+                {links.filter(link => !desktop || link.href !== "/mcp").map(({ href, label }) => (
                   <li key={href}>
                     <a
                       className="site-footer-link"

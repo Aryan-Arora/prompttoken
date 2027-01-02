@@ -7,35 +7,25 @@ import Fold from "./Fold.jsx";
 import CopyButton from "./CopyButton.jsx";
 import EarlyAccess from "./EarlyAccess.jsx";
 import { priceLabel, showsRupees } from "./prices.js";
-import { AGENT_PROMPT } from "./brand.js";
+import AgentSetup from "./AgentSetup.jsx";
+import measurements from "./measurements.json";
 import "./HomeHero.css";
 import "./HomeSections.css";
 import "./HomeMotion.css";
 
 const ICONS = {
-  arrow: <><path d="M5 12h14M14 7l5 5-5 5" /></>,
   check: <path d="m5 12 4 4L19 6" />,
 };
 export function Icon({ name, size=20 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>; }
 
-function Hero({ navigate, showLog }) {
+function Hero({ navigate }) {
   return (
     <section className="premium-hero" aria-labelledby="home-heading">
       <div className="hero-inner site-width">
         <div className="premium-hero-copy">
           <h1 id="home-heading">Make your AI limits <span>last longer.</span></h1>
           <p>Fit more into ChatGPT, Claude, Gemini or any other model. Trim logs, prompts and documents before you send them, protect critical instructions and review every edit.</p>
-          <div className="premium-actions">
-            <a className="button button-primary" href="#playground" onClick={showLog}>Try a sample log <Icon name="arrow" size={18}/></a>
-            <a className="button button-secondary" href="/mcp" onClick={navigate}>Add to Claude / Cursor</a>
-          </div>
-          <div className="agent-prompt">
-            <p id="agent-prompt-label">Or let your AI agent set it up. Paste this into Claude Code, Codex or Cursor:</p>
-            <div role="group" aria-labelledby="agent-prompt-label">
-              <code>{AGENT_PROMPT}</code>
-              <CopyButton text={AGENT_PROMPT} />
-            </div>
-          </div>
+          <AgentSetup><a href="/compress" onClick={navigate}>Or paste text in the editor</a></AgentSetup>
         </div>
         <Fold />
       </div>
@@ -43,31 +33,58 @@ function Hero({ navigate, showLog }) {
   );
 }
 
+// Same results as /benchmarks. The logs run from the longest strip to the shortest.
+const evidence = [
+  {
+    name: "Logs", method: "Medium", figure: "1.2–94.2% fewer tokens",
+    note: "Repeated lines shrink the most. Every distinct warning and error survived in eight samples.",
+    strips: measurements.logs.rows
+      .map(({ name, mediumSavedPct }) => ({ name, cut: mediumSavedPct }))
+      .sort((a, b) => a.cut - b.cut),
+  },
+  {
+    name: "Written instructions", method: "Light LLMLingua-2", figure: "16.4% fewer tokens",
+    note: "The model kept 101% of its original score (95% interval 93–112%), so the test couldn't rule out a loss.",
+    cut: 16.4,
+  },
+  {
+    name: "Retrieved passages", method: "Aggressive", figure: "46.2% fewer words",
+    note: "The reference answer was still in the text for 92.8% of 2,000 questions. This doesn't measure answer quality.",
+    cut: 46.2,
+  },
+];
+
+function Strip({ cut }) {
+  return <div className="evidence-strip" style={{ "--left": `${100 - cut}%` }} aria-hidden="true"><i /></div>;
+}
+
 function Evidence({ navigate }) {
   return (
     <section className="home-evidence site-width" aria-labelledby="proof-title">
       <h2 id="proof-title">How much you can cut depends on the text.</h2>
-      <table aria-labelledby="proof-title">
-        <tbody>
-          <tr>
-            <th scope="row">Logs <span>Medium</span></th>
-            <td>1.2–94.2% fewer tokens</td>
-            <td>Repeated lines shrink the most. Every distinct warning and error survived in eight samples.</td>
-          </tr>
-          <tr>
-            <th scope="row">Written instructions <span>Light LLMLingua-2</span></th>
-            <td>16.4% fewer tokens</td>
-            <td>The model kept 101% of its original score (95% interval 93–112%), so the test couldn't rule out a loss.</td>
-          </tr>
-          <tr>
-            <th scope="row">Retrieved passages <span>Aggressive</span></th>
-            <td>46.2% fewer words</td>
-            <td>The reference answer was still in the text for 92.8% of 2,000 questions. This doesn't measure answer quality.</td>
-          </tr>
-        </tbody>
-      </table>
+      <p>Every strip started at the same length. The paper is what was left to send.</p>
+      <div className="evidence-groups">
+        {evidence.map(({ name, method, figure, note, strips, cut }) => (
+          <article key={name}>
+            <h3>{name} <span>{method}</span></h3>
+            {strips ? (
+              <ul className="evidence-strips">
+                {strips.map((strip) => (
+                  <li key={strip.name}>
+                    <Strip cut={strip.cut} />
+                    {strip.name} <strong>−{strip.cut.toFixed(1)}%</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : <Strip cut={cut} />}
+            <p className="evidence-figure">{figure}</p>
+            <p>{note}</p>
+          </article>
+        ))}
+      </div>
       <div className="home-links">
         <a href="/benchmarks" onClick={navigate}>Compare methods</a>
+        <a href="/research#check" onClick={navigate}>Check it on your own files</a>
         <a href="/research" onClick={navigate}>Read the study</a>
       </div>
     </section>
@@ -137,7 +154,9 @@ function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
   const [prices, setPrices] = useState(PRICES);
   const [rupees, setRupees] = useState(false); // the prerendered page is the same for every country
-  const [onSale, setOnSale] = useState([]);
+  // Checkout is open, so the page sells both plans from the start, also when the request below is slow or
+  // fails. A reply without a plan, as when checkout is closed, brings back "Coming soon" and the form.
+  const [onSale, setOnSale] = useState(["Pro", "Team"]);
   const open = accounts ? onSale : []; // buying needs an account
 
   useLayoutEffect(() => setRupees(showsRupees()), []);
@@ -152,7 +171,7 @@ function Pricing({ navigate, accounts, signedIn }) {
         setRupees(showsRupees(body.country));
         setOnSale(body.plans.filter((p) => Object.values(body.currencies ?? {}).some((ids) => ids.includes(p.id))).map((p) => p.name));
       })
-      .catch(() => {}); // keep the printed prices and the early access form
+      .catch(() => {}); // keep the printed prices and buttons
     return () => controller.abort();
   }, []);
 
@@ -179,7 +198,7 @@ function Pricing({ navigate, accounts, signedIn }) {
           const amountLabel = label.replace(/ a month$/, "");
           return (
             <article key={name}>
-              <h3>{name}</h3>
+              <h3>{name}{name !== "Free" && !open.includes(name) && <span className="pricing-soon">Coming soon</span>}</h3>
               <p className="pricing-price">
                 <strong>{amountLabel}</strong>
                 {label.slice(amountLabel.length)}
@@ -208,11 +227,6 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
   const [draft, setDraft] = useState({ text: "", result: null });
   const [sampleId, setSampleId] = useState("logs");
 
-  function showLog(event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    setSampleId("logs");
-  }
-
   useLayoutEffect(() => {
     // The browser may resolve the fragment before React mounts these sections.
     const section = window.location.hash.slice(1);
@@ -223,7 +237,7 @@ export default function Home({ navigate, accounts, signedIn, openDraft }) {
 
   return (
     <div className="premium-home">
-      <Hero navigate={navigate} showLog={showLog} />
+      <Hero navigate={navigate} />
       <Playground sampleId={sampleId} select={setSampleId} draft={draft} setDraft={setDraft}
         navigate={navigate} openDraft={openDraft} />
       <SavingsPreview navigate={navigate} result={draft.result} sampleId={sampleId} />

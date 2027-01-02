@@ -13,6 +13,10 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 | Document and question | The aggressive setting removed 46.2% of words across 2,000 SQuAD examples and kept the answer text in 92.8%. | Answer presence alone does not measure answer quality. |
 | Maths | Word pruning hurt performance in GSM8K tests. | Auto can leave quantitative prompts unchanged. |
 
+Guides: [fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) · [Claude Code /compact](https://toksnip.com/claude-code-compact) · [how Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) · [what prompt compression is](https://toksnip.com/prompt-compression) · [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom) · [LLMLingua vs Toksnip](https://toksnip.com/llmlingua-vs-toksnip) · [grep vs log compression](https://toksnip.com/grep-vs-log-compression) · [prompt caching vs compression](https://toksnip.com/prompt-caching-vs-compression) · [what Toksnip helps with](https://toksnip.com/how-toksnip-helps)
+
+**Check it yourself:** `uv run https://toksnip.com/check-savings.py` repeats the log test on your computer (34.3% fewer tokens over all eight logs). Add a file name to measure your own text. The logs were also used while building Toksnip, so your own files are the better test.
+
 [Methods, baselines and negative results](docs/evidence.md) · [Downloadable aggregate measurements](frontend/src/measurements.json)
 
 ## Use Toksnip with Claude Code
@@ -40,7 +44,7 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 - **MCP server for Claude, Cursor and VS Code** — In [ten fixed examples](backend/results/mcp_file_tool_savings.json), file text totaled 960,013 tokens. Tool arguments and replies totaled 637,923 (33.6% fewer), excluding roughly 300 tokens of tool description. This comparison uses o200k_base and measures token counts only. [Setup instructions](docs/mcp.md)
 - **Log integrations:** `toksnip-logs` pulls from Grafana Loki, Datadog or an OpenTelemetry pipeline
   and prints the compacted logs; the MCP server can fetch them itself. [Setup page](https://toksnip.com/connect-logs), [full guide](docs/log-integrations.md)
-- **Mac app (build from source, no download yet):** select text anywhere and press **⌘⇧K** to replace it with a shorter version.
+- **Mac app (Apple Silicon, macOS 14 or later):** type or select text in any app and press a shortcut you choose. A preview shows the long and the short version side by side, and you choose which one to use. [docs/mac-app.md](docs/mac-app.md)
 
 ## Architecture
 
@@ -96,7 +100,7 @@ npm ci --prefix frontend
 open desktop/dist/Toksnip.app
 ```
 
-The app bundles Python and starts its own local backend. It opens with the 3D Analyze and Compress cards and includes Benchmarks. The default token counters are bundled for offline use. Optional tokenizers, language models, and datasets can download files on first use. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
+The app bundles Python and starts its own local backend. It opens on your stats (counts kept on this Mac only) and includes Compress, Analyze and Benchmarks. The default token counters are bundled for offline use. Optional tokenizers can download files on first use. The app leaves out PyTorch, so the methods that need a language model and new benchmark runs need the full local setup. `bash desktop/make-dmg.sh` turns the app into a disk image. Saved desktop runs are stored in `~/Library/Application Support/Toksnip/results`.
 
 ## What's here
 
