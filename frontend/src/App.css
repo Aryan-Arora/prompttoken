@@ -159,6 +159,48 @@ button:disabled, select:disabled { cursor: not-allowed; }
 .button-primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
+
+/* The same white stream as the home illustration, reduced to a single
+   bead in navigation and a silver wake behind primary action labels. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .site-nav:not(.is-open) a:not([aria-current]) { position: relative; }
+  .site-nav:not(.is-open) a:not([aria-current])::after {
+    content: "";
+    position: absolute;
+    inset: auto 25% 2px;
+    height: 2px;
+    background: var(--ink);
+    border-radius: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-3px) scale(.12, 2);
+    transition: opacity 150ms, transform 240ms var(--ease-out);
+  }
+  .site-nav:not(.is-open) a:not([aria-current]):hover::after {
+    transform: none;
+    opacity: 1;
+  }
+  :is(.site-header, .workspace, .premium-home) .button-primary {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+  :is(.site-header, .workspace, .premium-home) .button-primary::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -80% -15%;
+    pointer-events: none;
+    background: linear-gradient(104deg, transparent 30%, #b9bbc2 43%, white 48%, #dedfe4 52%, transparent 65%);
+    border-radius: 50%;
+    transform: translateX(-100%) rotate(-18deg);
+  }
+  :is(.site-header, .workspace, .premium-home) .button-primary:hover:not(:disabled)::before {
+    transform: translateX(100%) rotate(12deg);
+    transition: transform 520ms var(--ease-out);
+  }
+}
+
 .button-secondary { color: var(--ink); background: var(--surface); border-color: var(--line); }
 .button-secondary:hover:not(:disabled) { border-color: var(--accent-secondary); background: var(--surface-hover); }
 .copy-button {

@@ -73,7 +73,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .fold-assemble { animation: stack-plates 620ms var(--ease-out) backwards; }
   @media (hover: hover) and (pointer: fine) {
-    .fold-art { pointer-events: auto; }
     .fold-tilt, .fold-glint { transition: transform 200ms var(--ease-out), opacity 200ms ease; }
   }
 }
@@ -86,6 +85,7 @@
   .premium-home { --home-h1: min(11.1cqw, 4rem); }
   .fold-art { position: relative; top: auto; right: auto; height: auto; overflow: clip; width: min(85%, 24rem); margin: .5rem auto 0; }
   .fold-travel { height: auto; }
+  .fold-tilt { padding-block: 5%; }
   .premium-hero { background: radial-gradient(ellipse 65% 45% at 50% 77%, #1b1b1e, transparent); }
 }
 @media (max-width: 540px) {

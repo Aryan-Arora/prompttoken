@@ -1,4 +1,5 @@
 import { memo, useId, useLayoutEffect, useRef } from "react";
+import LiquidOrbit from "./LiquidOrbit.jsx";
 
 // Each leaf is projected onto the same oblique plane. Vary the twist along
 // the stack and shift just the leaves as the visitor scrolls past the hero.
@@ -26,9 +27,26 @@ function Fold() {
     const travel = root.querySelector(".fold-travel");
     const tilt = root.querySelector(".fold-tilt");
     const glint = root.querySelector(".fold-glint");
+    const orbits = root.querySelectorAll(".liquid-orbit");
+    const currents = root.querySelectorAll(".liquid-response");
+    const wave = root.querySelector(".liquid-wave");
     const plates = root.querySelectorAll(".fold-leaf");
     const track = document.querySelector("#playground .play-signal");
-    let frame, lastProgress, mouse;
+    let frame, lastProgress, mouse, sweep;
+
+    // One crest per interaction. Ignore pointer jitter and cancel a running
+    // sweep immediately when the visitor switches to reduced motion.
+    function ripple(event) {
+      if (!motion.matches || lastProgress > 0.35 || !wave.animate) return;
+      if (sweep?.playState === "running") return;
+      if (event?.type === "pointerenter" && (!pointer.matches || event.pointerType === "touch")) return;
+      sweep = wave.animate([
+        { transform: "rotate(178deg)", opacity: 0 },
+        { opacity: 1, offset: .16 },
+        { opacity: 1, offset: .77 },
+        { transform: "rotate(-4deg)", opacity: 0 },
+      ], { duration: event ? 1100 : 1700, delay: event ? 0 : 560, easing: "cubic-bezier(.32,.06,.26,1)" });
+    }
 
     function update() {
       frame = null;
@@ -47,6 +65,11 @@ function Fold() {
         const scale = 1 - 0.87 * slide;
         travel.style.transform = `translateY(${(slide * box.height) / 2}px) scale(${scale})`;
         travel.style.opacity = String(Math.min(1, (1 - progress) * 9));
+        // Gather the stream around the stack before it enters the playground.
+        for (const orbit of orbits) {
+          orbit.style.transform = `rotate(${-42 * slide}deg) scale(${1 - .46 * close}, ${1 - .28 * close})`;
+          orbit.style.opacity = String(Math.max(0, 1 - slide * 1.5));
+        }
         plates.forEach((plate, i) => {
           const { depth } = leaves[i];
           plate.style.transform = `translate(${-depth * 278 * close}px,${depth * 110 * close}px)`;
@@ -61,6 +84,10 @@ function Fold() {
       const x = point ? (2 * (mouse.x - box.left)) / box.width - 1 : 0;
       const y = point ? (2 * (mouse.y - box.top)) / box.height - 1 : 0;
       tilt.style.transform = `perspective(900px) rotateX(${-y * 9}deg) rotateY(${x * 12}deg)`;
+      // The water lags behind the solid plates as the viewing angle changes.
+      for (const current of currents) {
+        current.style.transform = `rotate(${x * 6}deg) scaleY(${1 + y * .1})`;
+      }
       glint.style.transform = `translate(${x * 145}px, ${y * 80}px)`;
       glint.style.opacity = point ? "1" : "0";
     }
@@ -73,6 +100,7 @@ function Fold() {
       schedule();
     }
     function reset() {
+      if (!motion.matches) sweep?.cancel();
       mouse = null;
       lastProgress = null;
       schedule();
@@ -82,12 +110,18 @@ function Fold() {
     resize.observe(root);
     motion.addEventListener("change", reset);
     pointer.addEventListener("change", reset);
+    root.addEventListener("pointerenter", ripple);
+    root.addEventListener("click", ripple);
     root.addEventListener("pointermove", aim);
     root.addEventListener("pointerleave", reset);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", reset);
     update();
+    ripple();
     return () => {
+      sweep?.cancel();
+      root.removeEventListener("pointerenter", ripple);
+      root.removeEventListener("click", ripple);
       resize.disconnect();
       motion.removeEventListener("change", reset);
       pointer.removeEventListener("change", reset);
@@ -147,11 +181,12 @@ function Fold() {
               <rect id={id + "-leaf"} x="-132" y="-132" width="264" height="264" rx="35" />
               <path id={id + "-mark"} d="M18 59 59 18h30L70 37h12L43 76H18z M46 89l45-45h19v23l-43 43H38l21-21z" />
             </defs>
+            <LiquidOrbit />
             {leaves.map(({ x, y, angle, depth, shine }, i) => {
               const front = i === leaves.length - 1;
               return (
                 <g key={i} transform={`translate(${x} ${y})`}>
-                  <g className="fold-leaf">
+                  <g className="fold-leaf" style={{ "--press": `${-128 * depth}px ${50 * depth}px` }}>
                     <g
                       className="fold-assemble"
                       style={{
@@ -214,6 +249,7 @@ function Fold() {
                 </g>
               );
             })}
+            <LiquidOrbit near />
           </svg>
         </div>
       </div>

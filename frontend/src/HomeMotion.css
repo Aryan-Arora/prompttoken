@@ -29,3 +29,99 @@
   35% { opacity: 1; }
   100% { transform: translateY(3rem) rotate(5deg); opacity: 0; }
 }
+
+/* The two halves turn together. Reflections and beads travel independently
+   of the fold, so the logo and every letter remain sharp. */
+.liquid-orbit { transform-origin: 335px 230px; pointer-events: none; }
+.liquid-wave { opacity: 0; }
+.liquid-reflection { transform: translateX(-450px); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Press uses individual translate/scale so the scroll transform and
+     the initial assembly can keep playing independently. */
+  .fold-art {
+    --rebound: cubic-bezier(.22, 1.55, .42, 1);
+    pointer-events: auto;
+  }
+  .fold-leaf, .liquid-drop { transition: translate 480ms var(--rebound); }
+  .fold-art:active .fold-leaf { translate: var(--press); transition-duration: 140ms; }
+  .fold-art:active .liquid-drop { translate: var(--splash); transition-duration: 140ms; }
+  .liquid-response { transition: transform 520ms var(--ease-out), scale 440ms var(--rebound); }
+  .fold-art:active .liquid-response { scale: .83 .92; transition-duration: 520ms, 140ms; }
+  .liquid-tide {
+    animation: pour 850ms var(--ease-out) backwards, swell 4000ms var(--ease-in-out) 850ms;
+  }
+  .liquid-reflection { animation: stream-light 2400ms var(--ease-in-out) 300ms; }
+  .liquid-drop { animation: surface-tension 4000ms var(--ease-out) backwards; }
+}
+@keyframes pour {
+  from { opacity: 0; transform: rotate(18deg) scale(.92,.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes swell {
+  50% { transform: rotate(-4deg) scale(1.015,.92); }
+}
+@keyframes stream-light {
+  from { transform: translateX(-450px); }
+  to { transform: translateX(550px); }
+}
+@keyframes surface-tension {
+  0% { opacity: 0; transform: translateY(20px) scale(.92); }
+  20% { opacity: 1; transform: translateY(-10px) scale(1.06,.96); }
+  55% { transform: translateY(4px); }
+  100% { transform: none; }
+}
+
+/* Feed from each slot to its measured length, with a rounded leading edge.
+   Labels and printed lines stay still. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .evidence-strip[data-motion="waiting"] i { opacity: 0; }
+  .evidence-strip[data-motion="entered"] i {
+    animation: ink-feed 640ms var(--ease-out) var(--delay) backwards;
+  }
+}
+@keyframes ink-feed {
+  from { clip-path: ellipse(58% 0% at 50% 0); }
+  to { clip-path: ellipse(165% 106% at 50% 0); }
+}
+
+/* Keep the text legible on both sides of the advancing fill. Static and
+   keyboard selections get the same contrast without the sweep. */
+.premium-home :is(.play-tabs, .receipt-volumes, .integration-tabs) button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--ink);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (mix-blend-mode: difference) {
+    .premium-home :is(.play-tabs, .receipt-volumes, .integration-tabs) button[aria-pressed],
+    .pricing-plans .button-secondary {
+      isolation: isolate;
+      position: relative;
+    }
+    .premium-home :is(.play-tabs, .receipt-volumes, .integration-tabs) button[aria-pressed="true"],
+    .pricing-plans .button-secondary {
+      color: white;
+      background: var(--surface);
+    }
+    :is(.play-tabs, .receipt-volumes, .integration-tabs) button::after, .pricing-plans .button-secondary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: white;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      clip-path: ellipse(10% 0% at 50% 100%);
+    }
+    :is(.play-tabs, .receipt-volumes, .integration-tabs) button[aria-pressed="true"]::after {
+      clip-path: ellipse(100% 150% at 50% 100%);
+    }
+    :is(.play-tabs, .receipt-volumes, .integration-tabs) button[aria-pressed="true"]:not(:focus-visible)::after {
+      transition: clip-path 280ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .pricing-plans .button-secondary::after { transition: clip-path 240ms var(--ease-out); }
+      .pricing-plans .button-secondary:hover::after { clip-path: ellipse(100% 150% at 50% 100%); }
+    }
+  }
+}

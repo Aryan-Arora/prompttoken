@@ -21,6 +21,29 @@ def local_only(route):
         })
 
 
+def check_home_motion(page):
+    page.goto(BASE + "/")
+    art = page.locator(".fold-art")
+    expect(art).to_be_visible()
+    # The server-rendered page and the reduced-motion UI both show the
+    # finished chart. Wait for hydration before testing the pointer response.
+    expect(page.locator(".evidence-strip").first).to_have_attribute("data-motion", "instant")
+    running = "e => e.getAnimations({subtree: true}).some(a => a.playState === 'running')"
+    expect(art).to_have_css("pointer-events", "none")
+    assert not art.evaluate(running)
+    page.emulate_media(reduced_motion="no-preference")
+    art.click()
+    assert art.locator(".liquid-wave").evaluate(running)
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("""() => !document.querySelector('.fold-art')
+        .getAnimations({subtree:true}).some(a => a.playState === 'running')""")
+    prompt = page.locator(".play-tabs button").filter(has_text="Prompt")
+    prompt.focus()
+    page.keyboard.press("Enter")
+    expect(prompt).to_have_attribute("aria-pressed", "true")
+    assert not prompt.evaluate(running)
+
+
 def check_analyze(page):
     page.goto(BASE + "/analyze")
     page.locator("#an-prompt").fill("Please explain <|endoftext|> 👩🏽‍💻.")
@@ -89,6 +112,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(reduced_motion="reduce")
         page.route("**/*", local_only)
+        check_home_motion(page)
         check_analyze(page)
         check_protection(page)
         check_file_switch(page)
