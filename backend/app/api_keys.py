@@ -56,6 +56,12 @@ def revoke_key(user_id: str, key_id: str) -> bool:
         return cur.rowcount == 1
 
 
+def revoke_presented(key_id: str) -> None:
+    """Let the holder of a key end it, for example when a Mac signs out."""
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE api_keys SET revoked_at = now() WHERE id = %s AND revoked_at IS NULL", (key_id,))
+
+
 def lookup(key: str) -> dict | None:
     """The active key row for a presented key, or None. Touches last_used_at."""
     if not key.startswith(PREFIX) or len(key) > 100:

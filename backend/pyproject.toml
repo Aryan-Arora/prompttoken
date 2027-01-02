@@ -8,17 +8,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toksnip"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local prompt token counting and compression previews (MCP server and API)"
 readme = "README-package.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 # Vercel installs the backend from this file when it exists (not from requirements.txt), so the
 # web API's packages must be here too; tests/test_packaging.py keeps the two lists in step.
+# tokenizers 1.0 has a different API; app/tokenizers.py is written for 0.23, the version transformers also uses.
 dependencies = [
     "mcp>=2.3.0,<3.0.0",
     "tiktoken>=0.14.0",
-    "transformers>=5.27.1",
+    "tokenizers>=0.23.1,<0.24.0",
+    "huggingface-hub>=2.4.0,<3.0.0",
     "pydantic>=2.9.2",
     "pypdf>=7.4.0",
     "fastapi>=0.168.1",

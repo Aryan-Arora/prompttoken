@@ -6,7 +6,7 @@ Only counts are stored (tokens before and after, method, route), never prompt te
 import hashlib
 import os
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
@@ -185,6 +185,37 @@ def summary(user_id: str, days: int = 30) -> dict:
     }
 
 
+def breakdown(user_id: str, days: int, tz: str) -> list[dict]:
+    """Counts per day in `tz` (today included), source, API key name and kind of text."""
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail="Unknown time zone.") from exc
+    first = datetime.now(zone).date() - timedelta(days=days - 1)
+    starts = _midnights(first, days, zone)
+    with connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT width_bucket(u.created_at, %s::timestamptz[]) AS bucket,
+                   u.source, k.name AS key_name, coalesce(u.route, u.method) AS route,
+                   count(*) AS runs, sum(u.tokens_before) AS tokens_before, sum(u.tokens_after) AS tokens_after
+            FROM usage_events u LEFT JOIN api_keys k ON k.id = u.api_key_id
+            WHERE u.user_id = %s AND u.created_at >= %s
+            GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+            """,
+            (starts, user_id, starts[0]),
+        )
+        counts = ("runs", "tokens_before", "tokens_after")
+        return [{"day": (first + timedelta(days=row.pop("bucket") - 1)).isoformat(), **row,
+                 **{name: int(row[name]) for name in counts}} for row in cur.fetchall()]
+
+
+def _midnights(first: date, count: int, zone: tzinfo) -> list[datetime]:
+    """The start of each local day as an instant, so the database needs no time zone names of its own: some
+    Postgres builds leave out older ones such as Asia/Calcutta, which Chrome still reports."""
+    return [datetime.combine(first + timedelta(days=i), time(), zone) for i in range(count)]
+
+
 def _totals(rows) -> dict:
     before, after = (sum(int(r[k]) for r in rows) for k in ("tokens_before", "tokens_after"))
     return {"requests": sum(int(r["requests"]) for r in rows), "tokens_before": before, "tokens_after": after,
@@ -205,9 +236,7 @@ def week(user_id: str, tz: str = "UTC", now: datetime | None = None) -> dict:
     today = now.date()
     monday = today - timedelta(days=today.weekday())
     first = monday - timedelta(days=7)
-    # Local midnights as instants, so the database needs no time zone names of its own: some Postgres
-    # builds leave out older ones such as Asia/Calcutta, which Chrome still reports.
-    starts = [datetime.combine(first + timedelta(days=i), time(), zone) for i in range((today - first).days + 1)]
+    starts = _midnights(first, (today - first).days + 1, zone)
     with connection() as conn, conn.cursor() as cur:
         cur.execute(
             """

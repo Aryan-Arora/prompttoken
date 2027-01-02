@@ -1,0 +1,56 @@
+/* A paper ticket with a perforated stub, in the same paper as the receipt and the evidence strips. */
+.agent-setup { display: flex; align-items: center; flex-wrap: wrap; gap: 1.1rem 1.75rem; margin-block: 1.5rem; }
+.ticket {
+  --hole: .2rem;
+  --step: .7rem;
+  display: flex;
+  height: 4.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #191918;
+  text-align: left;
+  filter: drop-shadow(0 14px 22px #000a);
+}
+.ticket > span { background: #f2f0e8; transition: transform 220ms var(--ease-out), opacity 200ms, background .15s; }
+.ticket-body {
+  display: grid;
+  align-content: center;
+  gap: .15rem;
+  width: 19.5rem;
+  padding: 0 1.4rem;
+  border-radius: .55rem 0 0 .55rem;
+  mask: radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 100% var(--step);
+}
+.ticket .ticket-body strong { color: #191918; font-size: 1.1875rem; font-weight: 680; letter-spacing: -.015em; line-height: 1.25; white-space: nowrap; }
+.ticket-body span { color: #5a5a54; font-size: .875rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ticket-stub {
+  display: grid;
+  place-items: center;
+  width: 5.4rem;
+  border-radius: 0 .55rem .55rem 0;
+  font-weight: 680;
+  transform-origin: 0 100%;
+  mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 100% var(--step);
+}
+.ticket:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: .6rem; }
+@media (hover: hover) {
+  .ticket:hover > span { background: #fffdf5; }
+  .ticket:hover .ticket-stub { transform: rotate(5deg); }
+}
+.ticket:active .ticket-stub { transform: rotate(11deg); transition-duration: 90ms; }
+.ticket[data-state="copied"] .ticket-stub { transform: translate(1.1rem, 5rem) rotate(38deg); opacity: 0; transition: transform 620ms cubic-bezier(.5, 0, .9, .6), opacity 200ms 420ms; }
+
+.agent-setup a { color: var(--accent-tertiary); font-size: .9375rem; text-decoration: underline; text-decoration-color: #66666d; text-underline-offset: .3em; }
+.agent-setup a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.ticket-line { flex-basis: 100%; font: 500 .875rem/1.6 var(--mono); overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 540px) {
+  .ticket { width: 100%; }
+  .ticket-body { flex: 1; width: auto; padding-inline: 1.1rem .8rem; }
+  .ticket .ticket-body strong { font-size: 1.0625rem; }
+  .ticket-stub { width: 4.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket > span, .ticket[data-state="copied"] .ticket-stub { transition: none; }
+  .ticket:is(:hover, :active):not([data-state="copied"]) .ticket-stub { transform: none; }
+}

@@ -20,7 +20,6 @@ if os.getenv("VERCEL"):
     os.environ.setdefault("TIKTOKEN_CACHE_DIR", "/tmp/toksnip-tiktoken")
 
 import tiktoken
-from transformers import AutoTokenizer
 
 # TinyLlama's tokenizer is Llama-style BPE and, unlike most Llama checkpoints,
 # is not gated behind a Hugging Face access request.
@@ -89,10 +88,23 @@ def bundled_hf_dir(model: str) -> Path:
 
 @lru_cache(maxsize=8)
 def _hf_tokenizer(model: str):
-    local = bundled_hf_dir(model)
-    if (local / "tokenizer_config.json").is_file():
-        return AutoTokenizer.from_pretrained(str(local))
-    return AutoTokenizer.from_pretrained(model)
+    # Read with the small `tokenizers` library, not `transformers`: that one brings numpy and made the
+    # hosted bundle so large that Vercel installed every package again each time a server started.
+    from tokenizers import Tokenizer
+
+    path = bundled_hf_dir(model) / "tokenizer.json"
+    if not path.is_file():
+        from huggingface_hub import hf_hub_download
+
+        try:
+            path = hf_hub_download(model, "tokenizer.json")
+        except Exception as exc:  # its connection errors are not all OSErrors, which load() expects
+            raise OSError(f"could not download the tokenizer for {model}") from exc
+    tok = Tokenizer.from_file(str(path))
+    # A vocabulary file can carry the model's own length limit and padding; a counter needs neither.
+    tok.no_truncation()
+    tok.no_padding()
+    return tok
 
 
 def load(tokenizer_id: str):
@@ -125,16 +137,14 @@ def tokenize(text: str, tokenizer_id: str) -> dict:
 
     if spec["family"] == "hf":
         tok = load(tokenizer_id)
-        if tokenizer_id != "bert" and tok.is_fast:
+        encoded = tok.encode(text, add_special_tokens=False)
+        if tokenizer_id != "bert":
             # Byte-level vocabularies can expose raw UTF-8 bytes or artificial
             # leading spaces. Use the original string for the display instead.
-            encoded = tok.backend_tokenizer.encode(text, add_special_tokens=False)
             tokens = _source_tokens(text, encoded.ids, [start for start, _ in encoded.offsets])
         else:
             # Preserve WordPiece's explicit continuation markers.
-            ids = tok.encode(text, add_special_tokens=False)
-            tokens = [{"id": tid, "text": piece}
-                      for tid, piece in zip(ids, tok.convert_ids_to_tokens(ids))]
+            tokens = [{"id": tid, "text": piece} for tid, piece in zip(encoded.ids, encoded.tokens)]
         return {"tokens": tokens, "count": len(tokens)}
 
     raise ValueError(f"unhandled tokenizer family for '{tokenizer_id}'")

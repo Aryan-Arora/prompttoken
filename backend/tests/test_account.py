@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+
 from fastapi.testclient import TestClient
 
 from app import saved_runs
@@ -57,6 +59,8 @@ def test_account_routes_scope_saved_work_to_token_subject(monkeypatch):
         "delete_all_runs",
         lambda user_id: seen.append(("delete_all", user_id)) or 2,
     )
+    monkeypatch.setattr(saved_runs, "account_transaction", nullcontext)
+    monkeypatch.setattr("app.billing.has_paid_plan", lambda user_id, **kwargs: False)
     for name in ("usage.delete_all", "api_keys.delete_all", "billing.delete", "account_settings.delete",
                  "teams.delete_all", "shared_savings.delete_all"):
         monkeypatch.setattr(f"app.{name}", lambda user_id: None)

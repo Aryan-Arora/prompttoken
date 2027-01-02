@@ -237,8 +237,8 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   return (
     <div className="analyze-page">
-      <ToolIntro title="Analyze a prompt"
-        description="Compare token counts and find unnecessary wording."
+      <ToolIntro title="Token counter"
+        description="Count the tokens in your text with several tokenizers, and find wording you could cut."
         link="How tokenization works" href="#analyze-guide" />
 
       <FirstRunTip page="analyze" />
@@ -381,6 +381,25 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
           <LintPanel lint={analysis.lint} error={analysis.lintError} />
         </div>
       )}
+
+      <section className="an-notes" aria-labelledby="an-notes-heading">
+        <h2 id="an-notes-heading">Which count applies to your model?</h2>
+        <dl>
+          <div>
+            <dt>GPT-5 and GPT-4o</dt>
+            <dd>Use o200k_base, the default here. GPT-4 and GPT-3.5 use cl100k_base.</dd>
+          </div>
+          <div>
+            <dt>Claude</dt>
+            <dd>No tokenizer here matches Claude. Anthropic’s <a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">token counting API</a> is free and gives a close estimate for the model you name. Models from Claude 4.7 on count about 30% more tokens for the same text than earlier ones.</dd>
+          </div>
+          <div>
+            <dt>Qwen, Mistral and Llama</dt>
+            <dd>Qwen 3 and Mistral v3 have their own counters. The Llama one uses TinyLlama 1.1B, so treat it as a comparison for newer Llama models.</dd>
+          </div>
+        </dl>
+        <p>The count covers your text only. A chat app adds its own instructions and the earlier conversation. If your text does not fit, see <a href="/prompt-is-too-long">how to fix “Prompt is too long”</a>.</p>
+      </section>
     </div>
   );
 }

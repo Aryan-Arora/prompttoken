@@ -5,21 +5,29 @@ import SiteFooter from "./SiteFooter.jsx";
 import { API_URL, DESKTOP_BUILD } from "./api.js";
 import { PRODUCT_NAME } from "./brand.js";
 import { useAuth } from "./AuthContext.jsx";
+import { initials } from "./initials.js";
 
 const Account = lazy(() => import("./Account.jsx"));
 const Analyze = lazy(() => import("./Analyze.jsx"));
 const Benchmark = lazy(() => import("./Benchmark.jsx"));
 const Compress = lazy(() => import("./Compress.jsx"));
-const DesktopHome = lazy(() => import("./DesktopHome.jsx"));
+const DesktopStats = lazy(() => import("./DesktopStats.jsx"));
 const Feedback = lazy(() => import("./Feedback.jsx"));
 const InfoPages = lazy(() => import("./InfoPages.jsx"));
 const Owner = lazy(() => import("./Owner.jsx"));
+const Profile = lazy(() => import("./Profile.jsx"));
 const WorkspaceGuide = lazy(() => import("./WorkspaceGuide.jsx"));
+if (DESKTOP_BUILD) import("./Desktop.css");
 
 const infoPages = [
   { path: "/mcp", label: "MCP setup" }, { path: "/log-compressor", label: "Log compressor" },
   { path: "/connect-logs", label: "Connect Loki or Datadog" },
   { path: "/research", label: "Research" }, { path: "/claude-code-limit", label: "Claude Code limit" },
+  { path: "/claude-code-compact", label: "Claude Code /compact" }, { path: "/claude-code-codex-tokens", label: "Claude Code vs Codex tokens" },
+  { path: "/prompt-is-too-long", label: "Prompt is too long" },
+  { path: "/prompt-compression", label: "Prompt compression" }, { path: "/rtk-vs-headroom", label: "RTK vs Headroom" },
+  { path: "/llmlingua-vs-toksnip", label: "LLMLingua vs Toksnip" }, { path: "/grep-vs-log-compression", label: "grep vs log compression" },
+  { path: "/prompt-caching-vs-compression", label: "Caching vs compression" }, { path: "/how-toksnip-helps", label: "What Toksnip helps with" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" }, { path: "/refunds", label: "Cancellation and refunds" },
@@ -27,13 +35,22 @@ const infoPages = [
   { path: "/security", label: "Security" },
 ];
 
-const pages = [
-  { path: "/", label: DESKTOP_BUILD ? "Start" : "Overview" },
+const pages = DESKTOP_BUILD ? [
+  { path: "/", label: "Stats" },
+  { path: "/compress", label: "Compress" },
+  { path: "/analyze", label: "Analyze" },
+  { path: "/activity", label: "Activity" },
+  { path: "/benchmarks", label: "Benchmarks" },
+  { path: "/plan", label: "Plan" },
+  { path: "/settings", label: "Settings" },
+] : [
+  { path: "/", label: "Overview" },
   { path: "/analyze", label: "Analyze" },
   { path: "/compress", label: "Compress" },
   { path: "/benchmarks", label: "Benchmarks" },
-  ...(DESKTOP_BUILD ? [] : [{ path: "/mcp", label: "MCP" }]),
+  { path: "/mcp", label: "MCP" },
 ];
+const desktopPaths = DESKTOP_BUILD ? ["/", "/activity", "/plan", "/settings"] : [];
 const navigation = DESKTOP_BUILD ? pages : pages.filter(({ path }) => path !== "/");
 const workspacePaths = ["/analyze", "/compress", "/benchmarks"];
 const notFound = { path: "/404", label: "Page not found" };
@@ -76,8 +93,9 @@ export default function App({ initialPath }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const infoPage = infoPages.find((entry) => entry.path === path);
   const accountPage = path === "/account" ? { path: "/account", label: "Account" } : null;
+  const profilePage = path === "/profile" ? { path: "/profile", label: "Profile" } : null;
   const ownerPage = path === "/owner" && !DESKTOP_BUILD ? { path: "/owner", label: "Owner" } : null;
-  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || ownerPage || notFound;
+  const page = pages.find((entry) => entry.path === path) || infoPage || accountPage || profilePage || ownerPage || notFound;
   const isHome = page.path === "/";
   const isWorkspace = workspacePaths.includes(page.path);
   const needsCatalog = isWorkspace || visited.some((entry) => workspacePaths.includes(entry));
@@ -202,10 +220,18 @@ export default function App({ initialPath }) {
             {!DESKTOP_BUILD && <a href="/#pricing" onClick={navigate}>Pricing</a>}
           </nav>
           {!DESKTOP_BUILD && authConfigured && (
-            <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
-              {user && <span className="header-account-dot" aria-hidden="true" />}
-              {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
-            </a>
+            <div className="header-user">
+              <a className={user ? "header-account" : "button button-primary header-cta"} href="/account" onClick={navigate} aria-current={page.path === "/account" ? "page" : undefined}>
+                {user && <span className="header-account-dot" aria-hidden="true" />}
+                {authLoading ? "Account" : user ? "Dashboard" : "Start free"}
+              </a>
+              {user && (
+                <a className="header-profile" href="/profile" onClick={navigate} aria-label="Your profile" title="Your profile"
+                  aria-current={page.path === "/profile" ? "page" : undefined}>
+                  <span aria-hidden="true">{initials(user)}</span>
+                </a>
+              )}
+            </div>
           )}
           {!DESKTOP_BUILD && !authConfigured && (
             <a className="button button-primary header-cta" href={isHome ? "/compress?example=prompt" : "/start"} onClick={navigate}>
@@ -214,7 +240,7 @@ export default function App({ initialPath }) {
           )}
         </div>
       </header>
-      <main id="main-content" className={isHome ? (DESKTOP_BUILD ? "desktop-home" : "home") : "workspace"} tabIndex={-1}>
+      <main id="main-content" className={isHome && !DESKTOP_BUILD ? "home" : "workspace"} tabIndex={-1}>
         {isWorkspace && catalogError && (
           <div className="workspace-notice">
             <p role="status">The tokenizer list couldn’t load. You can still try the built-in list.</p>
@@ -236,24 +262,33 @@ export default function App({ initialPath }) {
             <Benchmark tokenizerLabels={tokenizerLabels} />
           </div>
         )}
-        {isHome && (DESKTOP_BUILD ? <DesktopHome navigate={navigate} /> : (
+        {desktopPaths.includes(page.path) && <DesktopStats key={page.path} path={page.path} navigate={navigate} />}
+        {isHome && !DESKTOP_BUILD && (
           <Home navigate={navigate} accounts={authConfigured} signedIn={Boolean(user)}
             openDraft={(draft) => {
               setText(draft);
               openPage({ pathname: "/compress" });
             }}
           />
-        ))}
+        )}
         {infoPage && <InfoPages path={infoPage.path} navigate={navigate} />}
         {accountPage && <Account navigate={navigate} restoreText={setText} />}
+        {profilePage && <Profile navigate={navigate} restoreText={setText} />}
         {ownerPage && <Owner navigate={navigate} />}
         {(page.path === "/analyze" || page.path === "/compress") && (
           <WorkspaceGuide key={page.path} variant={page.path.slice(1)} />
         )}
         {page === notFound && (
-          <section className="workspace-intro">
+          <section className="workspace-intro missing-page">
             <h1>Page not found</h1>
-            <p>Check the address or <a className="workspace-guide-link" href="/" onClick={navigate}>return to Toksnip</a>.</p>
+            <p>Nothing lives at this address. It may have moved, or the link has a typo.</p>
+            <a className="button button-primary" href="/" onClick={navigate}>Go to the home page</a>
+            <ul>
+              <li><a href="/compress" onClick={navigate}>Compress a prompt or log</a></li>
+              <li><a href="/analyze" onClick={navigate}>Count tokens</a></li>
+              {!DESKTOP_BUILD && <li><a href="/#pricing" onClick={navigate}>See pricing</a></li>}
+              {!DESKTOP_BUILD && <li><a href="/start" onClick={navigate}>Get started</a></li>}
+            </ul>
           </section>
         )}
         </Suspense>

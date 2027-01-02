@@ -3,6 +3,8 @@
     toksnip setup       connect Toksnip to Claude Code, Codex and Cursor, then show it working on a sample log
     toksnip try [FILE]  show what Toksnip saves on a log or command output (- reads standard input)
     toksnip week        tokens saved this week by Claude Code, Codex, Cursor and the Mac app on this computer
+    toksnip auto        see, start or stop shortening long files that Claude Code opens (off until you turn it on)
+    toksnip shortcut    see, add or remove Ctrl+G in Claude Code: shorten the prompt you typed, then choose
     toksnip share       see, start or stop sharing daily token savings with Toksnip (off unless you say yes)
     toksnip             the MCP server itself; Claude Code, Codex, Cursor and other tools start it this way
 """
@@ -113,6 +115,121 @@ def connect_codex(codex: str, command: list[str], env: dict[str, str]) -> str:
     raise SetupProblem((done.stderr + done.stdout).strip() or f"codex mcp add stopped with code {done.returncode}")
 
 
+def save_json(path: Path, config: dict, by_hand: str) -> None:
+    target = path.resolve()  # the file may be a link into a dotfiles folder
+    temporary = target.with_name(target.name + ".toksnip-tmp")
+    try:
+        temporary.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if target.exists():
+            shutil.copymode(target, temporary)
+        os.replace(temporary, target)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        raise SetupProblem(f"{path} could not be written ({exc}). To finish, {by_hand}") from exc
+
+
+def _claude_settings() -> dict:
+    from . import claude_hook
+
+    path = claude_hook.settings_path()
+    try:
+        config = json.loads(path.read_text(encoding="utf-8-sig") or "{}") if path.exists() else {}
+    except (OSError, ValueError) as exc:
+        raise SetupProblem(f"{path} could not be read as JSON, so it was not changed") from exc
+    if not isinstance(config, dict):
+        raise SetupProblem(f"{path} has an unexpected layout, so it was not changed")
+    return config
+
+
+def _own_command(action: str) -> list[str]:
+    """This program under its other name: `toksnip-mcp` or `uvx --from toksnip toksnip-mcp`.
+
+    uvx prefers a copy installed with `uv tool install`, and one from before 0.4 lacks these commands,
+    so the version is part of the request."""
+    server = server_command()
+    last = Path(server[-1])
+    return [*("toksnip~=0.4" if part == "toksnip" else part for part in server[:-1]), str(last.with_name(last.name.replace("toksnip-mcp", "toksnip"))), action]
+
+
+def check_own_command(command: list[str]) -> None:
+    """Run it once before Claude Code is told to use it. This also lets uvx download what it needs now,
+    not while someone waits for Ctrl+G."""
+    try:
+        done = subprocess.run([*command[:-1], "--help"], capture_output=True, text=True, timeout=START_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SetupProblem(f"Toksnip could not be started, so nothing was changed: {exc}") from exc
+    if done.returncode:
+        raise SetupProblem(f"Toksnip could not be started, so nothing was changed: {done.stderr.strip()[-500:]}")
+
+
+SHORTCUT = "Ctrl+G shows the prompt you typed, with anything you pasted, next to a shorter version, and you choose"
+
+
+def shortcut_action(action: str | None) -> int:
+    from . import claude_hook, prompt_review
+
+    config, path = _claude_settings(), claude_hook.settings_path()
+    if action is None:
+        print(f"The Ctrl+G shortcut in Claude Code is {'on' if prompt_review.is_on(config) else 'off'} ({path}).")
+        print(f"When it is on, {SHORTCUT}.\nChange it: toksnip shortcut on, or toksnip shortcut off")
+        return 0
+    try:
+        if action == "on":
+            command = _own_command("edit")
+            check_own_command(command)
+            changed = prompt_review.added(config, command)
+        else:
+            changed = prompt_review.without(config)
+    except ValueError as exc:
+        raise SetupProblem(f"{path} has an unexpected layout, so it was not changed") from exc
+    if changed != config:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        save_json(path, changed, f"run toksnip shortcut {action} again")
+    if action == "on":
+        print(f"On from your next Claude Code session. {SHORTCUT}. Press e there for your own editor.\nUndo: toksnip shortcut off")
+    else:
+        print("Off. From your next session Ctrl+G opens your own editor again.")
+    return 0
+
+
+def auto_on() -> str:
+    """Let Claude Code pass long logs and documents it opens through Toksnip, without being asked."""
+    from . import claude_hook
+
+    config, path = _claude_settings(), claude_hook.settings_path()
+    command = _own_command("hook")
+    check_own_command(command)
+    try:
+        changed = claude_hook.added(config, command)
+    except ValueError as exc:
+        raise SetupProblem(f"{path} has an unexpected layout, so it was not changed") from exc
+    if changed != config:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        save_json(path, changed, "run toksnip auto on again")
+    return "on for long logs, text files and PDFs. Undo: toksnip auto off"
+
+
+def auto_action(action: str | None) -> int:
+    from . import claude_hook
+
+    if action == "on":
+        print(f"Shortening files Claude Code opens: {auto_on()}")
+        print("It starts with your next Claude Code session.")
+        return 0
+    config = _claude_settings()
+    if action == "off":
+        if claude_hook.is_on(config):
+            save_json(claude_hook.settings_path(), claude_hook.without(config), "run toksnip auto off again")
+        print("Off. Claude Code gets every file in full, from your next session.")
+        return 0
+    print(f"Shortening files Claude Code opens is {'on' if claude_hook.is_on(config) else 'off'} "
+          f"({claude_hook.settings_path()}).")
+    print("Shortened: long logs, and long text files and PDFs when you ask a question about them.\n"
+          "Not shortened: source code, text you paste, and files you name with @.\n"
+          "Change it: toksnip auto on, or toksnip auto off")
+    return 0
+
+
 def cursor_config() -> Path:
     return Path.home() / ".cursor" / "mcp.json"
 
@@ -136,16 +253,7 @@ def connect_cursor(command: list[str], env: dict[str, str]) -> str:
     if SERVER in servers:
         return f"already had a toksnip entry, so it was left as it is. To replace it: delete it from {path}, then run setup again"
     servers[SERVER] = entry
-    target = path.resolve()  # the file may be a link into a dotfiles folder
-    temporary = target.with_name(target.name + ".toksnip-tmp")
-    try:
-        temporary.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        if target.exists():
-            shutil.copymode(target, temporary)
-        os.replace(temporary, target)
-    except OSError as exc:
-        temporary.unlink(missing_ok=True)
-        raise SetupProblem(f"{path} could not be written ({exc}). To finish, {by_hand}") from exc
+    save_json(path, config, by_hand)
     return (f"connected, in every project. It can read files in {Path.home()}, except ones that look like "
             f"secrets. Undo or narrow that in {path}")
 
@@ -233,6 +341,14 @@ def setup(commands: bool) -> int:
             print(f"{name}: not connected. {exc}")
     if not connected:
         return 1
+    if claude:
+        if _ask(f"Add a shortcut to Claude Code? {SHORTCUT}. It replaces Ctrl+G's usual job of opening your editor."):
+            try:
+                shortcut_action("on")
+            except SetupProblem as exc:
+                print(f"The shortcut was not added. {exc}")
+        else:
+            print(f"To add the Ctrl+G shortcut later: {'uvx toksnip@latest' if len(command) > 1 else 'toksnip'} shortcut on")
 
     print("\nWhat it does to a long log:")
     show_saving(sample_log(), "Built-in sample log")
@@ -425,6 +541,12 @@ def main(argv: list[str] | None = None) -> int:
     choice = weekly.add_mutually_exclusive_group()
     for name, text in (("off", "stop counting"), ("on", "start counting again"), ("clear", "delete every count")):
         choice.add_argument(f"--{name}", dest="change", action="store_const", const=name, help=text)
+    auto = sub.add_parser("auto", help="see, start or stop shortening long files that Claude Code opens")
+    auto.add_argument("change", nargs="?", choices=("on", "off"), help="leave out to see whether it is on")
+    keys = sub.add_parser("shortcut", help="see, add or remove Ctrl+G in Claude Code: shorten your prompt, then choose")
+    keys.add_argument("change", nargs="?", choices=("on", "off"), help="leave out to see whether it is on")
+    sub.add_parser("edit").add_argument("file")  # what Ctrl+G runs
+    sub.add_parser("hook")  # what Claude Code runs after opening a file
     sharing = sub.add_parser("share", help="see, start or stop sharing daily token savings with Toksnip")
     sharing.add_argument("change", nargs="?", choices=("on", "off", "connect", "delete"),
                          help="leave out to see whether it is on and exactly what is sent")
@@ -438,6 +560,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.action == "week":
             return week_action(args.change)
+        if args.action == "auto":
+            return auto_action(args.change)
+        if args.action == "shortcut":
+            return shortcut_action(args.change)
+        if args.action == "edit":
+            from . import prompt_review
+            return prompt_review.edit(args.file)
+        if args.action == "hook":
+            from . import claude_hook
+            return claude_hook.run()
         if args.action == "share":
             return share_action(args.change, args.code)
         return setup(args.commands) if args.action == "setup" else try_file(args.file)

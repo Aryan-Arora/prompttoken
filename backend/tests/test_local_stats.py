@@ -24,6 +24,7 @@ def db(tmp_path, monkeypatch):
 
 def test_reads_do_not_create_the_file(db):
     assert local_stats.daily() == local_stats.recent() == local_stats.by_route() == []
+    assert local_stats.warned() == 0
     assert local_stats.enabled()
     local_stats.clear()
     assert not db.parent.exists()
@@ -51,6 +52,7 @@ def test_recent_pages_and_filters():
     assert [r["tokens_before"] for r in first] == [14, 13]
     assert [r["tokens_before"] for r in local_stats.recent(before_id=first[-1]["id"])] == [12, 11, 10]
     assert [r["warnings"] for r in local_stats.recent(warned_only=True)] == [["risky_items_removed"]]
+    assert local_stats.warned() == 1
 
 
 @pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs tzset")

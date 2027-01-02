@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, friendlyError, shortTokenizerName } from "./api.js";
+import { API_URL, DEFAULT_TOKENIZERS, MODEL_METHODS_AVAILABLE, THIS_BUILD, friendlyError, shortTokenizerName } from "./api.js";
 import ToolIntro from "./ToolIntro.jsx";
 import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
@@ -589,6 +589,27 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               </button>
             </div>
           </div>
+          <div className="cp-actions">
+            <div className="cp-submit-status" id="compress-status" role="status">
+              {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
+              {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
+              {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
+            </div>
+            <div className="cp-editor-actions">
+              <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
+              <button
+                type="submit"
+                className="button button-primary"
+                disabled={!canSubmit}
+                aria-describedby="compress-status"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+              >
+                {loading ? "Compressing…" : "Compress prompt"}
+                {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
+              </button>
+            </div>
+          </div>
+          {error && <p className="cp-error" role="alert">{error}</p>}
           <p className="cp-upload-status" role="status">
             {upload.error ? <span className="cp-upload-error">{upload.error}</span>
               : upload.note || "TXT, LOG, PDF or DOCX. Only the text is sent when you compress."}
@@ -640,7 +661,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               }} aria-describedby="compress-method-help">
                 {MODEL_METHODS_AVAILABLE ? Object.entries(METHODS).map(([id, { label }]) => (
                   <option value={id} key={id}>{label}</option>
-                )) : [["Runs on this site", false], ["Local only", true]].map(([group, local]) => (
+                )) : [[`Runs in ${THIS_BUILD}`, false], ["Local only", true]].map(([group, local]) => (
                   <optgroup label={group} key={group}>
                     {Object.entries(METHODS).filter(([, { modelBacked }]) => Boolean(modelBacked) === local).map(([id, { label }]) => (
                       <option value={id} key={id} disabled={local}>{label}{local && " · local only"}</option>
@@ -652,7 +673,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
             </div>
             {!MODEL_METHODS_AVAILABLE && (
               <div className="cp-hosted-note" role="note">
-                Methods marked “local only” need a language model that this site does not run. <a href="/docs#local-setup">Run Toksnip locally</a> to use them.
+                Methods marked “local only” need a language model that {THIS_BUILD} does not include. <a href="/docs#local-setup">Run Toksnip locally</a> to use them.
                 {method === "auto" && " Without that model, Auto gives ordinary prompts rule-based cleanup only."}
               </div>
             )}
@@ -714,27 +735,6 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
             )}
           </div>
         </fieldset>
-        <div className="cp-actions">
-          <div className="cp-submit-status" id="compress-status" role="status">
-            {loading && (hasModel ? "The model may need time to load on the first run." : "Compressing your prompt.")}
-            {result && <a className="cp-text-link" href="#compression-results">View compression results</a>}
-            {!loading && !result && (missingInput || (spans.length ? `${spans.length} protected ${spans.length === 1 ? "selection" : "selections"}` : "Ready to compress"))}
-          </div>
-          <div className="cp-editor-actions">
-            <span className="cp-keyboard-hint" aria-hidden="true"><kbd>⌘ / Ctrl</kbd><kbd>Enter</kbd></span>
-            <button
-              type="submit"
-              className="button button-primary"
-              disabled={!canSubmit}
-              aria-describedby="compress-status"
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-            >
-              {loading ? "Compressing…" : "Compress prompt"}
-              {!loading && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg>}
-            </button>
-          </div>
-        </div>
-        {error && <p className="cp-error" role="alert">{error}</p>}
       </form>
       {result && <Results result={result} labels={labels} originalText={text} method={method} ask={askAbout} navigate={navigate} />}
     </div>

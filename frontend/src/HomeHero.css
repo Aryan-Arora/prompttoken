@@ -51,8 +51,7 @@
   font-size: var(--home-lead);
   line-height: 1.55;
 }
-.premium-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.95rem; }
-.premium-actions .button { text-align: center; min-height: 3.1rem; padding-inline: 1.4rem; font-size: .95rem; }
+.premium-hero-copy .agent-setup { margin-block: 2.25rem 0; }
 .fold-art {
   position: absolute;
   width: 54%;
@@ -92,9 +91,5 @@
 @media (max-width: 540px) {
   .hero-inner { padding-top: 2.6rem; }
   .premium-hero-copy > p { margin-top: 1rem; }
-  .premium-actions { gap: .5rem; margin-top: 1.25rem; }
-  .premium-actions .button { min-height: 2.85rem; padding-inline: .65rem; font-size: .875rem; gap: .4rem; }
-}
-@media (max-width: 384px) {
-  .premium-actions .button { width: 100%; white-space: normal; }
+  .premium-hero-copy .agent-setup { margin-top: 1.5rem; }
 }

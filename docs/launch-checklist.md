@@ -25,6 +25,7 @@ The dates assume one focused engineering stream, prompt-compression positioning,
 - [x] Label LM/Qwen/hybrid methods local-only and disable them in the hosted selector unless durable inference is explicitly configured.
 - [ ] Add email verification to public signup or document the chosen account-verification policy.
 - [x] Add a complete account deletion path, including saved prompt data and the Neon Auth identity.
+- [ ] After deploying the transaction change, verify deletion using a disposable account. In an isolated database, simulate a failure at the identity step and confirm saved work, keys and connected computers remain. Never inject failures into production.
 - [ ] Configure a real privacy/support role email and complete `docs/legal/launch-review.md`.
 
 ## P1 — reliability and trust

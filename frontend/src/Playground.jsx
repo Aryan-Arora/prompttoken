@@ -1,10 +1,10 @@
 import { track } from "./analytics.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL, friendlyError } from "./api.js";
 import { EXAMPLES } from "./examples.js";
 import { samples } from "./HomeSavings.jsx";
-import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
+import CompressionOutput, { Edits, LogLines, showKeyLine } from "./CompressionOutput.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
 import NextStep from "./NextStep.jsx";
@@ -31,6 +31,8 @@ function ReviewNotes({ result, text }) {
 export default function Playground({ sampleId, select, navigate, openDraft, draft, setDraft }) {
   const request = useRef(null);
   const editor = useRef(null);
+  const columns = useRef(null);
+  const [picked, setPicked] = useState(false);
   const { optionalToken } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -43,9 +45,17 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   const count = own ? result?.count : sample;
   const room = count ? extraRoom(count.before, count.after) : "";
   useEffect(() => () => request.current?.abort(), []);
+  useLayoutEffect(() => {
+    if (sampleId === "logs") showKeyLine(columns.current.querySelector(".play-text"));
+  }, [sampleId]);
+
+  function findInLog(index) {
+    columns.current.querySelectorAll(".play-text").forEach(region => showKeyLine(region, index));
+  }
 
   function choose(id) {
     select(id);
+    setPicked(true);
     if (id === "draft") requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }));
   }
 
@@ -113,7 +123,7 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           </a>
         )}
       </div>
-      <div className="play-columns">
+      <div className="play-columns" ref={columns}>
         <div>
           <div className="play-label">
             <span>Original</span>
@@ -126,18 +136,18 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
               onChange={event => { setError(""); setDraft({ text: event.target.value, result: null }); }} />
           ) : (
             <div className="play-text" key={sampleId} tabIndex={0} role="region" aria-label="Original example">
-              {sample.parts ? <Edits parts={sample.parts} /> : input.text}
+              {sample.parts ? <Edits parts={sample.parts} /> : sampleId === "logs" ? <LogLines text={input.text} /> : input.text}
             </div>
           )}
         </div>
         <CompressionOutput key={sampleId + Boolean(result)} sample={sample} input={input?.text}
-          result={result} showEdits={showEdits} pending={pending} />
+          result={result} showEdits={showEdits} pending={pending} play={picked} />
       </div>
       {sampleId === "logs" && (
         <div className="play-findings">
           <span>Kept in this sample</span>
-          <strong>2,384 ms slow query</strong>
-          <strong>502 payment timeout</strong>
+          <button type="button" onClick={() => findInLog(0)}>2,384 ms slow query</button>
+          <button type="button" onClick={() => findInLog(1)}>502 payment timeout</button>
           <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log</a>
         </div>
       )}

@@ -3,14 +3,49 @@
 import json
 import os
 from contextlib import contextmanager
+from contextvars import ContextVar
 
 import psycopg
 from fastapi import HTTPException
 from psycopg.rows import dict_row
 
 
+_shared = ContextVar("shared_connection", default=None)
+
+
+@contextmanager
+def one_connection():
+    """Every connection() inside this block uses the same connection. Opening one takes several trips
+    to the database, so a page that reads many things should do it once."""
+    with connection() as conn:
+        conn.autocommit = True  # each connection() block below is then its own transaction
+        token = _shared.set(conn)
+        try:
+            yield
+        finally:
+            _shared.reset(token)
+
+
+@contextmanager
+def account_transaction():
+    """Use an outer transaction so each store's transaction is a savepoint.
+
+    Dashboard reads still use one_connection() alone for independent results.
+    """
+    with one_connection(), connection():
+        yield
+
+
 @contextmanager
 def connection():
+    shared = _shared.get()
+    if shared is not None:
+        try:
+            with shared.transaction():
+                yield shared
+        except psycopg.Error as exc:
+            raise HTTPException(status_code=503, detail="Saved work is temporarily unavailable.") from exc
+        return
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
         raise HTTPException(status_code=503, detail="Saved work is not configured.")

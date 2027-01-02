@@ -57,7 +57,8 @@ function Receipt({ sample, calls }) {
 // The roll moves, but the printer stays at the final cut line. Measure that
 // stationary edge so scrolling during the feed cannot start the blade early.
 function useReceipt(section) {
-  const [paper, entrance] = useEntrance(0.5, section);
+  // Start as the slot appears, so nobody scrolls past an empty one.
+  const [paper, entrance] = useEntrance(0.01, section);
   const [step, setStep] = useState(null);
   const phase = entrance === "instant" ? "instant" : step ?? entrance;
 
@@ -75,8 +76,8 @@ function useReceipt(section) {
       if (line <= top) {
         setStep("instant");
       } else if (phase === "waiting" && line <= window.innerHeight) {
-        // A short screen or a fast jump can land directly on the bottom
-        // of the paper without ever showing half of it.
+        // A fast jump can land on the bottom of the paper without the
+        // observer reporting it.
         setStep("entered");
       } else if (phase === "printed") {
         const fall = 3 * parseFloat(getComputedStyle(document.documentElement).fontSize);
