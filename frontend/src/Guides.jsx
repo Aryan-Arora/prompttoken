@@ -5,21 +5,21 @@ import { GUIDE_DATES } from "./search.js";
 import study from "./measurements.json";
 import CopyButton from "./CopyButton.jsx";
 
-const number = value => value.toLocaleString("en-US");
+export const number = value => value.toLocaleString("en-US");
 const DOCS = "https://code.claude.com/docs/en/";
 const openstack = comparison.rows.find(row => row.log === "OpenStack");
 
-function Snippet({ text }) {
+export function Snippet({ text }) {
   return <div className="info-example"><pre><code>{text}</code></pre><CopyButton text={text} /></div>;
 }
 
-function Checked({ path, children }) {
+export function Checked({ path, children }) {
   const date = new Date(GUIDE_DATES[path] + "T00:00:00Z")
     .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return <p className="info-updated guide-checked">{`Last checked ${date}. `}{children}</p>;
 }
 
-function Table({ label, caption, head, rows, wrap }) {
+export function Table({ label, caption, head, rows, wrap }) {
   return (
     <div className={wrap ? "study-grid study-grid--wrap" : "study-grid"} tabIndex={0} role="region" aria-label={label}>
       <table>
@@ -201,7 +201,7 @@ function AgentTokens({ navigate }) {
           <li>Shorten long text before it enters the conversation. Changing it later breaks the cache.</li>
           <li>Keep <code>CLAUDE.md</code> or <code>AGENTS.md</code> short, because it goes with every request.</li>
         </ol>
-        <p>You may not need a tool for this. Anthropic’s guide shows <a href={DOCS + "costs#offload-processing-to-hooks-and-skills"}>a small script</a> that trims test output before Claude reads it. Toksnip is for when you do not know which words to search for: it groups repeated lines and keeps each different error. Try it on <a href="/log-compressor" onClick={navigate}>a sample log</a>.</p>
+        <p>You may not need a tool for this. Anthropic’s guide shows <a href={DOCS + "costs#offload-processing-to-hooks-and-skills"}>a small script</a> that trims test output before Claude reads it. Toksnip is for when you do not know which words to search for: it groups repeated lines and keeps each different error. Try it on <a href="/log-compressor" onClick={navigate}>a sample log</a>, or see <a href="/grep-vs-log-compression" onClick={navigate}>how it compares with grep</a>.</p>
       </section>
       <Checked path="/claude-code-codex-tokens">Limits change between versions. Toksnip is independent and not affiliated with Anthropic or OpenAI.</Checked>
     </>
@@ -222,7 +222,7 @@ function CompressionGuide({ navigate }) {
         <ul>
           <li><strong>Grouping repeats:</strong> logs and test output repeat the same line with new timestamps. Keep one, count the rest. The meaning is easy to check.</li>
           <li><strong>Selecting passages:</strong> keep the sentences of a document that relate to a question. It works when the answer sits in a few places.</li>
-          <li><strong>Removing words:</strong> a small model decides which words the larger one can do without. <a href="https://github.com/microsoft/LLMLingua">LLMLingua</a> from Microsoft is the best-known example.</li>
+          <li><strong>Removing words:</strong> a small model decides which words the larger one can do without. <a href="https://github.com/microsoft/LLMLingua">LLMLingua</a> from Microsoft is the best-known example. <a href="/llmlingua-vs-toksnip" onClick={navigate}>How it compares with Toksnip</a>.</li>
           <li><strong>Summarising:</strong> a model rewrites the text. It can shorten the most, and it can also change facts.</li>
         </ul>
       </section>
@@ -248,7 +248,7 @@ function CompressionGuide({ navigate }) {
       </section>
       <section id="caching">
         <h2>Will it lower my bill?</h2>
-        <p>Not always. Providers charge much less for text they have cached, and changing earlier text breaks that cache. Shorten new material before it enters the conversation, and leave the part that repeats in every request alone. Output tokens are not affected. <a href="/rtk-vs-headroom#lower-bill" onClick={navigate}>Independent tests of coding tools</a> found small savings or none.</p>
+        <p>Not always. Providers charge much less for text they have cached, and changing earlier text breaks that cache. Shorten new material before it enters the conversation, and leave the part that repeats in every request alone. Output tokens are not affected. <a href="/prompt-caching-vs-compression" onClick={navigate}>Caching and compression compared</a>. <a href="/rtk-vs-headroom#lower-bill" onClick={navigate}>Independent tests of coding tools</a> found small savings or none.</p>
       </section>
       <section id="try-it">
         <h2>How do I try it?</h2>

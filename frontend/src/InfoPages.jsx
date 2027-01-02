@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
+import { comparisons } from "./Comparisons.jsx";
 import { guides } from "./Guides.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
@@ -49,7 +50,7 @@ function GetStarted({ navigate }) {
     <>
       <section id="start-limit">
         <h2>Make your Claude Code limit last longer</h2>
-        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>.</p>
+        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>, or <PageLink href="/how-toksnip-helps" navigate={navigate}>find your situation</PageLink>.</p>
       </section>
       <section id="start-try">
         <h2>1. Try it in your browser (1 minute)</h2>
@@ -516,6 +517,7 @@ function Contact({ navigate }) {
 const pageContent = {
   ...discovery,
   ...guides,
+  ...comparisons,
   "/start": {
     title: "Get started",
     description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",
