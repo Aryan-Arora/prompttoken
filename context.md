@@ -670,7 +670,7 @@ Next: skip greetings in the question detector, then opt-in docstring removal. Di
 ## Launch website fixes (2026-12-22)
 
 - The homepage opens on the server log sample. “Try a sample log” selects that sample. Custom drafts still show the warning to remove secrets before sending text.
-- Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
+- Since 2027-01-02 the home page shows "Choose Pro" and "Choose Team" from the start. What follows applies only when `/billing/plans` answers that a plan is not on sale: Pro and Team have an email form instead of account links. It posts to `POST /feedback` as kind `other` with the message `Early access: Pro` or `Early access: Team` and the address in `contact`, so it needs no migration. Read the list with `GET /feedback` (admin token). The privacy page describes it.
 - Password reset: "Forgot your password?" calls Neon's `requestPasswordReset`; the email returns to `/account?reset=1&token=…`. `resetLink.js` takes the token out of the address bar before page analytics starts. Neon's client reports a used or expired token as `bad_jwt`. The site's address must be in Neon Auth's trusted origins, so add `https://toksnip.com` there when the domain moves.
 - Removed the "Team activity log" plan claim (the audit log is per person). The docs say the Mac app has no download yet.
 

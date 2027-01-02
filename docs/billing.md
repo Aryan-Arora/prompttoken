@@ -72,8 +72,9 @@ live have separate products, keys and webhooks.
 7. When you refund a payment in full, also cancel the subscription in Dodo. A refund alone does not end
    the plan here.
 
-Checkout stays closed until the API key, the webhook key and a Pro product are all set. Turning it on
-replaces the early access form on the home page with "Choose Pro" and "Choose Team".
+Checkout stays closed until the API key, the webhook key and a Pro product are all set. The home page
+shows "Choose Pro" and "Choose Team" from the start, also when `/billing/plans` is slow or fails. If
+that reply lists no plan, because checkout was closed, the early access form returns.
 
 ## Setup with Razorpay, for rupees and UPI (owner)
 
