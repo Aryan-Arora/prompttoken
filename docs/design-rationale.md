@@ -51,3 +51,11 @@ Chrome measured 7,705 to 4,472 px at 1440 px wide and 9,772 to 6,658 px at 390 p
 ## One action at the top of the home page (2027-01-01)
 
 The main action is a paper ticket, in the same paper as the receipt and the evidence strips. Its perforated stub says Copy. It lifts when pointed at and tears off when pressed, because cutting a piece off is what Toksnip does. The stub comes back after six seconds. People who do not use a coding agent get a quiet link to the editor. The sample log needs no button, because the demo starts right below.
+
+On phones the line for a coding agent is no use, so the first button opens the editor and the ticket comes second.
+
+## The result comes first on Compress (2027-01-01)
+
+After a compression the page shows one line with the saving, any warning, and then the shorter text with Copy. Token counts per model, the method and the checks are under Details. On phones, Shorter text and Changes are two tabs instead of two long columns. Warnings are never placed under Details.
+
+[Before and after on a phone](images/launch-fixes/2-result-first-phone.webp)

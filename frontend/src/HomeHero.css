@@ -52,6 +52,7 @@
   line-height: 1.55;
 }
 .premium-hero-copy .agent-setup { margin-block: 2.25rem 0; }
+.premium-hero-copy .hero-try { display: none; }
 .fold-art {
   position: absolute;
   width: 54%;
@@ -91,5 +92,8 @@
 @media (max-width: 540px) {
   .hero-inner { padding-top: 2.6rem; }
   .premium-hero-copy > p { margin-top: 1rem; }
-  .premium-hero-copy .agent-setup { margin-top: 1.5rem; }
+  /* The ticket is for a coding agent on a computer, so a phone gets the editor first. */
+  .premium-hero-copy .hero-try { display: flex; min-height: 3.25rem; margin-top: 1.5rem; font-size: 1.0625rem; }
+  .premium-hero-copy .agent-setup { margin-top: .9rem; }
+  .premium-hero-copy .agent-setup > a { display: none; }
 }

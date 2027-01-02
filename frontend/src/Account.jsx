@@ -18,9 +18,12 @@ const HEADINGS = {
 };
 const ACTIONS = { signin: "Sign in", signup: "Create account", forgot: "Email me a link", reset: "Change password" };
 
-export function AuthForm({ navigate, link, onLinkUsed }) {
+// "Start free" and "Choose Pro" on the home page add ?mode=signup, so a new person is not met with "Welcome back".
+const wantsSignup = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "signup";
+
+export function AuthForm({ navigate, link, onLinkUsed, plan }) {
   const { configured, signIn, signUp, requestReset, resetPassword } = useAuth();
-  const [mode, setMode] = useState(!link ? "signin" : link.token ? "reset" : "forgot");
+  const [mode, setMode] = useState(!link ? (wantsSignup() ? "signup" : "signin") : link.token ? "reset" : "forgot");
   const [notice, setNotice] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -105,6 +108,7 @@ export function AuthForm({ navigate, link, onLinkUsed }) {
           <div className="account-form-heading">
             <h2 id="account-auth-title">{HEADINGS[mode]}</h2>
             {mode === "forgot" ? <p>Enter the email you signed up with.</p>
+              : tab === mode && ["pro", "team"].includes(plan) ? <p>{mode === "signup" ? "Create an account" : "Sign in"} to continue with the <strong>{plan === "team" ? "Team" : "Pro"}</strong> plan. Nothing is charged until you pay.</p>
               : tab === mode && <p>Your prompts remain unsaved until you choose <strong>Save to account</strong>.</p>}
           </div>
           {mode === "signup" && <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="name" /></label>}
@@ -303,7 +307,8 @@ function ConnectMac({ request }) {
   );
 }
 
-// "Choose Pro", "Choose Team" and "Manage billing" in the Mac app open /account?plan=pro, team or manage.
+// "Choose Pro" and "Choose Team" on the home page, and those and "Manage billing" in the Mac app, open
+// /account?plan=pro, team or manage.
 function planRequest() {
   const plan = new URLSearchParams(window.location.search).get("plan");
   return ["pro", "team", "manage"].includes(plan) ? plan : null;
@@ -314,7 +319,7 @@ function PlanOnly({ plan }) {
   return (
     <div className="account-workspace">
       <section className="panel account-profile">
-        <div><span>Signed in as</span><strong>{user.email}</strong><small>Use the same account as in the Toksnip app.</small></div>
+        <div><span>Signed in as</span><strong>{user.email}</strong><small>Using the Mac app? Choose the same account there.</small></div>
         <div className="account-profile-actions">
           <a className="button button-secondary" href="/account">Open dashboard</a>
           <button className="button button-secondary" type="button" onClick={signOut}>Use another account</button>
@@ -337,7 +342,7 @@ export default function Account({ navigate, restoreText }) {
       {request ? <ToolIntro title="Connect your Mac" description="Sign in to see your website and API totals in the Toksnip app." />
         : plan ? <ToolIntro title="Your Toksnip plan" description="Choose or manage the plan for your account." />
         : <ToolIntro title="Your Toksnip workspace" description="Manage your API keys, track savings and revisit saved results." />}
-      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link && refused ? <SignInRefused /> : user && !link && request ? <ConnectMac request={request} /> : user && !link && plan ? <PlanOnly plan={plan} /> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} />}
+      {loading ? <div className="panel account-empty account-loading"><span aria-hidden="true" /><p>Checking your session…</p></div> : user && !link && refused ? <SignInRefused /> : user && !link && request ? <ConnectMac request={request} /> : user && !link && plan ? <PlanOnly plan={plan} /> : user && !link ? <SavedWorkspace navigate={navigate} restoreText={restoreText} /> : <AuthForm navigate={navigate} link={link} onLinkUsed={onLinkUsed} plan={plan} />}
     </div>
   );
 }
