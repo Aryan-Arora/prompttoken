@@ -322,6 +322,9 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
   const editorRef = useRef(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [result, setResult] = useState(null);
+  // Static HTML arrives before React can track edits. Only unlock the
+  // prompt after the first render so an early paste cannot be overwritten.
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { optionalToken } = useAuth();
@@ -379,6 +382,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
     const wanted = new URLSearchParams(window.location.search).get("example");
     const example = EXAMPLES.find((item) => item.id === wanted);
     if (example) loadExample(example, false);
+    setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -426,7 +430,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
     : !counters.length ? "Select at least one token counter."
     : "";
   const hasModel = ["lm", "question_lm", "hybrid"].includes(method);
-  const canSubmit = !loading && !missingInput;
+  const canSubmit = ready && !loading && !missingInput;
   const characterCount = Array.from(text).length;
   const lineCount = text ? text.split("\n").length : 0;
 
@@ -511,7 +515,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               <button
                 className="button button-secondary cp-small-button"
                 type="button"
-                disabled={loading || upload.reading}
+                disabled={!ready || loading || upload.reading}
                 onClick={() => fileRef.current?.click()}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
@@ -566,7 +570,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               id="compress-prompt"
               ref={editorRef}
               value={text}
-              readOnly={loading}
+              readOnly={!ready || loading}
               onChange={(event) => changeText(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) compress(event);

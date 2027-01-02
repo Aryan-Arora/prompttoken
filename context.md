@@ -8,7 +8,9 @@ A prompt-compression developer tool: paste a prompt, see how it tokenizes across
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
-## Website input checks (2026-12-26)
+## Website input checks (2026-12-26, updated 2027-01-02)
+
+The prerendered Analyze and Compress prompts are read-only and their submit buttons are disabled until React can preserve edits. Compress loads a linked example before unlocking. This prevents a paste during page startup from reverting to the default sample. The local Chrome check covers the static forms and then exercises both interactive editors.
 
 Transcripts may contain literal chat markers. Analysis, lint and compression count them as ordinary text. GPT counters and fast byte tokenizers now display text from character offsets. When several tokens share a character, earlier pieces can have empty text. Preserve their IDs and the full token count. BERT retains its WordPiece labels.
 

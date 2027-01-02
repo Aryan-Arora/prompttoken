@@ -129,12 +129,18 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
   const [selected, setSelected] = useState(DEFAULT_TOKENIZERS);
   const [analysis, setAnalysis] = useState(null);
   const [activeTokenizer, setActiveTokenizer] = useState("");
+  // Static HTML arrives before React can track edits. Only unlock the
+  // prompt after the first render so an early paste cannot be overwritten.
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(null);
   const editor = useRef(null);
 
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    setReady(true);
+    return () => request.current?.abort();
+  }, []);
 
   // The prompt is shared with Compress and can be cleared there too.
   useEffect(() => {
@@ -148,7 +154,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
 
   const options = Object.entries(tokenizerLabels);
   const selectedOptions = options.filter(([id]) => selected.includes(id)).map(([id]) => id);
-  const canAnalyze = Boolean(text.trim() && selectedOptions.length && !loading);
+  const canAnalyze = ready && Boolean(text.trim() && selectedOptions.length && !loading);
   const characterCount = Array.from(text).length;
   const lineCount = text ? text.split("\n").length : 0;
   const stale = analysis && (
@@ -257,7 +263,7 @@ export default function Analyze({ text, setText, tokenizerLabels }) {
               id="an-prompt"
               ref={editor}
               value={text}
-              readOnly={loading}
+              readOnly={!ready || loading}
               onChange={(event) => updateText(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {

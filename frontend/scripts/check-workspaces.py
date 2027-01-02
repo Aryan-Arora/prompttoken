@@ -44,6 +44,20 @@ def check_home_motion(page):
     assert not prompt.evaluate(running)
 
 
+def check_prerendered_editors(browser):
+    # Vite dev serves an empty shell. In a production build the fields are
+    # visible before scripts load but cannot yet preserve input or submit.
+    static = browser.new_page(java_script_enabled=False)
+    static.route("**/*", local_only)
+    for path, field, form in [("/analyze", "#an-prompt", ".an-workbench"),
+                              ("/compress", "#compress-prompt", ".cp-form")]:
+        static.goto(BASE + path)
+        if static.locator("#root > *").count():
+            expect(static.locator(field)).to_have_attribute("readonly", "")
+            expect(static.locator(form + " [type=submit]")).to_be_disabled()
+    static.close()
+
+
 def check_analyze(page):
     page.goto(BASE + "/analyze")
     page.locator("#an-prompt").fill("Please explain <|endoftext|> 👩🏽‍💻.")
@@ -113,6 +127,7 @@ if __name__ == "__main__":
         page = browser.new_page(reduced_motion="reduce")
         page.route("**/*", local_only)
         check_home_motion(page)
+        check_prerendered_editors(browser)
         check_analyze(page)
         check_protection(page)
         check_file_switch(page)
