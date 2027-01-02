@@ -45,6 +45,7 @@ export default function LogCut({ text, sample }) {
       return;
     }
     const page = sheet.current;
+    const label = counter.current; // the last frame can come after the page has gone
     let frame;
     let timer;
     function play() {
@@ -58,7 +59,7 @@ export default function LogCut({ text, sample }) {
       const start = performance.now();
       frame = requestAnimationFrame(function draw(now) {
         const t = Math.min(1, Math.max(0, (now - start) / SWEEP));
-        counter.current.textContent = Math.round(sample.before - saved * t).toLocaleString("en-US");
+        label.textContent = Math.round(sample.before - saved * t).toLocaleString("en-US");
         if (t < 1) frame = requestAnimationFrame(draw);
       });
       timer = setTimeout(() => setPhase("done"), END);
