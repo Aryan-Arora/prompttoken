@@ -43,3 +43,7 @@ Chrome measured 7,705 to 4,472 px at 1440 px wide and 9,772 to 6,658 px at 390 p
 - Desktop [before](images/homepage-cut/before1440.webp) and [after](images/homepage-cut/after1440.webp)
 - Phone [before](images/homepage-cut/before390.webp) and [after](images/homepage-cut/after390.webp)
 - [Receipt during the cut](images/homepage-cut/offcut.png)
+
+## One action at the top of the home page (2027-01-01)
+
+The main action is a paper ticket, in the same paper as the receipt and the evidence strips. Its perforated stub says Copy. It lifts when pointed at and tears off when pressed, because cutting a piece off is what Toksnip does. The stub comes back after six seconds. People who do not use a coding agent get a quiet link to the editor. The sample log needs no button, because the demo starts right below.

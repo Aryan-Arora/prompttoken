@@ -3,6 +3,7 @@ import { CLAUDE_MCP_COMMAND, REPOSITORY_URL, SETUP_COMMAND } from "./brand.js";
 import { EXAMPLES } from "./examples.js";
 import examples from "./sampleOutputs.json";
 import study from "./measurements.json";
+import comparison from "./headroomComparison.json";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
 import "./Discovery.css";
@@ -57,7 +58,7 @@ function LogGuide({ navigate }) {
           <li>Look at the lines around each marker. A change in a routine request can matter even when its log level is INFO.</li>
           <li>Protect any line that must stay exact in the <a href="/compress" onClick={navigate}>compressor</a>. Keep the raw log for investigation.</li>
         </ol>
-        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>, or see <a href="/rtk-vs-headroom#same-logs" onClick={navigate}>Toksnip and Headroom on the same logs</a>.</p>
+        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>, or see <a href="/rtk-vs-headroom#same-logs" onClick={navigate}>Toksnip and Headroom on the same logs</a>, and <a href="/grep-vs-log-compression" onClick={navigate}>how grep and tail compare</a>.</p>
       </section>
       <section id="private-logs">
         <h2>Can I process a log locally?</h2>
@@ -72,10 +73,26 @@ function SourceLinks({ run }) {
   return <p className="study-links"><a href={run.results}>Source results</a><a href={run.method}>Evaluation code</a></p>;
 }
 
+const CHECK_COMMAND = "uv run https://toksnip.com/check-savings.py";
+
 function Research({ navigate }) {
   const { logs, prompts, mcp } = study;
+  const { total, rows } = comparison; // the same eight logs, counted with the released package
+  const saved = rows.map(row => row.toksnip.saved_pct);
   return (
     <>
+      <section id="check">
+        <h2>Check the savings yourself</h2>
+        <p>There is no single number for every text. On eight public logs, Toksnip removed {total.toksnip.saved_pct}% of all tokens, but each log ranged from {Math.min(...saved)}% to {Math.max(...saved)}%. We improved Toksnip on these same logs, so your own files are the better test.</p>
+        <h3>Repeat our log test</h3>
+        <Snippet text={CHECK_COMMAND} />
+        <p>It needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. It downloads the logs from GitHub, shortens them on your computer and should end with {number(total.tokens)} → {number(total.toksnip.tokens)} tokens. It counts with OpenAI’s own tokenizer and looks for lost error lines with a plain word list. <a href="/check-savings.py">Read the script</a>.</p>
+        <h3>Measure your own file</h3>
+        <Snippet text={CHECK_COMMAND + " app.log"} />
+        <p>The command uploads nothing. For a document, add <code>--question "…"</code>. Without a terminal, paste your text into the <a href="/compress" onClick={navigate}>compressor</a>, which sends it to our server, then count both versions in <a href="https://platform.openai.com/tokenizer">OpenAI’s tokenizer</a>.</p>
+        <h3>Is the answer still as good?</h3>
+        <p>A token count can’t tell you. Open two new chats with the model you use, ask the same question with the original in one and the shorter text in the other, and compare the answers. Try a few questions where you already know the answer.</p>
+      </section>
       <section id="prompts">
         <h2>Does shortening a prompt hurt instruction following?</h2>
         <p>It can. Medium word pruning cut token use by 34.6% but reduced the fraction of instructions followed from 49.1% to 40.4%. With light LLMLingua-2 pruning, the confidence interval includes both a loss and a gain.</p>
@@ -134,7 +151,7 @@ function LimitGuide({ navigate }) {
       <section id="what-counts">
         <h2>What uses up a Claude Code limit?</h2>
         <p>Mostly context. Claude Code sends the full conversation with every request, including the files and logs it has read. Earlier text is re-read from a cache at a lower rate, but <a href="https://code.claude.com/docs/en/costs">it still counts</a>. A long log read early in a session is paid for again on each later turn.</p>
-        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it. In a long session, <a href="/claude-code-compact" onClick={navigate}><code>/compact</code></a> replaces the history with a summary.</p>
+        <p>Run <code>/usage</code> in Claude Code to see how much of your plan you have used and what used it. In a long session, <a href="/claude-code-compact" onClick={navigate}><code>/compact</code></a> replaces the history with a summary. <a href="/claude-code-codex-tokens" onClick={navigate}>How Claude Code and Codex compare</a>.</p>
       </section>
       <section id="shorter-files">
         <h2>Read long files through Toksnip</h2>
@@ -318,6 +335,6 @@ export const discovery = {
   },
   "/research": {
     title: "Prompt compression results", description: "Compare the cost of shorter prompts, repetitive logs and local file reads. Each measurement links to the original experiment.",
-    body: Research, sections: [["prompts", "Instructions"], ["logs", "Server logs"], ["mcp", "MCP file reads"], ["data", "Download data"]],
+    body: Research, sections: [["check", "Check it yourself"], ["prompts", "Instructions"], ["logs", "Server logs"], ["mcp", "MCP file reads"], ["data", "Download data"]],
   },
 };

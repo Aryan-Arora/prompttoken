@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { CLAUDE_MCP_COMMAND, SETUP_COMMAND, CONTACT_PHONE, LEGAL_JURISDICTION, LEGAL_UPDATED, OPERATOR_ADDRESS, OPERATOR_NAME, PRIVACY_EMAIL, REPOSITORY_URL, SUPPORT_EMAIL } from "./brand.js";
 import { discovery } from "./Discovery.jsx";
+import { comparisons } from "./Comparisons.jsx";
 import { guides } from "./Guides.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { DESKTOP_BUILD } from "./api.js";
-import { AGENT_PROMPT } from "./brand.js";
+import AgentSetup from "./AgentSetup.jsx";
 import "./InfoPages.css";
 
 function ExampleCode({ children }) {
@@ -49,7 +50,7 @@ function GetStarted({ navigate }) {
     <>
       <section id="start-limit">
         <h2>Make your Claude Code limit last longer</h2>
-        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>.</p>
+        <p>Usage limits count what you send, and long logs and files fill them fastest. Toksnip shortens that text first, so the same limit fits more. If you mostly use Claude Code, start with <a href="#start-mcp">step 2</a>. <PageLink href="/claude-code-limit" navigate={navigate}>See what it saved in our measurements</PageLink>, or <PageLink href="/how-toksnip-helps" navigate={navigate}>find your situation</PageLink>.</p>
       </section>
       <section id="start-try">
         <h2>1. Try it in your browser (1 minute)</h2>
@@ -75,8 +76,8 @@ function GetStarted({ navigate }) {
         <h2>2. Use it in Claude Code or Cursor (5 minutes)</h2>
         <p><PageLink href="/mcp" navigate={navigate}>Choose your MCP client and installation method</PageLink> or follow the quick setup below.</p>
         <p>Let your coding assistant read long files through Toksnip before you paste the content into chat. The local server returns a shorter version to the host.</p>
-        <p>The quickest way is to paste this into Claude Code, Codex or Cursor. The page asks your agent to tell you what will change, and wait for your yes, before it sets anything up.</p>
-        <ExampleCode>{AGENT_PROMPT}</ExampleCode>
+        <AgentSetup />
+        <p>Paste the copied line into your agent. The page it opens asks the agent to tell you what will change, and wait for your yes, before it sets anything up.</p>
         <p>To do it yourself instead:</p>
         <ol>
           <li>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> if you don't have it: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> (Mac and Linux) or <code>brew install uv</code>.</li>
@@ -516,6 +517,7 @@ function Contact({ navigate }) {
 const pageContent = {
   ...discovery,
   ...guides,
+  ...comparisons,
   "/start": {
     title: "Get started",
     description: "Make your Claude Code limit last longer, and fit more into your Claude or ChatGPT limit.",

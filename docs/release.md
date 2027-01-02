@@ -39,6 +39,9 @@ runs the same check on every pull request, without uploading.
    match the version (or a `server.json` that does not), uploads both packages (an unchanged SDK
    version is skipped), pushes the image and, once PyPI serves the new version, updates the MCP
    Registry listing with GitHub OIDC (no token stored).
+4. Once PyPI serves the new version, raise both `version` fields in
+   `frontend/public/.well-known/ai-catalog.json`. MCP directories such as PulseMCP read it, so it must
+   never name a version people cannot install yet.
 
 A version number can never be uploaded twice to PyPI, even after deleting it.
 

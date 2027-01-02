@@ -1,0 +1,155 @@
+{
+  "date": "2027-01-02",
+  "tokenizer": "o200k_base",
+  "model": "microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank",
+  "versions": {
+    "toksnip": "0.3.0",
+    "llmlingua": "0.2.2"
+  },
+  "rows": [
+    {
+      "log": "Apache",
+      "tokens": 64500,
+      "problems": 8,
+      "toksnip": {
+        "tokens": 51621,
+        "problems": 8
+      },
+      "llmlingua": {
+        "tokens": 58666,
+        "problems": 1
+      }
+    },
+    {
+      "log": "BGL",
+      "tokens": 141636,
+      "problems": 199,
+      "toksnip": {
+        "tokens": 116298,
+        "problems": 199
+      },
+      "llmlingua": {
+        "tokens": 146012,
+        "problems": 1
+      }
+    },
+    {
+      "log": "HDFS",
+      "tokens": 96898,
+      "problems": 2,
+      "toksnip": {
+        "tokens": 40808,
+        "problems": 2
+      },
+      "llmlingua": {
+        "tokens": 54386,
+        "problems": 0
+      }
+    },
+    {
+      "log": "Linux",
+      "tokens": 86361,
+      "problems": 35,
+      "toksnip": {
+        "tokens": 49033,
+        "problems": 35
+      },
+      "llmlingua": {
+        "tokens": 58365,
+        "problems": 0
+      }
+    },
+    {
+      "log": "OpenSSH",
+      "tokens": 84716,
+      "problems": 179,
+      "toksnip": {
+        "tokens": 83726,
+        "problems": 179
+      },
+      "llmlingua": {
+        "tokens": 100346,
+        "problems": 129
+      }
+    },
+    {
+      "log": "OpenStack",
+      "tokens": 298335,
+      "problems": 3,
+      "toksnip": {
+        "tokens": 177890,
+        "problems": 3
+      },
+      "llmlingua": {
+        "tokens": 204409,
+        "problems": 0
+      }
+    },
+    {
+      "log": "Spark",
+      "tokens": 70536,
+      "problems": 0,
+      "toksnip": {
+        "tokens": 4072,
+        "problems": 0
+      },
+      "llmlingua": {
+        "tokens": 3615,
+        "problems": 0
+      }
+    },
+    {
+      "log": "Zookeeper",
+      "tokens": 108318,
+      "problems": 17,
+      "toksnip": {
+        "tokens": 101459,
+        "problems": 17
+      },
+      "llmlingua": {
+        "tokens": 123423,
+        "problems": 11
+      }
+    }
+  ],
+  "total": {
+    "tokens": 951300,
+    "problems": 443,
+    "toksnip": {
+      "tokens": 624907,
+      "problems": 443
+    },
+    "llmlingua": {
+      "tokens": 749222,
+      "problems": 142
+    }
+  },
+  "planted": {
+    "perKind": 24,
+    "tokens": {
+      "full": 596149,
+      "toksnip": 434430,
+      "llmlingua": 523127
+    },
+    "kept": {
+      "full": {
+        "detail": 24,
+        "nearby": 24,
+        "distant": 24,
+        "outlier": 24
+      },
+      "toksnip": {
+        "detail": 24,
+        "nearby": 24,
+        "distant": 24,
+        "outlier": 24
+      },
+      "llmlingua": {
+        "detail": 19,
+        "nearby": 22,
+        "distant": 22,
+        "outlier": 22
+      }
+    }
+  }
+}

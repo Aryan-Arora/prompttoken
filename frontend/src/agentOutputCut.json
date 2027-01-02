@@ -1,0 +1,168 @@
+{
+  "date": "2027-01-02",
+  "codex": "cfbdbdcc4a6308425c91e70d30fca332f1bdd530",
+  "tokenizer": "o200k_base",
+  "toksnip": "0.3.0",
+  "rows": [
+    {
+      "log": "Apache",
+      "tokens": 64500,
+      "problems": 8,
+      "printed": {
+        "tokens": 15219,
+        "problems": 4
+      },
+      "toksnip": {
+        "tokens": 51621,
+        "problems": 8,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 18158,
+        "problems": 4
+      }
+    },
+    {
+      "log": "BGL",
+      "tokens": 141636,
+      "problems": 199,
+      "printed": {
+        "tokens": 18116,
+        "problems": 36
+      },
+      "toksnip": {
+        "tokens": 116298,
+        "problems": 199,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 21267,
+        "problems": 45
+      }
+    },
+    {
+      "log": "HDFS",
+      "tokens": 96898,
+      "problems": 2,
+      "printed": {
+        "tokens": 13540,
+        "problems": 2
+      },
+      "toksnip": {
+        "tokens": 40808,
+        "problems": 2,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 16713,
+        "problems": 2
+      }
+    },
+    {
+      "log": "Linux",
+      "tokens": 86361,
+      "problems": 35,
+      "printed": {
+        "tokens": 15601,
+        "problems": 12
+      },
+      "toksnip": {
+        "tokens": 49033,
+        "problems": 35,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 18125,
+        "problems": 16
+      }
+    },
+    {
+      "log": "OpenSSH",
+      "tokens": 84716,
+      "problems": 179,
+      "printed": {
+        "tokens": 15245,
+        "problems": 61
+      },
+      "toksnip": {
+        "tokens": 83726,
+        "problems": 179,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 18336,
+        "problems": 63
+      }
+    },
+    {
+      "log": "OpenStack",
+      "tokens": 298335,
+      "problems": 3,
+      "printed": {
+        "tokens": 19870,
+        "problems": 2
+      },
+      "toksnip": {
+        "tokens": 177890,
+        "problems": 3,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 23200,
+        "problems": 2
+      }
+    },
+    {
+      "log": "Spark",
+      "tokens": 70536,
+      "problems": 0,
+      "printed": {
+        "tokens": 14253,
+        "problems": 0
+      },
+      "toksnip": {
+        "tokens": 4072,
+        "problems": 0,
+        "cut": false
+      },
+      "toksnipInCodex": {
+        "tokens": 4072,
+        "problems": 0
+      }
+    },
+    {
+      "log": "Zookeeper",
+      "tokens": 108318,
+      "problems": 17,
+      "printed": {
+        "tokens": 15607,
+        "problems": 8
+      },
+      "toksnip": {
+        "tokens": 101459,
+        "problems": 17,
+        "cut": true
+      },
+      "toksnipInCodex": {
+        "tokens": 18632,
+        "problems": 8
+      }
+    }
+  ],
+  "total": {
+    "tokens": 951300,
+    "problems": 443,
+    "printed": {
+      "tokens": 127451,
+      "problems": 125
+    },
+    "toksnip": {
+      "tokens": 624907,
+      "problems": 443
+    },
+    "toksnipInCodex": {
+      "tokens": 138503,
+      "problems": 140
+    }
+  }
+}
