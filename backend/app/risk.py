@@ -69,7 +69,11 @@ def _alnum(char):
 
 
 def _present(token, text):
-    """Whether `token` stands in `text` as a word of its own. Both are lower case."""
+    """Whether `token` stands in `text` as a word of its own, in capitals or not."""
+    return _stands_alone(token.lower(), text.lower())
+
+
+def _stands_alone(token, text):
     at = text.find(token)
     while at >= 0:
         end = at + len(token)
@@ -90,7 +94,7 @@ def find_lost(compressed, segments):
         for tok, reason in risky_tokens(seg["text"]).items():
             key = tok.lower()
             if key not in present:
-                present[key] = _present(key, lower)
+                present[key] = _stands_alone(key, lower)
             if not present[key]:
                 lost.append({"token": tok, "reason": reason})
         if lost:
