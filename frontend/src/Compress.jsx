@@ -5,7 +5,7 @@ import SaveRunButton from "./SaveRunButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { ACCEPTED_FILES, readDocument } from "./readFile.js";
 import { fileType, track } from "./analytics.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, LOG_EXAMPLE, STARTER_TEXT } from "./examples.js";
 import { extraRoom } from "./room.js";
 import FirstRunTip from "./FirstRunTip.jsx";
 import NextStep from "./NextStep.jsx";
@@ -77,6 +77,7 @@ function codePointOffset(text, offset) {
 
 function Results({ result, labels, originalText, method, ask, navigate }) {
   const [copyStatus, setCopyStatus] = useState("");
+  const [view, setView] = useState("text"); // phones show the text or the changes, wide screens both
   const hasLocks = result.protected.total > 0;
   const auto = result.auto;
   const isLog = method === "logs" || auto?.route === "logs";
@@ -88,6 +89,47 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
   const roomier = Object.values(result.tokens).some(({ before, after }) => extraRoom(before, after));
   const suggestion = nextStep(originalText, result);
   const lostErrors = result.error_check && result.error_check.kept < result.error_check.found;
+  const warnings = (result.warnings || []).filter((w) => w.code !== "risky_items_removed");
+  const count = result.tokens["gpt-4o"] || Object.values(result.tokens)[0];
+  const locksBroken = hasLocks && result.protected.intact !== result.protected.total;
+  const check = isLog ? errorCheckText(result) || "Repeated lines were grouped."
+    : sentenceRoute ? `${result.sentences_removed
+      ? `${result.sentences_removed} ${result.sentences_removed === 1 ? "passage" : "passages"} removed as unrelated to your question.`
+      : "Sentences unrelated to your question were removed."} Read them under Changes before you rely on this.`
+    : "No risky changes detected.";
+
+  const checkNote = isLog ? (
+    <div className={`cp-risk ${lostErrors ? "cp-risk-warning" : ""}`} role="note">
+      <div>
+        <strong>{errorCheckText(result) || "Repeated lines were grouped"}</strong>
+        <p>{result.error_check?.found > 0 && "Counted by comparing the output with your text. Messages that differ only in time, IDs or addresses count as one. "}Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
+        <p>Logs in Loki or Datadog? <a href="/connect-logs" onClick={navigate}>Fetch them without copy and paste</a>.</p>
+      </div>
+    </div>
+    ) : sentenceRoute ? (
+    <div className="cp-risk" role="note">
+      <div>
+        <strong>{result.sentences_removed
+          ? `${result.sentences_removed} ${result.sentences_removed === 1 ? "passage" : "passages"} removed as unrelated to your question`
+          : "Sentences unrelated to your question were removed"}</strong>
+        <p>Whole sentences were removed, never parts of them, and your question and any rules were kept. {auto?.ranker === "meaning" ? "" : "Sentences are matched to your question by shared words, so if your question uses different words from the text (“down” for “outage”), the answer can be dropped. "}Read what was removed under Changes before you rely on the result.</p>
+      </div>
+    </div>
+    ) : (
+    <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
+    <div>
+      <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
+      <p>The risk check looks for removed names, numbers and negations. It does not measure how well a model will answer this prompt. <a href="/benchmarks">Benchmarks</a> measure answer quality across whole datasets.</p>
+      {dropped > 0 && (
+        <ul>
+          {lostShown.map((item, index) => (
+            <li key={index}><code>{item.token}</code> {item.reason}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+    </div>
+    );
 
   const download = () => {
     const blob = new Blob([result.compressed], { type: "text/plain;charset=utf-8" });
@@ -114,7 +156,7 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
       setCopyStatus("Copied");
       track("copy_result", { page: "compress" });
     } catch {
-      setCopyStatus("Copy failed. Select and copy the compressed prompt.");
+      setCopyStatus("Copy failed. Select and copy the shorter text.");
     }
   };
 
@@ -123,86 +165,19 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
       <div className="cp-results-heading">
         <h2 id="compression-results" tabIndex={-1}>Compression results</h2>
         <div className="cp-result-actions">
-          <span>{result.latency_ms.toLocaleString()} ms processing time</span>
           <SaveRunButton kind="compression" originalText={originalText} result={result} title="Compression result" />
         </div>
       </div>
+      <p className="cp-summary">
+        {count && <strong>{count.before.toLocaleString()} → {count.after.toLocaleString()} tokens, {count.saved === 0 ? "no change" : `${Math.abs(count.saved_pct)}% ${count.saved < 0 ? "longer" : "shorter"}`}.</strong>}
+        {!lostErrors && !dropped && (!warnings.length || isLog || sentenceRoute) && <span>{check}</span>}
+        {hasLocks && !locksBroken && <span>Everything you protected is intact.</span>}
+      </p>
       {result.unavailable_tokenizers && (
         <p className="cp-offline-note" role="note">
           Not counted with {Object.keys(result.unavailable_tokenizers).map((id) => labels[id] || id).join(", ")}: the
           word list isn't on this computer and couldn't be downloaded. Connect to the internet once to add it.
         </p>
-      )}
-      <div className="cp-stats">
-        {Object.entries(result.tokens).map(([id, count]) => (
-          <div key={id} className="panel cp-stat">
-            <div className="cp-stat-heading">
-              <span className="cp-stat-label">{labels[id] || id}</span>
-              <strong>{Math.abs(count.saved_pct)}% {count.saved < 0 ? "added" : "saved"}</strong>
-            </div>
-            <dl className="cp-token-counts">
-              <div>
-                <dt>Before</dt>
-                <dd>{count.before.toLocaleString()}</dd>
-              </div>
-              <div>
-                <dt>After</dt>
-                <dd>{count.after.toLocaleString()}</dd>
-              </div>
-            </dl>
-            {count.saved > 0 && (
-              <div className="cp-savings-track" aria-hidden="true">
-                <div style={{ transform: `scaleX(${count.saved / count.before})` }} />
-              </div>
-            )}
-            <span className={count.saved > 0 ? "cp-saving" : ""}>
-              {count.saved >= 0
-                ? `${count.saved.toLocaleString()} tokens saved${extraRoom(count.before, count.after) && ` · ${extraRoom(count.before, count.after)}`}`
-                : `${(-count.saved).toLocaleString()} tokens added`}
-            </span>
-          </div>
-        ))}
-        {hasLocks && (
-          <div className="panel cp-stat">
-            <span className="cp-stat-label">Protected spans</span>
-            <strong>{result.protected.intact}<span> / </span>{result.protected.total}</strong>
-            <span className={result.protected.intact === result.protected.total ? "cp-saving" : "cp-warning"}>
-              {result.protected.intact === result.protected.total ? "All intact" : "Some spans changed"}
-            </span>
-          </div>
-        )}
-      </div>
-      {roomier && (
-        <p className="cp-room-note">Room is for this text in a Claude or ChatGPT usage limit. The rest of the conversation and the replies count towards the limit too.</p>
-      )}
-      {auto && (
-        <div className="cp-risk" role="note">
-          <div>
-            <strong>Auto used {ROUTES[auto.route] || auto.route}</strong>
-            <p>{auto.reason}</p>
-            {auto.question?.detected && <p>Question found in your text: <q>{auto.question.text}</q> It was kept as written.</p>}
-            {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
-            {auto.code_locked?.total > 0 && (
-              <p>{auto.code_locked.total} {auto.code_locked.total === 1 ? "block" : "blocks"} of code kept exactly as written.</p>
-            )}
-            {auto.code_shrunk?.json_blocks > 0 && (
-              <p>{auto.code_shrunk.json_blocks} JSON {auto.code_shrunk.json_blocks === 1 ? "block" : "blocks"} minified: same data, without the spaces.</p>
-            )}
-            {auto.code_shrunk?.frames_omitted > 0 && (
-              <p>{auto.code_shrunk.frames_omitted} library {auto.code_shrunk.frames_omitted === 1 ? "frame" : "frames"} in stack traces folded. Frames from your own code and every error line are kept.</p>
-            )}
-            {auto.code_shrunk?.diff_lines_omitted > 0 && (
-              <p>{auto.code_shrunk.diff_lines_omitted} unchanged {auto.code_shrunk.diff_lines_omitted === 1 ? "line" : "lines"} around diff edits left out. Every added and removed line is kept.</p>
-            )}
-            {auto.code_shrunk?.functions_shortened > 0 && (
-              <p>{auto.code_shrunk.functions_shortened} {auto.code_shrunk.functions_shortened === 1 ? "function" : "functions"} your text does not name cut to the signature.</p>
-            )}
-            {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed <a href="/research#prompts">our benchmark</a>.</p>}
-            {auto.rules_locked.total > 0 && (
-              <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
-            )}
-          </div>
-        </div>
       )}
       {suggestion && <NextStep text={originalText} result={result} ask={ask} showSample={navigate} />}
       {result.note && !suggestion && (
@@ -213,11 +188,11 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
           </div>
         </div>
       )}
-      {result.warnings?.some((w) => w.code !== "risky_items_removed") && (
+      {warnings.length > 0 && (
         <div className="cp-risk cp-risk-warning" role="note">
           <div>
             <strong>Check before you use this</strong>
-            {result.warnings.filter((w) => w.code !== "risky_items_removed").map((w) => (
+            {warnings.map((w) => (
               <div key={w.code}>
                 <p>{w.message}</p>
                 {w.examples?.length > 0 && (
@@ -230,45 +205,23 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
           </div>
         </div>
       )}
-      {isLog ? (
-        <div className={`cp-risk ${lostErrors ? "cp-risk-warning" : ""}`} role="note">
-          <div>
-            <strong>{errorCheckText(result) || "Repeated lines were grouped"}</strong>
-            <p>{result.error_check?.found > 0 && "Counted by comparing the output with your text. Messages that differ only in time, IDs or addresses count as one. "}Routine numbers can disappear when similar lines are grouped. Check IDs and timings before you copy.</p>
-            <p>Logs in Loki or Datadog? <a href="/connect-logs" onClick={navigate}>Fetch them without copy and paste</a>.</p>
-          </div>
+      {locksBroken && (
+        <div className="cp-risk cp-risk-warning" role="note">
+          <strong>{result.protected.total - result.protected.intact} of {result.protected.total} protected selections changed</strong>
         </div>
-      ) : sentenceRoute ? (
-        <div className="cp-risk" role="note">
-          <div>
-            <strong>{result.sentences_removed
-              ? `${result.sentences_removed} ${result.sentences_removed === 1 ? "passage" : "passages"} removed as unrelated to your question`
-              : "Sentences unrelated to your question were removed"}</strong>
-            <p>Whole sentences were removed, never parts of them, and your question and any rules were kept. {auto?.ranker === "meaning" ? "" : "Sentences are matched to your question by shared words, so if your question uses different words from the text (“down” for “outage”), the answer can be dropped. "}Read what was removed under Changes before you rely on the result.</p>
-          </div>
-        </div>
-      ) : (
-      <div className={`cp-risk ${dropped ? "cp-risk-warning" : ""}`}>
-        <div>
-          <strong>{dropped ? `${dropped} potentially important ${dropped === 1 ? "item" : "items"} removed` : "No risky changes detected"}</strong>
-          <p>The risk check looks for removed names, numbers and negations. It does not measure how well a model will answer this prompt. <a href="/benchmarks">Benchmarks</a> measure answer quality across whole datasets.</p>
-          {dropped > 0 && (
-            <ul>
-              {lostShown.map((item, index) => (
-                <li key={index}><code>{item.token}</code> {item.reason}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
       )}
-      <div className="cp-output-grid">
+      {(lostErrors || dropped > 0) && checkNote}
+      <div className="cp-view" role="group" aria-label="Show">
+        <button type="button" aria-pressed={view === "text"} onClick={() => setView("text")}>Shorter text</button>
+        <button type="button" aria-pressed={view === "changes"} onClick={() => setView("changes")}>Changes</button>
+      </div>
+      <div className="cp-output-grid" data-view={view}>
         <section className="panel cp-panel">
           <div className="cp-panel-heading">
-            <h3>Compressed prompt</h3>
+            <h3>Shorter text</h3>
             <button
               type="button"
-              className="button button-secondary cp-small-button"
+              className="button button-primary cp-small-button"
               disabled={!result.compressed}
               onClick={copy}
             >
@@ -312,6 +265,84 @@ function Results({ result, labels, originalText, method, ask, navigate }) {
           </div>
         </section>
       </div>
+      <details className="cp-details">
+        <summary>Details: token counts, method and checks</summary>
+        <div>
+          <div className="cp-stats">
+            {Object.entries(result.tokens).map(([id, count]) => (
+              <div key={id} className="panel cp-stat">
+                <div className="cp-stat-heading">
+                  <span className="cp-stat-label">{labels[id] || id}</span>
+                  <strong>{Math.abs(count.saved_pct)}% {count.saved < 0 ? "added" : "saved"}</strong>
+                </div>
+                <dl className="cp-token-counts">
+                  <div>
+                    <dt>Before</dt>
+                    <dd>{count.before.toLocaleString()}</dd>
+                  </div>
+                  <div>
+                    <dt>After</dt>
+                    <dd>{count.after.toLocaleString()}</dd>
+                  </div>
+                </dl>
+                {count.saved > 0 && (
+                  <div className="cp-savings-track" aria-hidden="true">
+                    <div style={{ transform: `scaleX(${count.saved / count.before})` }} />
+                  </div>
+                )}
+                <span className={count.saved > 0 ? "cp-saving" : ""}>
+                  {count.saved >= 0
+                    ? `${count.saved.toLocaleString()} tokens saved${extraRoom(count.before, count.after) && ` · ${extraRoom(count.before, count.after)}`}`
+                    : `${(-count.saved).toLocaleString()} tokens added`}
+                </span>
+              </div>
+            ))}
+            {hasLocks && (
+              <div className="panel cp-stat">
+                <span className="cp-stat-label">Protected spans</span>
+                <strong>{result.protected.intact}<span> / </span>{result.protected.total}</strong>
+                <span className={result.protected.intact === result.protected.total ? "cp-saving" : "cp-warning"}>
+                  {result.protected.intact === result.protected.total ? "All intact" : "Some spans changed"}
+                </span>
+              </div>
+            )}
+          </div>
+          {roomier && (
+            <p className="cp-room-note">Room is for this text in a Claude or ChatGPT usage limit. The rest of the conversation and the replies count towards the limit too.</p>
+          )}
+          {auto && (
+            <div className="cp-risk" role="note">
+              <div>
+                <strong>Auto used {ROUTES[auto.route] || auto.route}</strong>
+                <p>{auto.reason}</p>
+                {auto.question?.detected && <p>Question found in your text: <q>{auto.question.text}</q> It was kept as written.</p>}
+                {auto.ranker && <p>Sentences were ranked by {auto.ranker === "meaning" ? "meaning" : "shared words"}.</p>}
+                {auto.code_locked?.total > 0 && (
+                  <p>{auto.code_locked.total} {auto.code_locked.total === 1 ? "block" : "blocks"} of code kept exactly as written.</p>
+                )}
+                {auto.code_shrunk?.json_blocks > 0 && (
+                  <p>{auto.code_shrunk.json_blocks} JSON {auto.code_shrunk.json_blocks === 1 ? "block" : "blocks"} minified: same data, without the spaces.</p>
+                )}
+                {auto.code_shrunk?.frames_omitted > 0 && (
+                  <p>{auto.code_shrunk.frames_omitted} library {auto.code_shrunk.frames_omitted === 1 ? "frame" : "frames"} in stack traces folded. Frames from your own code and every error line are kept.</p>
+                )}
+                {auto.code_shrunk?.diff_lines_omitted > 0 && (
+                  <p>{auto.code_shrunk.diff_lines_omitted} unchanged {auto.code_shrunk.diff_lines_omitted === 1 ? "line" : "lines"} around diff edits left out. Every added and removed line is kept.</p>
+                )}
+                {auto.code_shrunk?.functions_shortened > 0 && (
+                  <p>{auto.code_shrunk.functions_shortened} {auto.code_shrunk.functions_shortened === 1 ? "function" : "functions"} your text does not name cut to the signature.</p>
+                )}
+                {auto.strength_applied === false && !["skip", "code"].includes(auto.route) && <p>Strength does not change this kind of prompt: only light pruning passed <a href="/research#prompts">our benchmark</a>.</p>}
+                {auto.rules_locked.total > 0 && (
+                  <p>{auto.rules_locked.total} rule {auto.rules_locked.total === 1 ? "sentence was" : "sentences were"} locked automatically.</p>
+                )}
+              </div>
+            </div>
+          )}
+          {!lostErrors && !dropped && checkNote}
+          <p className="cp-room-note">Took {result.latency_ms.toLocaleString()} ms.</p>
+        </div>
+      </details>
     </section>
   );
 }
@@ -379,6 +410,7 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
     const wanted = new URLSearchParams(window.location.search).get("example");
     const example = EXAMPLES.find((item) => item.id === wanted);
     if (example) loadExample(example, false);
+    else if (text === STARTER_TEXT) setText(LOG_EXAMPLE); // nobody has typed yet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -570,6 +602,11 @@ export default function Compress({ text, setText, spans, setSpans, tokenizerLabe
               onChange={(event) => changeText(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) compress(event);
+              }}
+              onPaste={({ currentTarget }) => {
+                // Pasting over an untouched example replaces it, instead of landing in the middle of it.
+                const { selectionStart, selectionEnd } = currentTarget;
+                if (selectionStart === selectionEnd && EXAMPLES.some((example) => example.text === text)) currentTarget.select();
               }}
               onSelect={syncSelection}
               onKeyUp={syncSelection}

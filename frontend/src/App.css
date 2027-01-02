@@ -57,7 +57,7 @@ body { margin: 0; background: var(--canvas); color: var(--ink); }
     var(--canvas);
 }
 main { flex: 1; min-width: 0; }
-main:focus { outline: none; }
+main:focus, #pricing:focus { outline: none; } /* focused by script, to move screen readers there */
 .route-loading { min-height: calc(100svh - var(--site-header-height) - 3rem); display: grid; place-content: center; gap: .8rem; color: var(--muted); text-align: center; }
 .route-loading span { width: 2rem; height: 2rem; margin:auto; border: 2px solid #ffffff20; border-top-color: var(--signal); border-radius: 50%; animation: route-spin 700ms linear infinite; }
 @keyframes route-spin { to { transform: rotate(1turn); } }
@@ -199,6 +199,9 @@ button:disabled, select:disabled { cursor: not-allowed; }
 }
 .header-account:hover, .header-account[aria-current="page"] { color: var(--ink); border-color: var(--line-strong); }
 .header-user { display: flex; justify-self: end; align-items: center; gap: .5rem; }
+.header-signin { padding: .55rem .6rem; color: var(--muted); font-size: .875rem; font-weight: 540; white-space: nowrap; }
+.header-signin:hover { color: var(--ink); }
+.site-nav .nav-signin { display: none; }
 .header-profile {
   display: grid;
   place-items: center;
@@ -287,6 +290,8 @@ button:disabled, select:disabled { cursor: not-allowed; }
   .brand-mark { width: 31px; height: 31px; }
   .header-account, .header-cta { margin-left: auto; min-height: 44px; }
   .header-user { margin-left: auto; }
+  .header-signin { display: none; }
+  .site-nav .nav-signin { display: flex; }
   .header-profile { width: 44px; height: 44px; }
   .site-header:not(.desktop-site-header) .site-menu-toggle { order: 1; }
 
@@ -378,4 +383,11 @@ button:disabled, select:disabled { cursor: not-allowed; }
     border-radius: .25rem;
   }
   .site-header:not(.desktop-site-header) .site-nav a[aria-current] { font-weight: 660; }
+}
+
+/* Five links, Sign in and Start free share a narrow header here. */
+@media (min-width: 761px) and (max-width: 840px) {
+  .site-header:not(.desktop-site-header) .site-header-inner { gap: 10px; }
+  .site-header:not(.desktop-site-header) .site-nav { gap: 0; }
+  .site-header:not(.desktop-site-header) .site-nav a { padding-inline: .4rem; }
 }
