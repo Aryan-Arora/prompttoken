@@ -16,7 +16,7 @@ in . ! or ?) do not match.
 """
 import re
 
-_FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,}(?=[A-Za-z]))[^\n]*\n.*?(?:^[ \t]*\1|\Z)", re.S | re.M)
+_FENCE = re.compile(r"^[ \t]*(`{3,}(?!`)|~{3,}(?=[A-Za-z]))[^\n]*\n.*?(?:^[ \t]*\1|\Z)", re.S | re.M)
 _INLINE = re.compile(r"(?<!`)`[^`\n]+`(?!`)")
 
 _CODE_PATTERNS = [
@@ -88,7 +88,13 @@ _ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;?]*[ -/]*[@-~]")
 _COMMENT = re.compile(r"^\s*(?:#|//|/\*|\*)")
 
 
+# Some patterns take time that grows with the square of the line, so a very long line is judged by its ends.
+_LINE_HEAD, _LINE_TAIL = 1500, 500
+
+
 def _is_code(line, in_block=False):
+    if len(line) > _LINE_HEAD + _LINE_TAIL:
+        line = line[:_LINE_HEAD] + line[-_LINE_TAIL:]
     line = _ANSI.sub("", line)  # terminal colours, as in pasted CI output
     if in_block and line == " ":
         return True  # a diff's context line for an empty line: dropping its space breaks the patch

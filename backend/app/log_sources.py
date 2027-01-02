@@ -16,6 +16,7 @@ The same fetchers back the MCP tools `loki_logs_compressed` and `datadog_logs_co
 """
 import argparse
 import base64
+import ipaddress
 import json
 import os
 import re
@@ -212,7 +213,18 @@ class OtlpReceiver:
                     receiver.lines.extend(lines)
                 self._send(200, "{}")  # an empty ExportLogsServiceResponse: everything accepted
 
+            def _from_a_website(self):
+                """A page open in a browser can send requests here too, so the logs are not for it."""
+                if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+                    return True
+                if not ipaddress.ip_address(self.server.server_address[0]).is_loopback:
+                    return False  # opened to the network on purpose, under whatever name it has there
+                host = urllib.parse.urlsplit("//" + (self.headers.get("Host") or "")).hostname
+                return host not in (None, "localhost", "127.0.0.1", "::1", "host.docker.internal")
+
             def do_GET(self):
+                if self._from_a_website():
+                    return self._send(403, '{"error":"Open this address directly, not from a website"}')
                 parts = urllib.parse.urlsplit(self.path)
                 query = urllib.parse.parse_qs(parts.query)
                 with receiver.lock:

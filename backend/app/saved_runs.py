@@ -10,6 +10,10 @@ from fastapi import HTTPException
 from psycopg.rows import dict_row
 
 
+# The database is shared by everyone, so one account may not fill it. Sizes are as stored, compressed.
+MAX_SAVED_RUNS = 1000
+MAX_SAVED_BYTES = 25 * 1024 * 1024
+
 _shared = ContextVar("shared_connection", default=None)
 
 
@@ -99,6 +103,16 @@ def get_run(user_id: str, run_id: str) -> dict | None:
 
 def create_run(user_id: str, kind: str, title: str, original_text: str, result: dict) -> dict:
     with connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT count(*) AS items, coalesce(sum(pg_column_size(original_text) + pg_column_size(result)), 0) AS bytes
+            FROM prompt_runs WHERE user_id = %s
+            """,
+            (user_id,),
+        )
+        used = cur.fetchone()
+        if used["items"] >= MAX_SAVED_RUNS or used["bytes"] >= MAX_SAVED_BYTES:
+            raise HTTPException(status_code=409, detail="Your saved work is full. Delete some saved items, then save again.")
         cur.execute(
             """
             INSERT INTO prompt_runs (user_id, kind, title, original_text, result)

@@ -32,7 +32,7 @@ def check_cron(authorization: str | None) -> None:
     secret = os.getenv("CRON_SECRET", "")
     if len(secret) < 16:
         raise HTTPException(status_code=503, detail="Scheduled jobs are not configured.")
-    if not authorization or not hmac.compare_digest(authorization, f"Bearer {secret}"):
+    if not authorization or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(status_code=401, detail="Not allowed.")
 
 

@@ -49,7 +49,10 @@ def risky_tokens(text):
     """Return {token: reason} for risky tokens in text."""
     found = {}
     for m in _WORD.finditer(text):
-        before = text[: m.start()].rstrip()
+        end = m.start()
+        while end and text[end - 1].isspace():
+            end -= 1
+        before = text[max(0, end - 3): end]  # the three characters the next line looks at
         # the first word of a sentence, line, list item, quote or bracket is capitalised anyway
         sentence_start = not before or before[-1] in ".!?:;\n\"'(“‘-*•>#|" or before.endswith("...")
         reason = _classify(m.group(), sentence_start)
@@ -61,22 +64,35 @@ def risky_tokens(text):
     return found
 
 
+def _alnum(char):
+    return char.isascii() and char.isalnum()
+
+
 def _present(token, text):
-    pattern = r"(?<![A-Za-z0-9])" + re.escape(token) + r"(?![A-Za-z0-9])"
-    return re.search(pattern, text, re.I) is not None
+    """Whether `token` stands in `text` as a word of its own. Both are lower case."""
+    at = text.find(token)
+    while at >= 0:
+        end = at + len(token)
+        if not (at and _alnum(text[at - 1])) and not (end < len(text) and _alnum(text[end])):
+            return True
+        at = text.find(token, at + 1)
+    return False
 
 
 def find_lost(compressed, segments):
     """Mark removed segments that contain lost risky tokens; return the unique lost items."""
     lost_all = {}
+    lower, present = compressed.lower(), {}
     for seg in segments:
         if seg["kind"] != "removed":
             continue
-        lost = [
-            {"token": tok, "reason": reason}
-            for tok, reason in risky_tokens(seg["text"]).items()
-            if not _present(tok, compressed)
-        ]
+        lost = []
+        for tok, reason in risky_tokens(seg["text"]).items():
+            key = tok.lower()
+            if key not in present:
+                present[key] = _present(key, lower)
+            if not present[key]:
+                lost.append({"token": tok, "reason": reason})
         if lost:
             seg["risky"] = True
             seg["lost"] = lost

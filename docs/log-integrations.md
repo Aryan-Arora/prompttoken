@@ -32,7 +32,7 @@ For Loki, multiple streams are merged in time order, and labels that differ betw
 
 ## OpenTelemetry
 
-**Receiver.** `toksnip-logs otel-receive` listens on `127.0.0.1:4318` for OTLP/HTTP logs (JSON encoding)
+**Receiver.** `toksnip-logs otel-receive` (which does not answer pages open in a browser from another site) listens on `127.0.0.1:4318` for OTLP/HTTP logs (JSON encoding)
 and keeps the newest 20,000 lines. Add it as an extra exporter in the Collector:
 
 ```yaml
