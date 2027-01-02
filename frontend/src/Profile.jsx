@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AuthForm } from "./Account.jsx";
+import SignOutButton from "./SignOutButton.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import SignInRefused from "./SignInRefused.jsx";
 import ToolIntro from "./ToolIntro.jsx";
@@ -191,7 +192,7 @@ function DeleteAccount({ restoreText }) {
 }
 
 function Details({ navigate, restoreText }) {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const since = longDate(user.createdAt);
   return (
     <div className="account-workspace">
@@ -202,7 +203,7 @@ function Details({ navigate, restoreText }) {
             <h2 id="profile-name">{user.name || user.email}</h2>
             {since && <p>Member since {since}</p>}
           </div>
-          <button className="button button-secondary" type="button" onClick={signOut}>Sign out</button>
+          <SignOutButton />
         </div>
         <dl className="profile-rows">
           <NameRow />
