@@ -148,9 +148,10 @@ def _connection():
     return connection()
 
 
-def _row(user_id):
+def _row(user_id, *, lock=False):
     with _connection() as conn, conn.cursor() as cur:
-        cur.execute("SELECT * FROM subscriptions WHERE user_id = %s", (user_id,))
+        query = "SELECT * FROM subscriptions WHERE user_id = %s"
+        cur.execute(query + (" FOR UPDATE" if lock else ""), (user_id,))
         return cur.fetchone()
 
 
@@ -225,11 +226,15 @@ def monthly_tokens(user_id) -> int:
     return allowance_scope(user_id)[0]
 
 
-def has_paid_plan(user_id) -> bool:
-    try:
-        row = _row(user_id)
-    except HTTPException:
-        return False
+def has_paid_plan(user_id, *, for_deletion=False) -> bool:
+    if for_deletion:
+        # Never interpret an unavailable billing table as permission to delete.
+        row = _row(user_id, lock=True)
+    else:
+        try:
+            row = _row(user_id)
+        except HTTPException:
+            return False
     return bool(row) and row["plan"] in PAID_PLANS and row["status"] in STILL_BILLS and (
         row["status"] == "on_hold" or effective_plan(row) != "free")
 

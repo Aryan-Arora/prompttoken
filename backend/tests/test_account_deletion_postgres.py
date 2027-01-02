@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app import shared_savings, usage
+from app import identity, shared_savings, usage
 from app.main import app
 
 from .test_api_keys_usage_postgres import as_user, db, pytestmark  # noqa: F401 (fixture and skip rule)
@@ -55,8 +55,8 @@ def test_deleting_an_account_removes_its_sign_in_and_nobody_elses(db):  # noqa: 
     assert client.delete("/account").status_code == 204  # a retry is harmless
 
 
-@pytest.mark.parametrize("step", [usage, shared_savings])
-def test_the_sign_in_stays_when_data_could_not_be_removed(db, monkeypatch, step):  # noqa: F811
+@pytest.mark.parametrize("step", [usage, shared_savings, identity])
+def test_deletion_is_all_or_nothing(db, monkeypatch, step):  # noqa: F811
     client = TestClient(app)
     user = person(db)
     fill(client, user)
@@ -64,10 +64,46 @@ def test_the_sign_in_stays_when_data_could_not_be_removed(db, monkeypatch, step)
     def broken(_user_id):
         raise HTTPException(status_code=503, detail="Saved work is temporarily unavailable.")
 
-    monkeypatch.setattr(step, "delete_all", broken)
+    before = rows(db, user)
+    monkeypatch.setattr(step, "delete" if step is identity else "delete_all", broken)
     assert client.delete("/account").status_code == 503
-    assert rows(db, user)["user"] == 1
+    assert rows(db, user) == before
     monkeypatch.undo()
     monkeypatch.setenv("DATABASE_URL", db)
     assert client.delete("/account").status_code == 204
     assert set(rows(db, user).values()) == {0}
+
+
+def test_database_error_after_identity_delete_rolls_back_cascades(db, monkeypatch):  # noqa: F811
+    from app import saved_runs
+
+    client = TestClient(app)
+    user = person(db)
+    fill(client, user)
+    before = rows(db, user)
+    delete_identity = identity.delete
+
+    def fail_after_delete(user_id):
+        delete_identity(user_id)
+        with saved_runs.connection() as conn:
+            conn.execute("SELECT 1 / 0")
+
+    monkeypatch.setattr(identity, "delete", fail_after_delete)
+    assert client.delete("/account").status_code == 503
+    assert rows(db, user) == before
+
+
+def test_cannot_delete_if_subscription_check_fails(db, monkeypatch):  # noqa: F811
+    from app import billing
+
+    client = TestClient(app)
+    user = person(db)
+    fill(client, user)
+    before = rows(db, user)
+
+    def unavailable(*args, **kwargs):
+        raise HTTPException(status_code=503, detail="Billing unavailable.")
+
+    monkeypatch.setattr(billing, "_row", unavailable)
+    assert client.delete("/account").status_code == 503
+    assert rows(db, user) == before

@@ -27,6 +27,16 @@ def one_connection():
 
 
 @contextmanager
+def account_transaction():
+    """Use an outer transaction so each store's transaction is a savepoint.
+
+    Dashboard reads still use one_connection() alone for independent results.
+    """
+    with one_connection(), connection():
+        yield
+
+
+@contextmanager
 def connection():
     shared = _shared.get()
     if shared is not None:
