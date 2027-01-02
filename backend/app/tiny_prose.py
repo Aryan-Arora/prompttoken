@@ -80,14 +80,6 @@ def _weights():
     return {k: data[k].astype("float32") for k in data.files}
 
 
-def available() -> bool:
-    try:
-        import numpy  # noqa: F401
-    except ImportError:
-        return False
-    return MODEL_PATH.is_file()
-
-
 def predict(text: str):
     """(start, end, score) per word; higher means keep."""
     import numpy as np

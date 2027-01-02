@@ -4,7 +4,6 @@ Only counts are stored (tokens before and after, method, route), never prompt te
 """
 
 import hashlib
-import os
 import uuid
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -16,14 +15,6 @@ from ._version import engine_version
 from .saved_runs import connection
 
 COUNTER = "gpt-4o"  # usage is measured with the o200k_base tokenizer
-DEFAULT_FREE_MONTHLY_TOKENS = 2_000_000
-
-
-def free_monthly_tokens() -> int:
-    try:
-        return max(0, int(os.getenv("TOKSNIP_FREE_MONTHLY_TOKENS", DEFAULT_FREE_MONTHLY_TOKENS)))
-    except ValueError:
-        return DEFAULT_FREE_MONTHLY_TOKENS
 
 
 def sha256(text: str) -> str:
@@ -114,12 +105,6 @@ def allowance(user_id: str) -> dict:
 
     monthly, pool = billing.allowance_scope(user_id)
     return {"monthly_tokens": monthly, "used_this_month": month_tokens(pool), "shared": len(pool) > 1}
-
-
-def monthly_allowance(user_id: str) -> int:
-    from . import billing
-
-    return billing.monthly_tokens(user_id)
 
 
 def check_allowance(user_id: str) -> None:

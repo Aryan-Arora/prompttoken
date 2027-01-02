@@ -11,8 +11,6 @@ import zipfile
 from pathlib import Path
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
-TEXT_SUFFIXES = {".txt", ".log", ".md", ".markdown", ".csv", ".tsv", ".json", ".jsonl", ".yaml", ".yml",
-                 ".xml", ".html", ".htm", ".rst", ".ini", ".toml", ".out", ".err", ".trace", ""}
 LOG_SUFFIXES = {".log", ".out", ".err", ".trace"}
 
 _SECRET_NAME = re.compile(

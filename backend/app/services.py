@@ -5,7 +5,6 @@ transports. These functions do not send prompt text to a model API or another
 service. Optional local model methods may download model weights on first use.
 """
 
-import os
 import re
 import time
 from typing import Literal
