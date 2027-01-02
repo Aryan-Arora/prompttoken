@@ -1,0 +1,112 @@
+/* The sample log as one printed page. Each routine line is a row of ink, the
+   warning and the error are real text. By default the page is already cut. */
+.log-cut {
+  --bar: 6px;
+  --key: 2.75rem;
+  --pad: 1.25rem;
+  --full: calc(var(--bars0) * var(--bar) + var(--keys) * var(--key) + 2 * var(--pad));
+  --short: calc(var(--bars1) * var(--bar) + var(--keys) * var(--key) + 2 * var(--pad));
+  --paper: #f2f0e8;
+  --print: #191918;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  padding: 2rem 1.5rem;
+}
+.log-sheet { position: relative; height: var(--full); border: 1px dashed #4a4a4e; border-top: 0; }
+.log-paper {
+  position: absolute;
+  inset: 0 -1px;
+  overflow: clip;
+  background: var(--paper);
+  color: var(--print);
+  clip-path: inset(0 0 calc(var(--full) - var(--short)));
+}
+.log-row {
+  position: absolute;
+  inset: var(--pad) 1.25rem auto;
+  height: var(--bar);
+  margin: 0;
+  transform: translateY(calc(var(--b1) * var(--bar) + var(--k1) * var(--key)));
+}
+i.log-row { display: flex; gap: 5px; }
+.log-row b { flex: 1 1 0; height: 2px; background: #8b8a84; }
+.log-row s { flex: 0 1 0; }
+.log-drop { opacity: 0; }
+.log-key { display: flex; align-items: center; height: var(--key); inset-inline: 0; padding-inline: 1.25rem; }
+.log-key::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0 8px;
+  background: var(--print);
+  transform-origin: left;
+}
+.log-key code { position: relative; top: -1.5px; color: var(--paper); font: 600 .8125rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.log-gone {
+  position: absolute;
+  inset: var(--short) 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--muted);
+}
+.log-gone p { margin: 0; }
+.log-blade { position: absolute; inset: -1px -.6rem auto; height: 2px; background: #fff; box-shadow: 0 0 0 1px var(--print); opacity: 0; }
+.log-total { display: flex; flex-direction: column; align-items: flex-start; }
+.log-total p { margin: 0; color: var(--muted); }
+.log-total strong { display: grid; color: var(--ink); font-size: 4.5rem; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.log-total strong span { grid-area: 1 / 1; }
+.log-before { visibility: hidden; }
+.log-total .log-saved { margin-top: 1.5rem; font-size: var(--home-small); line-height: 1.55; }
+.log-saved b { display: block; margin-bottom: .35rem; color: var(--ink); font-size: 1.25rem; font-weight: 650; }
+.log-replay { min-height: 2.75rem; padding: 0 .5rem; border: 0; background: none; color: var(--ink); font-weight: 600; font-size: var(--home-small); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .27em; }
+.log-replay:hover { text-decoration-color: currentColor; }
+@media (prefers-reduced-motion: reduce), (scripting: none) { .log-replay { display: none; } }
+
+@media (max-width: 1240px) { .log-cut { --key: 3.9rem; } }
+@media (max-width: 899px) { .log-cut { --key: 5rem; } }
+@media (max-width: 760px) {
+  .log-cut { --bar: 5px; --key: 5.5rem; --pad: 1rem; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem 1rem; }
+  .log-total { order: -1; display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 0 1.25rem; }
+  .log-total strong { font-size: 3.25rem; }
+  .log-total .log-saved { margin: 0; }
+  .log-saved b { margin: 0; text-align: right; }
+  .log-saved span { display: none; }
+  .log-row { inset-inline: .9rem; }
+  .log-key { inset-inline: 0; padding-inline: .9rem; }
+  i.log-row { gap: 3px; }
+  .log-blade { inset-inline: -.4rem; }
+}
+@media (max-width: 379px) { .log-cut { --key: 6.7rem; } }
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-phase="full"] .log-paper { clip-path: inset(0); }
+  [data-phase="full"] .log-row { opacity: 1; transform: translateY(calc(var(--b0) * var(--bar) + var(--k0) * var(--key))); }
+  [data-phase="full"] .log-key::before { transform: scaleX(0); }
+  [data-phase="full"] .log-key code { color: var(--print); }
+  [data-phase="full"] :is(.log-after, .log-saved, .log-gone) { visibility: hidden; }
+  [data-phase="full"] .log-before, [data-phase="cutting"] .log-before { visibility: visible; }
+  [data-phase="cutting"] :is(.log-after, .log-gone) { visibility: hidden; }
+
+  [data-phase="cutting"] .log-blade { animation: log-sweep 1100ms linear; }
+  [data-phase="cutting"] .log-drop { animation: log-drop 380ms var(--at) cubic-bezier(.5, 0, .9, .5) both; }
+  [data-phase="cutting"] .log-row:not(.log-drop) { animation: log-close 620ms 1260ms var(--ease-in-out) both; }
+  [data-phase="cutting"] .log-key::before { animation: log-mark 320ms var(--at) var(--ease-out) backwards; }
+  [data-phase="cutting"] .log-key code { animation: log-ink 120ms calc(var(--at) + 40ms) linear backwards; }
+  [data-phase="cutting"] .log-paper { animation: log-shorten 620ms 1260ms var(--ease-in-out) backwards; }
+  [data-phase="cutting"] .log-saved { animation: log-show 300ms 1700ms ease-out backwards; }
+}
+@keyframes log-sweep {
+  from { transform: none; opacity: 1; }
+  96% { opacity: 1; }
+  to { transform: translateY(var(--full)); opacity: 0; }
+}
+@keyframes log-drop {
+  from { opacity: 1; transform: translateY(calc(var(--b0) * var(--bar) + var(--k0) * var(--key))); }
+  to { opacity: 0; transform: translate(45%, calc(var(--b0) * var(--bar) + var(--k0) * var(--key))); }
+}
+@keyframes log-close { from { transform: translateY(calc(var(--b0) * var(--bar) + var(--k0) * var(--key))); } }
+@keyframes log-mark { from { transform: scaleX(0); } }
+@keyframes log-ink { from { color: var(--print); } }
+@keyframes log-shorten { from { clip-path: inset(0); } }
+@keyframes log-show { from { opacity: 0; } }

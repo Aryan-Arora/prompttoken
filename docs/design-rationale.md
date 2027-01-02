@@ -26,7 +26,7 @@ The header keeps the logo as the way home. Pricing links to the plans from any w
 
 ## Motion
 
-The sculpture folds toward the playground as the visitor scrolls. The playground shows its finished result and plays the removals only after someone picks a text, compresses their own or presses replay. The receipt is the only entrance animation. Sections stay in normal flow.
+The sculpture folds toward the playground as the visitor scrolls. The playground shows its finished result. The server log is a printed page that is cut once when it comes into view: a blade takes the routine lines, the warning and the error stay as text, and the page closes up to its shorter length. It waits uncut, so a finished number is never hidden and counted again. The other texts play their removals only after someone picks one, compresses their own or presses replay. The receipt is the only entrance animation. Sections stay in normal flow.
 
 As soon as the slot is on screen, the paper feeds for 700 ms, so nobody scrolls past an empty slot. The straight top stays in the soft shadow inside the slot. The lower strip stays attached while the visitor reads. Only when the feed has ended and the whole strip has 3rem of falling room does the 150 ms pause begin. A thin line crosses the five-pixel slope for 250 ms. The strip drops and fades over 450 ms. The receipt reserves its final space throughout. The strip uses synthetic log lines and the actual per-call difference. It never displays a draft.
 

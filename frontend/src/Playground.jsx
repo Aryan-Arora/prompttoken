@@ -1,10 +1,11 @@
 import { track } from "./analytics.js";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { API_URL, friendlyError } from "./api.js";
 import { EXAMPLES } from "./examples.js";
 import { samples } from "./HomeSavings.jsx";
-import CompressionOutput, { Edits, LogLines, showKeyLine } from "./CompressionOutput.jsx";
+import CompressionOutput, { Edits } from "./CompressionOutput.jsx";
+import LogCut from "./LogCut.jsx";
 import CopyButton from "./CopyButton.jsx";
 import { extraRoom } from "./room.js";
 import NextStep from "./NextStep.jsx";
@@ -31,13 +32,13 @@ function ReviewNotes({ result, text }) {
 export default function Playground({ sampleId, select, navigate, openDraft, draft, setDraft }) {
   const request = useRef(null);
   const editor = useRef(null);
-  const columns = useRef(null);
   const [picked, setPicked] = useState(false);
   const { optionalToken } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [showEdits, setShowEdits] = useState(false);
   const own = sampleId === "draft";
+  const log = sampleId === "logs";
   const sample = samples.find(s => s.id === sampleId);
   const input = EXAMPLES.find(s => s.id === sampleId);
   const result = own ? draft.result : null;
@@ -45,13 +46,6 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
   const count = own ? result?.count : sample;
   const room = count ? extraRoom(count.before, count.after) : "";
   useEffect(() => () => request.current?.abort(), []);
-  useLayoutEffect(() => {
-    if (sampleId === "logs") showKeyLine(columns.current.querySelector(".play-text"));
-  }, [sampleId]);
-
-  function findInLog(index) {
-    columns.current.querySelectorAll(".play-text").forEach(region => showKeyLine(region, index));
-  }
 
   function choose(id) {
     select(id);
@@ -117,38 +111,32 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           <button type="button" className="play-open" onClick={editDraft}>
             {draft.text.trim() ? "Open full editor" : "Load a sample prompt"}
           </button>
-        ) : (
+        ) : !log && (
           <a className="play-open" href={"/compress?example=" + sampleId} onClick={navigate}>
             Open full editor
           </a>
         )}
       </div>
-      <div className="play-columns" ref={columns}>
-        <div>
-          <div className="play-label">
-            <span>Original</span>
-            {count && <strong>{count.before.toLocaleString()} tokens</strong>}
-          </div>
-          {own ? (
-            <textarea id="play-input" ref={editor} value={draft.text} readOnly={pending} spellCheck={false}
-              aria-label="Text to compress" aria-describedby="play-note"
-              placeholder="Paste a prompt, log or document here…"
-              onChange={event => { setError(""); setDraft({ text: event.target.value, result: null }); }} />
-          ) : (
-            <div className="play-text" key={sampleId} tabIndex={0} role="region" aria-label="Original example">
-              {sample.parts ? <Edits parts={sample.parts} /> : sampleId === "logs" ? <LogLines text={input.text} /> : input.text}
+      {log ? <LogCut text={input.text} sample={sample} /> : (
+        <div className="play-columns">
+          <div>
+            <div className="play-label">
+              <span>Original</span>
+              {count && <strong>{count.before.toLocaleString()} tokens</strong>}
             </div>
-          )}
-        </div>
-        <CompressionOutput key={sampleId + Boolean(result)} sample={sample} input={input?.text}
-          result={result} showEdits={showEdits} pending={pending} play={picked} />
-      </div>
-      {sampleId === "logs" && (
-        <div className="play-findings">
-          <span>Kept in this sample</span>
-          <button type="button" onClick={() => findInLog(0)}>2,384 ms slow query</button>
-          <button type="button" onClick={() => findInLog(1)}>502 payment timeout</button>
-          <a href="/log-compressor#compare-log" onClick={navigate}>Inspect the log</a>
+            {own ? (
+              <textarea id="play-input" ref={editor} value={draft.text} readOnly={pending} spellCheck={false}
+                aria-label="Text to compress" aria-describedby="play-note"
+                placeholder="Paste a prompt, log or document here…"
+                onChange={event => { setError(""); setDraft({ text: event.target.value, result: null }); }} />
+            ) : (
+              <div className="play-text" key={sampleId} tabIndex={0} role="region" aria-label="Original example">
+                {sample.parts ? <Edits parts={sample.parts} /> : input.text}
+              </div>
+            )}
+          </div>
+          <CompressionOutput key={sampleId + Boolean(result)} sample={sample} input={input?.text}
+            result={result} showEdits={showEdits} pending={pending} play={picked} />
         </div>
       )}
       {own && <ReviewNotes result={result} text={draft.text} />}
@@ -160,11 +148,12 @@ export default function Playground({ sampleId, select, navigate, openDraft, draf
           {own ? pending ? "Compressing your text…" : result
             ? `${count.before.toLocaleString()} to ${count.after.toLocaleString()} tokens${room && `, ${room} for this text`}. Auto with the GPT-4o tokenizer.`
             : "Remove secrets first. Pressing Compress sends this text to the Toksnip API."
-            : `${sample.method === "rules" ? "Rule-based cleanup" : "Auto at Medium"}${room && `, ${room} for this text`}. GPT-4o tokenizer.`}
+            : `${sample.method === "rules" ? "Rule-based cleanup" : "Auto at Medium"}${room && !log ? `, ${room} for this text` : ""}. GPT-4o tokenizer.`}
         </span>
         <div>
           {result && <button className="play-open" aria-pressed={showEdits} onClick={() => setShowEdits(!showEdits)}>{showEdits ? "Show output" : "View changes"}</button>}
-          {output && <CopyButton key={sampleId} text={output} />}
+          {log && <a className="play-open" href="/log-compressor#compare-log" onClick={navigate}>See every line</a>}
+          {output && !log && <CopyButton key={sampleId} text={output} />}
           {!own && <button className="button button-primary" onClick={() => choose("draft")}>Try your text</button>}
           {own && !result && <button className="button button-primary" onClick={() => compress()} disabled={pending || !draft.text.trim()}>Compress</button>}
           {result && <a className="button button-primary" href="#savings">Monthly estimate</a>}
