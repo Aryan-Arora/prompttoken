@@ -774,3 +774,7 @@ Opening `/account` after a quiet spell sent 11 requests at once and Vercel start
 ## Profile page (2026-12-31)
 
 `/profile` (`frontend/src/Profile.jsx`) holds who the person is: name, email, member since, password, plan name, sign out and account deletion. `/account` is the dashboard: usage, API keys, plan, team, audit log and saved work. Signed out, `/profile` shows the same sign-in form. Name and password changes go straight to Neon Auth (`update-user`, `change-password`), so there is no backend route or table for them. A password change ends the person's other sessions. The page is noindex and out of the sitemap, like `/account`.
+
+## Checking the savings claim (2027-01-02)
+
+A user doubted a "35%" cut. Nothing on the site promises 35% for every text. The closest figures are 34.3% over eight LogHub logs together (the average of the eight percentages is 35.1%), 33.6% over ten files read through MCP, and 34.6% for medium word pruning, which hurt answers and must not be quoted as a benefit. `frontend/public/check-savings.py` lets anyone repeat the 34.3% with one command (`uv run https://toksnip.com/check-savings.py`) or measure a file of their own. It pins toksnip 0.3.0 and a LogHub commit, and counts with tiktoken directly. `/research#check` explains it. It measures tokens, not answers, and the logs informed development. When the pinned version changes, rerun it and update `headroomComparison.json`, which the page reads its totals from.

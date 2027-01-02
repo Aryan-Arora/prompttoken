@@ -19,6 +19,7 @@
 
 ## Evidence
 
+- [Check the savings](https://toksnip.com/research#check) — One command repeats the log test or measures your own file on your computer.
 - [Prompt quality](https://toksnip.com/research#prompts) — IFEval baseline, paired intervals and negative results.
 - [Log measurements](https://toksnip.com/research#logs) — Fixed LogHub samples and limitations.
 - [MCP file-reading costs](https://toksnip.com/research#mcp) — Tool inputs and replies, excluding the tool description.
