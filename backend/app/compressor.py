@@ -318,7 +318,7 @@ def compress(text, protected_spans=(), language=None):
         from .language import detect
 
         language = detect(text)
-    spans = _merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
+    spans = merged(protected_spans, text)
 
     # units: {"text", "protected"}
     units, pos = [], 0
@@ -375,13 +375,21 @@ def compress(text, protected_spans=(), language=None):
     compressed = "".join(pieces)
 
     segments = _diff_segments(text, compressed)
-    removed = [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
     return {
         "compressed": compressed,
         "segments": segments,
-        "removed": removed,
+        "removed": removed_texts(segments),
         "protected": protected_stats(text, spans, compressed),
     }
+
+
+def merged(spans, text):
+    """Spans given as {"start", "end"} as sorted, non-overlapping (start, end) pairs inside the text."""
+    return _merge_spans([(s["start"], s["end"]) for s in spans], len(text))
+
+
+def removed_texts(segments):
+    return [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
 
 
 def protected_stats(text, spans, compressed):

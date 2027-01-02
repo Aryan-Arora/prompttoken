@@ -251,7 +251,7 @@ def compact(text, level="medium"):
 def preview(text, level="medium", protected_spans=()):
     """The same reply shape as the other compressors, with a line-by-line diff (a word diff is far too
     slow for thousands of lines). Lines touching a protected span are never collapsed."""
-    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
+    spans = compressor.merged(protected_spans, text)
     lines = text.split("\n")
     locked, pos = set(), 0
     for i, line in enumerate(lines):

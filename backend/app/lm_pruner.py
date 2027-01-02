@@ -117,6 +117,14 @@ def _overlaps(a, b, spans):
     return any(a < e and b > s for s, e in spans)
 
 
+def sentence_units(text, spans):
+    """Sentences with something in them, plus blank ones inside a protected span."""
+    return [
+        u for u in compressor.sentence_units(text)
+        if u[2].strip() or _overlaps(u[0], u[1], spans)
+    ]
+
+
 def _risky_word_mask(text, words):
     keys = risk.risky_tokens(text)
     lowered = {k.lower() for k in keys}
@@ -136,13 +144,12 @@ def _protected_result(text, spans, compressed):
         compressed = text
         result["intact"] = result["total"]
     segments = compressor._diff_segments(text, compressed)
-    removed = [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
-    return {"compressed": compressed, "segments": segments, "removed": removed, "protected": result}
+    return {"compressed": compressed, "segments": segments, "removed": compressor.removed_texts(segments), "protected": result}
 
 
 def prune(text, level="medium", protected_spans=(), keep_risky=True, scorer=token_surprisals):
     ratio = LEVELS[level]
-    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
+    spans = compressor.merged(protected_spans, text)
     words = words_with_scores(text, scorer)
 
     locked = [_overlaps(w["start"], w["end"], spans) for w in words]
@@ -238,11 +245,8 @@ def select_sentences(text, query, level="medium", protected_spans=(), careful=Tr
     looks like. careful=False is the earlier word-match ranking, kept so recorded results reproduce.
     """
     ratio = LEVELS[level]
-    spans = compressor._merge_spans([(s["start"], s["end"]) for s in protected_spans], len(text))
-    units = [
-        u for u in compressor.sentence_units(text)
-        if u[2].strip() or _overlaps(u[0], u[1], spans)
-    ]
+    spans = compressor.merged(protected_spans, text)
+    units = sentence_units(text, spans)
     if len(units) <= 1:
         return _protected_result(text, spans, text)
 
@@ -276,13 +280,20 @@ def select_sentences(text, query, level="medium", protected_spans=(), careful=Tr
         if confidence < CAREFUL_CONFIDENCE:
             ratio *= confidence / CAREFUL_CONFIDENCE
     counts = [writing.size(u[2]) if script else len(u[2].split()) for u in units]
-    total = sum(counts)
+    return _protected_result(text, spans, drop_low_scored(units, spans, scores, counts, ratio))
+
+
+def drop_low_scored(units, spans, scores, counts, ratio, keep_above=None):
+    """The text left after dropping the lowest-scored sentences, up to `ratio` of the words in `counts`.
+    With keep_above, a sentence scoring at least that is never dropped."""
+    n, total = len(units), sum(counts)
     sentence_count = sum(count > 0 for count in counts)
     locked = [_overlaps(u[0], u[1], spans) for u in units]
-
     dropped, dropped_words, ceiling = set(), 0, None
     for i in sorted(range(n), key=lambda i: (scores[i], -i)):
         if locked[i] or not counts[i] or len(dropped) >= sentence_count - 1:
+            continue
+        if keep_above is not None and scores[i] >= keep_above:
             continue
         # Once a sentence is kept only because it did not fit the budget, never drop a sentence that
         # scored higher: that is how a short answer sentence used to be cut while filler stayed.
@@ -293,12 +304,11 @@ def select_sentences(text, query, level="medium", protected_spans=(), careful=Tr
             continue
         dropped.add(i)
         dropped_words += counts[i]
-
-    retained = [unit for i, unit in enumerate(units) if i not in dropped]
+    last = max(i for i in range(n) if i not in dropped)
     kept = compressor.join_kept(units, [i not in dropped for i in range(n)])
-    if not _overlaps(retained[-1][0], retained[-1][1], spans):
+    if not _overlaps(units[last][0], units[last][1], spans):
         kept = re.sub(r"[ \t]+$", "", kept)
-    return _protected_result(text, spans, kept)
+    return kept
 
 
 def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surprisals):
@@ -309,9 +319,7 @@ def hybrid(text, query, level="medium", protected_spans=(), scorer=token_surpris
     dropping risky words or anything overlapping a protected span.
     """
     ratio = LEVELS[level]
-    spans = compressor._merge_spans(
-        [(s["start"], s["end"]) for s in protected_spans], len(text)
-    )
+    spans = compressor.merged(protected_spans, text)
     words = words_with_scores(text, scorer)
     if not words:
         return _protected_result(text, spans, text)

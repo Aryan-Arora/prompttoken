@@ -126,7 +126,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         else:
             result = logs.preview(text, level, locked)
         result["protected"] = compressor.protected_stats(
-            text, compressor._merge_spans(_span_pairs(spans), len(text)), result["compressed"])
+            text, compressor.merged(spans, text), result["compressed"])
         reason = ("This looks like a log: repeated lines were collapsed; every distinct warning and error "
                   "message is kept." if is_log else
                   "This looks like test or build output: passing tests and repeated lines were collapsed; "
@@ -170,15 +170,15 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         result = _rebase(text, compressor.compress(shrunk, moved), edits, spans) if edits else \
             compressor.compress(text, locked)
         untouched = [c for c in code_spans if not any(c["start"] < e and s < c["end"] for s, e, _, _ in edits)]
-        merged = compressor._merge_spans([(c["start"], c["end"]) for c in untouched], len(text))
+        merged = compressor.merged(untouched, text)
         result["protected"] = compressor.protected_stats(
-            text, compressor._merge_spans([(i["start"], i["end"]) for i in spans], len(text)), result["compressed"])
+            text, compressor.merged(spans, text), result["compressed"])
         shrunk_info = code_shrink.summary(edits)
         result["auto"] = {
             "route": "code", "strength_applied": any(e[3] != "json" for e in edits),
             "language": language.detect(text),
             "rules_locked": compressor.protected_stats(
-                text, compressor._merge_spans([(i["start"], i["end"]) for i in rules], len(text)),
+                text, compressor.merged(rules, text),
                 result["compressed"]),
             "code_locked": compressor.protected_stats(text, merged, result["compressed"]),
             "code_shrunk": shrunk_info,
@@ -264,7 +264,7 @@ def _auto_compress(text: str, spans: list[dict], level: str, query: str) -> dict
         result = compressor.compress(text, locked)
 
     def count(items):
-        merged = compressor._merge_spans([(i["start"], i["end"]) for i in items], len(text))
+        merged = compressor.merged(items, text)
         return compressor.protected_stats(text, merged, result["compressed"])
 
     result["protected"] = count(spans)
@@ -345,9 +345,8 @@ def _rebase(text, result, edits, spans, lines=False):
         code_shrink.mark_segments(segments, edits)
     elif segments is None:
         segments = code_shrink.mark_segments(compressor._diff_segments(text, final), edits)
-    removed = [s["text"].strip() for s in segments if s["kind"] == "removed" and s["text"].strip()]
-    protected = compressor.protected_stats(text, compressor._merge_spans(_span_pairs(spans), len(text)), final)
-    return {**result, "segments": segments, "removed": removed, "protected": protected}
+    protected = compressor.protected_stats(text, compressor.merged(spans, text), final)
+    return {**result, "segments": segments, "removed": compressor.removed_texts(segments), "protected": protected}
 
 
 LEAN_PCT = 3.0  # below this share of tokens saved, the result carries an "already lean" note
@@ -456,7 +455,7 @@ def compress_prompt(
         route_info = result.get("auto")
         result = _unchanged(text, spans)
         result["protected"] = compressor.protected_stats(
-            text, compressor._merge_spans([(s["start"], s["end"]) for s in spans], len(text)), text)
+            text, compressor.merged(spans, text), text)
         result["lost"] = []
         if route_info is not None:
             result["auto"] = {**route_info, "route": "skip", "strength_applied": False,
@@ -482,7 +481,7 @@ def compress_prompt(
     if method not in ("auto", "logs") and result["compressed"] != text:
         found_code = code.find_code_spans(text)
         if found_code:
-            merged = compressor._merge_spans([(c["start"], c["end"]) for c in found_code], len(text))
+            merged = compressor.merged(found_code, text)
             kept = compressor.protected_stats(text, merged, result["compressed"])
             if kept["intact"] < kept["total"]:
                 changed = kept["total"] - kept["intact"]
