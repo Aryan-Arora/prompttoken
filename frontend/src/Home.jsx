@@ -84,6 +84,7 @@ function Evidence({ navigate }) {
       </div>
       <div className="home-links">
         <a href="/benchmarks" onClick={navigate}>Compare methods</a>
+        <a href="/research#check" onClick={navigate}>Check it on your own files</a>
         <a href="/research" onClick={navigate}>Read the study</a>
       </div>
     </section>

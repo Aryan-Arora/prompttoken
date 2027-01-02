@@ -15,6 +15,8 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 
 Guides: [fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) · [Claude Code /compact](https://toksnip.com/claude-code-compact) · [what prompt compression is](https://toksnip.com/prompt-compression) · [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom)
 
+**Check it yourself:** `uv run https://toksnip.com/check-savings.py` repeats the log test on your computer (34.3% fewer tokens over all eight logs). Add a file name to measure your own text. The logs were also used while building Toksnip, so your own files are the better test.
+
 [Methods, baselines and negative results](docs/evidence.md) · [Downloadable aggregate measurements](frontend/src/measurements.json)
 
 ## Use Toksnip with Claude Code

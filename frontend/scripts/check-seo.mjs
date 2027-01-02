@@ -64,7 +64,7 @@ export async function checkSearchFiles(read, localBuild = false) {
     if (path === "/docs") assert.match(html, /What does Toksnip do/);
     for (const [, target] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const link = new URL(target, origin).pathname;
-      if (link === "/measurements.json") continue;
+      if (["/measurements.json", "/check-savings.py"].includes(link)) continue;
       assert.ok(paths.includes(link) || link === "/account", "Missing route " + link);
       links.add(link);
     }
