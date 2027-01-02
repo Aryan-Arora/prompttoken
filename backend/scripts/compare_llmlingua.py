@@ -7,7 +7,7 @@
     uv run backend/scripts/compare_llmlingua.py frontend/src/llmlinguaComparison.json [planted cases per log and kind]
 
 LLMLingua-2 is the small published model, kept to the share of tokens that Toksnip kept on that text. It
-runs as its README shows, with line breaks forced, and once more with every token that has a digit forced.
+runs as its README shows, with line breaks forced. About 15 minutes on four CPU cores.
 Logs are outside what it was trained on (meeting transcripts). The logs and the planted cases were used
 while building Toksnip. No model is asked about either version.
 """
@@ -33,6 +33,14 @@ def squeeze(text):
     return re.sub(r"\s+", "", text)
 
 
+def answered(text, kind, answer):
+    """Is the planted answer still readable? Lenient: spaces and punctuation may be gone."""
+    if kind in ("nearby", "distant"):  # a short number, so it must be on the line about the pool
+        return any("pool" in line.lower() and re.search(rf"(?<!\d){answer}(?!\d)", line) for line in text.split("\n"))
+    letters = lambda value: re.sub(r"[\W_]+", "", value)  # noqa: E731
+    return any(letters(answer) in letters(line) for line in text.split("\n"))
+
+
 def one(job):
     """Everything for one log: [row for the whole log, answers kept by kind, tokens by tool]."""
     name, trials = job
@@ -40,9 +48,8 @@ def one(job):
     torch.set_num_threads(1)
     compressor = PromptCompressor(MODEL, use_llmlingua2=True, device_map="cpu")
 
-    def lingua(text, rate, digits=False):
-        return compressor.compress_prompt(text, rate=rate, force_tokens=["\n"],
-                                          force_reserve_digit=digits)["compressed_prompt"]
+    def lingua(text, rate):
+        return compressor.compress_prompt(text, rate=rate, force_tokens=["\n"])["compressed_prompt"]
 
     with urllib.request.urlopen(check.SOURCE.format(name), timeout=60) as reply:
         text = reply.read().decode("utf-8", "replace").replace("\r\n", "\n")
@@ -69,17 +76,16 @@ def one(job):
             window, _, answer = cases.make_case(lines, kind, random.Random(f"0-{name}-{kind}-{trial}"))
             mine = logs.compact(window, "medium")
             rate = check.count(mine) / check.count(window)
-            versions = {"full": window, "toksnip": mine, "llmlingua": lingua(window, rate),
-                        "llmlinguaDigits": lingua(window, rate, True)}
+            versions = {"full": window, "toksnip": mine, "llmlingua": lingua(window, rate)}
             for tool, result in versions.items():
                 size[tool] = size.get(tool, 0) + check.count(result)
                 counts = kept.setdefault(tool, dict.fromkeys(cases.KINDS, 0))
-                counts[kind] += squeeze(answer) in squeeze(result)
+                counts[kind] += answered(result, kind, answer)
     print(row, kept, size, flush=True)
     return row, kept, size
 
 
-def main(out, trials=5):
+def main(out, trials=3):
     with multiprocessing.get_context("spawn").Pool(4) as pool:
         parts = pool.map(one, [(name, trials) for name in check.LOGS], chunksize=1)
     rows = [row for row, _, _ in parts]

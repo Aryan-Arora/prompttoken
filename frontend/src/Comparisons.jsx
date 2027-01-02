@@ -1,3 +1,4 @@
+import lingua from "./llmlinguaComparison.json";
 import cuts from "./logCuts.json";
 import { REPOSITORY_URL, SETUP_COMMAND } from "./brand.js";
 import study from "./measurements.json";
@@ -208,6 +209,9 @@ function CachingComparison({ navigate }) {
 
 function LinguaComparison({ navigate }) {
   const light = study.prompts.rows[0];
+  const { rows, total, planted } = lingua;
+  const grew = rows.filter(row => row.llmlingua.tokens > row.tokens).map(row => row.log);
+  const kept = (tool, kind) => `${planted.kept[tool][kind]} of ${planted.perKind}`;
   const score = value => (100 * value).toFixed(1) + "%";
   return (
     <>
@@ -233,6 +237,19 @@ function LinguaComparison({ navigate }) {
         <h2>What do the results say?</h2>
         <p>LLMLingua’s authors report prompts two to five times shorter with little loss on their tasks. An earlier version is described as reaching 20 times. Those tests used long prose, examples and retrieved documents.</p>
         <p>We tested LLMLingua-2 on {study.prompts.n} short instructions instead, with one small model answering. At a light setting it saved {light.savedPct.toFixed(1)}% and the model followed {score(light.score)} of the instructions, against {score(study.prompts.baseline)} with the full prompt. That is no clear difference. Short instructions have little to remove, so do not expect large cuts there. <a href="/research#prompts" onClick={navigate}>Method and intervals</a>.</p>
+      </section>
+      <section id="same-logs">
+        <h2>Which one is better on logs?</h2>
+        <p>Toksnip, in our test. We set LLMLingua-2 to keep the same share of each log that Toksnip kept:</p>
+        <Table label="Tokens left in each log" caption={`Tokens left · ${lingua.tokenizer} · LLMLingua ${lingua.versions.llmlingua}, Toksnip ${lingua.versions.toksnip}`}
+          head={["Log", "Full", "LLMLingua-2", "Toksnip"]}
+          rows={[...rows, { log: "Total", ...total }].map(row => [row.log, number(row.tokens), number(row.llmlingua.tokens), number(row.toksnip.tokens)])} />
+        <p>LLMLingua-2 puts spaces around punctuation, and logs are full of it. Counted for a GPT model, {grew.length} logs came out longer than the original: {grew.join(", ")}. It also removes words inside lines. Of {total.problems} different problem lines, {total.llmlingua.problems} came through complete, against {total.toksnip.problems} with Toksnip. A line with a missing word can still be readable, so we also planted {planted.perKind * PLACES.length} problems and looked for the answer:</p>
+        <Table label="Where the answer was and how often it survived" caption="Answer still readable in the shorter log"
+          head={["Where the answer was", "LLMLingua-2", "Toksnip"]}
+          rows={PLACES.map(([kind, label]) => [label, kept("llmlingua", kind), kept("toksnip", kind)])} />
+        <p>LLMLingua-2 kept most of the answers, and its weak spot was the error line itself, where hosts and ports lost a piece.</p>
+        <p>Limits: this is not what LLMLingua was made for. We used its smaller model with the settings from its README, and its larger model may do better. Toksnip was developed on these same logs, and the planted problems were written for it. No AI model answered questions here. <a href={source("backend/scripts/compare_llmlingua.py")}>Run it yourself</a> or read <a href={source("frontend/src/llmlinguaComparison.json")}>all the numbers</a>.</p>
       </section>
       <section id="differences">
         <h2>What else differs?</h2>
@@ -271,7 +288,7 @@ print(compressor.compress_prompt(text, rate=0.66)["compressed_prompt"])`} />
 export const comparisons = {
   "/llmlingua-vs-toksnip": {
     title: "LLMLingua vs Toksnip", description: "One is a library that removes words, the other a tool that picks a method for each kind of text. Which suits what you send.",
-    body: LinguaComparison, sections: [["short-answer", "Which one to use"], ["how-they-work", "How they work"], ["results", "Results"], ["differences", "Other differences"], ["neither", "When to use neither"], ["try-both", "Try both"]],
+    body: LinguaComparison, sections: [["short-answer", "Which one to use"], ["how-they-work", "How they work"], ["results", "Results on prompts"], ["same-logs", "Results on logs"], ["differences", "Other differences"], ["neither", "When to use neither"], ["try-both", "Try both"]],
   },
   "/how-toksnip-helps": {
     title: "What Toksnip helps you do", description: "Four situations where shorter text helps, what you do and what you get. And when you should use something else.",
