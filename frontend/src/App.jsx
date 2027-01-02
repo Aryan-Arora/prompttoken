@@ -26,6 +26,8 @@ const infoPages = [
   { path: "/claude-code-compact", label: "Claude Code /compact" }, { path: "/claude-code-codex-tokens", label: "Claude Code vs Codex tokens" },
   { path: "/prompt-is-too-long", label: "Prompt is too long" },
   { path: "/prompt-compression", label: "Prompt compression" }, { path: "/rtk-vs-headroom", label: "RTK vs Headroom" },
+  { path: "/llmlingua-vs-toksnip", label: "LLMLingua vs Toksnip" }, { path: "/grep-vs-log-compression", label: "grep vs log compression" },
+  { path: "/prompt-caching-vs-compression", label: "Caching vs compression" }, { path: "/how-toksnip-helps", label: "What Toksnip helps with" },
   { path: "/start", label: "Get started" }, { path: "/docs", label: "Documentation" },
   { path: "/support", label: "Support" }, { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" }, { path: "/refunds", label: "Cancellation and refunds" },

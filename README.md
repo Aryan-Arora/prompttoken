@@ -13,7 +13,7 @@ Inspect token counts, protect exact spans and review the diff before using a sho
 | Document and question | The aggressive setting removed 46.2% of words across 2,000 SQuAD examples and kept the answer text in 92.8%. | Answer presence alone does not measure answer quality. |
 | Maths | Word pruning hurt performance in GSM8K tests. | Auto can leave quantitative prompts unchanged. |
 
-Guides: [fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) · [Claude Code /compact](https://toksnip.com/claude-code-compact) · [how Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) · [what prompt compression is](https://toksnip.com/prompt-compression) · [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom)
+Guides: [fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) · [Claude Code /compact](https://toksnip.com/claude-code-compact) · [how Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) · [what prompt compression is](https://toksnip.com/prompt-compression) · [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom) · [LLMLingua vs Toksnip](https://toksnip.com/llmlingua-vs-toksnip) · [grep vs log compression](https://toksnip.com/grep-vs-log-compression) · [prompt caching vs compression](https://toksnip.com/prompt-caching-vs-compression) · [what Toksnip helps with](https://toksnip.com/how-toksnip-helps)
 
 **Check it yourself:** `uv run https://toksnip.com/check-savings.py` repeats the log test on your computer (34.3% fewer tokens over all eight logs). Add a file name to measure your own text. The logs were also used while building Toksnip, so your own files are the better test.
 

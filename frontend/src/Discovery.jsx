@@ -58,7 +58,7 @@ function LogGuide({ navigate }) {
           <li>Look at the lines around each marker. A change in a routine request can matter even when its log level is INFO.</li>
           <li>Protect any line that must stay exact in the <a href="/compress" onClick={navigate}>compressor</a>. Keep the raw log for investigation.</li>
         </ol>
-        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>, or see <a href="/rtk-vs-headroom#same-logs" onClick={navigate}>Toksnip and Headroom on the same logs</a>.</p>
+        <p>Repetition determines the savings. Across eight fixed LogHub samples, Medium saved 1.2% to 94.2% of input tokens. The tests measured preservation of distinct warnings and errors. They did not measure whether a model diagnosed the problem. <a href="/research#logs" onClick={navigate}>Compare the eight samples</a>, or see <a href="/rtk-vs-headroom#same-logs" onClick={navigate}>Toksnip and Headroom on the same logs</a>, and <a href="/grep-vs-log-compression" onClick={navigate}>how grep and tail compare</a>.</p>
       </section>
       <section id="private-logs">
         <h2>Can I process a log locally?</h2>

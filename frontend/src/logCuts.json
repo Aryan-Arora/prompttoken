@@ -1,0 +1,233 @@
+{
+  "date": "2027-01-02",
+  "tokenizer": "o200k_base",
+  "toksnip": "0.3.0",
+  "tailLines": 200,
+  "grepContextLines": 3,
+  "rows": [
+    {
+      "log": "Apache",
+      "tokens": 64500,
+      "problems": 8,
+      "tail": {
+        "tokens": 6441,
+        "problems": 2
+      },
+      "grep": {
+        "tokens": 18157,
+        "problems": 8
+      },
+      "grepContext": {
+        "tokens": 55892,
+        "problems": 8
+      },
+      "toksnip": {
+        "tokens": 51621,
+        "problems": 8
+      }
+    },
+    {
+      "log": "BGL",
+      "tokens": 141636,
+      "problems": 199,
+      "tail": {
+        "tokens": 18848,
+        "problems": 31
+      },
+      "grep": {
+        "tokens": 38950,
+        "problems": 199
+      },
+      "grepContext": {
+        "tokens": 64172,
+        "problems": 199
+      },
+      "toksnip": {
+        "tokens": 116298,
+        "problems": 199
+      }
+    },
+    {
+      "log": "HDFS",
+      "tokens": 96898,
+      "problems": 2,
+      "tail": {
+        "tokens": 9600,
+        "problems": 0
+      },
+      "grep": {
+        "tokens": 4151,
+        "problems": 2
+      },
+      "grepContext": {
+        "tokens": 8703,
+        "problems": 2
+      },
+      "toksnip": {
+        "tokens": 40808,
+        "problems": 2
+      }
+    },
+    {
+      "log": "Linux",
+      "tokens": 86361,
+      "problems": 35,
+      "tail": {
+        "tokens": 6582,
+        "problems": 6
+      },
+      "grep": {
+        "tokens": 28842,
+        "problems": 35
+      },
+      "grepContext": {
+        "tokens": 39445,
+        "problems": 35
+      },
+      "toksnip": {
+        "tokens": 49033,
+        "problems": 35
+      }
+    },
+    {
+      "log": "OpenSSH",
+      "tokens": 84716,
+      "problems": 179,
+      "tail": {
+        "tokens": 8460,
+        "problems": 36
+      },
+      "grep": {
+        "tokens": 62253,
+        "problems": 179
+      },
+      "grepContext": {
+        "tokens": 84716,
+        "problems": 179
+      },
+      "toksnip": {
+        "tokens": 83726,
+        "problems": 179
+      }
+    },
+    {
+      "log": "OpenStack",
+      "tokens": 298335,
+      "problems": 3,
+      "tail": {
+        "tokens": 29654,
+        "problems": 2
+      },
+      "grep": {
+        "tokens": 6097,
+        "problems": 3
+      },
+      "grepContext": {
+        "tokens": 34471,
+        "problems": 3
+      },
+      "toksnip": {
+        "tokens": 177890,
+        "problems": 3
+      }
+    },
+    {
+      "log": "Spark",
+      "tokens": 70536,
+      "problems": 0,
+      "tail": {
+        "tokens": 6777,
+        "problems": 0
+      },
+      "grep": {
+        "tokens": 0,
+        "problems": 0
+      },
+      "grepContext": {
+        "tokens": 0,
+        "problems": 0
+      },
+      "toksnip": {
+        "tokens": 4072,
+        "problems": 0
+      }
+    },
+    {
+      "log": "Zookeeper",
+      "tokens": 108318,
+      "problems": 17,
+      "tail": {
+        "tokens": 11682,
+        "problems": 8
+      },
+      "grep": {
+        "tokens": 72759,
+        "problems": 17
+      },
+      "grepContext": {
+        "tokens": 108318,
+        "problems": 17
+      },
+      "toksnip": {
+        "tokens": 101459,
+        "problems": 17
+      }
+    }
+  ],
+  "total": {
+    "tokens": 951300,
+    "problems": 443,
+    "tail": {
+      "tokens": 98044,
+      "problems": 85
+    },
+    "grep": {
+      "tokens": 231209,
+      "problems": 443
+    },
+    "grepContext": {
+      "tokens": 395717,
+      "problems": 443
+    },
+    "toksnip": {
+      "tokens": 624907,
+      "problems": 443
+    }
+  },
+  "planted": {
+    "perKind": 200,
+    "tokens": {
+      "full": 4883488,
+      "tail": 3602923,
+      "grep": 1183491,
+      "grepContext": 2184909,
+      "toksnip": 3564462
+    },
+    "kept": {
+      "tail": {
+        "detail": 199,
+        "nearby": 196,
+        "distant": 147,
+        "outlier": 168
+      },
+      "grep": {
+        "detail": 200,
+        "nearby": 31,
+        "distant": 34,
+        "outlier": 0
+      },
+      "grepContext": {
+        "detail": 200,
+        "nearby": 146,
+        "distant": 108,
+        "outlier": 92
+      },
+      "toksnip": {
+        "detail": 200,
+        "nearby": 200,
+        "distant": 200,
+        "outlier": 200
+      }
+    }
+  }
+}

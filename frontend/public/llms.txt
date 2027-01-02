@@ -16,6 +16,10 @@
 - [How Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) — Caching, summaries and output limits in each, and how much of eight long logs gets through.
 - [Prompt compression](https://toksnip.com/prompt-compression) — Methods, measured effect on answers and where it is worth using.
 - [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom) — What each tool shortens, one test on the same logs and outside tests of cost.
+- [LLMLingua vs Toksnip](https://toksnip.com/llmlingua-vs-toksnip) — Which text each one suits, a test on eight logs, and where Toksnip uses LLMLingua-2 itself.
+- [grep vs tail vs Toksnip](https://toksnip.com/grep-vs-log-compression) — Three ways to shorten a log for a model, with tokens left and causes kept.
+- [Prompt caching vs compression](https://toksnip.com/prompt-caching-vs-compression) — When each one saves, and how to use both without breaking the cache.
+- [What Toksnip helps with](https://toksnip.com/how-toksnip-helps) — Four situations, what to do in each, and when another tool is better.
 - [API reference](https://toksnip.com/docs#api) — REST requests, protected spans and response fields.
 
 ## Evidence

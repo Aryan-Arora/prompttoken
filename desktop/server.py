@@ -24,6 +24,7 @@ PAGES = (
     "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
     "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
     "/claude-code-limit", "/claude-code-compact", "/claude-code-codex-tokens", "/prompt-is-too-long", "/prompt-compression", "/rtk-vs-headroom",
+    "/llmlingua-vs-toksnip", "/grep-vs-log-compression", "/prompt-caching-vs-compression", "/how-toksnip-helps",
 )
 BUNDLED_DATA = Path(__file__).resolve().parent
 
