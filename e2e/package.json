@@ -7,7 +7,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.32",
     "pg": "8.23.1"
   }
 }
