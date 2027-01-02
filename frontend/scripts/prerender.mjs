@@ -18,9 +18,9 @@ export async function prerenderSite(config) {
     const paths = Object.keys(pages);
     for (const path of [...paths, "/account", "/profile", "/owner", "/404"]) {
       const { head, body } = await render(path);
-      const css = routeStyles(manifest, path);
+      const files = routeFiles(manifest, path);
       const page = template.replace("<!-- route-head -->", () => head)
-        .replace("</head>", () => css + "</head>")
+        .replace("</head>", () => files + "</head>")
         .replace('<div id="root"></div>', () => body);
       const filename = path === "/" ? "index.html" : path.slice(1) + ".html";
       await writeFile(join(out, filename), page);
@@ -36,24 +36,37 @@ export async function prerenderSite(config) {
   }
 }
 
-// Style the initial route before lazy JS arrives. Follow shared Vite chunks too.
-function routeStyles(manifest, path) {
+// Style the initial route before lazy JS arrives, and fetch its JS next to the main file instead of after it.
+// Follow shared Vite chunks too.
+function routeFiles(manifest, path) {
+  const signedIn = ["authClient.js"]; // these pages wait for the session
   const routes = {
-    "/": [], "/account": ["Account"], "/profile": ["Profile"], "/owner": ["Owner"], "/404": [],
-    "/analyze": ["Analyze", "WorkspaceGuide"], "/compress": ["Compress", "WorkspaceGuide"],
-    "/benchmarks": ["Benchmark"],
+    "/": [], "/account": ["Account.jsx", ...signedIn], "/profile": ["Profile.jsx", ...signedIn],
+    "/owner": ["Owner.jsx", ...signedIn], "/404": [],
+    "/analyze": ["Analyze.jsx", "WorkspaceGuide.jsx"], "/compress": ["Compress.jsx", "WorkspaceGuide.jsx"],
+    "/benchmarks": ["Benchmark.jsx"],
   };
-  const css = new Set();
-  const seen = new Set();
-  function visit(key) {
-    if (seen.has(key)) return;
-    seen.add(key);
-    const chunk = manifest[key];
-    if (!chunk) throw new Error("Unknown CSS entry " + key);
-    for (const shared of chunk.imports || []) visit(shared);
-    for (const file of chunk.css || []) css.add(file);
+  const main = manifest["index.html"];
+  function collect(names) {
+    const css = new Set();
+    const js = new Set();
+    const seen = new Set(["index.html"]);
+    const visit = (key) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      const chunk = manifest[key];
+      if (!chunk) throw new Error("Unknown page file " + key);
+      for (const shared of chunk.imports || []) visit(shared);
+      for (const file of chunk.css || []) css.add(file);
+      js.add(chunk.file);
+    };
+    for (const name of names) visit("src/" + name);
+    for (const file of main.css || []) css.delete(file);
+    return { css, js };
   }
-  for (const name of [...(routes[path] ?? ["InfoPages"]), "Feedback"]) visit("src/" + name + ".jsx");
-  for (const file of manifest["index.html"].css || []) css.delete(file);
-  return [...css].map(file => '<link rel="stylesheet" href="/' + file + '">').join("");
+  const page = routes[path] ?? ["InfoPages.jsx"];
+  const { css } = collect([...page, "Feedback.jsx"]);
+  const { js } = collect(page);
+  return [...css].map(file => '<link rel="stylesheet" href="/' + file + '">').join("")
+    + [...js].map(file => '<link rel="modulepreload" crossorigin href="/' + file + '">').join("");
 }

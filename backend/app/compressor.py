@@ -6,7 +6,6 @@ normalize whitespace. Protected text is copied through byte-for-byte.
 """
 import re
 from difflib import Match, SequenceMatcher
-from itertools import accumulate
 
 from . import writing
 
@@ -293,26 +292,44 @@ def _normalize_whitespace(run):
 # Word diffs grow quadratically, so long texts are first aligned sentence by sentence.
 _LONG_DIFF_TOKENS = 4000
 _WINDOW = 1200
-# Token pairs one preview may compare. Past this (very long or very repetitive text) it only lines up the
-# matching start and end of each stretch.
-_DIFF_PAIRS = 60_000_000
+# Comparison work one preview may do, in pairs of tokens. Past this (very long or very repetitive text) it
+# only lines up the matching start and end of each stretch.
+_DIFF_PAIRS = 600_000_000
 
 
 class _Matcher(SequenceMatcher):
-    """SequenceMatcher that stops searching for the longest match once `budget` (a one-item list shared
-    by the diffs of one preview) is used up. The result still rebuilds both texts."""
+    """difflib's own alignment with a faster search for the longest match. Every distinct token becomes
+    one character, so Python's substring search does the work that difflib does item by item. The search
+    stops once `budget` (a one-item list shared by the diffs of one preview) is used up; the result still
+    rebuilds both texts."""
 
     def __init__(self, a, b, budget):
         super().__init__(None, a, b, autojunk=False)
-        self.budget = budget
-        self.work = [0, *accumulate(len(self.b2j.get(token, ())) + 1 for token in a)]
+        self._budget = budget
+        codes = {}
+        self._a, self._b = ("".join([chr(codes.setdefault(t, len(codes))) for t in side]) for side in (a, b))
 
     def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
-        cost = self.work[ahi] - self.work[alo]
-        if cost <= self.budget[0]:
-            self.budget[0] -= cost
-            return super().find_longest_match(alo, ahi, blo, bhi)
-        a, b, most = self.a, self.b, min(ahi - alo, bhi - blo)
+        ahi = len(self._a) if ahi is None else ahi
+        bhi = len(self._b) if bhi is None else bhi
+        a, b = self._a, self._b[blo:bhi]
+        cost = (ahi - alo) * (bhi - blo)
+        if cost > self._budget[0]:
+            return self._ends(alo, ahi, blo, bhi)
+        self._budget[0] -= cost
+        start = size = 0
+        for i in range(alo, ahi):
+            if i + size >= ahi:
+                break
+            while i + size < ahi and a[i:i + size + 1] in b:  # only a longer match replaces the first one
+                size += 1
+                start = i
+        if not size:
+            return Match(alo, blo, 0)
+        return Match(start, blo + b.find(a[start:start + size]), size)
+
+    def _ends(self, alo, ahi, blo, bhi):
+        a, b, most = self._a, self._b, min(ahi - alo, bhi - blo)
         size = next((n for n in range(most) if a[alo + n] != b[blo + n]), most)
         if size:
             return Match(alo, blo, size)

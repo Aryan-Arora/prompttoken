@@ -245,16 +245,22 @@ def tokenize(req: TokenizeRequest):
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+# These files only change with a deployment, which also empties Vercel's cache.
+PUBLISHED = {"Cache-Control": "public, max-age=0, s-maxage=86400, must-revalidate"}
+
+
 @router.get("/benchmark/results")
-def list_results():
+def list_results(response: Response):
+    response.headers.update(PUBLISHED)
     return {"results": result_store.list_results()}
 
 
 @router.get("/benchmark/results/{name}")
-def get_result(name: str):
+def get_result(name: str, response: Response):
     result = result_store.get_result(name)
     if result is None:
         raise HTTPException(status_code=404, detail="result not found")
+    response.headers.update(PUBLISHED)
     return result
 
 
