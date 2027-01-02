@@ -449,14 +449,14 @@ def verify_stripe(body: bytes, header: str | None, secret: str, tolerance=300, n
     if abs((now or time.time()) - timestamp) > tolerance:
         raise BadSignature("timestamp too old")
     expected = hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
-    if not any(hmac.compare_digest(expected, s) for s in signatures):
+    if not any(hmac.compare_digest(expected.encode(), s.encode()) for s in signatures):
         raise BadSignature("signature mismatch")
     return json.loads(body)
 
 
 def verify_lemon(body: bytes, header: str | None, secret: str) -> dict:
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    if not header or not hmac.compare_digest(expected, header):
+    if not header or not hmac.compare_digest(expected.encode(), header.encode()):
         raise BadSignature("signature mismatch")
     return json.loads(body)
 

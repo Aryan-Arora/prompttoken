@@ -4,6 +4,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from fastapi import HTTPException
 
 from app import saved_runs
 
@@ -77,3 +78,27 @@ def test_real_migration_and_saved_run_crud(monkeypatch):
                 "DELETE FROM prompt_runs WHERE user_id IN (%s, %s)",
                 (owner_id, other_id),
             )
+
+
+def test_one_account_cannot_fill_the_database(monkeypatch):
+    database_url = os.environ["TEST_DATABASE_URL"]
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        conn.execute(MIGRATION.read_text(), prepare=False)
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    user, other = f"full-{uuid.uuid4()}", f"other-{uuid.uuid4()}"
+    save = lambda who: saved_runs.create_run(who, "analysis", "t", os.urandom(2000).hex(), {"tokens": 1})
+    try:
+        for limit, value in (("MAX_SAVED_RUNS", 1), ("MAX_SAVED_BYTES", 2000)):
+            with monkeypatch.context() as patch:
+                patch.setattr(saved_runs, limit, value)
+                run = save(user)
+                with pytest.raises(HTTPException) as refused:
+                    save(user)
+                assert refused.value.status_code == 409
+                save(other)  # someone else's space is their own
+                saved_runs.delete_all_runs(other)
+                saved_runs.delete_run(user, str(run["id"]))
+                saved_runs.delete_run(user, str(save(user)["id"]))
+    finally:
+        saved_runs.delete_all_runs(user)
+        saved_runs.delete_all_runs(other)

@@ -17,8 +17,12 @@ LOG_SUFFIXES = {".log", ".out", ".err", ".trace"}
 
 _SECRET_NAME = re.compile(
     r"^(?:\.env(?:\..*)?|.*\.(?:pem|key|p12|pfx|keystore|jks|kdbx)|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|"
-    r"\.netrc|\.pgpass|\.npmrc|\.pypirc|credentials(?:\..*)?|.*secret.*)$", re.I)
-_SECRET_DIRS = {".ssh", ".aws", ".gnupg", ".kube", ".docker", "keychains", ".password-store", ".git"}
+    r"_?\.?netrc|\.pgpass|\.npmrc|\.pypirc|\.?(?:git-)?credentials(?:\..*)?|.*_credentials\.json|.*secret.*|"
+    r"\.claude\.json(?:\..*)?|\.my\.cnf|\.vault-token|\.[a-z_]*history)$", re.I)
+_SECRET_DIRS = {".ssh", ".aws", ".gnupg", ".kube", ".docker", "keychains", ".password-store", ".git", ".azure", ".terraform.d"}
+# Sign-in files with an ordinary name, told apart by the folder they are in.
+_SECRET_PATHS = {(".codex", "auth.json"), ("gh", "hosts.yml"), ("gcloud", "credentials.db"), ("gcloud", "access_tokens.db"),
+                 (".m2", "settings.xml"), (".composer", "auth.json"), ("composer", "auth.json")}
 
 
 class FileRefused(ValueError):
@@ -45,7 +49,8 @@ def resolve(path: str) -> Path:
         raise FileRefused(f"{path} is outside the folders Toksnip may read ({shown}). "
                           "Set TOKSNIP_ALLOWED_DIRS to allow another folder.")
     parts = {p.lower() for p in target.relative_to(target.anchor).parts[:-1]}
-    if _SECRET_NAME.match(target.name) or parts & _SECRET_DIRS:
+    if (_SECRET_NAME.match(target.name) or parts & _SECRET_DIRS
+            or (target.parent.name.lower(), target.name.lower()) in _SECRET_PATHS):
         raise FileRefused(f"{target.name} looks like a secret or credentials file, so Toksnip will not read it.")
     if not target.is_file():
         raise FileRefused(f"{path} is not a file (looked for {target}). Give the full path.")

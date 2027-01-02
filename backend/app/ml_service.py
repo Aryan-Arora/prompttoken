@@ -29,7 +29,7 @@ def _check(authorization):
     token = os.getenv("ML_TOKEN", "")
     if len(token) < 16:
         raise HTTPException(status_code=503, detail="ML_TOKEN is not set (16+ characters).")
-    if not authorization or not hmac.compare_digest(authorization, f"Bearer {token}"):
+    if not authorization or not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
         raise HTTPException(status_code=401, detail="Not allowed.")
 
 

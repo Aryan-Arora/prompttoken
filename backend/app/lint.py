@@ -94,15 +94,15 @@ def lint(text):
             if m.group().strip():
                 flags.append(_flag("filler", text, m.start(), m.end(), "Filler phrase. The rule-based compressor removes it.", repl))
 
-    seen = []
+    seen = compressor.SeenSentences()
     for m in compressor._SENTENCE.finditer(text):
         if not m.group().strip():
             continue
         sig = compressor._signature(m.group())
-        if any(compressor._near_duplicate(prev, sig) for prev in seen):
+        if next(seen.near_duplicates(sig), None) is not None:
             flags.append(_flag("repeated", text, m.start(), m.end(), "Near-duplicate of an earlier sentence.", ""))
         else:
-            seen.append(sig)
+            seen.add(m.start(), sig)
 
     flags.sort(key=lambda f: (f["start"], f["kind"]))
     total = len(flags)

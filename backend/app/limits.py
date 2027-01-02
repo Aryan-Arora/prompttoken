@@ -18,6 +18,7 @@ DEFAULT_MAX_EVENT_BYTES = 2_000  # an analytics event is a name and a few short 
 DEFAULT_MAX_SHARE_BYTES = 20_000  # a month of daily totals for every app fits well inside
 DEFAULT_RATE_REQUESTS = 60
 SHARE_RATE_REQUESTS = 10  # each computer sends at most once an hour, and several can share an address
+FEEDBACK_RATE_REQUESTS = 5  # a person writing messages, not a script
 DEFAULT_RATE_WINDOW_SECONDS = 60
 
 _LIMITED_PREFIXES = (
@@ -117,6 +118,8 @@ class RequestLimitsMiddleware:
         if scope.get("path", "").startswith("/shared-savings"):
             # Open to anyone and written to the database, so it gets its own, smaller allowance.
             client, rate_requests = "share:" + client, min(rate_requests, SHARE_RATE_REQUESTS)
+        elif scope.get("path") == "/feedback" and scope.get("method") == "POST":
+            client, rate_requests = "feedback:" + client, min(rate_requests, FEEDBACK_RATE_REQUESTS)
         if not _rate_windows.allow(client, rate_requests, rate_window):
             await JSONResponse(
                 {"detail": "Too many requests. Try again later."},

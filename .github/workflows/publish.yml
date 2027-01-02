@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -71,7 +71,7 @@ jobs:
             /tmp/pkg/bin/python backend/scripts/smoke_mcp.py --all-default-counters /tmp/pkg/bin/toksnip-mcp
 
       - name: Keep the files
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
@@ -97,7 +97,7 @@ jobs:
       id-token: write  # trusted publishing: PyPI checks this workflow's identity, no stored token
     steps:
       - name: Fetch the built files
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: all/
@@ -107,13 +107,13 @@ jobs:
 
       - name: Upload to PyPI
         if: github.event_name == 'release' || inputs.target == 'pypi'
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true  # the SDK keeps its own version; an unchanged one is skipped, not an error
 
       - name: Upload to TestPyPI
         if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
           skip-existing: true
@@ -145,7 +145,10 @@ jobs:
 
       - name: Install mcp-publisher
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          # A fixed version with its checksum, because this job can prove the repository's identity.
+          curl -fsSL -o publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.70/mcp-publisher_linux_amd64.tar.gz"
+          echo "bfdebe5c6667cf365dfc55c43c7d477f98788476a9a1075f3df3dd9e0c231a80  publisher.tar.gz" | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
 
       - name: Publish the listing
         run: |

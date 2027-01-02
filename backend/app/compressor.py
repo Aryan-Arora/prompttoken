@@ -5,7 +5,7 @@ pieces into sentence units -> strip filler -> drop near-duplicate sentences ->
 normalize whitespace. Protected text is copied through byte-for-byte.
 """
 import re
-from difflib import SequenceMatcher
+from difflib import Match, SequenceMatcher
 
 from . import writing
 
@@ -45,7 +45,7 @@ _PLEASANTRY_SENTENCE = re.compile(
     r"|(?:so,? )?I (?:need|could use|would like) (?:some|your) help(?: with (?:something|this))?"
     r"|(?:I was|I'm|I am)(?: just)? wondering (?:if|whether) you (?:could|can|would)(?: please)? help me"
     r"(?: with (?:something|this))?|can you help me(?: with (?:something|this))?\??"
-    r")\s*[.!]*\s*$",
+    r")\s*(?:[.!]+\s*)?$",
     re.I,
 )
 # The same closers glued to the end of a sentence that did not end cleanly ("...like:\n* opq Thanks a
@@ -55,7 +55,7 @@ _PLEASANTRY_SUFFIX = re.compile(
     r"(?<=\S)[ \t]+(?:Please and thank you|Thank you(?: (?:so|very) much)?(?: in advance)?|"
     r"Thanks(?: (?:so|very) much| a lot| a ton| again)?(?: in advance)?(?:,? you(?:'re| are) (?:the best|awesome|a star))?|"
     r"Many thanks|Cheers|Much appreciated|I (?:really |would really )?appreciate (?:it|your help|the help)(?: with this)?)"
-    r"[ \t]*[.!]*(\s*)$"
+    r"[ \t]*(?![ \t])[.!]*(\s*)$"
 )
 # A greeting in front of the request: "Hi Claude, write..." -> "Write...".
 _GREETING_PREFIX = re.compile(
@@ -71,14 +71,15 @@ _SOFTENERS = [
 # Politeness words in other languages: the same kind of words as English "please" and "thanks in
 # advance", which passed the English tests. Applied only to text detected as that language
 # (app/language.py), and case-sensitive where a word is also a noun (German "die Bitte").
+_BEFORE = r"(?:,\s*|(?<!\s)\s+|)"  # the comma and space in front; one try for each run of spaces
 LANGUAGE_FILLER_RULES = {
-    "es": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:gracias de antemano|muchas gracias de antemano)[.!]?\s*$", "", re.I)],
-    "pt": [(r",?\s*\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:desde já,? )?obrigad[oa] desde já[.!]?\s*$", "", re.I)],
-    "fr": [(r",?\s*\bs'il (?:vous|te) pla[iî]t\b,?\s*", " ", re.I), (r"^\s*merci d'avance[.!]?\s*$", "", re.I)],
-    "it": [(r",?\s*\bper (?:favore|piacere|cortesia)\b,?\s*", " ", re.I), (r"^\s*grazie in anticipo[.!]?\s*$", "", re.I)],
+    "es": [(_BEFORE + r"\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:gracias de antemano|muchas gracias de antemano)[.!]?\s*$", "", re.I)],
+    "pt": [(_BEFORE + r"\bpor favor\b,?\s*", " ", re.I), (r"^\s*(?:desde já,? )?obrigad[oa] desde já[.!]?\s*$", "", re.I)],
+    "fr": [(_BEFORE + r"\bs'il (?:vous|te) pla[iî]t\b,?\s*", " ", re.I), (r"^\s*merci d'avance[.!]?\s*$", "", re.I)],
+    "it": [(_BEFORE + r"\bper (?:favore|piacere|cortesia)\b,?\s*", " ", re.I), (r"^\s*grazie in anticipo[.!]?\s*$", "", re.I)],
     "de": [(r"(?<=[\s,])bitte\b,?\s*", "", 0), (r"^(\s*)Bitte,?\s+", r"\1", 0),
            (r"^\s*(?:vielen )?danke? im voraus[.!]?\s*$", "", re.I)],
-    "hi": [(r"(?:^|(?<=\s))कृपया,?\s*", "", 0), (r"(?:^|\s+)अग्रिम धन्यवाद[।.!]?\s*$", "", 0)],
+    "hi": [(r"(?:^|(?<=\s))कृपया,?\s*", "", 0), (r"(?:^|(?<!\s)\s+)अग्रिम धन्यवाद[।.!]?\s*$", "", 0)],
 }
 _LANGUAGE_FILLER = {lang: [(re.compile(p, flags), r) for p, r, flags in rules]
                     for lang, rules in LANGUAGE_FILLER_RULES.items()}
@@ -92,45 +93,51 @@ DUP_MIN_WORDS = 4
 # because the sentence often goes on ("..." he said).
 _STOPS = "\u0964\u0965\u3002\uff61\uff01\uff1f\u06d4\u061f"
 _CLOSERS = "\u300d\u300f\u201d\u2019\uff09)\u3011\u300b\"'"
-_SENTENCE = re.compile(rf".*?(?:[.!?]+(?:\s+|$)|[{_STOPS}]+(?![{_CLOSERS}{_STOPS}.!?])\s*|\n+|$)", re.S)
+# The lookbehinds change no match: they stop a long run of full stops being tried again from every one.
+_SENTENCE = re.compile(rf".*?(?:(?<![.!?])[.!?]+(?:\s+|$)|(?<![{_STOPS}])[{_STOPS}]+(?![{_CLOSERS}{_STOPS}.!?])\s*|\n+|$)", re.S)
 # A full stop after one of these is not the end of a sentence ("Dr. Smith", "e.g. logs", "J. Doe").
 _ABBREVIATIONS = {
     "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "eg", "ie", "no",
     "fig", "inc", "ltd", "co", "approx", "dept", "est", "u.s", "u.k", "mt", "cf", "al", "jan", "feb",
     "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "op", "vol", "p", "pp",
 }
-_LAST_WORD = re.compile(r"(\S+)\.\s*$")
 
 
 def _ends_mid_sentence(piece, line_start):
     """True if piece ends with a full stop that does not end a sentence."""
-    if "\n" in _gap(piece) or not piece.rstrip().endswith("."):
+    stripped = piece.rstrip()
+    if not stripped.endswith(".") or "\n" in piece[len(stripped):]:
         return False
-    m = _LAST_WORD.search(piece)
-    if not m:
+    body = stripped[:-1]
+    if not body or body[-1].isspace():
         return False
-    word = m.group(1).lstrip("([\"'").lower()
+    raw = body.rsplit(None, 1)[-1]
+    word = raw.lstrip("([\"'").lower()
     if word in _ABBREVIATIONS or (len(word) == 1 and word.isalpha()):
         return True
     # "1. " starting a line is a list number, not a sentence of its own
-    return line_start and word.isdigit() and piece.strip() == m.group(1) + "."
+    return line_start and word.isdigit() and piece.strip() == raw + "."
 
 
 def sentence_units(text):
     """(start, end, text) for each sentence, keeping abbreviations and list numbers with the
     sentence they belong to. Units cover the text exactly, in order."""
-    units = []
+    bounds = []
+    last = ""  # the newest part of the newest unit, which holds its last word
     for m in _SENTENCE.finditer(text):
         if not m.group():
             continue
-        if units:
-            start, _, piece = units[-1]
-            line_start = start == 0 or text[start - 1] == "\n"
-            if _ends_mid_sentence(piece, line_start):
-                units[-1] = (start, m.end(), text[start:m.end()])
+        if bounds:
+            start, end = bounds[-1]
+            whole = end - start == len(last)
+            line_start = whole and (start == 0 or text[start - 1] == "\n")
+            if _ends_mid_sentence(last, line_start):
+                bounds[-1] = (start, m.end())
+                last = m.group()
                 continue
-        units.append((m.start(), m.end(), m.group()))
-    return units
+        bounds.append(m.span())
+        last = m.group()
+    return [(start, end, text[start:end]) for start, end in bounds]
 
 
 def _gap(piece):
@@ -217,6 +224,39 @@ def _near_duplicate(a, b):
     return overlap >= DUP_CONTAINMENT
 
 
+# Word comparisons one text may spend on near-duplicates; sentences past it are kept as they are.
+_DUP_WORK = 20_000_000
+
+
+class SeenSentences:
+    """The sentences kept so far. Only those with the same facts can be near-duplicates, so a new one is
+    compared with those alone."""
+
+    def __init__(self):
+        self.groups, self.left = {}, _DUP_WORK
+
+    @staticmethod
+    def _key(sig):
+        return tuple(sig["facts"]), sig["other"]
+
+    def add(self, name, sig):
+        if sig["n"] >= DUP_MIN_WORDS and not sig["error"]:
+            self.groups.setdefault(self._key(sig), {})[name] = sig
+
+    def remove(self, name, sig):
+        del self.groups[self._key(sig)][name]
+
+    def near_duplicates(self, sig):
+        """Names of the near-duplicates, oldest first. Remove one only after the loop is over."""
+        group = self.groups.get(self._key(sig), {})
+        for name, other in group.items():
+            self.left -= min(len(sig["set"]), len(other["set"])) + 8
+            if self.left < 0:
+                return
+            if _near_duplicate(other, sig):
+                yield name
+
+
 def _strip_filler(sentence, language="en"):
     if language == "en" and _PLEASANTRY_SENTENCE.match(sentence):
         return _whitespace_only(sentence.rstrip(" \t"))
@@ -228,7 +268,7 @@ def _strip_filler(sentence, language="en"):
         return sentence
     out = re.sub(r"[ \t]{2,}", " ", out)
     # French puts a space before ? ! : ; so only commas and full stops are pulled in there.
-    out = re.sub(r"\s+([,.])" if language == "fr" else r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r"(?<!\s)\s+([,.])" if language == "fr" else r"(?<!\s)\s+([,.;:!?])", r"\1", out)
     out = re.sub(r"^(\s*)[,;:]\s*", r"\1", out)
     out = re.sub(r"([¿¡])\s+", r"\1", out)
     orig_first = re.search(r"[^\W\d_]", sentence)
@@ -243,7 +283,7 @@ def _strip_filler(sentence, language="en"):
 
 
 def _normalize_whitespace(run):
-    run = re.sub(r"[ \t]+\n", "\n", run)
+    run = re.sub(r"(?<![ \t])[ \t]+\n", "\n", run)
     run = re.sub(r"\n{3,}", "\n\n", run)
     run = re.sub(r"(?<=\S)[ \t]{2,}", " ", run)
     return run
@@ -252,39 +292,87 @@ def _normalize_whitespace(run):
 # Word diffs grow quadratically, so long texts are first aligned sentence by sentence.
 _LONG_DIFF_TOKENS = 4000
 _WINDOW = 1200
+# Comparison work one preview may do, in pairs of tokens. Past this (very long or very repetitive text) it
+# only lines up the matching start and end of each stretch.
+_DIFF_PAIRS = 600_000_000
 
 
-def _opcodes(a, b):
-    return SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+class _Matcher(SequenceMatcher):
+    """difflib's own alignment with a faster search for the longest match. Every distinct token becomes
+    one character, so Python's substring search does the work that difflib does item by item. The search
+    stops once `budget` (a one-item list shared by the diffs of one preview) is used up; the result still
+    rebuilds both texts."""
+
+    def __init__(self, a, b, budget):
+        super().__init__(None, a, b, autojunk=False)
+        self._budget = budget
+        codes = {}
+        self._a, self._b = ("".join([chr(codes.setdefault(t, len(codes))) for t in side]) for side in (a, b))
+
+    def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
+        ahi = len(self._a) if ahi is None else ahi
+        bhi = len(self._b) if bhi is None else bhi
+        a, b = self._a, self._b[blo:bhi]
+        cost = (ahi - alo) * (bhi - blo)
+        if cost > self._budget[0]:
+            return self._ends(alo, ahi, blo, bhi)
+        self._budget[0] -= cost
+        start = size = 0
+        for i in range(alo, ahi):
+            if i + size >= ahi:
+                break
+            while i + size < ahi and a[i:i + size + 1] in b:  # only a longer match replaces the first one
+                size += 1
+                start = i
+        if not size:
+            return Match(alo, blo, 0)
+        return Match(start, blo + b.find(a[start:start + size]), size)
+
+    def _ends(self, alo, ahi, blo, bhi):
+        a, b, most = self._a, self._b, min(ahi - alo, bhi - blo)
+        size = next((n for n in range(most) if a[alo + n] != b[blo + n]), most)
+        if size:
+            return Match(alo, blo, size)
+        size = next((n for n in range(most) if a[ahi - 1 - n] != b[bhi - 1 - n]), most)
+        return Match(ahi - size, bhi - size, size) if size else Match(alo, blo, 0)
 
 
-def _windowed(a, b, emit):
+def _opcodes(a, b, budget=None):
+    if a == b:
+        return [("equal", 0, len(a), 0, len(b))] if a else []
+    return _Matcher(a, b, budget or [_DIFF_PAIRS]).get_opcodes()
+
+
+def _windowed(a, b, emit, budget=None):
     """Word diff of two long token lists, a window at a time."""
+    budget = budget or [_DIFF_PAIRS]
     i = j = 0
+    limit = 3 * _WINDOW // 4
     # stop once either side is used up: what is left is then only removed or only added
     while i < len(a) and j < len(b) and (len(a) - i > _WINDOW or len(b) - j > _WINDOW):
         x, y = a[i:i + _WINDOW], b[j:j + _WINDOW]
-        ops = _opcodes(x, y)
+        ops = _opcodes(x, y, budget)
         # commit up to the last real match in the first three quarters; the rest is re-diffed
         cut = next((n for n in range(len(ops) - 1, -1, -1)
-                    if ops[n][0] == "equal" and ops[n][4] - ops[n][3] >= 3 and ops[n][2] <= 3 * _WINDOW // 4), None)
+                    if ops[n][0] == "equal" and min(ops[n][2], limit) - ops[n][1] >= 3), None)
         if cut is None:
             half = len(x) // 2 or 1
             emit("removed", a[i:i + half])
             i += half
             continue
-        for op, i1, i2, j1, j2 in ops[:cut + 1]:
+        _, i1, i2, j1, _ = ops[cut]
+        size = min(i2, limit) - i1
+        for op, i1, i2, j1, j2 in [*ops[:cut], ("equal", i1, i1 + size, j1, j1 + size)]:
             emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
-        i, j = i + ops[cut][2], j + ops[cut][4]
+        i, j = i + i2, j + j2
     x, y = a[i:], b[j:]
-    for op, i1, i2, j1, j2 in _opcodes(x, y):
+    for op, i1, i2, j1, j2 in _opcodes(x, y, budget):
         emit("equal", x[i1:i2]) if op == "equal" else (emit("removed", x[i1:i2]), emit("added", y[j1:j2]))
 
 
 def _diff_segments(original, compressed):
-    a = _DIFF_TOKEN.findall(original)
-    b = _DIFF_TOKEN.findall(compressed)
     segments = []
+    budget = [_DIFF_PAIRS]
 
     def add(kind, toks):
         text = "".join(toks)
@@ -296,8 +384,13 @@ def _diff_segments(original, compressed):
         else:
             segments.append({"kind": kind, "text": text})
 
+    if original == compressed:
+        add("kept", original)
+        return segments
+    a = _DIFF_TOKEN.findall(original)
+    b = _DIFF_TOKEN.findall(compressed)
     if len(a) <= _LONG_DIFF_TOKENS:
-        for op, i1, i2, j1, j2 in _opcodes(a, b):
+        for op, i1, i2, j1, j2 in _opcodes(a, b, budget):
             if op == "equal":
                 add("kept", a[i1:i2])
             else:
@@ -308,8 +401,17 @@ def _diff_segments(original, compressed):
     old = [s for s in _SENTENCE.findall(original) if s]
     new = [s for s in _SENTENCE.findall(compressed) if s]
     # compare sentences without trailing space, so a removed neighbour does not make one look changed
-    for op, i1, i2, j1, j2 in _opcodes([s.rstrip() for s in old], [s.rstrip() for s in new]):
-        _windowed(_DIFF_TOKEN.findall("".join(old[i1:i2])), _DIFF_TOKEN.findall("".join(new[j1:j2])), add)
+    for op, i1, i2, j1, j2 in _opcodes([s.rstrip() for s in old], [s.rstrip() for s in new], budget):
+        if op == "equal":
+            for was, now in zip(old[i1:i2], new[j1:j2]):
+                if was == now:
+                    add("kept", was)
+                else:
+                    add("kept", was.rstrip())
+                    add("removed", _gap(was))
+                    add("added", _gap(now))
+            continue
+        _windowed(_DIFF_TOKEN.findall("".join(old[i1:i2])), _DIFF_TOKEN.findall("".join(new[j1:j2])), add, budget)
     return segments
 
 
@@ -332,16 +434,14 @@ def compress(text, protected_spans=(), language=None):
         if not u["protected"]:
             u["text"] = _strip_filler(u["text"], language)
 
-    kept = []  # indexes of surviving units with a signature
+    seen = SeenSentences()
     sigs = {}
     for i, u in enumerate(units):
         if not u["text"].strip():
             continue
         sig = _signature(u["text"])
-        dropped_self = False
-        for k in list(kept):
-            if not _near_duplicate(sigs[k], sig):
-                continue
+        dropped_self, dropped = False, []
+        for k in seen.near_duplicates(sig):
             other = units[k]
             if u["protected"] and other["protected"]:
                 continue
@@ -354,12 +454,14 @@ def compress(text, protected_spans=(), language=None):
             if drop == i:
                 dropped_self = True
                 break
-            kept.remove(k)
+            dropped.append(k)
             units[k]["text"] = _whitespace_only(units[k]["text"])
+        for k in dropped:
+            seen.remove(k, sigs[k])
         if dropped_self:
             u["text"] = _whitespace_only(u["text"])
         else:
-            kept.append(i)
+            seen.add(i, sig)
             sigs[i] = sig
 
     # merge consecutive unprotected units, normalize whitespace per run

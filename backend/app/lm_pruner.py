@@ -156,7 +156,7 @@ def prune(text, level="medium", protected_spans=(), keep_risky=True, scorer=toke
     return _protected_result(text, spans, _render_words(text, words, dropped, spans))
 
 
-_END_PUNCT = re.compile(r"[.!?]+[\"')\]]*$")
+_END_PUNCT = re.compile(r"(?<![.!?])[.!?]+[\"')\]]*$")
 
 
 def _render_words(text, words, dropped, spans):
@@ -207,7 +207,7 @@ def _terms(s):
 CAREFUL_CONFIDENCE = 0.4  # below this share of the question's weight matched, the cut shrinks in step
 CAREFUL_NEIGHBOUR = 0.3   # the sentence before a match, and its paragraph's first, inherit this share
 _PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
-_GAP_BEFORE = re.compile(r"\s*$")
+_GAP_BEFORE = re.compile(r"(?<!\s)\s*$")
 _GAP_AFTER = re.compile(r"\s*")
 _SUFFIXES = ("ational", "ization", "fulness", "iveness", "ations", "ation", "ments", "ment", "ness",
              "ings", "ing", "ions", "ion", "ers", "er", "ies", "ied", "ed", "es", "ly", "s")
