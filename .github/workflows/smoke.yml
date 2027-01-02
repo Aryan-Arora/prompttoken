@@ -26,6 +26,11 @@ jobs:
         run: |
           site=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://toksnip.com/)
           python3 backend/scripts/smoke_prod.py "$site"
+      - name: Open every public page
+        if: ${{ !cancelled() }}
+        run: |
+          site=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://toksnip.com/)
+          node frontend/scripts/check-seo.mjs "$site"
       # Published SDK versions call this address, so it has to keep answering without a redirect.
       - name: Run smoke checks against the original address
         if: ${{ !cancelled() }}

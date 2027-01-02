@@ -51,7 +51,8 @@ Ask the host to use `read_file_compressed` on a non-sensitive log before pasting
 React + Vite frontend, Python FastAPI backend, Postgres (Neon) for accounts, API keys and usage
 counts (never prompt text), deployed on Vercel. Every interface (website, API, MCP, SDK, Mac app)
 calls the same service layer, so compression rules and protected-text guarantees cannot drift.
-CI runs backend and SDK tests with Postgres, builds the frontend, audits dependencies, scans for
+CI runs backend and SDK tests with Postgres, builds the frontend, uses the site in a browser from sign-up
+to payment and deletion ([docs/ci.md](docs/ci.md#browser-tests)), audits dependencies, scans for
 secrets, builds the Docker image and installs the MCP server on Linux, Windows and macOS.
 
 Project notes for contributors and coding agents: [context.md](context.md) (architecture and API
