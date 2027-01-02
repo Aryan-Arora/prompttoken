@@ -12,6 +12,7 @@
 | Understand tool overhead | /research#mcp | Inspect the ten-input total and the excluded description cost |
 | Fix “Prompt is too long” | /prompt-is-too-long | Follow the steps, then compare with Anthropic's error reference |
 | Decide between /compact and /clear | /claude-code-compact | Check each claim against the linked Claude Code pages |
+| Understand token use in Claude Code and Codex | /claude-code-codex-tokens | Rerun `backend/scripts/agent_output_cut.py` and open the linked Codex source |
 | Learn what prompt compression does | /prompt-compression | See the measured loss as well as the savings |
 | Choose between RTK, Headroom and Toksnip | /rtk-vs-headroom | Rerun `backend/scripts/compare_headroom.py` |
 | Build an integration | /docs#api | See the request fields and approval boundary |
@@ -32,7 +33,7 @@ node scripts/check-seo.mjs https://toksnip.com
 
 Verify public URLs using Google Search Console and Bing Webmaster Tools. Review actual crawler requests and any WAF blocks against provider guidance. [OAI-SearchBot](https://developers.openai.com/api/docs/bots) and [Claude-SearchBot](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) serve search purposes. Treat training access separately. Do not grant privileged access based on a user-agent string. Preview pages are intentionally protected.
 
-The four guides quote facts that change, such as Claude Code commands and other tools' versions. Check them monthly and after large Claude Code releases, then update `GUIDE_DATES` in `frontend/src/search.js`. After a page changes, tell Bing and the other IndexNow engines; the key file is in `frontend/public`. Google does not use IndexNow.
+The five guides quote facts that change, such as Claude Code commands and other tools' versions. Check them monthly and after large Claude Code releases, then update `GUIDE_DATES` in `frontend/src/search.js`. After a page changes, tell Bing and the other IndexNow engines; the key file is in `frontend/public`. Google does not use IndexNow.
 
 To refresh a study, select a public immutable revision, compare the three source files and evaluator code, then update the revision in `frontend/scripts/measurements.mjs`. Run `node scripts/measurements.mjs --write` from frontend, review all summary text for drift, run the comparison again without the flag, and rebuild. Do not add raw log data or prompt content.
 

@@ -28,6 +28,7 @@ const footerGroups = [
     links: [
       { href: "/claude-code-limit", label: "Claude Code limit" },
       { href: "/claude-code-compact", label: "Claude Code /compact" },
+      { href: "/claude-code-codex-tokens", label: "Claude Code vs Codex tokens" },
       { href: "/prompt-is-too-long", label: "Prompt is too long" },
       { href: "/prompt-compression", label: "Prompt compression" },
       { href: "/rtk-vs-headroom", label: "RTK vs Headroom" },

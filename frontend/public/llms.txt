@@ -13,6 +13,7 @@
 - [Make a Claude Code limit last longer](https://toksnip.com/claude-code-limit) — What uses the limit, measured file-reading savings and when compression does not help.
 - [Fix “Prompt is too long”](https://toksnip.com/prompt-is-too-long) — Steps for Claude Code and chat apps, and what to cut from a file that does not fit.
 - [Claude Code /compact](https://toksnip.com/claude-code-compact) — What the summary keeps, when auto-compact runs and when /clear is better.
+- [How Claude Code and Codex use tokens](https://toksnip.com/claude-code-codex-tokens) — Caching, summaries and output limits in each, and how much of eight long logs gets through.
 - [Prompt compression](https://toksnip.com/prompt-compression) — Methods, measured effect on answers and where it is worth using.
 - [RTK vs Headroom vs Toksnip](https://toksnip.com/rtk-vs-headroom) — What each tool shortens, one test on the same logs and outside tests of cost.
 - [API reference](https://toksnip.com/docs#api) — REST requests, protected spans and response fields.

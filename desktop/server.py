@@ -23,7 +23,7 @@ PAGES = (
     "/", "/analyze", "/compress", "/benchmark", "/benchmarks", "/account", "/profile", "/activity", "/plan", "/settings",
     "/mcp", "/start", "/docs", "/api-docs", "/download", "/support", "/privacy", "/terms",
     "/refunds", "/shipping", "/contact", "/security", "/log-compressor", "/connect-logs", "/research",
-    "/claude-code-limit", "/claude-code-compact", "/prompt-is-too-long", "/prompt-compression", "/rtk-vs-headroom",
+    "/claude-code-limit", "/claude-code-compact", "/claude-code-codex-tokens", "/prompt-is-too-long", "/prompt-compression", "/rtk-vs-headroom",
 )
 BUNDLED_DATA = Path(__file__).resolve().parent
 
