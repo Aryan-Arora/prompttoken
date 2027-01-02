@@ -1,6 +1,9 @@
 import importlib
 import os
+import re
 import sys
+import tomllib
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -27,3 +30,13 @@ def test_vercel_rejects_non_durable_benchmark_jobs(monkeypatch):
 
     assert response.status_code == 503
     assert "local-only" in response.json()["detail"]
+
+
+def test_hosted_requirements_leave_out_the_model_packages():
+    """They once pushed the bundle over Vercel's size limit, so every new server began by installing 66 packages."""
+    backend = Path(__file__).resolve().parents[1]
+    listed = (backend / "requirements.txt").read_text().splitlines()
+    main_list = tomllib.loads((backend / "pyproject.toml").read_text())["project"]["dependencies"]
+    names = {re.match(r"[\w.-]+", line).group().lower() for line in listed + main_list if line.strip()[:1].isalpha()}
+    assert "fastapi" in names
+    assert not names & {"transformers", "torch", "numpy", "llmlingua", "sentence-transformers", "datasets"}

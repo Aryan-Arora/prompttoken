@@ -134,7 +134,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         assert.match(type, /image\/png/);
         return Buffer.from(await res.arrayBuffer());
       }
-      assert.match(type, path === "/measurements.json" ? /json/ : path === "/sitemap.xml" ? /xml/ : path.endsWith(".txt") ? /text\/plain/ : path.endsWith(".md") ? /text\/(markdown|plain)/ : /text\/html/);
+      assert.match(type, path.endsWith(".json") ? /json/ : path === "/sitemap.xml" ? /xml/ : path.endsWith(".txt") ? /text\/plain/ : path.endsWith(".md") ? /text\/(markdown|plain)/ : /text\/html/);
       return res.text();
     });
     await get("/missing-toksnip-route", 404);
