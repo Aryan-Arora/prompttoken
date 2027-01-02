@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_URL, DESKTOP_BUILD, friendlyError } from "./api.js";
+import { DESKTOP_BUILD, friendlyError, sendFeedback } from "./api.js";
 import { useAuth } from "./AuthContext.jsx";
 import "./Feedback.css";
 
@@ -48,15 +48,7 @@ export default function Feedback({ path }) {
     setState({ sending: true, sent: false, error: "" });
     try {
       const token = await optionalToken();
-      const response = await fetch(`${API_URL}/feedback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ kind, page: pageName(path), message, contact: contact || null }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw Object.assign(new Error(typeof body.detail === "string" ? body.detail : ""), { status: response.status });
-      }
+      await sendFeedback({ kind, page: pageName(path), message, contact: contact || null }, token);
       setState({ sending: false, sent: true, error: "" });
     } catch (failure) {
       setState({ sending: false, sent: false, error: friendlyError(failure, failure.status) });

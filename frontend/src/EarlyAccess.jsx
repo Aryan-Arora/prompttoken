@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { API_URL, friendlyError } from "./api.js";
+import { friendlyError, sendFeedback } from "./api.js";
 import "./EarlyAccess.css";
 
 const PLANS = ["Pro", "Team"];
@@ -17,15 +17,7 @@ export default function EarlyAccess({ plan, setPlan }) {
     setState("sending");
     setError("");
     try {
-      const response = await fetch(`${API_URL}/feedback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "other", page: "home", message: `Early access: ${plan}`, contact: email.trim() }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw Object.assign(new Error(typeof body.detail === "string" ? body.detail : ""), { status: response.status });
-      }
+      await sendFeedback({ kind: "other", page: "home", message: `Early access: ${plan}`, contact: email.trim() });
       setState("sent");
     } catch (issue) {
       setError(friendlyError(issue, issue.status));

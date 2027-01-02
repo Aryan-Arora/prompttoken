@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { readError } from "./api.js";
 import { useAuth } from "./AuthContext.jsx";
 import { track } from "./analytics.js";
 
@@ -26,10 +27,7 @@ export default function SaveRunButton({ kind, originalText, result, title }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind, original_text: originalText, result, title }),
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || "Could not save this result.");
-      }
+      if (!response.ok) throw new Error(await readError(response, "Could not save this result."));
       track("save_run", { kind });
       setStatus("Saved to your account");
     } catch (error) {
