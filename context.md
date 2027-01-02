@@ -8,6 +8,12 @@ A prompt-compression developer tool: paste a prompt, see how it tokenizes across
 
 Non-goals for the research v1: billing, training a compression model, real-time API proxying, image/audio tokens. Optional hosted accounts and explicit result saving were added later as a product layer; anonymous Analyze and Compress remain available.
 
+## Website opening animation (2027-01-02)
+
+The web build inlines `frontend/src/intro.html` outside the React root. Droplets form the outlined Toksnip name while the first route loads. The Foldcut mark wipes it away when React commits that route inside Suspense, including a lazy workspace. The word gets at least 420 ms from startup, followed by an 865 ms wipe and reveal. The homepage stack starts assembling as the curtain drains. The overlay does not wait for API calls, billing or analytics.
+
+A tap, key or wheel skips it. A six-second fallback releases the page if the bundle stalls. Hash links, reduced motion, disabled scripting, the Mac build and navigation within the SPA bypass the intro. Test with `python3 scripts/check-workspaces.py` from `frontend/` against the local production build on port 5173.
+
 ## Website input checks (2026-12-26, updated 2027-01-02)
 
 The prerendered Analyze and Compress prompts are read-only and their submit buttons are disabled until React can preserve edits. Compress loads a linked example before unlocking. This prevents a paste during page startup from reverting to the default sample. The local Chrome check covers the static forms and then exercises both interactive editors.

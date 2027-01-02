@@ -125,3 +125,8 @@
     }
   }
 }
+
+/* Keep the first fold visible as the opening curtain drains away. */
+#ts-intro:not([hidden]):not([data-reveal]) ~ #root :is(.fold-assemble, .liquid-tide, .liquid-drop, .liquid-reflection) {
+  animation-play-state: paused;
+}

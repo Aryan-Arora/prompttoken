@@ -87,6 +87,14 @@ function Brand() {
   );
 }
 
+// This effect commits with the initial route, including any lazy workspace.
+function InitialRouteReady() {
+  useEffect(() => {
+    document.dispatchEvent(new Event("toksnip:ready"));
+  }, []);
+  return null;
+}
+
 export default function App({ initialPath }) {
   const { configured: authConfigured, loading: authLoading, user } = useAuth();
   const [path, setPath] = useState(() => initialPath ?? currentPath());
@@ -301,6 +309,7 @@ export default function App({ initialPath }) {
             </ul>
           </section>
         )}
+        {!DESKTOP_BUILD && <InitialRouteReady />}
         </Suspense>
       </main>
       <SiteFooter brand={<Brand />} desktop={DESKTOP_BUILD} navigate={navigate} path={page.path}

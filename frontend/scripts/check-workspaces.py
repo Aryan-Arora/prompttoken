@@ -21,8 +21,34 @@ def local_only(route):
         })
 
 
+def check_intro(browser):
+    # Hold back the initial route so the test is independent of network speed.
+    page = browser.new_page(reduced_motion="no-preference", viewport={"width": 390, "height": 844})
+    page.route("**/*", local_only)
+    page.add_init_script("""document.addEventListener("toksnip:ready", event => {
+        event.stopImmediatePropagation();
+        window.releaseIntro = () => document.dispatchEvent(new Event("toksnip:ready"));
+    }, { capture: true, once: true })""")
+    page.goto(BASE + "/")
+    page.wait_for_function("typeof window.releaseIntro === 'function'")
+    intro = page.locator("#ts-intro")
+    expect(intro).to_be_visible()
+    expect(intro.locator(".ts-mark")).to_have_css("opacity", "0")
+    page.evaluate("window.releaseIntro()")
+    expect(intro).to_have_count(0)
+    page.locator(".site-menu-toggle").click()
+    page.locator('.site-nav a[href="/analyze"]').click()
+    expect(page.locator("#an-prompt")).to_be_editable()
+    expect(intro).to_have_count(0)
+    page.reload()
+    page.keyboard.press("Escape")
+    expect(intro).to_have_count(0)
+    page.close()
+
+
 def check_home_motion(page):
     page.goto(BASE + "/")
+    expect(page.locator("#ts-intro")).to_have_count(0)
     art = page.locator(".fold-art")
     expect(art).to_be_visible()
     # The server-rendered page and the reduced-motion UI both show the
@@ -126,6 +152,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(reduced_motion="reduce")
         page.route("**/*", local_only)
+        check_intro(browser)
         check_home_motion(page)
         check_prerendered_editors(browser)
         check_analyze(page)

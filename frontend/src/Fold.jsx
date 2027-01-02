@@ -40,12 +40,13 @@ function Fold() {
       if (!motion.matches || lastProgress > 0.35 || !wave.animate) return;
       if (sweep?.playState === "running") return;
       if (event?.type === "pointerenter" && (!pointer.matches || event.pointerType === "touch")) return;
+      const interactive = event && event.type !== "toksnip:reveal";
       sweep = wave.animate([
         { transform: "rotate(178deg)", opacity: 0 },
         { opacity: 1, offset: .16 },
         { opacity: 1, offset: .77 },
         { transform: "rotate(-4deg)", opacity: 0 },
-      ], { duration: event ? 1100 : 1700, delay: event ? 0 : 560, easing: "cubic-bezier(.32,.06,.26,1)" });
+      ], { duration: interactive ? 1100 : 1700, delay: interactive ? 0 : 560, easing: "cubic-bezier(.32,.06,.26,1)" });
     }
 
     function update() {
@@ -117,8 +118,13 @@ function Fold() {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", reset);
     update();
-    ripple();
+    if (document.querySelector("#ts-intro:not([hidden]):not([data-reveal])")) {
+      document.addEventListener("toksnip:reveal", ripple, { once: true });
+    } else {
+      ripple();
+    }
     return () => {
+      document.removeEventListener("toksnip:reveal", ripple);
       sweep?.cancel();
       root.removeEventListener("pointerenter", ripple);
       root.removeEventListener("click", ripple);
