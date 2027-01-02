@@ -1,0 +1,13 @@
+{
+  "name": "toksnip-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1"
+  }
+}
