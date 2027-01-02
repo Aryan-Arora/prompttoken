@@ -334,11 +334,9 @@ def _rebase(text, result, edits, spans, lines=False):
     final = result["compressed"]
     segments = _splice(text, result["segments"], edits)
     if segments is None and lines:
-        import difflib
-
         a, b = text.split("\n"), final.split("\n")
         segments = []
-        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        for op, i1, i2, j1, j2 in compressor._opcodes(a, b):
             for kind, rows in (("kept", a[i1:i2]),) if op == "equal" else (("removed", a[i1:i2]), ("added", b[j1:j2])):
                 if rows:
                     segments.append({"kind": kind, "text": "\n".join(rows) + "\n"})

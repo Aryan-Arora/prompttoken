@@ -49,9 +49,11 @@ def risky_tokens(text):
     """Return {token: reason} for risky tokens in text."""
     found = {}
     for m in _WORD.finditer(text):
-        before = text[: m.start()].rstrip()
+        end = m.start()
+        while end and text[end - 1].isspace():
+            end -= 1
         # the first word of a sentence, line, list item, quote or bracket is capitalised anyway
-        sentence_start = not before or before[-1] in ".!?:;\n\"'(“‘-*•>#|" or before.endswith("...")
+        sentence_start = not end or text[end - 1] in ".!?:;\n\"'(“‘-*•>#|"
         reason = _classify(m.group(), sentence_start)
         if reason:
             found.setdefault(m.group().rstrip(".'"), reason)
@@ -69,13 +71,23 @@ def _present(token, text):
 def find_lost(compressed, segments):
     """Mark removed segments that contain lost risky tokens; return the unique lost items."""
     lost_all = {}
+    plain = compressed.lower() if compressed.isascii() else None
+    present = {}  # the same names and numbers come back many times in one text
+
+    def kept(token):
+        if token not in present:
+            # Plain text that does not contain the letters at all needs no slower whole-word search.
+            missing = plain is not None and token.isascii() and token.lower() not in plain
+            present[token] = not missing and _present(token, compressed)
+        return present[token]
+
     for seg in segments:
         if seg["kind"] != "removed":
             continue
         lost = [
             {"token": tok, "reason": reason}
             for tok, reason in risky_tokens(seg["text"]).items()
-            if not _present(tok, compressed)
+            if not kept(tok)
         ]
         if lost:
             seg["risky"] = True

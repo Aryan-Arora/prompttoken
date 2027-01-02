@@ -5,7 +5,7 @@ pieces into sentence units -> strip filler -> drop near-duplicate sentences ->
 normalize whitespace. Protected text is copied through byte-for-byte.
 """
 import re
-from difflib import SequenceMatcher
+from difflib import Match, SequenceMatcher
 
 from . import writing
 
@@ -254,8 +254,33 @@ _LONG_DIFF_TOKENS = 4000
 _WINDOW = 1200
 
 
+class _Matcher(SequenceMatcher):
+    """difflib's own alignment with a faster search for the longest match. Every distinct token becomes
+    one character, so Python's substring search does the work that difflib does item by item."""
+
+    def __init__(self, a, b):
+        super().__init__(None, a, b, autojunk=False)
+        codes = {}
+        self._a, self._b = ("".join([chr(codes.setdefault(t, len(codes))) for t in side]) for side in (a, b))
+
+    def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
+        ahi = len(self._a) if ahi is None else ahi
+        bhi = len(self._b) if bhi is None else bhi
+        a, b = self._a, self._b[blo:bhi]
+        start = size = 0
+        for i in range(alo, ahi):
+            if i + size >= ahi:
+                break
+            while i + size < ahi and a[i:i + size + 1] in b:  # only a longer match replaces the first one
+                size += 1
+                start = i
+        if not size:
+            return Match(alo, blo, 0)
+        return Match(start, blo + b.find(a[start:start + size]), size)
+
+
 def _opcodes(a, b):
-    return SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+    return _Matcher(a, b).get_opcodes()
 
 
 def _windowed(a, b, emit):
@@ -332,14 +357,18 @@ def compress(text, protected_spans=(), language=None):
         if not u["protected"]:
             u["text"] = _strip_filler(u["text"], language)
 
-    kept = []  # indexes of surviving units with a signature
+    # Indexes of surviving units that can be a duplicate, by the facts that have to agree.
+    kept = {}
     sigs = {}
     for i, u in enumerate(units):
         if not u["text"].strip():
             continue
         sig = _signature(u["text"])
+        if sig["n"] < DUP_MIN_WORDS or sig["error"]:
+            continue  # never merged, see _near_duplicate
+        alike = kept.setdefault((tuple(sig["facts"]), sig["other"]), [])
         dropped_self = False
-        for k in list(kept):
+        for k in list(alike):
             if not _near_duplicate(sigs[k], sig):
                 continue
             other = units[k]
@@ -354,12 +383,12 @@ def compress(text, protected_spans=(), language=None):
             if drop == i:
                 dropped_self = True
                 break
-            kept.remove(k)
+            alike.remove(k)
             units[k]["text"] = _whitespace_only(units[k]["text"])
         if dropped_self:
             u["text"] = _whitespace_only(u["text"])
         else:
-            kept.append(i)
+            alike.append(i)
             sigs[i] = sig
 
     # merge consecutive unprotected units, normalize whitespace per run
