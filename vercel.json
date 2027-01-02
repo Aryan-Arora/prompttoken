@@ -6,7 +6,7 @@
       "routes": [
         { "src": "^/(.+)/$", "status": 308, "headers": { "Location": "/$1" } },
         { "handle": "filesystem" },
-        { "src": "^/(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|claude-code-compact|prompt-is-too-long|prompt-compression|rtk-vs-headroom|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|profile|owner)$", "dest": "/$1.html" },
+        { "src": "^/(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|claude-code-compact|claude-code-codex-tokens|prompt-is-too-long|prompt-compression|rtk-vs-headroom|how-toksnip-helps|grep-vs-log-compression|prompt-caching-vs-compression|llmlingua-vs-toksnip|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|profile|owner)$", "dest": "/$1.html" },
         { "src": "/.*", "status": 404, "dest": "/404.html" }
       ]
     },
@@ -140,7 +140,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|claude-code-compact|prompt-is-too-long|prompt-compression|rtk-vs-headroom|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|profile|owner).html",
+      "source": "/:page(analyze|compress|benchmarks|log-compressor|connect-logs|research|claude-code-limit|claude-code-compact|claude-code-codex-tokens|prompt-is-too-long|prompt-compression|rtk-vs-headroom|how-toksnip-helps|grep-vs-log-compression|prompt-caching-vs-compression|llmlingua-vs-toksnip|mcp|start|docs|support|contact|refunds|shipping|privacy|terms|security|account|profile|owner).html",
       "destination": "/:page",
       "permanent": true
     },

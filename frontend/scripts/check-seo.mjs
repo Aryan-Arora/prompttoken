@@ -64,7 +64,7 @@ export async function checkSearchFiles(read, localBuild = false) {
     if (path === "/docs") assert.match(html, /What does Toksnip do/);
     for (const [, target] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const link = new URL(target, origin).pathname;
-      if (link === "/measurements.json") continue;
+      if (["/measurements.json", "/check-savings.py"].includes(link)) continue;
       assert.ok(paths.includes(link) || link === "/account", "Missing route " + link);
       links.add(link);
     }
@@ -90,6 +90,12 @@ export async function checkSearchFiles(read, localBuild = false) {
     assert.ok([...paths, "/account"].includes(pathname), "Unexpected agent setup URL " + href);
     if (hash) assert.ok(documents.get(pathname).includes('id="' + hash.slice(1) + '"'), "Missing anchor " + href);
   }
+  // MCP directories read this file to list the local server.
+  const catalog = JSON.parse(await read("/.well-known/ai-catalog.json"));
+  const listed = catalog.entries[0].data;
+  assert.equal(catalog.host.identifier, origin);
+  assert.equal(listed.name, "io.github.Aryan-Arora/toksnip");
+  assert.equal(listed.packages[0].version, listed.version, "ai-catalog.json versions differ");
   const measurements = JSON.parse(await read("/measurements.json"));
   assert.equal(measurements.logs.rows.length, 8);
   assert.equal(measurements.prompts.n, 271);

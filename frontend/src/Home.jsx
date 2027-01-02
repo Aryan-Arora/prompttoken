@@ -84,7 +84,9 @@ function Evidence({ navigate }) {
         ))}
       </div>
       <div className="home-links">
+        <a href="/how-toksnip-helps" onClick={navigate}>When it helps, and when not to use it</a>
         <a href="/benchmarks" onClick={navigate}>Compare methods</a>
+        <a href="/research#check" onClick={navigate}>Check it on your own files</a>
         <a href="/research" onClick={navigate}>Read the study</a>
       </div>
     </section>
@@ -154,7 +156,9 @@ function Pricing({ navigate, accounts, signedIn }) {
   const [plan, setPlan] = useState("Pro");
   const [prices, setPrices] = useState(PRICES);
   const [rupees, setRupees] = useState(false); // the prerendered page is the same for every country
-  const [onSale, setOnSale] = useState([]);
+  // Checkout is open, so the page sells both plans from the start, also when the request below is slow or
+  // fails. A reply without a plan, as when checkout is closed, brings back "Coming soon" and the form.
+  const [onSale, setOnSale] = useState(["Pro", "Team"]);
   const open = accounts ? onSale : []; // buying needs an account
 
   useLayoutEffect(() => setRupees(showsRupees()), []);
@@ -169,7 +173,7 @@ function Pricing({ navigate, accounts, signedIn }) {
         setRupees(showsRupees(body.country));
         setOnSale(body.plans.filter((p) => Object.values(body.currencies ?? {}).some((ids) => ids.includes(p.id))).map((p) => p.name));
       })
-      .catch(() => {}); // keep the printed prices and the early access form
+      .catch(() => {}); // keep the printed prices and buttons
     return () => controller.abort();
   }, []);
 

@@ -20,6 +20,10 @@ export const pages = {
     "Claude Code /compact: What It Keeps and Forgets | Toksnip",
     "What /compact keeps and forgets in Claude Code, when auto-compact runs, how to change it with /autocompact, and when /clear or /rewind is better.",
   ],
+  "/claude-code-codex-tokens": [
+    "Claude Code vs Codex Token Usage: How Each Works | Toksnip",
+    "How Claude Code and Codex cache, summarise and cut text, why short questions use many tokens, and how much of a long log reaches the model.",
+  ],
   "/prompt-compression": [
     "Prompt Compression: Methods, Results and Risks | Toksnip",
     "How prompt compression works, how it affected answers in a test of 271 prompts, and which text is worth shortening: logs, documents or instructions.",
@@ -27,6 +31,22 @@ export const pages = {
   "/rtk-vs-headroom": [
     "RTK vs Headroom vs Toksnip: Tested on the Same Logs",
     "Compare RTK, Headroom and Toksnip: what each one shortens, Headroom and Toksnip results on eight public logs, and outside tests of the effect on cost.",
+  ],
+  "/llmlingua-vs-toksnip": [
+    "LLMLingua vs Toksnip: Which Prompt Compressor? | Toksnip",
+    "Compare LLMLingua-2 and Toksnip on prompts, documents and eight public logs, and see which text each one suits. Toksnip itself uses LLMLingua-2.",
+  ],
+  "/grep-vs-log-compression": [
+    "Shorten Logs for Claude: grep vs tail vs Toksnip",
+    "How to shorten a log for Claude or ChatGPT. Compare grep, tail and Toksnip on eight public logs: tokens left, errors kept and whether the cause survives.",
+  ],
+  "/prompt-caching-vs-compression": [
+    "Prompt Caching vs Prompt Compression: Which Saves More?",
+    "Prompt caching makes repeated text cheaper, and compression makes new text shorter. See when to use each, what breaks the cache, and a worked example.",
+  ],
+  "/how-toksnip-helps": [
+    "What Toksnip Helps You Do With Long Logs and Documents",
+    "See how Toksnip helps with long logs, usage limits, documents and AI apps: what you do, what you get, and when another tool is the better choice.",
   ],
   "/log-compressor": [
     "Log Compressor for LLMs | Compare Server Logs | Toksnip",
@@ -98,9 +118,14 @@ export const pages = {
 // It is shown on the page, in the article data and in the sitemap.
 export const GUIDE_DATES = {
   "/claude-code-compact": "2026-12-27",
+  "/claude-code-codex-tokens": "2027-01-02",
   "/prompt-is-too-long": "2026-12-27",
   "/prompt-compression": "2026-12-27",
   "/rtk-vs-headroom": "2026-12-27",
+  "/llmlingua-vs-toksnip": "2027-01-02",
+  "/grep-vs-log-compression": "2027-01-02",
+  "/prompt-caching-vs-compression": "2027-01-02",
+  "/how-toksnip-helps": "2027-01-02",
 };
 
 // Kept out of search results and the sitemap. The descriptions are for link previews and site audits.
